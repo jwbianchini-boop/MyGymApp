@@ -3889,6 +3889,9 @@
           items.push({ slot: 'strength_p2', icon: '🔥', title: 'אימון בטן / ליבה', sub: 'נרשם יחד עם אימון הכוח', cal: p2 });
         }
       }
+      if (w.abs && (w.abs.desc || Number(w.abs.calories) > 0)) {
+        items.push({ slot: 'abs', icon: '🔥', title: w.abs.desc || 'אימון בטן / ליבה', sub: w.abs.duration || '', cal: Number(w.abs.calories) || 0 });
+      }
       if (w.cardio1 && (w.cardio1.desc || Number(w.cardio1.calories) > 0)) {
         items.push({ slot: 'cardio1', icon: '🏃', title: w.cardio1.desc || 'אירובי בוקר', sub: w.cardio1.minutes ? `${w.cardio1.minutes} דק׳` : '', cal: Number(w.cardio1.calories) || 0 });
       }
@@ -3927,6 +3930,7 @@
           const curW = days[currentIndex].workouts || {};
           if (it.slot === 'strength') curW.strength = { desc: '', part1: '', part2: '', total: '', calories: 0 };
           else if (it.slot === 'strength_p2') { curW.strength.part2 = 0; curW.strength.calories = Number(curW.strength.part1) || 0; }
+          else if (it.slot === 'abs') curW.abs = { desc: '', duration: '', calories: 0 };
           else if (it.slot === 'cardio1') curW.cardio1 = { desc: '', minutes: 0, zone: 0, calories: 0 };
           else if (it.slot === 'cardio2') curW.cardio2 = { desc: '', minutes: 0, zone: 0, calories: 0 };
           else if (it.slot === 'steps') curW.steps = { count: 0, calories: 0 };
@@ -5203,13 +5207,15 @@
         const wInfoNow = getLatestKnownWeightKg(getAiTargetDayIndex());
         const wKg = wInfoNow ? Number(wInfoNow.weight) : 79;
         const calcStrNet = (wMins, wMet, rMins, fallback) => {
+          const fb = Number(fallback) || 0;
+          if (fb > 0) return Math.round(fb * 10) / 10;
           const wm = Number(wMins) || 0;
           const rm = Number(rMins) || 0;
           if (wm > 0 || rm > 0) {
-            const met = Number(wMet) || 3.5;
-            return Math.round(((met * wKg * (wm / 60)) + (0.5 * wKg * (rm / 60))) * 10) / 10;
+            const met = Number(wMet) || 4.5;
+            return Math.round(((met * wKg * (wm / 60)) + (1.2 * wKg * (rm / 60))) * 10) / 10;
           }
-          return Math.round((Number(fallback) || 0) * 10) / 10;
+          return 0;
         };
         const sCal = Math.max(0, Math.round(calcStrNet(actionData.strengthWorkMins, actionData.strengthWorkMet, actionData.strengthRestMins, actionData.strengthCalories)));
         const aCal = Math.max(0, Math.round(calcStrNet(actionData.absWorkMins, actionData.absWorkMet, actionData.absRestMins, actionData.absCalories)));
@@ -5232,8 +5238,10 @@
             if (actionData.strengthTotal) w.strength.total = String(actionData.strengthTotal).trim();
             if (sCal > 0) w.strength.calories = sCal;
           }
-          if (actionData.absDesc || aCal > 0) {
+          if (actionData.absDesc || actionData.absTotal || aCal > 0) {
+            if (!w.abs) w.abs = { desc: '', duration: '', calories: 0 };
             if (actionData.absDesc) w.abs.desc = String(actionData.absDesc).trim();
+            if (actionData.absTotal) w.abs.duration = String(actionData.absTotal).trim();
             if (aCal > 0) w.abs.calories = aCal;
           }
           saveDays();
@@ -6501,7 +6509,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v82'
+        appVersion: 'v83'
       };
     }
 
