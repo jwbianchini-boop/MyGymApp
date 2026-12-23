@@ -5070,7 +5070,26 @@
             mObj.waistFlexed ? `בטן מכווץ:${mObj.waistFlexed}` : '',
             mObj.arm ? `יד:${mObj.arm}` : ''
           ].filter(Boolean).join(', ');
-          return `${d.date} (${wd}, ${d.week || ''}) [${GOAL_TARGETS[sp.mode]?.label || sp.mode} יעד:${sp.target} | מאזן:${Math.round(st.dailyBalance)} | קל:${Math.round(st.totalCals)} | חלבון:${Math.round(st.proteinTotal)}ג (משני:${Math.round(st.proteinOther)}ג) | אימונים:${Math.round(st.netBurn)} | צעדים:${Number(d.workouts?.steps?.count) || 0}${measTxt ? ' | ' + measTxt : ''}]${mealsTxt ? ' :: ' + mealsTxt : ''}`;
+          const wObj = d.workouts || {};
+          const wParts = [];
+          if (wObj.strength && (wObj.strength.desc || Number(wObj.strength.calories) > 0)) {
+            wParts.push(`כוח: ${wObj.strength.desc || 'אימון כוח'}${wObj.strength.total ? ' (' + wObj.strength.total + ')' : ''} [${Math.round(Number(wObj.strength.calories) || 0)}ק]`);
+          }
+          if (wObj.abs && (wObj.abs.desc || Number(wObj.abs.calories) > 0)) {
+            wParts.push(`בטן/ליבה: ${wObj.abs.desc || 'בטן/ליבה'}${wObj.abs.duration ? ' (' + wObj.abs.duration + ')' : ''} [${Math.round(Number(wObj.abs.calories) || 0)}ק]`);
+          }
+          if (wObj.cardio1 && (wObj.cardio1.desc || Number(wObj.cardio1.calories) > 0)) {
+            const z1 = Number(wObj.cardio1.zone) > 0 ? `, זון ${wObj.cardio1.zone}` : '';
+            const m1 = Number(wObj.cardio1.minutes) > 0 ? ` ${wObj.cardio1.minutes} דק'` : '';
+            wParts.push(`אירובי 1: ${wObj.cardio1.desc || 'אירובי בוקר'}${m1}${z1} [${Math.round(Number(wObj.cardio1.calories) || 0)}ק]`);
+          }
+          if (wObj.cardio2 && (wObj.cardio2.desc || Number(wObj.cardio2.calories) > 0)) {
+            const z2 = Number(wObj.cardio2.zone) > 0 ? `, זון ${wObj.cardio2.zone}` : '';
+            const m2 = Number(wObj.cardio2.minutes) > 0 ? ` ${wObj.cardio2.minutes} דק'` : '';
+            wParts.push(`אירובי 2: ${wObj.cardio2.desc || 'אירובי ערב'}${m2}${z2} [${Math.round(Number(wObj.cardio2.calories) || 0)}ק]`);
+          }
+          const workoutsTxt = wParts.join(' | ');
+          return `${d.date} (${wd}, ${d.week || ''}) [${GOAL_TARGETS[sp.mode]?.label || sp.mode} יעד:${sp.target} | מאזן:${Math.round(st.dailyBalance)} | קל:${Math.round(st.totalCals)} | חלבון:${Math.round(st.proteinTotal)}ג (משני:${Math.round(st.proteinOther)}ג) | אימונים(נטו):${Math.round(st.netBurn)} | צעדים:${Number(wObj.steps?.count) || 0}${measTxt ? ' | ' + measTxt : ''}]${workoutsTxt ? ' || אימונים: ' + workoutsTxt : ''}${mealsTxt ? ' :: ארוחות: ' + mealsTxt : ''}`;
         }).join('\n');
         return styledPrompt + '\n\n[נתוני התוכנית האמיתיים של המשתמש (עד 40 הימים האחרונים — ק=קלוריות, ח=חלבון כולל בגרם, מ=חלבון משני בגרם):\n' + digest + '\n]\n\n[מעקב משקלי עבודה בחדר כושר:\n' + buildLiftsDigest() + '\n]';
       }
@@ -5090,8 +5109,11 @@
         const recentStr = [];
         for (let i = days.length - 1; i >= 0 && recentStr.length < 5; i--) {
           const st = days[i].workouts?.strength;
+          const ab = days[i].workouts?.abs;
           if (st && (st.desc || st.calories)) {
-            recentStr.push(`- ${fmtDateHe(days[i].date)}: ${st.desc || ''} (${st.total || ''}, ${st.calories || 0} קלוריות)`);
+            recentStr.push(`- ${fmtDateHe(days[i].date)}: ${st.desc || ''} (${st.total || ''}, ${st.calories || 0} קלוריות)${ab && (ab.desc || ab.calories) ? ` + בטן/ליבה: ${ab.desc || ''} (${ab.duration || ''}, ${ab.calories || 0} קלוריות)` : ''}`);
+          } else if (ab && (ab.desc || ab.calories)) {
+            recentStr.push(`- ${fmtDateHe(days[i].date)}: בטן/ליבה: ${ab.desc || ''} (${ab.duration || ''}, ${ab.calories || 0} קלוריות)`);
           }
         }
         if (recentStr.length > 0) {
@@ -5516,7 +5538,8 @@
         });
 
         const cached = getCachedModel();
-        const candidates = cached
+        const isWeakFallback = cached && cached.includes('lite');
+        const candidates = (cached && !isWeakFallback)
           ? [cached, ...AI_MODEL_LADDER.filter((m) => m !== cached)]
           : [...AI_MODEL_LADDER];
 
@@ -5526,14 +5549,14 @@
           const payloadObj = {
             system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) }] },
             contents,
-            generationConfig: { temperature: 0.1 }
+            generationConfig: { temperature: channel === 'insights' ? 0.35 : 0.15 }
           };
           const useProxy = Boolean(AI_PROXY_URL);
           const url = useProxy
             ? AI_PROXY_URL
             : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 15000);
+          const timeoutId = setTimeout(() => controller.abort(), 35000);
           try {
             const resp = await fetch(url, {
               method: 'POST',
@@ -5545,7 +5568,7 @@
             const json = await resp.json().catch(() => ({}));
             if (resp.ok) {
               data = json;
-              setCachedModel(model);
+              if (!model.includes('lite')) setCachedModel(model);
               break;
             }
             const status = resp.status;
@@ -6509,7 +6532,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v83'
+        appVersion: 'v85'
       };
     }
 
