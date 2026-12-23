@@ -3876,31 +3876,102 @@
       if (!box) return;
       const w = day.workouts || {};
       const items = [];
-      if (w.strength && (w.strength.desc || Number(w.strength.calories) > 0)) {
-        items.push({ icon: '💪', title: w.strength.desc || 'אימון כוח', sub: w.strength.total || '', cal: Number(w.strength.calories) || 0 });
+
+      if (w.strength && (w.strength.desc || Number(w.strength.calories) > 0 || Number(w.strength.part1) > 0 || Number(w.strength.part2) > 0)) {
+        const p1 = Number(w.strength.part1) || 0;
+        const p2 = Number(w.strength.part2) || 0;
+        const sCal = Number(w.strength.calories) || (p1 + p2);
+        const sSubParts = [];
+        if (w.strength.total) sSubParts.push(w.strength.total);
+        if (p1 > 0 && p2 > 0) sSubParts.push(`כוח: ${fmtNum(p1)} קל׳ · בטן/ליבה: ${fmtNum(p2)} קל׳`);
+        items.push({ slot: 'strength', icon: '💪', title: w.strength.desc || 'אימון כוח', sub: sSubParts.join(' • '), cal: sCal });
+        if (p2 > 0 && !(p1 > 0 && sCal === p1 + p2 && sSubParts.some((x) => x.includes('בטן')))) {
+          items.push({ slot: 'strength_p2', icon: '🔥', title: 'אימון בטן / ליבה', sub: 'נרשם יחד עם אימון הכוח', cal: p2 });
+        }
       }
       if (w.cardio1 && (w.cardio1.desc || Number(w.cardio1.calories) > 0)) {
-        items.push({ icon: '🏃', title: w.cardio1.desc || 'אירובי בוקר', sub: w.cardio1.minutes ? `${w.cardio1.minutes} דק׳` : '', cal: Number(w.cardio1.calories) || 0 });
+        items.push({ slot: 'cardio1', icon: '🏃', title: w.cardio1.desc || 'אירובי בוקר', sub: w.cardio1.minutes ? `${w.cardio1.minutes} דק׳` : '', cal: Number(w.cardio1.calories) || 0 });
       }
       if (w.cardio2 && (w.cardio2.desc || Number(w.cardio2.calories) > 0)) {
-        items.push({ icon: '🏃', title: w.cardio2.desc || 'אירובי ערב', sub: w.cardio2.minutes ? `${w.cardio2.minutes} דק׳` : '', cal: Number(w.cardio2.calories) || 0 });
+        items.push({ slot: 'cardio2', icon: '🏃', title: w.cardio2.desc || 'אירובי ערב', sub: w.cardio2.minutes ? `${w.cardio2.minutes} דק׳` : '', cal: Number(w.cardio2.calories) || 0 });
       }
       if (w.steps && Number(w.steps.count) > 0) {
-        items.push({ icon: '👟', title: `${fmtNum(w.steps.count)} צעדים`, sub: 'הליכה יומית', cal: Number(w.steps.calories) || 0 });
+        items.push({ slot: 'steps', icon: '👟', title: `${fmtNum(w.steps.count)} צעדים`, sub: 'הליכה יומית', cal: Number(w.steps.calories) || 0 });
       }
+
       if (items.length === 0) {
         box.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:0.84rem; padding:14px 8px; background:#f8fafc; border-radius:12px;">עדיין לא תועדו אימונים היום — לחץ למטה כדי לדווח לג&#39;ימי!</div>';
         return;
       }
-      box.innerHTML = items.map((it) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:10px 12px;">
-          <div>
-            <div style="font-size:0.88rem; font-weight:800; color:var(--text);">${it.icon} ${it.title}</div>
-            ${it.sub ? `<div style="font-size:0.74rem; color:var(--muted);">${it.sub}</div>` : ''}
-          </div>
-          <div style="font-size:0.88rem; font-weight:900; color:#4f46e5;">${fmtNum(it.cal)} קלוריות</div>
-        </div>
-      `).join('');
+
+      box.innerHTML = '';
+      items.forEach((it) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:10px 12px;';
+        const left = document.createElement('div');
+        left.style.cssText = 'min-width:0; flex:1;';
+        left.innerHTML = `<div style="font-size:0.88rem; font-weight:800; color:var(--text);">${it.icon} ${escapeHtml(it.title)}</div>` +
+          (it.sub ? `<div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">${escapeHtml(it.sub)}</div>` : '');
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex; align-items:center; gap:6px; flex-shrink:0;';
+        const calSpan = document.createElement('span');
+        calSpan.style.cssText = 'font-size:0.86rem; font-weight:900; color:#4f46e5; white-space:nowrap;';
+        calSpan.textContent = `${fmtNum(it.cal)} קלוריות`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'icon-btn del';
+        delBtn.style.cssText = 'padding:4px 7px; font-size:0.78rem;';
+        delBtn.title = 'מחק שורה זו';
+        delBtn.textContent = '🗑️';
+        delBtn.addEventListener('click', () => {
+          const curW = days[currentIndex].workouts || {};
+          if (it.slot === 'strength') curW.strength = { desc: '', part1: '', part2: '', total: '', calories: 0 };
+          else if (it.slot === 'strength_p2') { curW.strength.part2 = 0; curW.strength.calories = Number(curW.strength.part1) || 0; }
+          else if (it.slot === 'cardio1') curW.cardio1 = { desc: '', minutes: 0, zone: 0, calories: 0 };
+          else if (it.slot === 'cardio2') curW.cardio2 = { desc: '', minutes: 0, zone: 0, calories: 0 };
+          else if (it.slot === 'steps') curW.steps = { count: 0, calories: 0 };
+          saveDays();
+          render();
+          showToast('השורה נמחקה');
+        });
+        right.appendChild(calSpan);
+        right.appendChild(delBtn);
+        row.appendChild(left);
+        row.appendChild(right);
+        box.appendChild(row);
+      });
+
+      // Add compact 1-tap cleanup button if any 0 kcal placeholder rows or future 10,000 steps exist anywhere
+      const todayIso = getLocalTodayIso();
+      let hasJunk = false;
+      days.forEach((d) => {
+        const dw = d.workouts || {};
+        if (dw.cardio1 && dw.cardio1.desc && !(Number(dw.cardio1.calories) > 0)) hasJunk = true;
+        if (dw.cardio2 && dw.cardio2.desc && !(Number(dw.cardio2.calories) > 0)) hasJunk = true;
+        if (dw.strength && dw.strength.desc && !(Number(dw.strength.calories) > 0) && !(Number(dw.strength.part1) > 0) && !(Number(dw.strength.part2) > 0)) hasJunk = true;
+        if (d.date > todayIso && dw.steps && Number(dw.steps.count) === 10000 && !(Number(dw.steps.calories) > 0)) hasJunk = true;
+      });
+      if (hasJunk) {
+        const cleanBtn = document.createElement('button');
+        cleanBtn.type = 'button';
+        cleanBtn.className = 'pill-btn';
+        cleanBtn.style.cssText = 'width:100%; margin-top:4px; padding:7px 10px; font-size:0.76rem; color:#b91c1c; border-color:#fecaca; background:#fef2f2;';
+        cleanBtn.textContent = '🧹 נקה תכנוני סרק (0 קל׳) וצעדים עתידיים מהשיטס';
+        cleanBtn.addEventListener('click', () => {
+          let removed = 0;
+          days.forEach((d) => {
+            const dw = d.workouts || {};
+            if (dw.cardio1 && dw.cardio1.desc && !(Number(dw.cardio1.calories) > 0)) { dw.cardio1.desc = ''; removed++; }
+            if (dw.cardio2 && dw.cardio2.desc && !(Number(dw.cardio2.calories) > 0)) { dw.cardio2.desc = ''; removed++; }
+            if (dw.strength && dw.strength.desc && !(Number(dw.strength.calories) > 0) && !(Number(dw.strength.part1) > 0) && !(Number(dw.strength.part2) > 0)) { dw.strength.desc = ''; removed++; }
+            if (d.date > todayIso && dw.steps && Number(dw.steps.count) === 10000 && !(Number(dw.steps.calories) > 0)) { dw.steps.count = 0; dw.steps.calories = 0; removed++; }
+          });
+          saveDays();
+          render();
+          showToast(`נוקו ${removed} שורות תכנון ריקות`);
+        });
+        box.appendChild(cleanBtn);
+      }
     }
 
     function render() {
@@ -4785,7 +4856,7 @@
       strength: {
         title: '💪 צ\'אט אימוני כוח ובטן',
         placeholder: 'פרט תרגילים, משקלים, חזרות, סטים ומנוחות...',
-        welcome: 'צ\'אט אימוני כוח ובטן נפרד 💪\nנוסחת נטו אמיתית (ללא ספירה כפולה של BMR — הופחת 1.0 MET):\n• עבודה נטו: MET × משקל × (דקות / 60)\n  - לחיצה / מורכבים / בידוד כבד / ליבה איזומטרית: MET 3.5 נטו (4.5 ברוטו)\n  - בידוד רגיל: MET 2.5 נטו (3.5 ברוטו)\n• מנוחה אקטיבית נטו: MET 0.5 × משקל × (דקות / 60) (1.5 ברוטו)\n\nכולל גם השוואה להיסטוריית אימוני הכוח שלך והתראת משקל בוקר!',
+        welcome: 'צ\'אט אימוני כוח ובטן נפרד 💪\nהמודל המשולב (ללא ספירה כפולה של BMR):\n• עבודה אקטיבית: MET_נטו × משקל × (דקות / 60)\n  - לחיצה / מורכבים / בידוד כבד / ליבה עם התנגדות / סופר-סט: MET 4.5 נטו\n  - בידוד קל-רגיל: MET 3.5 נטו\n• מנוחה אקטיבית: MET 1.2 × משקל × (דקות / 60)\n\nכולל גם השוואה להיסטוריית אימוני הכוח שלך והתראת משקל בוקר!',
         prompt: `אתה מאמן כושר ופיזיולוג מאמץ חד, מדויק וענייני בעברית. עוסק אך ורק באימוני כוח ובטן/ליבה.
 
 הנוסחה הנעולה שלך לאימוני כוח ובטן (חובה לחשב בדיוק כך — על הספרה!):
@@ -4796,22 +4867,21 @@
      * **שים לב לספור את הסטים שפורטו בפועל**, גם אם המשתמש טעה בסיכום (והער על כך בעדינות).
      * *דוגמה: 5 סטים לחיצה + 3 סטים פרפר + 4 סופר-סט = ~18 דק' עבודה נטו (מתוך 58 דק' -> 40 דק' מנוחה אקטיבית).*
    - **זמן מנוחה אקטיבית:** סך זמני המנוחה המוגדרים בין הסטים + מעברים בין תחנות/התארגנות (כ-2–7 דק' בהתאם למספר התחנות), עד להשלמת הזמן הכולל של האימון.
-2. **הנוסחה הנעולה לקלוריות — נטו אמיתי ללא BMR (אין לסטות ממנה!):**
-   - מכיוון שהאפליקציה מחשבת ומפחיתה את ה-BMR בנפרד ל-24 שעות, **חובה להשתמש ב-MET נטו** (להוריד 1.0 MET מהברוטו כדי לא לספור מנוחה פעמיים):
-   - קלוריות עבודה נטו = MET_נטו × משקל_בק"ג × (דקות_עבודה / 60)
-     * תרגילי לחיצה / מורכבים / בידוד כבד / בטן-ליבה איזומטרית עם התנגדות: **MET_נטו = 3.5** (במקום 4.5 ברוטו)
-     * תרגילי בידוד קלים-בינוניים: **MET_נטו = 2.5** (במקום 3.5 ברוטו)
-   - קלוריות מנוחה אקטיבית נטו = **0.5** × משקל_בק"ג × (דקות_מנוחה_אקטיבית / 60) (במקום 1.5 ברוטו)
-   - סה"כ שריפת נטו לאימון = עבודה נטו + מנוחה אקטיבית נטו.
-   *(דוגמה לאימות עצמי: ב-79.2 ק"ג, חזה 58 דק' (18 דק' עבודה × 3.5 = 83.16 + 40 דק' מנוחה × 0.5 = 26.40) → **109.56 קלוריות נטו**. בטן 35 דק' (16 דק' × 3.5 = 73.92 + 19 דק' × 0.5 = 12.54) → **86.46 קלוריות נטו**. סה"כ 196.02 קלוריות נטו!)*
+2. **הנוסחה הנעולה לקלוריות — המודל המשולב (אין להוריד או לנכות מתחת לערכים אלו!):**
+   - קלוריות עבודה אקטיבית = MET_נטו × משקל_בק"ג × (דקות_עבודה / 60)
+     * תרגילי לחיצה / מורכבים / בידוד כבד / סופר-סט / בטן-ליבה עם התנגדות: **MET_נטו = 4.5**
+     * תרגילי בידוד קלים-בינוניים: **MET_נטו = 3.5**
+   - קלוריות מנוחה אקטיבית = **1.2** × משקל_בק"ג × (דקות_מנוחה_אקטיבית / 60)
+   - סה"כ שריפה אקטיבית נטו לאימון = עבודה אקטיבית + מנוחה אקטיבית.
+   *(דוגמה לאימות עצמי: ב-70.0 ק"ג, חזה 50 דק' (20 דק' עבודה × 4.5 = 105.00 + 30 דק' מנוחה × 1.2 = 42.00) → **147.00 קלוריות נטו**. בטן 30 דק' (12 דק' עבודה × 4.5 = 63.00 + 18 דק' מנוחה × 1.2 = 25.20) → **88.20 קלוריות נטו**. סה"כ 235.20 קלוריות נטו!)*
 3. **השוואה להיסטוריה המתועדת:**
    - אם בהקשר האוטומטי מופיעים אימוני כוח קודמים, ציין בקצרה שינויים או שיאים רלוונטיים מול ההיסטוריה.
 4. **הערת משקל גוף:**
    - אם בהקשר האוטומטי מופיע שלא הוזן משקל בוקר להיום — ציין זאת בראש התשובה ("לא ציינת משקל בוקר להיום, אז החישוב זמני לפי המשקל האחרון: X ק"ג...") ותזכר שעדיף להישקל בבוקר לאחר עשיית צרכים ולעדכן משקל עדכני.
-5. **איסור חנופה מוחלט:** הצג את כל השלבים והמכפלות בשקיפות. אל תשנה מספרים רק כי נשאלת "בטוח?" — עדכן רק כשיש עובדה חדשה (משקל/זמן/סטים).
-6. בכל תשובה עם הערכת אימון, הוסף בסוף בלוק JSON מדויק (השאר 0/ריק מה שלא רלוונטי):
+5. **איסור חנופה ועקביות מוחלטת בתיקוני משתמש:** הצג את כל השלבים והמכפלות בשקיפות. אל תשנה מספרים רק כי נשאלת "בטוח?" — אבל **אם המשתמש הדביק פירוט חישוב אחר או תיקן במפורש את הקלוריות/זמנים/חלוקת עבודה-מנוחה (כגון כוח X, בטן Y, סה"כ Z), חובה להשתמש בדיוק במספרים שהמשתמש ביקש גם בטקסט וגם בתוך ה-action_json**, ואסור להקטין אותם חזרה!
+6. בכל תשובה עם הערכת אימון, הוסף בסוף בלוק JSON מדויק (השאר 0/ריק מה שלא רלוונטי; המספרים ב-action_json חייבים להיות זהים בדיוק לסיכום שבטקסט!):
 \`\`\`action_json
-{"kind": "strength", "strengthDesc": "חזה חדכ", "strengthTotal": "58 דק'", "strengthWorkMins": 18, "strengthWorkMet": 3.5, "strengthRestMins": 40, "strengthCalories": 109.6, "absDesc": "בטן ליבה", "absTotal": "35 דק'", "absWorkMins": 16, "absWorkMet": 3.5, "absRestMins": 19, "absCalories": 86.5}
+{"kind": "strength", "strengthDesc": "חזה חדכ", "strengthTotal": "50 דק'", "strengthWorkMins": 20, "strengthWorkMet": 4.5, "strengthRestMins": 30, "strengthCalories": 147.0, "absDesc": "בטן ליבה", "absTotal": "30 דק'", "absWorkMins": 12, "absWorkMet": 4.5, "absRestMins": 18, "absCalories": 88.2}
 \`\`\`
 
 אם המשתמש פירט משקלים וחזרות — הוסף ב-action_json גם שדה "exercises": [{"bodyPart":"חזה|גב|כתפיים|יד קדמית|יד אחורית|אמות|רגליים|בטן / ליבה|אחר","exercise":"שם התרגיל","sets":[{"weight":40,"reps":"8","note":""}]}] כדי שהאפליקציה תשמור אוטומטית ללשונית משקלים!`
@@ -6431,7 +6501,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v80'
+        appVersion: 'v82'
       };
     }
 
