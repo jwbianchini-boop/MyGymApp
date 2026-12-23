@@ -1782,7 +1782,49 @@
       font-size: 1.02rem;
       line-height: 1.15;
     }
-  </style>
+  
+    .kpi-strip-card {
+      grid-column: span 2;
+      display: grid !important;
+      grid-template-columns: 78px 82px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px !important;
+      min-height: 0 !important;
+    }
+    .kpi-strip-card .kpi-label {
+      font-size: 0.72rem;
+      line-height: 1.22;
+      font-weight: 800;
+      text-align: right;
+      white-space: normal;
+      margin: 0;
+    }
+    .kpi-strip-card .kpi-val {
+      font-size: 1.02rem;
+      line-height: 1.15;
+      text-align: center;
+      white-space: nowrap;
+      direction: ltr;
+      unicode-bidi: isolate;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .kpi-strip-card .kpi-emoji {
+      font-size: 0.92rem;
+      line-height: 1;
+    }
+    .kpi-strip-card .kpi-sub {
+      font-size: 0.68rem;
+      line-height: 1.28;
+      text-align: right;
+      margin: 0;
+    }
+</style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -2003,10 +2045,20 @@
         <span class="kpi-val c-green" id="kpiProtein">0 ג׳</span>
         <span class="kpi-sub" id="kpiProteinSplit">נקי: 0 | משני: 0</span>
       </div>
-      <div class="kpi-card" id="kpiYesterdayCard" style="grid-column: span 2; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px;">
-        <span class="kpi-label">⏪ מאזן קלורי אתמול</span>
+      <div class="kpi-card kpi-strip-card" id="kpiYesterdayCard">
+        <span class="kpi-label">⏪ מאזן קלורי<br>אתמול</span>
         <span class="kpi-val c-primary" id="kpiYesterdayBalance">—</span>
         <span class="kpi-sub" id="kpiYesterdaySub">אין נתון מאתמול</span>
+      </div>
+      <div class="kpi-card kpi-strip-card" id="kpiWeekToYestCard">
+        <span class="kpi-label">📅 מאזן שבועי<br>עד אתמול</span>
+        <span class="kpi-val c-primary" id="kpiWeekToYestBalance">—</span>
+        <span class="kpi-sub" id="kpiWeekToYestSub">טרם הוזן יום מלא השבוע</span>
+      </div>
+      <div class="kpi-card kpi-strip-card" id="kpiPrevWeekCard">
+        <span class="kpi-label">🗓️ מאזן שבוע<br>קודם</span>
+        <span class="kpi-val c-primary" id="kpiPrevWeekBalance">—</span>
+        <span class="kpi-sub" id="kpiPrevWeekSub">אין נתון משבוע קודם</span>
       </div>
       <div class="kpi-card" id="kpiAvgZoneCard" style="grid-column: span 2; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px;">
         <span class="kpi-label">💓 zone דופק אירובי ממוצע</span>
@@ -2685,6 +2737,16 @@
       return n.toLocaleString('he-IL', { maximumFractionDigits: dec, minimumFractionDigits: 0 });
     }
 
+    function fmtSigned(n, dec = 0) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return '0';
+      const factor = Math.pow(10, dec);
+      const rounded = Math.round(v * factor) / factor;
+      if (rounded === 0) return '0';
+      const absTxt = fmtNum(Math.abs(rounded), dec);
+      return rounded > 0 ? `+${absTxt}` : `-${absTxt}`;
+    }
+
     function renderDaySelect() {
       const sel = document.getElementById('daySelect');
       sel.innerHTML = '';
@@ -2774,12 +2836,12 @@
         `${fmtNum(day.workouts.steps.count || 0)} צעדים`;
 
       const balEl = document.getElementById('kpiBalance');
-      balEl.textContent = fmtNum(st.dailyBalance);
+      balEl.textContent = fmtSigned(st.dailyBalance); balEl.style.direction = 'ltr'; balEl.style.unicodeBidi = 'isolate';
       balEl.className = 'kpi-val ' + curEval.status.kpiCls;
       const curTargetSub = document.getElementById('kpiTargetSub');
       if (curTargetSub) {
         const curModeTxt = GOAL_TARGETS[curEval.spec.mode]?.label || '';
-        curTargetSub.innerHTML = `${ltrSpan(fmtNum(st.dailyBalance))} מתוך ${ltrSpan(fmtNum(curEval.spec.target))} • ${balanceSignLabel(st.dailyBalance)}<br>${curModeTxt} • ${curEval.status.label} (${Math.round(curEval.pct)}%)`;
+        curTargetSub.innerHTML = `${ltrSpan(fmtSigned(st.dailyBalance))} מתוך ${ltrSpan(fmtSigned(curEval.spec.target))} • ${balanceSignLabel(st.dailyBalance)}<br>${curModeTxt} • ${curEval.status.label} (${Math.round(curEval.pct)}%)`;
       }
       const yBalEl = document.getElementById('kpiYesterdayBalance');
       const ySubEl = document.getElementById('kpiYesterdaySub');
@@ -2789,13 +2851,100 @@
           const ySt = computeDayStats(yDay);
           const yEval = evaluateDayBalancePct(yDay, ySt);
           const yModeTxt = GOAL_TARGETS[yEval.spec.mode]?.label || '';
-          yBalEl.textContent = `${fmtNum(ySt.dailyBalance)} ${yEval.status.emoji}`;
+          yBalEl.innerHTML = `<span>${fmtSigned(ySt.dailyBalance)}</span><span class="kpi-emoji">${yEval.status.emoji}</span>`;
           yBalEl.className = 'kpi-val ' + yEval.status.kpiCls;
-          ySubEl.innerHTML = `${ltrSpan(fmtNum(ySt.dailyBalance))} מתוך ${ltrSpan(fmtNum(yEval.spec.target))} • ${balanceSignLabel(ySt.dailyBalance)}<br>${yModeTxt} • ${yEval.status.label} (${Math.round(yEval.pct)}%)`;
+          ySubEl.innerHTML = `${ltrSpan(fmtSigned(ySt.dailyBalance))} מתוך ${ltrSpan(fmtSigned(yEval.spec.target))} • ${balanceSignLabel(ySt.dailyBalance)}<br>${yModeTxt} • ${yEval.status.label} (${Math.round(yEval.pct)}%)`;
         } else {
           yBalEl.textContent = '—';
           yBalEl.className = 'kpi-val c-primary';
           ySubEl.textContent = 'אין נתון מאתמול';
+        }
+      }
+
+      // Weekly cumulative balance (up to yesterday) & previous week balance — same color tiers
+      const getIsoWeekStartKey = (dateStr) => {
+        const [yy, mm, dd] = String(dateStr || '').split('-').map(Number);
+        if (!yy || !mm || !dd) return '';
+        const dt = new Date(yy, mm - 1, dd);
+        dt.setDate(dt.getDate() - dt.getDay()); // Sunday start
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      };
+      const evalPeriodBalance = (periodDays) => {
+        if (!periodDays || periodDays.length === 0) return null;
+        let totBal = 0, totTarget = 0, totCals = 0, totMaint = 0;
+        const modeCounts = {};
+        const profW = Number(getUserProfile()?.weight) || 75;
+        periodDays.forEach((pd) => {
+          const pst = computeDayStats(pd);
+          const psp = getDayGoalSpec(pd);
+          totBal += (pst.dailyBalance || 0);
+          totTarget += (psp.target || 0);
+          totCals += (pst.totalCals || 0);
+          const wNow = Number(pd?.measurements?.weight) || profW;
+          totMaint += Math.round(wNow * 21 * 1.10) + (pst.netBurn || 0);
+          modeCounts[psp.mode] = (modeCounts[psp.mode] || 0) + 1;
+        });
+        const domMode = Object.keys(modeCounts).sort((a, b) => modeCounts[b] - modeCounts[a])[0] || 'cut';
+        const actual = Math.round(totBal);
+        const target = Math.round(totTarget);
+        const diffKcal = actual - target;
+        let pct = 0;
+        if (domMode === 'cut') {
+          pct = target < 0 ? (-actual / Math.abs(target)) * 100 : (actual <= 0 ? 100 : 0);
+        } else if (domMode === 'bulk' || domMode === 'clean_bulk' || domMode === 'agg_bulk') {
+          pct = target > 0 ? (actual / target) * 100 : (actual >= 0 ? 100 : 0);
+        } else {
+          pct = totMaint > 0 ? (totCals / totMaint) * 100 : 0;
+        }
+        return { actual, target, pct, domMode, count: periodDays.length, status: classifyGoalStatus(domMode, pct, diffKcal) };
+      };
+      const hasLoggedDay = (dObj) => {
+        if (!dObj) return false;
+        if (Array.isArray(dObj.meals) && dObj.meals.length > 0) return true;
+        return (computeDayStats(dObj).totalCals || 0) > 0;
+      };
+
+      const curWkKey = getIsoWeekStartKey(day.date);
+      const wtBalEl = document.getElementById('kpiWeekToYestBalance');
+      const wtSubEl = document.getElementById('kpiWeekToYestSub');
+      if (wtBalEl && wtSubEl) {
+        const wkToYest = days.filter((dObj) => dObj && getIsoWeekStartKey(dObj.date) === curWkKey && dObj.date < day.date && hasLoggedDay(dObj));
+        const ev = evalPeriodBalance(wkToYest);
+        if (ev) {
+          const mTxt = GOAL_TARGETS[ev.domMode]?.label || '';
+          wtBalEl.innerHTML = `<span>${fmtSigned(ev.actual)}</span><span class="kpi-emoji">${ev.status.emoji}</span>`;
+          wtBalEl.className = 'kpi-val ' + ev.status.kpiCls;
+          wtSubEl.innerHTML = `${ltrSpan(fmtSigned(ev.actual))} מתוך ${ltrSpan(fmtSigned(ev.target))} • ${balanceSignLabel(ev.actual)}<br>${ev.count} ימים מלאים • ${mTxt} • ${ev.status.label} (${Math.round(ev.pct)}%)`;
+        } else {
+          wtBalEl.textContent = '—';
+          wtBalEl.className = 'kpi-val c-primary';
+          wtSubEl.textContent = 'טרם הוזן יום מלא השבוע';
+        }
+      }
+
+      const pwBalEl = document.getElementById('kpiPrevWeekBalance');
+      const pwSubEl = document.getElementById('kpiPrevWeekSub');
+      if (pwBalEl && pwSubEl) {
+        const [cy, cm, cd] = String(day.date || '').split('-').map(Number);
+        let prevWkKey = '';
+        if (cy && cm && cd) {
+          const dt = new Date(cy, cm - 1, cd);
+          dt.setDate(dt.getDate() - dt.getDay() - 7);
+          prevWkKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+        const prevWkDays = prevWkKey
+          ? days.filter((dObj) => dObj && getIsoWeekStartKey(dObj.date) === prevWkKey && hasLoggedDay(dObj))
+          : [];
+        const ev = evalPeriodBalance(prevWkDays);
+        if (ev) {
+          const mTxt = GOAL_TARGETS[ev.domMode]?.label || '';
+          pwBalEl.innerHTML = `<span>${fmtSigned(ev.actual)}</span><span class="kpi-emoji">${ev.status.emoji}</span>`;
+          pwBalEl.className = 'kpi-val ' + ev.status.kpiCls;
+          pwSubEl.innerHTML = `${ltrSpan(fmtSigned(ev.actual))} מתוך ${ltrSpan(fmtSigned(ev.target))} • ${balanceSignLabel(ev.actual)}<br>${ev.count} ימים • ${mTxt} • ${ev.status.label} (${Math.round(ev.pct)}%)`;
+        } else {
+          pwBalEl.textContent = '—';
+          pwBalEl.className = 'kpi-val c-primary';
+          pwSubEl.textContent = 'אין נתון משבוע קודם';
         }
       }
 
@@ -2962,7 +3111,7 @@
         <div class="formula-row"><span>סה״כ BMR + TEF (AN)</span><strong>${fmtNum(st.bmrPlusTef, 1)}</strong></div>
         <div class="formula-row"><span>שריפה גולמית מאימונים וצעדים</span><strong>${fmtNum(st.rawBurn)}</strong></div>
         <div class="formula-row"><span>שריפת קלוריות מאימונים (סופי)</span><strong>${fmtNum(st.netBurn, 1)}</strong></div>
-        <div class="formula-row"><span>מאזן יומי (AN + AI - AJ)</span><strong class="${st.dailyBalance <= 0 ? 'c-green' : 'c-red'}">${fmtNum(st.dailyBalance, 1)}</strong></div>
+        <div class="formula-row"><span>מאזן יומי (AN + AI - AJ)</span><strong class="${st.dailyBalance <= 0 ? 'c-green' : 'c-red'}">${fmtSigned(st.dailyBalance, 1)}</strong></div>
       `;
     }
 
@@ -3279,7 +3428,7 @@
               <span class="wk-bar-badge ${wkStatus.kpiCls}">${balPct}% • ${wkStatus.label}</span>
             </div>
             <div class="wk-bar-track"><div class="wk-bar-fill ${wkStatus.kpiCls}" style="width:${balBarPct}%;"></div></div>
-            <div class="wk-bar-sub">${ltrW(fmtNum(totBal))} מתוך ${ltrW(fmtNum(totTarget))} • ${balanceSignLabel(totBal / nDays)}</div>
+            <div class="wk-bar-sub">${ltrW(fmtSigned(totBal))} מתוך ${ltrW(fmtSigned(totTarget))} • ${balanceSignLabel(totBal / nDays)}</div>
           </div>
         `;
 
@@ -3479,7 +3628,7 @@
       const waistOld = pickRetroMeasBefore(wDays[wDays.length - 1]?.date || '', 'waistRelaxed', 30);
       const lines = [
         `📊 סיכום מיידי ל${weekGroup.name} (${GOAL_TARGETS[domMode]?.label || domMode}):`,
-        `• מאזן שבועי: ${fmtNum(totBal)} מתוך ${fmtNum(totTarget)} קלוריות`,
+        `• מאזן שבועי: ${fmtSigned(totBal)} מתוך ${fmtSigned(totTarget)} קלוריות`,
         `• צריכת קלוריות: ${fmtNum(totCal)} מתוך ${fmtNum(totBudget)}`,
         `• חלבון משני: ${secPct}% ${secPct > 30 ? '🔴 גבוה מדי' : (secPct > 20 ? '🟠 קצת גבוה' : '🟢 תקין')}`
       ];
@@ -6027,7 +6176,7 @@
         if (!getAiKey().trim()) {
           document.getElementById('aiKeyPanel').style.display = 'none';
           aiHistories[activeAiChannel].push({ role: 'user', text: shortLabel });
-          aiHistories[activeAiChannel].push({ role: 'model', text: `⏪ סיכום מיידי לאתמול (${fmtDateHe(yDay.date)}):\n• מאזן קלורי: ${fmtNum(st.dailyBalance)} מתוך ${fmtNum(sp.target)} (${balanceSignLabel(st.dailyBalance)})\n• קלוריות: ${fmtNum(st.totalCals)} מתוך ${fmtNum(budgetD)}\n• חלבון: ${fmtNum(Math.round(st.proteinTotal))} מתוך ${fmtNum(pTarget)} ג׳ (משני ${secPct}%)\n\n🔑 לניתוח עומק מלא מג׳ימי: הדבק מפתח Gemini API למעלה ולחץ שוב.` });
+          aiHistories[activeAiChannel].push({ role: 'model', text: `⏪ סיכום מיידי לאתמול (${fmtDateHe(yDay.date)}):\n• מאזן קלורי: ${fmtSigned(st.dailyBalance)} מתוך ${fmtSigned(sp.target)} (${balanceSignLabel(st.dailyBalance)})\n• קלוריות: ${fmtNum(st.totalCals)} מתוך ${fmtNum(budgetD)}\n• חלבון: ${fmtNum(Math.round(st.proteinTotal))} מתוך ${fmtNum(pTarget)} ג׳ (משני ${secPct}%)\n\n🔑 לניתוח עומק מלא מג׳ימי: הדבק מפתח Gemini API למעלה ולחץ שוב.` });
           renderAiMessages();
           return;
         }
@@ -6532,7 +6681,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v85'
+        appVersion: 'v87'
       };
     }
 
