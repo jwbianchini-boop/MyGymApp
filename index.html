@@ -2406,7 +2406,7 @@
         <div style="font-size:0.74rem; opacity:0.9;" id="aiTargetDayLabel">מזין ליום הנבחר</div>
       </div>
       <div style="display:flex; gap:6px;">
-        <button type="button" class="ai-header-btn" id="aiSettingsToggleBtn" title="הגדרות מפתח">⚙️</button>
+        <button type="button" class="ai-header-btn" id="aiSettingsToggleBtn" title="הגדרות" style="display:none;">⚙️</button>
         <button type="button" class="ai-header-btn" id="aiNewChatBtn" title="אפס שיחה זו">🔄</button>
         <button type="button" class="ai-header-btn" id="closeAiChatBtn">✕ סגור</button>
       </div>
@@ -4893,7 +4893,9 @@
       return styledPrompt + `\n\n[הקשר חי מהאפליקציה ליום הנבחר:\n- משקל גוף: ${wInfo.weight} ק"ג (${wInfo.source})\n- BMR יומי נפרד באפליקציה (משקל × 21): ${bmrDaily} קלוריות\n- BMR/מנוחה לדקה (1.0 MET): ${bmrPerMin} קלוריות לדקה${reminderNote}${histNote}]`;
     }
 
+    const AI_PROXY_URL = 'https://gymy-ai.jwbianchini.workers.dev';
     function getAiKey() {
+      if (AI_PROXY_URL) return '__PROXY__';
       try { return localStorage.getItem(AI_KEY_STORAGE) || ''; } catch (e) { return ''; }
     }
 
@@ -5305,7 +5307,15 @@
         let data = null;
         let lastErr = null;
         for (const model of candidates) {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+          const payloadObj = {
+            system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) }] },
+            contents,
+            generationConfig: { temperature: 0.1 }
+          };
+          const useProxy = Boolean(AI_PROXY_URL);
+          const url = useProxy
+            ? AI_PROXY_URL
+            : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 15000);
           try {
@@ -5313,11 +5323,7 @@
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               signal: controller.signal,
-              body: JSON.stringify({
-                system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) }] },
-                contents,
-                generationConfig: { temperature: 0.1 }
-              })
+              body: JSON.stringify(useProxy ? { model, body: payloadObj } : payloadObj)
             });
             clearTimeout(timeoutId);
             const json = await resp.json().catch(() => ({}));
@@ -5436,7 +5442,7 @@
     document.getElementById('openAiChatBtn').addEventListener('click', () => {
       document.getElementById('aiOverlay').classList.add('open');
       document.getElementById('aiApiKeyInput').value = getAiKey();
-      document.getElementById('aiKeyPanel').style.display = getAiKey() ? 'none' : 'flex';
+      document.getElementById('aiKeyPanel').style.display = 'none';
       syncAiTargetDaySelect();
       document.getElementById('aiTargetTimeInput').value = getNowHHMM();
       renderAiMessages();
@@ -6287,7 +6293,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v70'
+        appVersion: 'v72'
       };
     }
 
