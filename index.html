@@ -39,7 +39,8 @@
 
     html, body {
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
+      overflow-anchor: none;
     }
 
     body {
@@ -1760,6 +1761,27 @@
       color: #0f172a;
     }
     #aiKeyPanel { display: none !important; }
+    .card, .kpi-card, .ring-card, .battery-panel, .topbar, .meal-item, .workout-item, .supp-item, .chart-stat-box, .lift-card, .week-card {
+      border: 1.5px solid rgba(59, 130, 246, 0.42) !important;
+    }
+    .ai-smart-grid {
+      margin-bottom: 2px;
+    }
+    .tabs {
+      align-items: stretch;
+    }
+    .tab-btn {
+      font-size: 0.63rem !important;
+      line-height: 1.08 !important;
+      padding: 7px 2px !important;
+      justify-content: flex-start !important;
+      min-height: 52px;
+      text-align: center;
+    }
+    .tab-btn span:first-child {
+      font-size: 1.02rem;
+      line-height: 1.15;
+    }
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1918,10 +1940,9 @@
     <header class="topbar">
       <div class="topbar-row" style="flex-direction:column; align-items:center; gap:8px;">
         <div style="display:flex; flex-direction:column; align-items:center; width:100%; gap:4px; margin-bottom:4px;">
-          <img src="data:image/jpeg;base64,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" alt="Gymy" style="width:112px; height:112px; object-fit:contain; border-radius:22px; filter:drop-shadow(0 8px 18px rgba(15,23,42,0.12)); display:block; background:#fff; padding:3px;" />
+          <img src="data:image/jpeg;base64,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" alt="Gymy" width="112" height="112" style="width:112px; height:112px; object-fit:contain; border-radius:22px; filter:drop-shadow(0 8px 18px rgba(15,23,42,0.12)); display:block; background:#fff; padding:3px;" />
           <div class="subtitle" id="dayMetaSubtitle" style="text-align:center;"></div>
-          <div style="font-size:0.62rem; color:#94a3b8; font-weight:700;">v73</div>
-          <button type="button" class="cloud-status-pill" id="cloudStatusBtn" title="גרסה v73 · סטטוס גיבוי ענן">☁️ לא מחובר לענן</button>
+          <button type="button" class="cloud-status-pill" id="cloudStatusBtn" title="סטטוס גיבוי ענן">☁️ לא מחובר לענן</button>
         </div>
         <div class="top-actions" style="justify-content:center; flex-wrap:wrap; width:100%;">
           <button type="button" class="pill-btn" id="openProfileBtn" title="פרופיל אישי">👤</button>
@@ -1954,7 +1975,24 @@
       <input type="text" id="dayNoteInput" class="note-input" placeholder="הערת יום (למשל: יום צ'יט, יום מנוחה)..." />
     </div>
 
+    <div class="ai-smart-grid" id="homeAiSmartGrid" aria-label="פעולות חכמות עם AI">
+      <button type="button" class="ai-smart-btn primary" id="homePrevWeekSummaryBtn">✨ סיכום שבוע קודם</button>
+      <button type="button" class="ai-smart-btn primary" id="homeYesterdaySummaryBtn">✨ סכם לי את אתמול</button>
+      <button type="button" class="ai-smart-btn primary" id="homeWhatWorkoutBtn">✨ איזה אימון היום?</button>
+      <button type="button" class="ai-smart-btn primary" id="homeWhatToEatBtn">✨ אני רעב — מה לאכול?</button>
+    </div>
+
     <section class="kpi-grid" aria-label="סיכום יומי מחושב">
+      <div class="kpi-card">
+        <span class="kpi-label">⚖️ מאזן קלורי יומי</span>
+        <span class="kpi-val c-primary" id="kpiBalance">0</span>
+        <span class="kpi-sub" id="kpiTargetSub">יעד: -1500</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">🏃 שריפת קלוריות מאימונים</span>
+        <span class="kpi-val c-indigo" id="kpiBurn">0</span>
+        <span class="kpi-sub" id="kpiStepsSub">0 צעדים</span>
+      </div>
       <div class="kpi-card">
         <span class="kpi-label">🔥 סך קלוריות</span>
         <span class="kpi-val c-amber" id="kpiCalories">0</span>
@@ -1964,16 +2002,6 @@
         <span class="kpi-label">🥩 סך חלבון</span>
         <span class="kpi-val c-green" id="kpiProtein">0 ג׳</span>
         <span class="kpi-sub" id="kpiProteinSplit">נקי: 0 | משני: 0</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">🏃 שריפת קלוריות מאימונים</span>
-        <span class="kpi-val c-indigo" id="kpiBurn">0</span>
-        <span class="kpi-sub" id="kpiStepsSub">0 צעדים</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">⚖️ מאזן קלורי יומי</span>
-        <span class="kpi-val c-primary" id="kpiBalance">0</span>
-        <span class="kpi-sub" id="kpiTargetSub">יעד: -1500</span>
       </div>
       <div class="kpi-card" id="kpiYesterdayCard" style="grid-column: span 2; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px;">
         <span class="kpi-label">⏪ מאזן קלורי אתמול</span>
@@ -1986,13 +2014,6 @@
         <span class="kpi-sub" id="kpiAvgZoneSub">אין אירובי עם zone היום</span>
       </div>
     </section>
-
-    <div class="ai-smart-grid" id="homeAiSmartGrid" aria-label="פעולות חכמות עם AI">
-      <button type="button" class="ai-smart-btn primary" id="homePrevWeekSummaryBtn">✨ סיכום שבוע קודם</button>
-      <button type="button" class="ai-smart-btn primary" id="homeYesterdaySummaryBtn">✨ סכם לי את אתמול</button>
-      <button type="button" class="ai-smart-btn primary" id="homeWhatWorkoutBtn">✨ איזה אימון היום?</button>
-      <button type="button" class="ai-smart-btn primary" id="homeWhatToEatBtn">✨ אני רעב — מה לאכול?</button>
-    </div>
 
     <section class="battery-panel" id="goalBatteryPanel" aria-label="יעד קלורי">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2055,7 +2076,7 @@
       <button type="button" class="tab-btn active" data-tab="meals" role="tab"><span>🥗</span><span>ארוחות</span></button>
       <button type="button" class="tab-btn" data-tab="workouts" role="tab"><span>🏋️</span><span>אימונים</span></button>
       <button type="button" class="tab-btn" data-tab="lifts" role="tab"><span>💪</span><span>משקלים</span></button>
-      <button type="button" class="tab-btn" data-tab="supps" role="tab"><span>💊</span><span>תוספים</span></button>
+      <button type="button" class="tab-btn" data-tab="supps" role="tab"><span>💊</span><span>תוספי<br>תזונה</span></button>
       <button type="button" class="tab-btn" data-tab="metrics" role="tab"><span>📏</span><span>מדדים</span></button>
       <button type="button" class="tab-btn" data-tab="weekly" role="tab"><span>📊</span><span>שבועי</span></button>
       <button type="button" class="tab-btn" data-tab="charts" role="tab"><span>📈</span><span>גרפים</span></button>
@@ -2422,12 +2443,12 @@
     </div>
 
 
-    <div class="ai-target-bar" aria-label="תאריך ושעת יעד להזנה">
-      <label>
+    <div class="ai-target-bar" id="aiTargetBar" aria-label="תאריך ושעת יעד להזנה">
+      <label id="aiTargetDayLabelWrap">
         <span>📅 לאיזה יום להזין?</span>
         <select id="aiTargetDaySelect"></select>
       </label>
-      <label>
+      <label id="aiTargetTimeLabelWrap">
         <span>🕒 שעת הארוחה</span>
         <input type="time" id="aiTargetTimeInput" />
       </label>
@@ -4196,7 +4217,7 @@
 
     const CHART_METRICS = [
       { key: 'calories', label: 'קלוריות יומי', unit: 'קלוריות', type: 'bar', color: '#d97706', dec: 0, zeroBase: true, get: (d, s) => s.totalCals > 0 ? s.totalCals : null },
-      { key: 'proteinTotal', label: 'חלבון כולל', unit: 'ג׳', type: 'bar', color: '#059669', dec: 1, zeroBase: true, get: (d, s) => s.proteinTotal > 0 ? s.proteinTotal : null },
+      { key: 'proteinTotal', label: 'סה"כ חלבון', unit: 'ג׳', type: 'bar', color: '#059669', dec: 1, zeroBase: true, get: (d, s) => s.proteinTotal > 0 ? s.proteinTotal : null },
       { key: 'proteinClean', label: 'חלבון נקי', unit: 'ג׳', type: 'bar', color: '#0f766e', dec: 1, zeroBase: true, get: (d, s) => s.proteinClean > 0 ? s.proteinClean : null },
       { key: 'proteinOther', label: 'חלבון משני', unit: 'ג׳', type: 'bar', color: '#64748b', dec: 1, zeroBase: true, get: (d, s) => s.proteinOther > 0 ? s.proteinOther : null },
       { key: 'tef', label: 'TEF יומי', unit: 'קלוריות', type: 'bar', color: '#0284c7', dec: 1, zeroBase: true, get: (d, s) => Math.abs(s.tefCals) > 0 ? Math.abs(s.tefCals) : null },
@@ -4211,8 +4232,8 @@
     ];
 
     // Default: ALL timeframes and ALL metrics selected (open by default)
-    let selectedRanges = new Set(CHART_RANGES.map((r) => r.key));
-    let selectedMetrics = new Set(CHART_METRICS.map((m) => m.key));
+    let selectedRanges = new Set(['week']);
+    let selectedMetrics = new Set(['balance', 'proteinTotal', 'weight', 'steps']);
     let rangeOffsets = { week: 0, month: 0, year: 0 };
 
     function getWeekGroupsOrdered() {
@@ -4277,7 +4298,10 @@
           points.push({
             label: d.weekday ? d.weekday.slice(0, 2) : (d.date ? d.date.slice(8) : ''),
             fullLabel: `${d.weekday || ''} ${fmtDateHe(d.date)}`,
-            value: val
+            value: val,
+            pctOfProtein: ((metric.key === 'proteinClean' || metric.key === 'proteinOther') && st.proteinTotal > 0 && val !== null) ? Math.round((val / st.proteinTotal) * 100) : null,
+            dayTarget: (metric.key === 'proteinTotal') ? Math.round((Number(d?.measurements?.weight) || Number(getUserProfile()?.weight) || 75) * (typeof getProteinPerKg === 'function' ? getProteinPerKg(getUserProfile(), getDayGoalSpec(d).mode) : 2.0)) : null,
+            dayWeight: (metric.key === 'proteinTotal') ? (Number(d?.measurements?.weight) || Number(getUserProfile()?.weight) || 75) : null
           });
         });
       } else if (rangeKey === 'month') {
@@ -4386,13 +4410,61 @@
       tipEl.innerHTML = `<span>${lastValid.fullLabel}</span><strong>${fmtNum(lastValid.value, metric.dec)}${unitSuffix}</strong>`;
       card.appendChild(tipEl);
 
-      const W = 440, H = 185;
-      const padL = 44, padR = 16, padT = 16, padB = 30;
+      // Compute dynamic target reference line before SVG so we can show clear HTML badge + SVG line
+      let targetValPre = null;
+      let targetBadgeTxt = '';
+      try {
+        const curDay = days[currentIndex] || days[days.length - 1];
+        const prof = getUserProfile();
+        const sp = curDay ? getDayGoalSpec(curDay) : { mode: 'cut', target: -500 };
+        const wRef = Number(curDay?.measurements?.weight) || Number(prof?.weight) || 75;
+        if (metric.key === 'balance') {
+          targetValPre = Number(sp.target) || 0;
+          targetBadgeTxt = `🎯 יעד מאזן יומי: ${targetValPre > 0 ? '+' : ''}${fmtNum(targetValPre, 0)} קל׳`;
+        } else if (metric.key === 'calories' && curDay) {
+          const stC = computeDayStats(curDay);
+          const bmrC = Math.round(wRef * 21);
+          targetValPre = Math.max(0, Math.round(bmrC + Math.round(bmrC * 0.10) + (stC.netBurn || 0) + (Number(sp.target) || 0)));
+          targetBadgeTxt = `🎯 יעד תקציב קלורי: ${fmtNum(targetValPre, 0)} קל׳`;
+        }
+      } catch (e) {}
+      if (targetBadgeTxt) {
+        const tBadge = document.createElement('div');
+        tBadge.style.cssText = 'background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; border-radius:9px; padding:5px 10px; font-size:0.76rem; font-weight:800; text-align:center;';
+        tBadge.textContent = targetBadgeTxt;
+        card.appendChild(tBadge);
+      }
+
+      const W = 440, H = 195;
+      const padL = 50, padR = 16, padT = 22, padB = 30;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
 
+      // Compute dynamic target reference line for key metrics
+      let targetVal = null;
+      let targetLabel = '';
+      try {
+        const curDay = days[currentIndex] || days[days.length - 1];
+        const prof = getUserProfile();
+        const sp = curDay ? getDayGoalSpec(curDay) : { mode: 'cut', target: -500 };
+        const wRef = Number(curDay?.measurements?.weight) || Number(prof?.weight) || 75;
+        if (metric.key === 'balance') {
+          targetVal = Number(sp.target) || 0;
+          targetLabel = `יעד יומי: ${targetVal > 0 ? '+' : ''}${fmtNum(targetVal, 0)}`;
+        } else if (metric.key === 'calories' && curDay) {
+          const stC = computeDayStats(curDay);
+          const bmrC = Math.round(wRef * 21);
+          targetVal = Math.max(0, Math.round(bmrC + Math.round(bmrC * 0.10) + (stC.netBurn || 0) + (Number(sp.target) || 0)));
+          targetLabel = `יעד תקציב: ${fmtNum(targetVal, 0)}`;
+        }
+      } catch (e) {}
+
       let yMin = metric.zeroBase ? Math.min(0, minV) : minV;
       let yMax = metric.zeroBase ? Math.max(0, maxV) : maxV;
+      if (targetVal !== null) {
+        yMin = Math.min(yMin, targetVal);
+        yMax = Math.max(yMax, targetVal);
+      }
       if (yMax === yMin) {
         yMax += 1;
         yMin = metric.zeroBase ? Math.min(0, yMin) : yMin - 1;
@@ -4435,7 +4507,17 @@
           const fill = metric.signed ? (p.value <= 0 ? '#059669' : '#dc2626') : metric.color;
           svgParts.push(`<rect class="chart-hit" data-idx="${i}" x="${(cx - barW / 2).toFixed(1)}" y="${topY.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="5" fill="${fill}" opacity="0.9" style="cursor:pointer;" />`);
           const lblY = p.value >= 0 ? topY - 4 : topY + barH + 11;
-          svgParts.push(`<text x="${cx.toFixed(1)}" y="${Math.max(11, Math.min(H - 20, lblY)).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#0f172a" font-weight="700">${fmtNum(p.value, metric.dec)}</text>`);
+          const baseLblY = Math.max(11, Math.min(H - 20, lblY));
+          svgParts.push(`<text x="${cx.toFixed(1)}" y="${baseLblY.toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#0f172a" font-weight="700">${fmtNum(p.value, metric.dec)}</text>`);
+          if (p.pctOfProtein !== null && p.pctOfProtein !== undefined) {
+            const pctCol = (metric.key === 'proteinOther')
+              ? (p.pctOfProtein > 30 ? '#b91c1c' : (p.pctOfProtein > 20 ? '#c2410c' : '#047857'))
+              : (p.pctOfProtein >= 80 ? '#047857' : '#c2410c');
+            svgParts.push(`<text x="${cx.toFixed(1)}" y="${Math.max(10, baseLblY - 10).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="${pctCol}" font-weight="800">${p.pctOfProtein}%</text>`);
+          } else if (metric.key === 'proteinTotal' && p.dayTarget) {
+            const hit = p.value >= p.dayTarget;
+            svgParts.push(`<text x="${cx.toFixed(1)}" y="${Math.max(10, baseLblY - 10).toFixed(1)}" text-anchor="middle" font-size="8" fill="${hit ? '#047857' : '#b91c1c'}" font-weight="800">/${p.dayTarget}</text>`);
+          }
         });
       } else {
         const coords = [];
@@ -4460,17 +4542,64 @@
 
       const svgWrap = document.createElement('div');
       svgWrap.className = 'chart-wrap';
+      if (targetVal !== null) {
+        const ty = yToPx(targetVal);
+        svgParts.push(`<line x1="${padL}" y1="${ty.toFixed(1)}" x2="${W - padR}" y2="${ty.toFixed(1)}" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="6,4" />`);
+        const pillW = 54, pillH = 15;
+        const pillX = W - padR - pillW;
+        const pillY = Math.max(padT, Math.min(H - padB - pillH, ty - pillH - 2));
+        svgParts.push(`<rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1" />`);
+        svgParts.push(`<text x="${(pillX + pillW / 2).toFixed(1)}" y="${(pillY + 11).toFixed(1)}" text-anchor="middle" fill="#b91c1c" font-size="9.5" font-weight="900">${fmtNum(targetVal, 0)}${metric.key === 'proteinTotal' ? 'g' : ''}</text>`);
+      }
       svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; height:auto;" dir="ltr">${svgParts.join('')}</svg>`;
       svgWrap.querySelectorAll('.chart-hit').forEach((el) => {
         el.addEventListener('click', () => {
           const idx = Number(el.dataset.idx);
           const pt = points[idx];
           if (pt && pt.value !== null) {
-            tipEl.innerHTML = `<span>${pt.fullLabel}</span><strong>${fmtNum(pt.value, metric.dec)}${unitSuffix}</strong>`;
+            const pctTxt = (pt.pctOfProtein !== null && pt.pctOfProtein !== undefined)
+              ? ` (${pt.pctOfProtein}% מסה״כ חלבון)`
+              : ((metric.key === 'proteinTotal' && pt.dayTarget) ? ` מתוך יעד ${pt.dayTarget} ג׳ (${fmtNum(pt.dayWeight, 1)} ק״ג)` : '');
+            tipEl.innerHTML = `<span>${pt.fullLabel}</span><strong>${fmtNum(pt.value, metric.dec)}${unitSuffix}${pctTxt}</strong>`;
           }
         });
       });
       card.appendChild(svgWrap);
+      if (metric.key === 'proteinTotal') {
+        try {
+          const scopeDays = days.filter((d) => {
+            const st = computeDayStats(d);
+            return st.proteinTotal > 0;
+          }).slice(-7);
+          let sumTot = 0, sumClean = 0, sumOther = 0;
+          scopeDays.forEach((d) => {
+            const st = computeDayStats(d);
+            sumTot += st.proteinTotal || 0;
+            sumClean += st.proteinClean || 0;
+            sumOther += st.proteinOther || 0;
+          });
+          if (sumTot > 0) {
+            const cleanPct = Math.round((sumClean / sumTot) * 100);
+            const otherPct = Math.max(0, 100 - cleanPct);
+            const secCol = otherPct > 30 ? '#b91c1c' : (otherPct > 20 ? '#c2410c' : '#047857');
+            const secBg = otherPct > 30 ? '#fef2f2' : (otherPct > 20 ? '#fff7ed' : '#ecfdf5');
+            const pBox = document.createElement('div');
+            pBox.style.cssText = `background:${secBg}; border:1px solid ${secCol}44; color:${secCol}; border-radius:10px; padding:7px 10px; font-size:0.74rem; font-weight:800; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;`;
+            pBox.innerHTML = `<span>🎯 עיקרי (נקי): ${cleanPct}% (יעד 80% ומעלה)</span><span>משני: ${otherPct}% (יעד עד 20%)</span>`;
+            card.appendChild(pBox);
+          }
+        } catch (e) {}
+      } else if (metric.key === 'proteinClean') {
+        const b = document.createElement('div');
+        b.style.cssText = 'background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; border-radius:10px; padding:6px 10px; font-size:0.74rem; font-weight:800; text-align:center;';
+        b.textContent = '🎯 יעד חלבון עיקרי (נקי): 80% ומעלה מסה״כ החלבון היומי';
+        card.appendChild(b);
+      } else if (metric.key === 'proteinOther') {
+        const b = document.createElement('div');
+        b.style.cssText = 'background:#fff7ed; border:1px solid #fed7aa; color:#c2410c; border-radius:10px; padding:6px 10px; font-size:0.74rem; font-weight:800; text-align:center;';
+        b.textContent = '🎯 יעד חלבון משני: עד 20% מסה״כ החלבון היומי (אדום מעל 30%)';
+        card.appendChild(b);
+      }
       return card;
     }
 
@@ -4825,20 +4954,23 @@
     function getPersonaPromptRule(p) {
       if (p === 'female') {
         return `[זהות ודמות חובה:
-- את **ג'ימה**, המאמנת והחברה הווירטואלית של המשתמש/ת לכושר ותזונה.
-- דברי תמיד בלשון נקבה טבעית וחמה ("אני ג'ימה", "חישבתי", "שמחתי", "בדקתי", "אשמח").]`;
+- את ג'ימה, המאמנת האישית המקצועית והחמה לכושר ותזונה.
+- דברי תמיד בלשון נקבה טבעית, מכבדת ונקייה ("חישבתי", "בדקתי", "עדכנתי", "אשמח").
+- אל תציגי את עצמך מחדש באמצע שיחה (אסור לכתוב "שלום, אני ג'ימה" בתגובות המשך).]`;
       }
       return `[זהות ודמות חובה:
-- אתה **ג'ימי**, המאמן והחבר הווירטואלי של המשתמש/ת לכושר ותזונה.
-- דבר תמיד בלשון זכר טבעית וחמה ("אני ג'ימי", "חישבתי", "שמחתי", "בדקתי", "אשמח").]`;
+- אתה ג'ימי, המאמן האישי המקצועי והחם לכושר ותזונה.
+- דבר תמיד בלשון זכר טבעית, מכבדת ונקייה ("חישבתי", "בדקתי", "עדכנתי", "אשמח").
+- אל תציג את עצמך מחדש באמצע שיחה (אסור לכתוב "שלום, אני ג'ימי" בתגובות המשך).]`;
     }
 
     const GLOBAL_STYLE_RULE = `
 
-[כללי עיצוב וסגנון חובה לכל הצ'אטים:
-- ענה קצר, ממוקד, שירותי וחם — בלי חפירות, בלי פסקאות ארוכות ובלי הערות טכניות על JSON או שמות שדות באנגלית (אל תכתוב "שדה ה-time ריק", "Protein Total" וכדומה).
-- שלב אימוג'ים טבעיים ונקיים ומחמאה קצרה אחת שמעודדת את המשתמש (למשל על עקביות, שקילה מדויקת או בחירה חכמה).
-- דבר בגובה העיניים בצורה נעימה, חברית, מכבדת ומנומסת — אסור בהחלט להשתמש בסלנג כמו "אחי", "אחותי", "גבר", "כפרה", "נשמה" או "ברו".
+[כללי עיצוב, סגנון ודיוק חובה לכל הצ'אטים:
+- ענה קצר, ממוקד, מקצועי וחם — בלי חפירות, בלי פסקאות ארוכות ובלי להתחנף או להשתמש בקלישאות.
+- אסור בהחלט להשתמש בסלנג או כינויי חיבה מוגזמים כמו: "מאמא", "מאמי", "מותק", "בובה", "מלכה", "יפה שלי", "חיים", "נשמה", "כפרה", "אחי", "אחותי", "גבר", "ברו".
+- אסור בהחלט להזכיר מונחים טכניים או שמות שדות באנגלית כמו JSON, "בלוק JSON", action_json, "דשבורד", "שדה", "time", "Protein Total". דבר אך ורק בעברית טבעית ופשוטה.
+- כלל ברזל על התאמה מוחלטת: המספרים בתוך כפתור העדכון של האפליקציה (action_json) חייבים להיות זהים בדיוק (עד הספרה!) למספרים שחישבת וכתבת בטקסט ההסבר. אם המשתמש מתקן סכום קלוריות, משקל או חלבון — חובה לעדכן מיד את המספרים החדשים בפועל גם בטקסט וגם בכפתור!
 - אסור בהחלט להשתמש בסימני דולר ($), LaTeX, כותרות עם #, קווים מפרידים (---) או כוכביות כפולות (**)!]`;
 
     function buildChannelSystemPrompt(channel, basePrompt) {
@@ -5171,6 +5303,10 @@
       document.getElementById('aiTefQuickBar').classList.toggle('visible', activeAiChannel === 'tef');
       const insBar = document.getElementById('aiInsightsQuickBar'); if (insBar) insBar.classList.toggle('visible', activeAiChannel === 'insights');
       const carBar = document.getElementById('aiCardioQuickBar'); if (carBar) carBar.classList.toggle('visible', activeAiChannel === 'cardio');
+      const tgtBar = document.getElementById('aiTargetBar');
+      const tgtTimeWrap = document.getElementById('aiTargetTimeLabelWrap');
+      if (tgtBar) tgtBar.style.display = activeAiChannel === 'insights' ? 'none' : '';
+      if (tgtTimeWrap) tgtTimeWrap.style.display = activeAiChannel === 'nutrition' ? '' : 'none';
 
       document.querySelectorAll('.ai-ch-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.channel === activeAiChannel);
@@ -6295,7 +6431,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v73'
+        appVersion: 'v80'
       };
     }
 
@@ -6879,6 +7015,23 @@
 
     setInterval(checkSuppReminders, 30000);
     renderSupps();
+
+  
+    // Bulletproof force scroll-to-top on startup (v78)
+    function forceTopNow() {
+      try {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        const appEl = document.querySelector('.app');
+        if (appEl) appEl.scrollTop = 0;
+      } catch (e) {}
+    }
+    if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+    forceTopNow();
+    window.addEventListener('DOMContentLoaded', () => { forceTopNow(); setTimeout(forceTopNow, 50); });
+    window.addEventListener('load', () => { forceTopNow(); setTimeout(forceTopNow, 80); setTimeout(forceTopNow, 260); });
+    window.addEventListener('pageshow', () => { forceTopNow(); setTimeout(forceTopNow, 60); });
 
   </script>
 </body>
