@@ -1759,6 +1759,7 @@
       font-weight: 700;
       color: #0f172a;
     }
+    #aiKeyPanel { display: none !important; }
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1919,7 +1920,8 @@
         <div style="display:flex; flex-direction:column; align-items:center; width:100%; gap:4px; margin-bottom:4px;">
           <img src="data:image/jpeg;base64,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" alt="Gymy" style="width:112px; height:112px; object-fit:contain; border-radius:22px; filter:drop-shadow(0 8px 18px rgba(15,23,42,0.12)); display:block; background:#fff; padding:3px;" />
           <div class="subtitle" id="dayMetaSubtitle" style="text-align:center;"></div>
-          <button type="button" class="cloud-status-pill" id="cloudStatusBtn" title="סטטוס גיבוי ענן">☁️ לא מחובר לענן</button>
+          <div style="font-size:0.62rem; color:#94a3b8; font-weight:700;">v73</div>
+          <button type="button" class="cloud-status-pill" id="cloudStatusBtn" title="גרסה v73 · סטטוס גיבוי ענן">☁️ לא מחובר לענן</button>
         </div>
         <div class="top-actions" style="justify-content:center; flex-wrap:wrap; width:100%;">
           <button type="button" class="pill-btn" id="openProfileBtn" title="פרופיל אישי">👤</button>
@@ -2484,7 +2486,7 @@
       </div>
     </div>
 
-    <div id="aiKeyPanel" style="display:none; padding:12px; background:#fffbeb; border-bottom:1px solid #fde68a; flex-direction:column; gap:8px;">
+    <div id="aiKeyPanel" style="display:none !important; visibility:hidden !important; height:0 !important; overflow:hidden !important; padding:12px; background:#fffbeb; border-bottom:1px solid #fde68a; flex-direction:column; gap:8px;">
       <div style="font-size:0.84rem; font-weight:800; color:#92400e;">🔑 חיבור מפתח Gemini API (חינמי ופרטי על הטלפון)</div>
       <div style="font-size:0.78rem; color:#78350f; line-height:1.45;">
         היכנס ל-<strong>aistudio.google.com</strong> ← לחץ <strong>Get API key</strong> ← <strong>Create API key</strong> (בלי כרטיס אשראי) והדבק כאן. המפתח נשמר רק בזיכרון הטלפון שלך.
@@ -3478,7 +3480,7 @@
       document.getElementById('openAiChatBtn')?.click();
       setTimeout(() => {
         if (!getAiKey().trim()) {
-          document.getElementById('aiKeyPanel').style.display = 'flex';
+          document.getElementById('aiKeyPanel').style.display = 'none';
           aiHistories[activeAiChannel].push({ role: 'user', text: shortLabel });
           aiHistories[activeAiChannel].push({ role: 'model', text: buildLocalWeeklySnapshot(weekGroup) });
           renderAiMessages();
@@ -5263,7 +5265,7 @@
       if (aiBusy) return;
       const key = getAiKey().trim();
       if (!key) {
-        document.getElementById('aiKeyPanel').style.display = 'flex';
+        document.getElementById('aiKeyPanel').style.display = 'none';
         showToast('הזן קודם מפתח Gemini API חינמי');
         return;
       }
@@ -5454,7 +5456,7 @@
 
     document.getElementById('aiSettingsToggleBtn').addEventListener('click', () => {
       const p = document.getElementById('aiKeyPanel');
-      p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+      p.style.display = 'none';
     });
 
     document.getElementById('aiNewChatBtn').addEventListener('click', () => {
@@ -5786,7 +5788,7 @@
       document.getElementById('openAiChatBtn')?.click();
       setTimeout(() => {
         if (!getAiKey().trim()) {
-          document.getElementById('aiKeyPanel').style.display = 'flex';
+          document.getElementById('aiKeyPanel').style.display = 'none';
           aiHistories[activeAiChannel].push({ role: 'user', text: shortLabel });
           aiHistories[activeAiChannel].push({ role: 'model', text: `⏪ סיכום מיידי לאתמול (${fmtDateHe(yDay.date)}):\n• מאזן קלורי: ${fmtNum(st.dailyBalance)} מתוך ${fmtNum(sp.target)} (${balanceSignLabel(st.dailyBalance)})\n• קלוריות: ${fmtNum(st.totalCals)} מתוך ${fmtNum(budgetD)}\n• חלבון: ${fmtNum(Math.round(st.proteinTotal))} מתוך ${fmtNum(pTarget)} ג׳ (משני ${secPct}%)\n\n🔑 לניתוח עומק מלא מג׳ימי: הדבק מפתח Gemini API למעלה ולחץ שוב.` });
           renderAiMessages();
@@ -5891,7 +5893,7 @@
       document.getElementById('openAiChatBtn')?.click();
       setTimeout(() => {
         if (!getAiKey().trim()) {
-          document.getElementById('aiKeyPanel').style.display = 'flex';
+          document.getElementById('aiKeyPanel').style.display = 'none';
           aiHistories[activeAiChannel].push({ role: 'user', text: shortLabel });
           aiHistories[activeAiChannel].push({ role: 'model', text: `🏋️ סטטוס התאוששות להיום (${fmtDateHe(todayIso)}):\n${partStatus}\n\n🔑 להמלצת אימון מותאמת אישית עם פוקוס תרגילים ואירובי: הדבק מפתח Gemini API למעלה ולחץ שוב.` });
           renderAiMessages();
@@ -5935,7 +5937,7 @@
       document.getElementById('openAiChatBtn')?.click();
       setTimeout(() => {
         if (!getAiKey().trim()) {
-          document.getElementById('aiKeyPanel').style.display = 'flex';
+          document.getElementById('aiKeyPanel').style.display = 'none';
           aiHistories[activeAiChannel].push({ role: 'user', text: shortLabel });
           aiHistories[activeAiChannel].push({ role: 'model', text: `🍽️ מצב נוכחי להיום:\n• קלוריות שנותרו: ${fmtNum(calRem)} (מתוך ${fmtNum(budgetD)})\n• חלבון שנותר: ${fmtNum(pRem)} ג׳ (משני כרגע: ${secPct}%)\n\n🔑 להמלצות ארוחה מותאמות אישית מהבית: הדבק מפתח Gemini API למעלה ולחץ שוב.` });
           renderAiMessages();
@@ -6293,7 +6295,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v72'
+        appVersion: 'v73'
       };
     }
 
