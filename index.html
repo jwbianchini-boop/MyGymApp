@@ -1973,6 +1973,9 @@
       <button type="submit" id="profSubmitBtn" class="btn-primary" style="padding:13px; font-size:1rem; border-radius:14px;">
         🚀 התחל עם ג'ימי
       </button>
+      <button type="button" class="btn-secondary" id="profApplyWeekBtn" style="padding:10px 12px; border-radius:12px; font-size:0.84rem; font-weight:800; color:#0f766e; border-color:#5eead4; background:#f0fdfa;">
+        🔄 החל מטרה זו גם על כל השבוע הנוכחי (מיום ראשון)
+      </button>
       <button type="button" class="btn-secondary" id="profCancelBtn" style="display:none; padding:10px; border-radius:12px;">
         ביטול
       </button>
@@ -6076,6 +6079,36 @@
       showToast(`פרופיל נשמר! בהצלחה, ${name} 💪`);
     });
 
+    document.getElementById('profApplyWeekBtn')?.addEventListener('click', () => {
+      const curDay = days[currentIndex];
+      if (!curDay || !curDay.date) return;
+      const [yy, mm, dd] = String(curDay.date).split('-').map(Number);
+      if (!yy || !mm || !dd) return;
+      const dt = new Date(yy, mm - 1, dd);
+      dt.setDate(dt.getDate() - dt.getDay()); // Sunday of current week
+      const sunIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const name = document.getElementById('profNameInput').value.trim();
+      const weight = Number(document.getElementById('profWeightInput').value);
+      const height = Number(document.getElementById('profHeightInput').value);
+      const age = Number(document.getElementById('profAgeInput')?.value);
+      if (Number.isFinite(age) && age >= 18) {
+        saveUserProfile({ name, sex: profDraftSex, age, weight, height, goal: profDraftGoal, dailyTarget: profDraftDaily, proteinPerKg: profDraftProtPerKg });
+      }
+      let updatedCount = 0;
+      days.forEach((d) => {
+        if (d && d.date && d.date >= sunIso) {
+          d.goalMode = profDraftGoal;
+          d.goalTarget = profDraftDaily;
+          d.challengeTarget = profDraftDaily;
+          updatedCount++;
+        }
+      });
+      saveDays();
+      document.getElementById('profileOverlay').classList.remove('open');
+      render();
+      showToast(`המטרה עודכנה ל-${updatedCount} ימים (מיום ראשון ${fmtDateHe(sunIso)} והלאה)!`);
+    });
+
     const DISCLAIMER_KEY = 'jimmy_disclaimer_accepted_v1';
     function populateProfAgeSelect() {
       const sel = document.getElementById('profAgeInput');
@@ -6681,7 +6714,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v87'
+        appVersion: 'v88'
       };
     }
 
