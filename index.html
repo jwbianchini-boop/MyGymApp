@@ -5599,7 +5599,7 @@
         הקוד נקי ממידע אישי. בחר את קובץ הגיבוי הפרטי שלך (<code>hitov_2026_backup.json</code>) כדי לטעון את כל הימים ישירות לזיכרון הטלפון.
       </div>
     </div>
-    <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain" style="display:none;" />
+    <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain,*/*" style="display:none;" />
 
     <div class="ai-smart-grid" id="homeAiSmartGrid" aria-label="פעולות חכמות עם AI">
       <button type="button" class="ai-smart-btn primary" id="homePrevWeekSummaryBtn">✨ סיכום שבוע קודם</button>
@@ -8883,36 +8883,46 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(String(reader.result || ''));
+          const rawTxt = String(reader.result || '').replace(/^\uFEFF/, '').trim();
+          const parsedRaw = JSON.parse(rawTxt);
+          const parsed = Array.isArray(parsedRaw)
+            ? parsedRaw
+            : (parsedRaw && Array.isArray(parsedRaw.days) ? parsedRaw.days : null);
           if (!Array.isArray(parsed) || parsed.length === 0) {
             showToast('קובץ הגיבוי אינו תקין');
             return;
           }
-          const byDate = new Map();
-          const hasData = (dObj) => {
-            if (!dObj) return false;
-            if (Array.isArray(dObj.meals) && dObj.meals.length > 0) return true;
-            if (dObj.measurements && Number(dObj.measurements.weight) > 0) return true;
-            const w = dObj.workouts || {};
-            return (Number(w.strength?.calories) > 0) || (Number(w.abs?.calories) > 0) || (Number(w.cardio1?.calories) > 0) || (Number(w.cardio2?.calories) > 0) || (Number(w.steps?.count) > 0);
-          };
-          days.forEach((dObj) => { if (dObj && dObj.date) byDate.set(dObj.date, dObj); });
-          let addedCount = 0;
-          parsed.forEach((dObj) => {
-            if (!dObj || !dObj.date) return;
-            const existing = byDate.get(dObj.date);
-            if (!existing || (!hasData(existing) && hasData(dObj))) {
-              byDate.set(dObj.date, dObj);
-              addedCount++;
-            }
-          });
-          days = Array.from(byDate.values()).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+          const validParsed = parsed.filter((dObj) => dObj && dObj.date);
+          if (validParsed.length === 0) {
+            showToast('לא נמצאו ימים תקינים בקובץ הגיבוי');
+            return;
+          }
+          const merged = (typeof mergeDaysNonDestructive === 'function')
+            ? mergeDaysNonDestructive(validParsed, days, true)
+            : validParsed;
+          const prevCount = Array.isArray(days) ? days.length : 0;
+          days = merged;
+          if (parsedRaw && !Array.isArray(parsedRaw) && Array.isArray(parsedRaw.lifts)) {
+            try {
+              const curLifts = JSON.parse(localStorage.getItem(LIFTS_STORAGE_KEY) || '[]');
+              const mLifts = (typeof mergeLiftsNonDestructive === 'function')
+                ? mergeLiftsNonDestructive(parsedRaw.lifts, curLifts)
+                : parsedRaw.lifts;
+              localStorage.setItem(LIFTS_STORAGE_KEY, JSON.stringify(mLifts));
+            } catch (le) {}
+          }
           currentIndex = findDefaultIndex(days);
           saveDays();
-          render();
-          showToast(`מוזגו ${addedCount} ימים חדשים (סה"כ ${days.length} ימים — הנתונים הקיימים נשמרו!)`);
+          if (typeof render === 'function') render();
+          if (typeof renderLifts === 'function') { try { renderLifts(); } catch (le) {} }
+          if (typeof pushCloudState === 'function' && cloudUser && fbDb) {
+            cloudInitialPullDone = true;
+            pushCloudState();
+          }
+          const added = Math.max(0, days.length - prevCount);
+          showToast(`✅ הגיבוי נטען! סה"כ ${days.length} ימים (${added > 0 ? `+${added} חדשים` : 'מוזגו בהצלחה'})`);
         } catch (err) {
-          showToast('שגיאה בקריאת הקובץ — ודא שזה קובץ JSON');
+          showToast('שגיאה בקריאת הקובץ — ודא שזה קובץ JSON תקין');
         }
         e.target.value = '';
       };
@@ -11606,7 +11616,7 @@
         suppsLogs,
         customMetrics: (typeof getCustomMetrics === 'function' ? getCustomMetrics() : []),
         updatedAt: Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now(),
-        appVersion: 'v142'
+        appVersion: 'v143'
       };
     }
 
@@ -13964,12 +13974,13 @@
         }
       };
 
-      if (hrConnectBtn) hrConnectBtn.addEventListener('click', connectBleHr);
+      if (hrConnectBtn) hrConnectBtn.addEventListener('click', () => connectBleHr(false));
       window._jimmyBleHr = {
         connect: () => connectBleHr(false),
         connectAll: () => connectBleHr(true),
         disconnect: disconnectBleHr,
         isConnected: () => bleConnected,
+        getLiveBpm: () => hrLiveBpm,
         getStats: () => ({ bpm: hrLiveBpm, sum: hrSum, count: hrCount, max: hrMax, name: bleDeviceName }),
         resetStats: () => { hrLiveBpm = 0; hrSum = 0; hrCount = 0; hrMax = 0; renderHrUi(); },
         subscribe: (fn) => {
