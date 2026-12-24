@@ -6603,6 +6603,7 @@
           <span class="lw-hr-chip" id="lwHrMaxChip">שיא: --</span>
           <span class="lw-hr-chip" id="lwHrCountChip">דגימות: 0</span>
         </div>
+        <button type="button" id="lwHrScanAllBtn" style="background:none;border:none;color:rgba(253,164,175,0.85);font-family:inherit;font-size:0.68rem;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 0;align-self:flex-start;">לא מוצא את השעון? הצג את כל מכשירי ה-Bluetooth</button>
         <div class="lw-hr-hint" id="lwHrHint">ב-Fitbit Air: פתח את אפליקציית Google Health ← סמל המכשיר ← Fitbit Air ← Share heart rate.</div>
       </div>
 
@@ -6785,6 +6786,7 @@
           <span class="lw-hr-chip" id="lsHrMaxChip">שיא: --</span>
           <span class="lw-hr-chip" id="lsHrCountChip">דגימות: 0</span>
         </div>
+        <button type="button" id="lsHrScanAllBtn" style="background:none;border:none;color:rgba(253,164,175,0.85);font-family:inherit;font-size:0.68rem;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 0;align-self:flex-start;">לא מוצא את השעון? הצג את כל מכשירי ה-Bluetooth</button>
       </div>
 
       <div class="ls-rest-bar">
@@ -11604,12 +11606,95 @@
         suppsLogs,
         customMetrics: (typeof getCustomMetrics === 'function' ? getCustomMetrics() : []),
         updatedAt: Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now(),
-        appVersion: 'v140'
+        appVersion: 'v142'
       };
+    }
+
+    const CLOUD_DAYS_COUNT_KEY = 'jimmy_cloud_days_count_v1';
+    const AUTO_BACKUP_KEY = 'hitov_2026_auto_backup_v1';
+    let cloudInitialPullDone = false;
+
+    function dayRichnessScore(d) {
+      if (!d || typeof d !== 'object') return 0;
+      let score = 0;
+      if (Array.isArray(d.meals)) score += d.meals.length * 10;
+      if (d.workouts) {
+        if (d.workouts.cardio1 && (Number(d.workouts.cardio1.calories) > 0 || (d.workouts.cardio1.desc || '').trim())) score += 8;
+        if (d.workouts.cardio2 && (Number(d.workouts.cardio2.calories) > 0 || (d.workouts.cardio2.desc || '').trim())) score += 8;
+        if (d.workouts.strength && (Number(d.workouts.strength.calories) > 0 || (d.workouts.strength.desc || '').trim())) score += 8;
+        if (d.workouts.abs && (Number(d.workouts.abs.calories) > 0 || (d.workouts.abs.desc || '').trim())) score += 6;
+        if (d.workouts.steps && Number(d.workouts.steps.calories) > 0) score += 4;
+      }
+      if (d.metrics && (Number(d.metrics.weight) > 0 || Number(d.metrics.waistRelaxed) > 0 || Number(d.metrics.arm) > 0)) score += 6;
+      if ((d.note || '').trim()) score += 2;
+      return score;
+    }
+
+    function isStarterOnlyDays(arr) {
+      if (!Array.isArray(arr) || arr.length === 0) return true;
+      if (arr.length === 1 && arr[0] && arr[0].id === 'day-starter' && dayRichnessScore(arr[0]) === 0) return true;
+      return false;
+    }
+
+    function mergeDaysNonDestructive(cloudDays, localDays, preferLocalOnTie) {
+      const map = new Map();
+      const safeCloud = Array.isArray(cloudDays) ? cloudDays : [];
+      const safeLocal = Array.isArray(localDays) ? localDays : [];
+
+      safeCloud.forEach((d) => {
+        if (d && d.date) map.set(d.date, d);
+      });
+      safeLocal.forEach((ld) => {
+        if (!ld || !ld.date) return;
+        // Skip empty starter placeholder when cloud already has real data
+        if (ld.id === 'day-starter' && dayRichnessScore(ld) === 0 && map.size > 0) return;
+        if (!map.has(ld.date)) {
+          map.set(ld.date, ld);
+          return;
+        }
+        const cd = map.get(ld.date);
+        const lScore = dayRichnessScore(ld);
+        const cScore = dayRichnessScore(cd);
+        if (lScore > cScore) map.set(ld.date, ld);
+        else if (lScore === cScore && preferLocalOnTie && lScore > 0) map.set(ld.date, ld);
+      });
+      return Array.from(map.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    }
+
+    function mergeLiftsNonDestructive(cloudLifts, localLifts) {
+      const map = new Map();
+      const keyOf = (x) => x.id || `${x.date}||${x.exercise}||${x.time || ''}`;
+      (Array.isArray(cloudLifts) ? cloudLifts : []).forEach((x) => { if (x) map.set(keyOf(x), x); });
+      (Array.isArray(localLifts) ? localLifts : []).forEach((x) => { if (x) map.set(keyOf(x), x); });
+      return Array.from(map.values());
+    }
+
+    function mergeCustomMetricsNonDestructive(cloudM, localM) {
+      const map = new Map();
+      (Array.isArray(cloudM) ? cloudM : []).forEach((x) => { if (x && x.id) map.set(x.id, x); });
+      (Array.isArray(localM) ? localM : []).forEach((x) => { if (x && x.id) map.set(x.id, x); });
+      return Array.from(map.values());
     }
 
     async function pushCloudState() {
       if (!cloudUser || !fbDb || cloudHydrating) return;
+      // CRITICAL GUARD: Never push to cloud before initial cloud pull finishes!
+      if (!cloudInitialPullDone) {
+        console.warn('Blocked cloud push before initial pull completed.');
+        return;
+      }
+      // CRITICAL GUARD: Never overwrite a multi-day cloud history with a starter shell!
+      let knownCloudCnt = 0;
+      try { knownCloudCnt = Number(localStorage.getItem(CLOUD_DAYS_COUNT_KEY)) || 0; } catch (e) {}
+      if (isStarterOnlyDays(days) && knownCloudCnt > 1) {
+        console.warn('Blocked overwriting cloud history with starter placeholder.');
+        return;
+      }
+      if (knownCloudCnt >= 5 && (!Array.isArray(days) || days.length <= 2)) {
+        console.warn('Blocked accidental shrink overwrite of cloud history.');
+        updateCloudPill('err', '⚠️ בוצעה הגנה מפני דריסת היסטוריה');
+        return;
+      }
       try {
         updateCloudPill('syncing', '⏳ מסנכרן לענן...');
         const pushTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now();
@@ -11617,6 +11702,9 @@
         payload.updatedAt = pushTs;
         await fbDb.collection('users').doc(cloudUser.uid).collection('appData').doc('state').set(payload, { merge: true });
         try {
+          if (Array.isArray(days) && days.length > 0) {
+            localStorage.setItem(CLOUD_DAYS_COUNT_KEY, String(days.length));
+          }
           const curLocalTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || 0;
           if (curLocalTs <= pushTs) localStorage.setItem(CLOUD_DIRTY_KEY, '0');
         } catch (e) {}
@@ -11628,14 +11716,14 @@
     }
 
     function scheduleCloudSync() {
-      if (!cloudUser || !fbDb || cloudHydrating) return;
+      if (!cloudUser || !fbDb || cloudHydrating || !cloudInitialPullDone) return;
       clearTimeout(cloudSyncTimer);
       cloudSyncTimer = setTimeout(() => { pushCloudState(); }, 350);
     }
 
     window.addEventListener('pagehide', () => {
       try {
-        if (localStorage.getItem(CLOUD_DIRTY_KEY) === '1' && cloudUser && fbDb && !cloudHydrating) {
+        if (cloudInitialPullDone && localStorage.getItem(CLOUD_DIRTY_KEY) === '1' && cloudUser && fbDb && !cloudHydrating) {
           clearTimeout(cloudSyncTimer);
           pushCloudState();
         }
@@ -11644,7 +11732,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         try {
-          if (localStorage.getItem(CLOUD_DIRTY_KEY) === '1' && cloudUser && fbDb && !cloudHydrating) {
+          if (cloudInitialPullDone && localStorage.getItem(CLOUD_DIRTY_KEY) === '1' && cloudUser && fbDb && !cloudHydrating) {
             clearTimeout(cloudSyncTimer);
             pushCloudState();
           }
@@ -11655,6 +11743,7 @@
     async function pullOrMigrateCloudState(user) {
       if (!fbDb || !user) return;
       cloudHydrating = true;
+      cloudInitialPullDone = false;
       updateCloudPill('syncing', '⏳ טוען מהענן...');
       try {
         const ref = fbDb.collection('users').doc(user.uid).collection('appData').doc('state');
@@ -11669,22 +11758,31 @@
             isLocalDirty = localStorage.getItem(CLOUD_DIRTY_KEY) === '1';
           } catch (e) {}
 
-          // Never overwrite newer or unsynced local data with a stale cloud snapshot on refresh!
-          const localHasDays = Array.isArray(days) && days.length > 0;
-          if (localHasDays && (isLocalDirty || localUpdatedAt > cloudUpdatedAt)) {
-            cloudHydrating = false;
-            await pushCloudState();
-            showToast('☁️ נשמרו נתונים מקומיים חדשים יותר וגובו לענן');
-            return;
+          const cloudDays = Array.isArray(data.days) ? data.days : [];
+          if (cloudDays.length > 0) {
+            try { localStorage.setItem(CLOUD_DAYS_COUNT_KEY, String(cloudDays.length)); } catch (e) {}
           }
+          // Save emergency local backup before merging
+          try {
+            if (Array.isArray(days) && days.length > 1) {
+              localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify({ savedAt: Date.now(), days }));
+            }
+          } catch (e) {}
 
-          if (Array.isArray(data.days) && data.days.length > 0) {
-            days = data.days;
+          const preferLocalOnTie = isLocalDirty || localUpdatedAt > cloudUpdatedAt;
+          const mergedDays = mergeDaysNonDestructive(cloudDays, days, preferLocalOnTie);
+          const localHadExtra = mergedDays.length > cloudDays.length || (isLocalDirty && !isStarterOnlyDays(days));
+
+          if (mergedDays.length > 0) {
+            days = mergedDays;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(days)); } catch (e) {}
           }
-          if (Array.isArray(data.lifts)) {
-            try { localStorage.setItem(LIFTS_STORAGE_KEY, JSON.stringify(data.lifts)); } catch (e) {}
-          }
+
+          let localLifts = [];
+          try { localLifts = JSON.parse(localStorage.getItem(LIFTS_STORAGE_KEY) || '[]'); } catch (e) {}
+          const mergedLifts = mergeLiftsNonDestructive(data.lifts, localLifts);
+          try { localStorage.setItem(LIFTS_STORAGE_KEY, JSON.stringify(mergedLifts)); } catch (e) {}
+
           if (data.profile && typeof data.profile === 'object') {
             try { localStorage.setItem(PROFILE_STORAGE, JSON.stringify(data.profile)); } catch (e) {}
           }
@@ -11694,36 +11792,50 @@
           if (data.aiPersona) {
             try { localStorage.setItem(AI_PERSONA_STORAGE, data.aiPersona); } catch (e) {}
           }
-          if (Array.isArray(data.suppsCatalog)) {
+          if (Array.isArray(data.suppsCatalog) && data.suppsCatalog.length > 0) {
             try { localStorage.setItem('jimmy_supps_catalog_v1', JSON.stringify(data.suppsCatalog)); } catch (e) {}
           }
-          if (Array.isArray(data.suppsSchedules)) {
+          if (Array.isArray(data.suppsSchedules) && data.suppsSchedules.length > 0) {
             try { localStorage.setItem('jimmy_supps_sched_v1', JSON.stringify(data.suppsSchedules)); } catch (e) {}
           }
           if (data.suppsLogs && typeof data.suppsLogs === 'object') {
             try { localStorage.setItem('jimmy_supps_logs_v1', JSON.stringify(data.suppsLogs)); } catch (e) {}
           }
-          if (Array.isArray(data.customMetrics)) {
-            try { localStorage.setItem(CUSTOM_MEAS_KEY, JSON.stringify(data.customMetrics)); } catch (e) {}
+          const localCm = (typeof getCustomMetrics === 'function') ? getCustomMetrics() : [];
+          const mergedCm = mergeCustomMetricsNonDestructive(data.customMetrics, localCm);
+          if (mergedCm.length > 0) {
+            try { localStorage.setItem(CUSTOM_MEAS_KEY, JSON.stringify(mergedCm)); } catch (e) {}
             if (typeof syncCustomMetricsToCharts === 'function') syncCustomMetricsToCharts();
           }
-          try {
-            localStorage.setItem(LOCAL_UPDATED_AT_KEY, String(cloudUpdatedAt || Date.now()));
-            localStorage.setItem(CLOUD_DIRTY_KEY, '0');
-          } catch (e) {}
+
+          cloudInitialPullDone = true;
+          cloudHydrating = false;
+
+          if (localHadExtra) {
+            await pushCloudState();
+            showToast('☁️ הנתונים מוזגו בבטחה וגובו לענן');
+          } else {
+            try {
+              localStorage.setItem(LOCAL_UPDATED_AT_KEY, String(cloudUpdatedAt || Date.now()));
+              localStorage.setItem(CLOUD_DIRTY_KEY, '0');
+            } catch (e) {}
+            updateCloudPill('online', `☁️ מסונכרן (${user.displayName || user.email?.split('@')[0] || 'חשבון'})`);
+            showToast('☁️ הנתונים שלך נטענו מהענן');
+          }
+
           if (typeof renderSupps === 'function') renderSupps();
-          currentIndex = Math.max(0, days.length - 1);
+          currentIndex = findDefaultIndex(days);
           if (typeof render === 'function') render();
           if (typeof renderLiftsTab === 'function') renderLiftsTab();
-          updateCloudPill('online', `☁️ מסונכרן (${user.displayName || user.email?.split('@')[0] || 'חשבון'})`);
-          showToast('☁️ הנתונים שלך נטענו מהענן');
         } else {
-          // First cloud login -> migrate existing local data safely into user's cloud account!
+          // First cloud login -> migrate existing local data safely into user's cloud account
           const initTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now();
           const payload = buildCloudSnapshot();
           payload.updatedAt = initTs;
           await fbDb.collection('users').doc(user.uid).collection('appData').doc('state').set(payload);
+          cloudInitialPullDone = true;
           try {
+            localStorage.setItem(CLOUD_DAYS_COUNT_KEY, String(Array.isArray(days) ? days.length : 0));
             localStorage.setItem(LOCAL_UPDATED_AT_KEY, String(initTs));
             localStorage.setItem(CLOUD_DIRTY_KEY, '0');
           } catch (e) {}
@@ -13809,7 +13921,7 @@
         renderHrUi();
       };
 
-      const connectBleHr = async () => {
+      const connectBleHr = async (scanAll = false) => {
         if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
           showToast('Bluetooth חי נתמך ב-Chrome באנדרואיד דרך האתר (GitHub Pages)');
           return;
@@ -13822,10 +13934,10 @@
         try {
           if (hrStatusEl) hrStatusEl.textContent = 'מחפש שעון דופק...';
           if (hrConnectBtn) hrConnectBtn.textContent = 'מחפש...';
-          const device = await navigator.bluetooth.requestDevice({
-            filters: [{ services: ['heart_rate'] }],
-            optionalServices: ['battery_service']
-          });
+          const reqOpts = scanAll
+            ? { acceptAllDevices: true, optionalServices: ['heart_rate', 'battery_service'] }
+            : { filters: [{ services: ['heart_rate'] }], optionalServices: ['heart_rate', 'battery_service'] };
+          const device = await navigator.bluetooth.requestDevice(reqOpts);
           bleDevice = device;
           bleDeviceName = device.name || 'שעון דופק';
           device.addEventListener('gattserverdisconnected', () => {
@@ -13854,7 +13966,8 @@
 
       if (hrConnectBtn) hrConnectBtn.addEventListener('click', connectBleHr);
       window._jimmyBleHr = {
-        connect: connectBleHr,
+        connect: () => connectBleHr(false),
+        connectAll: () => connectBleHr(true),
         disconnect: disconnectBleHr,
         isConnected: () => bleConnected,
         getStats: () => ({ bpm: hrLiveBpm, sum: hrSum, count: hrCount, max: hrMax, name: bleDeviceName }),
@@ -14406,17 +14519,14 @@
         const timerRestSec = Math.max(0, Math.round(getLiveRestTrackedSec()));
         const estRestSecTotal = sEstRestSec + aEstRestSec;
 
-        let activeRestSec = estRestSecTotal;
-        let restSource = 'estimated';
+        let activeRestSec = 0;
+        let restSource = 'derived';
         if (timerRestSec > 0) {
           activeRestSec = Math.min(timerRestSec, totalSessionSec);
           restSource = 'timer';
-        } else if (doneSets > 0 && totalSessionSec > rawWorkSec + 20) {
-          activeRestSec = Math.min(totalSessionSec, Math.max(0, totalSessionSec - rawWorkSec));
+        } else if (doneSets > 0) {
+          activeRestSec = Math.max(0, totalSessionSec - rawWorkSec);
           restSource = 'derived';
-        } else if (doneSets === 0) {
-          activeRestSec = 0;
-          restSource = 'estimated';
         }
 
         const sRatio = (sWorkSec + aWorkSec) > 0 ? (sWorkSec / (sWorkSec + aWorkSec)) : 1;
@@ -15531,6 +15641,18 @@
         pendingFn = onConfirm;
         bg.classList.add('open');
       };
+    })();
+
+  
+    (function wireBleScanAll() {
+      ['lwHrScanAllBtn', 'lsHrScanAllBtn'].forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.addEventListener('click', () => {
+          if (window._jimmyBleHr && window._jimmyBleHr.connectAll) {
+            window._jimmyBleHr.connectAll();
+          }
+        });
+      });
     })();
 
   </script>
