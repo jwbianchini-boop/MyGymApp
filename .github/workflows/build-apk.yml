@@ -1,0 +1,55 @@
+name: Build Gymy Android APK
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Prepare www and Capacitor Android
+        run: |
+          mkdir -p www
+          cp index.html sw.js manifest.json icon-192.png icon-512.png www/
+          npm install
+          npx cap add android
+          npx cap sync android
+      - name: Add Health Connect Steps Plugin
+        run: |
+          mkdir -p android/app/src/main/java/com/gymy/app
+          cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/GymyHealthPlugin.java
+          python3 - << 'PY'
+          import re
+          p = 'android/app/src/main/java/com/gymy/app/MainActivity.java'
+          t = open(p).read()
+          if 'GymyHealthPlugin' not in t:
+              t = t.replace('public class MainActivity extends BridgeActivity {}', 'import android.os.Bundle;\npublic class MainActivity extends BridgeActivity {\n  @Override public void onCreate(Bundle s) {\n    registerPlugin(GymyHealthPlugin.class);\n    super.onCreate(s);\n  }\n}')
+          open(p, 'w').write(t)
+          mp = 'android/app/src/main/AndroidManifest.xml'
+          m = open(mp).read()
+          perms = '\n<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n<uses-permission android:name="android.permission.VIBRATE" />\n<uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n<uses-permission android:name="android.permission.health.READ_STEPS" />\n'
+          open(mp, 'w').write(m.replace('<application', perms + '<application', 1))
+          gp = 'android/app/build.gradle'
+          g = open(gp).read()
+          if 'connect-client' not in g:
+              g = g.replace('dependencies {', 'dependencies {\n    implementation "androidx.health.connect:connect-client:1.1.0-alpha11"', 1)
+          g = re.sub(r'minSdkVersion\s+rootProject\.ext\.minSdkVersion', 'minSdkVersion 26', g)
+          open(gp, 'w').write(g)
+          PY
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gymy-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
