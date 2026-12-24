@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hitov-2026-v129';
+const CACHE_NAME = 'hitov-2026-v140';
 const ASSETS = [
   './',
   './index.html',
@@ -48,6 +48,23 @@ self.addEventListener('fetch', (event) => {
         }
         return resp;
       }).catch(() => caches.match('./index.html'));
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.postMessage({ type: 'JIMMY_FOCUS_LIVE_WORKOUT' });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow('./');
+      }
     })
   );
 });
