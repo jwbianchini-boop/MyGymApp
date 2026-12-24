@@ -1,0 +1,9 @@
+{
+  "appId": "com.gymy.app",
+  "appName": "Gymy",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

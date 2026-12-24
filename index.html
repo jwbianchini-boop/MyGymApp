@@ -5358,6 +5358,280 @@
     .perm-settings-lbl { font-size: 0.8rem; font-weight: 800; color: #0f172a; }
     .perm-settings-hint { font-size: 0.68rem; color: #64748b; }
 
+  
+    /* === v144: Parallel Swipeable Metrics & Persistent Live HR Dashboard === */
+    .home-page-switcher {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(8, 28, 36, 0.86);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      direction: rtl;
+    }
+    .home-page-dot {
+      border: none;
+      background: transparent;
+      color: rgba(204, 251, 241, 0.78);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .home-page-dot.active {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(13, 148, 136, 0.45);
+    }
+    .side-metrics-page {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background:
+        radial-gradient(circle at 85% 8%, rgba(244, 63, 94, 0.16), transparent 40%),
+        radial-gradient(circle at 12% 85%, rgba(20, 184, 166, 0.16), transparent 42%),
+        linear-gradient(170deg, #041318 0%, #071e26 55%, #030e13 100%);
+      color: #f0fdfa;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 58px 16px 96px;
+      direction: rtl;
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .side-metrics-page.open {
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .sm-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sm-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sm-title { font-size: 1.15rem; font-weight: 900; color: #f0fdfa; }
+    .sm-sub { font-size: 0.72rem; color: rgba(153, 246, 228, 0.74); margin-top: 1px; }
+    .sm-back-btn {
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      background: rgba(13, 148, 136, 0.16);
+      color: #ccfbf1;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sm-hr-hero {
+      border-radius: 22px;
+      padding: 16px;
+      background:
+        radial-gradient(circle at 18% 30%, rgba(244, 63, 94, 0.22), transparent 55%),
+        linear-gradient(155deg, rgba(24, 18, 28, 0.96), rgba(8, 22, 30, 0.96));
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sm-hr-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sm-hr-bpm-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .sm-hr-bpm {
+      font-size: 2.8rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+    }
+    .sm-hr-unit { font-size: 0.85rem; font-weight: 800; color: #fda4af; }
+    .sm-hr-zone-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.2);
+      color: #fecdd3;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+    }
+    .sm-hr-heart {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fb7185;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sm-hr-heart.live {
+      animation: smBeat 0.9s ease-in-out infinite;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.42);
+    }
+    @keyframes smBeat {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.13); }
+    }
+    .sm-hr-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .sm-btn-primary {
+      flex: 1;
+      min-width: 150px;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .sm-btn-primary.connected {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+    }
+    .sm-btn-link {
+      background: none;
+      border: none;
+      color: rgba(253, 164, 175, 0.9);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 2px 0;
+      align-self: flex-start;
+    }
+    .sm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .sm-cube {
+      border-radius: 18px;
+      padding: 13px 14px;
+      background: rgba(12, 32, 40, 0.88);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.18s ease;
+    }
+    .sm-cube:active { transform: scale(0.97); }
+    .sm-cube-lbl { font-size: 0.72rem; font-weight: 700; color: rgba(153, 246, 228, 0.78); }
+    .sm-cube-val { font-size: 1.4rem; font-weight: 900; color: #f0fdfa; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .sm-cube-sub { font-size: 0.68rem; color: rgba(204, 251, 241, 0.62); margin-top: 2px; }
+
+  
+    /* === v145: 4-Cube Top Grid on Side Metrics Page === */
+    .sm-quad-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .sm-qcube {
+      border-radius: 18px;
+      padding: 12px 12px 11px;
+      background: rgba(10, 28, 36, 0.92);
+      border: 1px solid rgba(45, 212, 191, 0.24);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 126px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.18s ease;
+    }
+    .sm-qcube:active { transform: scale(0.97); }
+    .sm-qcube.hr {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(244, 63, 94, 0.22), transparent 60%),
+        linear-gradient(155deg, rgba(24, 18, 28, 0.95), rgba(10, 24, 32, 0.95));
+      border-color: rgba(251, 113, 133, 0.36);
+    }
+    .sm-qcube.cardio { border-color: rgba(219, 39, 119, 0.32); }
+    .sm-qcube.strength { border-color: rgba(249, 115, 22, 0.34); }
+    .sm-qcube.steps { border-color: rgba(56, 189, 248, 0.32); }
+    .sm-qhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .sm-qlbl { font-size: 0.72rem; font-weight: 800; color: rgba(204, 251, 241, 0.85); }
+    .sm-qdate { font-size: 0.62rem; font-weight: 700; color: rgba(148, 163, 184, 0.9); white-space: nowrap; }
+    .sm-qbig { font-size: 1.55rem; font-weight: 900; color: #f0fdfa; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .sm-qbody { font-size: 0.7rem; line-height: 1.38; color: rgba(226, 232, 240, 0.88); }
+    .sm-qfoot { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .sm-qbtn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 6px 8px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sm-qbtn.connected {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+    }
+    .sm-qlink {
+      background: none;
+      border: none;
+      color: rgba(253, 164, 175, 0.85);
+      font-family: inherit;
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+      text-align: center;
+      width: 100%;
+    }
+    .sm-sec-lbl {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: rgba(153, 246, 228, 0.75);
+      margin-top: 2px;
+    }
+
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -6922,6 +7196,82 @@
       </div>
     </div>
   </div>
+
+  
+  <div class="home-page-switcher" id="homePageSwitcher" role="tablist" aria-label="מעבר בין ראשי למדדים ודופק">
+    <button type="button" class="home-page-dot active" id="hpBtnHome" role="tab" aria-selected="true">ראשי</button>
+    <button type="button" class="home-page-dot" id="hpBtnMetrics" role="tab" aria-selected="false">❤️ מדדים ודופק</button>
+  </div>
+
+  <section class="side-metrics-page" id="sideMetricsPage" aria-label="לוח מדדים ודופק חי">
+    <div class="sm-inner">
+      <div class="sm-head">
+        <div>
+          <div class="sm-title">מדדים ודופק חי</div>
+          <div class="sm-sub">החלק ימינה/שמאלה למעבר בין הדף הראשי ללוח המדדים</div>
+        </div>
+        <button type="button" class="sm-back-btn" id="smBackHomeBtn">← לראשי</button>
+      </div>
+
+      <div class="sm-quad-grid" id="smQuadGrid">
+        <!-- Cube 1: Live Heart Rate -->
+        <div class="sm-qcube hr" id="smHrCard">
+          <div class="sm-qhead">
+            <span class="sm-qlbl">❤️ דופק חי</span>
+            <span class="sm-hr-zone-pill" id="smHrZonePill" style="margin:0;padding:2px 6px;font-size:0.6rem;">מנותק</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <div>
+              <span class="sm-qbig" id="smHrBpm" style="font-size:1.85rem;color:#fff;">--</span>
+              <span style="font-size:0.68rem;font-weight:800;color:#fda4af;">BPM</span>
+            </div>
+            <div class="sm-hr-heart" id="smHrHeart" style="width:34px;height:34px;border-radius:11px;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 21s-6.7-4.35-9.33-8.04C.64 10.12 1.15 6.4 4.1 4.58A5.18 5.18 0 0 1 12 6.24a5.18 5.18 0 0 1 7.9-1.66c2.95 1.82 3.46 5.54 1.43 8.38C18.7 16.65 12 21 12 21z"/></svg>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <button type="button" class="sm-qbtn" id="smHrConnectBtn">🔗 חבר שעון</button>
+            <button type="button" class="sm-qlink" id="smHrScanAllBtn">סרוק את כל המכשירים</button>
+          </div>
+          <div id="smHrStatus" style="display:none;"></div>
+        </div>
+
+        <!-- Cube 2: Latest Cardio Workout -->
+        <div class="sm-qcube cardio" id="smCardioCube">
+          <div class="sm-qhead">
+            <span class="sm-qlbl">🏃 אירובי אחרון</span>
+            <span class="sm-qdate" id="smCardioDate">—</span>
+          </div>
+          <div class="sm-qbody" id="smCardioBody">אין עדיין אימון אירובי מתועד</div>
+          <div class="sm-qfoot" id="smCardioKcal" style="font-size:0.72rem;font-weight:800;color:#f472b6;"></div>
+        </div>
+
+        <!-- Cube 3: Latest Strength Workout -->
+        <div class="sm-qcube strength" id="smStrengthCube">
+          <div class="sm-qhead">
+            <span class="sm-qlbl">💪 כוח אחרון</span>
+            <span class="sm-qdate" id="smStrengthDate">—</span>
+          </div>
+          <div class="sm-qbody" id="smStrengthBody">אין עדיין אימון כוח מתועד</div>
+          <div class="sm-qfoot" id="smStrengthKcal" style="font-size:0.72rem;font-weight:800;color:#fb923c;"></div>
+        </div>
+
+        <!-- Cube 4: Today's Steps & Calories -->
+        <div class="sm-qcube steps" id="smStepsCube">
+          <div class="sm-qhead">
+            <span class="sm-qlbl">👣 צעדים היום</span>
+            <span class="sm-qdate">היום</span>
+          </div>
+          <div class="sm-qbig" id="smStepsCount" style="color:#7dd3fc;">0</div>
+          <div class="sm-qbody" id="smStepsKcal" style="color:rgba(186,230,253,0.9);font-weight:700;">~0 קלוריות שנשרפו</div>
+          <div style="font-size:0.62rem;color:rgba(148,163,184,0.85);">הקש לעדכון מהיר</div>
+        </div>
+      </div>
+
+      <div class="sm-sec-lbl">מדדי גוף ויעדים יומיים</div>
+      <div class="sm-grid" id="smMetricsGrid"></div>
+    </div>
+  </section>
 
   <script>
     const STORAGE_KEY = 'hitov_2026_private_v1';
@@ -11616,7 +11966,7 @@
         suppsLogs,
         customMetrics: (typeof getCustomMetrics === 'function' ? getCustomMetrics() : []),
         updatedAt: Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now(),
-        appVersion: 'v143'
+        appVersion: 'v146-apk'
       };
     }
 
@@ -13950,6 +14300,7 @@
           const device = await navigator.bluetooth.requestDevice(reqOpts);
           bleDevice = device;
           bleDeviceName = device.name || 'שעון דופק';
+          try { localStorage.setItem('jimmy_ble_hr_device_name_v1', bleDeviceName); } catch (e) {}
           device.addEventListener('gattserverdisconnected', () => {
             bleConnected = false;
             bleChar = null;
@@ -13983,6 +14334,7 @@
         getLiveBpm: () => hrLiveBpm,
         getStats: () => ({ bpm: hrLiveBpm, sum: hrSum, count: hrCount, max: hrMax, name: bleDeviceName }),
         resetStats: () => { hrLiveBpm = 0; hrSum = 0; hrCount = 0; hrMax = 0; renderHrUi(); },
+        resetSessionStats: () => { hrSum = 0; hrCount = 0; hrMax = 0; renderHrUi(); },
         subscribe: (fn) => {
           if (!window._jimmyBleHrListeners) window._jimmyBleHrListeners = [];
           window._jimmyBleHrListeners.push(fn);
@@ -14186,8 +14538,8 @@
         clearInterval(lwTick);
         lwTick = null;
         if (window._jimmyLiveNotif) window._jimmyLiveNotif.clear();
-        disconnectBleHr();
-        hrLiveBpm = 0; hrSum = 0; hrCount = 0; hrMax = 0;
+        // Keep BLE heart-rate watch connected continuously across workouts!
+        hrSum = 0; hrCount = 0; hrMax = 0;
         renderHrUi();
         lwState = null;
         minsManuallyEdited = false;
@@ -15024,7 +15376,7 @@
         clearInterval(lsTick); lsTick = null;
         clearInterval(restTick); restTick = null;
         if (window._jimmyLiveNotif) window._jimmyLiveNotif.clear();
-        if (window._jimmyBleHr && window._jimmyBleHr.isConnected()) window._jimmyBleHr.disconnect();
+        if (window._jimmyBleHr && window._jimmyBleHr.resetSessionStats) window._jimmyBleHr.resetSessionStats();
         lsLastAvgHr = 0; lsLastMaxHr = 0;
         lsState = null;
         linkingSourceId = null;
@@ -15664,6 +16016,324 @@
           }
         });
       });
+    })();
+
+  
+    /* === v144: Parallel Swipeable Metrics & Persistent Live HR Controller === */
+    (function initSideMetricsPage() {
+      const page = document.getElementById('sideMetricsPage');
+      const btnHome = document.getElementById('hpBtnHome');
+      const btnMetrics = document.getElementById('hpBtnMetrics');
+      const backBtn = document.getElementById('smBackHomeBtn');
+      const grid = document.getElementById('smMetricsGrid');
+      const hrBpmEl = document.getElementById('smHrBpm');
+      const hrZoneEl = document.getElementById('smHrZonePill');
+      const hrHeartEl = document.getElementById('smHrHeart');
+      const hrStatusEl = document.getElementById('smHrStatus');
+      const hrBtn = document.getElementById('smHrConnectBtn');
+      const hrScanAllBtn = document.getElementById('smHrScanAllBtn');
+
+      if (!page) return;
+      let isOpen = false;
+
+      const populateQuadCubes = (safeDays, cur) => {
+        const cDate = document.getElementById('smCardioDate');
+        const cBody = document.getElementById('smCardioBody');
+        const cKcal = document.getElementById('smCardioKcal');
+        const sDate = document.getElementById('smStrengthDate');
+        const sBody = document.getElementById('smStrengthBody');
+        const sKcal = document.getElementById('smStrengthKcal');
+        const stCnt = document.getElementById('smStepsCount');
+        const stKcal = document.getElementById('smStepsKcal');
+
+        // Latest cardio
+        let foundCardio = null;
+        for (let i = safeDays.length - 1; i >= 0; i--) {
+          const d = safeDays[i];
+          const c2 = d?.workouts?.cardio2;
+          const c1 = d?.workouts?.cardio1;
+          if (c2 && ((Number(c2.calories) || 0) > 0 || (c2.desc || '').trim())) { foundCardio = { date: d.date, w: c2 }; break; }
+          if (c1 && ((Number(c1.calories) || 0) > 0 || (c1.desc || '').trim())) { foundCardio = { date: d.date, w: c1 }; break; }
+        }
+        if (foundCardio) {
+          const w = foundCardio.w;
+          if (cDate) cDate.textContent = (typeof fmtDateHe === 'function') ? fmtDateHe(foundCardio.date).slice(0, 5) : foundCardio.date;
+          const descShort = (w.desc || '').replace(/\s*\(\d{1,2}:\d{2}–\d{1,2}:\d{2}\)/g, '').trim();
+          const parts = [];
+          if (descShort) parts.push(descShort);
+          else if (Number(w.minutes) > 0) parts.push(`${w.minutes} דק'`);
+          if (Number(w.zone) > 0) parts.push(`Zone ${Number(w.zone).toFixed(1)}`);
+          if (cBody) cBody.textContent = parts.join(' • ') || 'אימון אירובי';
+          if (cKcal) cKcal.textContent = Number(w.calories) > 0 ? `🔥 ${fmtNum(Math.round(w.calories))} קלוריות` : '';
+        } else {
+          if (cDate) cDate.textContent = '—';
+          if (cBody) cBody.textContent = 'אין עדיין אימון אירובי מתועד';
+          if (cKcal) cKcal.textContent = '';
+        }
+
+        // Latest strength
+        let foundStr = null;
+        for (let i = safeDays.length - 1; i >= 0; i--) {
+          const d = safeDays[i];
+          const st = d?.workouts?.strength;
+          if (st && ((Number(st.calories) || 0) > 0 || (st.desc || '').trim())) { foundStr = { date: d.date, w: st }; break; }
+        }
+        if (foundStr) {
+          const w = foundStr.w;
+          if (sDate) sDate.textContent = (typeof fmtDateHe === 'function') ? fmtDateHe(foundStr.date).slice(0, 5) : foundStr.date;
+          const cleanDesc = (w.desc || 'אימון כוח').replace(/\s*\(\d{1,2}:\d{2}–\d{1,2}:\d{2}\)/g, '').trim();
+          const bits = [cleanDesc];
+          if (w.total) bits.push(String(w.total));
+          if (Number(w.avgHr) > 0 && !cleanDesc.includes('דופק')) bits.push(`דופק ממוצע ${Math.round(w.avgHr)}`);
+          if (Number(w.zone) > 0) bits.push(`Zone ${Number(w.zone).toFixed(1)}`);
+          if (sBody) sBody.textContent = bits.join(', ');
+          if (sKcal) sKcal.textContent = Number(w.calories) > 0 ? `🔥 ${fmtNum(Math.round(w.calories))} קלוריות שנשרפו` : '';
+        } else {
+          if (sDate) sDate.textContent = '—';
+          if (sBody) sBody.textContent = 'אין עדיין אימון כוח מתועד';
+          if (sKcal) sKcal.textContent = '';
+        }
+
+        // Today's steps
+        const stepsCount = Number(cur?.workouts?.steps?.count) || 0;
+        const stepsCal = Math.round(Number(cur?.workouts?.steps?.calories) || 0);
+        if (stCnt) stCnt.textContent = fmtNum(stepsCount);
+        if (stKcal) stKcal.textContent = `~${fmtNum(stepsCal)} קלוריות שנשרפו`;
+      };
+
+      const smCardioCube = document.getElementById('smCardioCube');
+      const smStrengthCube = document.getElementById('smStrengthCube');
+      const smStepsCube = document.getElementById('smStepsCube');
+      if (smCardioCube) smCardioCube.addEventListener('click', () => { setOpen(false); document.querySelector('[data-tab="workouts"]')?.click(); });
+      if (smStrengthCube) smStrengthCube.addEventListener('click', () => { setOpen(false); document.querySelector('[data-tab="workouts"]')?.click(); });
+      if (smStepsCube) smStepsCube.addEventListener('click', () => { setOpen(false); document.querySelector('[data-tab="workouts"]')?.click(); });
+
+      const renderCubes = () => {
+        if (!grid) return;
+        const safeDays = Array.isArray(days) ? days : [];
+        const cur = safeDays[currentIndex] || safeDays[safeDays.length - 1] || {};
+        const stats = (typeof computeDayStats === 'function' && cur && cur.date) ? computeDayStats(cur) : {};
+        populateQuadCubes(safeDays, cur);
+
+        // Find latest recorded body metrics across history
+        let latestW = null, prevW = null, latestWaistR = null, latestWaistF = null, latestArm = null, latestBmi = null;
+        for (let i = safeDays.length - 1; i >= 0; i--) {
+          const m = safeDays[i]?.measurements || safeDays[i]?.metrics || {};
+          if (Number(m.weight) > 0) {
+            if (latestW === null) { latestW = Number(m.weight); if (Number(m.bmi) > 0) latestBmi = Number(m.bmi); }
+            else if (prevW === null) prevW = Number(m.weight);
+          }
+          if (latestWaistR === null && Number(m.waistRelaxed) > 0) latestWaistR = Number(m.waistRelaxed);
+          if (latestWaistF === null && Number(m.waistFlexed) > 0) latestWaistF = Number(m.waistFlexed);
+          if (latestArm === null && Number(m.arm) > 0) latestArm = Number(m.arm);
+        }
+        if (latestBmi === null && latestW && typeof getUserProfile === 'function') {
+          const prof = getUserProfile();
+          const hM = (Number(prof?.height) || 0) / 100;
+          if (hM > 0) latestBmi = Math.round((latestW / (hM * hM)) * 10) / 10;
+        }
+        const wDelta = (latestW !== null && prevW !== null) ? Math.round((latestW - prevW) * 10) / 10 : null;
+        const stepsCount = Number(cur?.workouts?.steps?.count) || 0;
+        const stepsKcal = Number(cur?.workouts?.steps?.calories) || 0;
+        const eaten = Math.round(Number(stats?.intake) || 0);
+        const goal = Math.round(Number(stats?.goal) || 2100);
+        const rem = Math.round(Number(stats?.remaining) || (goal - eaten));
+        const prot = Math.round(Number(stats?.protein) || 0);
+        const protGoal = Math.round(Number(stats?.proteinGoal) || 140);
+
+        const cubes = [
+          { lbl: 'משקל נוכחי', val: latestW !== null ? `${latestW} ק"ג` : '—', sub: wDelta !== null ? `${wDelta > 0 ? '+' : ''}${wDelta} ק"ג ממדידה קודמת` : 'הקש לעדכון מדדים', tab: 'metrics' },
+          { lbl: 'BMI', val: latestBmi !== null ? String(latestBmi) : '—', sub: 'מחושב מהמשקל והגובה', tab: 'metrics' },
+          { lbl: 'היקף מותן (רפוי)', val: latestWaistR !== null ? `${latestWaistR} ס"מ` : '—', sub: 'הקש לעדכון מדד', tab: 'metrics' },
+          { lbl: 'היקף מותן (שריר)', val: latestWaistF !== null ? `${latestWaistF} ס"מ` : '—', sub: 'הקש לעדכון מדד', tab: 'metrics' },
+          { lbl: 'היקף יד', val: latestArm !== null ? `${latestArm} ס"מ` : '—', sub: 'הקש לעדכון מדד', tab: 'metrics' },
+          { lbl: 'קלוריות נותרות', val: fmtNum(rem), sub: `נאכלו ${fmtNum(eaten)} מתוך ${fmtNum(goal)}`, tab: 'meals' },
+          { lbl: 'חלבון היום', val: `${prot} ג׳`, sub: `יעד: ${protGoal} ג׳`, tab: 'meals' }
+        ];
+
+        grid.innerHTML = cubes.map((c) => `
+          <div class="sm-cube" data-sm-tab="${c.tab}">
+            <div class="sm-cube-lbl">${c.lbl}</div>
+            <div class="sm-cube-val">${c.val}</div>
+            <div class="sm-cube-sub">${c.sub}</div>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('.sm-cube').forEach((el) => {
+          el.addEventListener('click', () => {
+            const tab = el.dataset.smTab;
+            setOpen(false);
+            const tb = document.querySelector(`[data-tab="${tab}"]`);
+            if (tb) tb.click();
+          });
+        });
+      };
+
+      const syncHrTile = (info) => {
+        if (!hrBpmEl || !info) return;
+        const connected = Boolean(info.connected);
+        const bpm = Number(info.bpm) || 0;
+        hrBpmEl.textContent = bpm > 0 ? String(bpm) : '--';
+        if (hrHeartEl) hrHeartEl.classList.toggle('live', connected && bpm > 0);
+        if (hrBtn) {
+          hrBtn.classList.toggle('connected', connected);
+          hrBtn.textContent = connected ? 'מחובר ✓ • נתק' : '🔗 חבר שעון';
+        }
+        if (hrZoneEl) {
+          if (connected && bpm > 0 && typeof hrToZone === 'function') {
+            hrZoneEl.textContent = `Z${hrToZone(bpm).toFixed(1)}`;
+          } else if (connected) {
+            hrZoneEl.textContent = 'ממתין לדופק...';
+          } else {
+            hrZoneEl.textContent = 'לא מחובר';
+          }
+        }
+        if (hrStatusEl) {
+          const savedName = (() => { try { return localStorage.getItem('jimmy_ble_hr_device_name_v1') || ''; } catch (e) { return ''; } })();
+          hrStatusEl.textContent = connected
+            ? `מחובר תמידית ל-${info.name || savedName || 'שעון דופק'} — זמין בכל אימון אוטומטית`
+            : (savedName
+              ? `שעון שמור: ${savedName} • לחץ להתחברות מהירה (או ודא ש-Share heart rate דולק)`
+              : 'חבר פעם אחת כאן מחוץ לאימון — החיבור יישאר פעיל גם באימונים');
+        }
+      };
+
+      const setOpen = (open) => {
+        isOpen = Boolean(open);
+        page.classList.toggle('open', isOpen);
+        if (btnHome) { btnHome.classList.toggle('active', !isOpen); btnHome.setAttribute('aria-selected', String(!isOpen)); }
+        if (btnMetrics) { btnMetrics.classList.toggle('active', isOpen); btnMetrics.setAttribute('aria-selected', String(isOpen)); }
+        if (isOpen) renderCubes();
+      };
+
+      if (btnHome) btnHome.addEventListener('click', () => setOpen(false));
+      if (btnMetrics) btnMetrics.addEventListener('click', () => setOpen(true));
+      if (backBtn) backBtn.addEventListener('click', () => setOpen(false));
+
+      if (hrBtn) hrBtn.addEventListener('click', () => {
+        if (window._jimmyBleHr && window._jimmyBleHr.connect) window._jimmyBleHr.connect();
+      });
+      if (hrScanAllBtn) hrScanAllBtn.addEventListener('click', () => {
+        if (window._jimmyBleHr && window._jimmyBleHr.connectAll) window._jimmyBleHr.connectAll();
+      });
+
+      // Subscribe to shared live BLE HR stream so this tile ALWAYS shows real-time BPM
+      if (window._jimmyBleHr && typeof window._jimmyBleHr.subscribe === 'function') {
+        window._jimmyBleHr.subscribe(syncHrTile);
+      }
+
+      // Auto-reconnect on boot using Web Bluetooth getDevices() when supported
+      setTimeout(async () => {
+        try {
+          if (navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function' && window._jimmyBleHr && !window._jimmyBleHr.isConnected()) {
+            const devs = await navigator.bluetooth.getDevices();
+            if (devs && devs.length > 0 && typeof showToast === 'function') {
+              const saved = localStorage.getItem('jimmy_ble_hr_device_name_v1') || devs[0].name || '';
+              if (saved && hrStatusEl) {
+                hrStatusEl.textContent = `שעון מוכר נמצא (${saved}) — לחץ לחיבור מהיר`;
+              }
+            }
+          }
+        } catch (e) {}
+      }, 1500);
+
+      // Hide top page switcher when fullscreen overlays (live workouts / modals) are open
+      setInterval(() => {
+        const sw = document.getElementById('homePageSwitcher');
+        if (!sw) return;
+        const hiddenByModal = ['liveWorkoutOverlay', 'lsLiveOverlay', 'lsSelectOverlay', 'lsSummaryOverlay', 'permModalBg', 'disclaimerOverlay', 'authOverlay', 'profileOverlay']
+          .some((id) => {
+            const el = document.getElementById(id);
+            if (!el) return false;
+            return el.classList.contains('open') || (['disclaimerOverlay','authOverlay','profileOverlay'].includes(id) && window.getComputedStyle(el).display !== 'none');
+          });
+        sw.style.display = hiddenByModal ? 'none' : 'inline-flex';
+      }, 350);
+
+      // Smooth horizontal swipe gesture on home <-> side metrics page
+      let sx = 0, sy = 0, tracking = false;
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const t = e.target;
+        if (t && t.closest && t.closest('input, textarea, select, canvas, svg, .tabs, .ls-rest-btns, .lift-chips, #liveWorkoutOverlay, #lsLiveOverlay, #lsSelectOverlay, #lsSummaryOverlay, #aiOverlay, #aiCalOverlay')) {
+          tracking = false;
+          return;
+        }
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        if (!tracking || !e.changedTouches || e.changedTouches.length === 0) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 70 || Math.abs(dy) > 55) return;
+        if (!isOpen && dx > 70) setOpen(true);       // Swipe right -> open side metrics page
+        else if (isOpen && dx < -70) setOpen(false); // Swipe left -> back to home
+      }, { passive: true });
+
+      window._jimmySideMetrics = { setOpen, renderCubes };
+    })();
+
+  
+    /* === Native Android Health Connect Automatic Steps Bridge (APK Mode) === */
+    (function initNativeHealthConnectSteps() {
+      const getPlugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth) || null;
+
+      const applySteps = (stepsCount) => {
+        const sc = Math.max(0, Math.round(Number(stepsCount) || 0));
+        if (sc <= 0 || !Array.isArray(days) || days.length === 0) return;
+        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
+        const idx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(todayIso) : currentIndex;
+        const day = days[idx];
+        if (!day) return;
+        if (!day.workouts) day.workouts = {};
+        if (!day.workouts.steps) day.workouts.steps = { count: 0, calories: 0 };
+        const prev = Number(day.workouts.steps.count) || 0;
+        if (sc <= prev && prev > 0) return; // Never overwrite higher manual count with smaller stale read
+        const wKg = (typeof getLatestWeightKg === 'function') ? getLatestWeightKg() : 75;
+        const kcal = Math.round(sc * 0.04 * (wKg / 75));
+        day.workouts.steps.count = sc;
+        day.workouts.steps.calories = kcal;
+        if (typeof saveDays === 'function') saveDays();
+        if (typeof render === 'function') render();
+        if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) {
+          try { window._jimmySideMetrics.renderCubes(); } catch (e) {}
+        }
+      };
+
+      const syncNow = async (askPerm = false) => {
+        const plugin = getPlugin();
+        if (!plugin) return false;
+        try {
+          if (askPerm && plugin.requestPermissions) {
+            await plugin.requestPermissions();
+          }
+          if (plugin.getTodaySteps) {
+            const res = await plugin.getTodaySteps();
+            if (res && typeof res.steps === 'number' && res.steps > 0) {
+              applySteps(res.steps);
+              return true;
+            }
+          }
+        } catch (e) {
+          console.warn('Health Connect sync skipped:', e);
+        }
+        return false;
+      };
+
+      // When running inside the Gymy APK: request once on load + auto-poll every 60s & on app resume
+      setTimeout(() => {
+        if (!getPlugin()) return;
+        syncNow(true);
+        setInterval(() => syncNow(false), 60000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') syncNow(false);
+        });
+      }, 2200);
+
+      window._jimmyHealthConnect = { syncNow, isNative: () => Boolean(getPlugin()) };
     })();
 
   </script>
