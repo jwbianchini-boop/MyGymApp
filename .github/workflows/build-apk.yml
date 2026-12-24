@@ -26,13 +26,16 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-      - name: Add Gymy Logo, Health Connect & SDK 35
+      - name: Add Gymy Logo, Health Connect & Firebase Auth
         run: |
           python3 -m pip install --quiet Pillow
           mkdir -p android/app/src/main/java/com/gymy/app
           cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
+          fi
           python3 - << 'PY'
-          import os, re, shutil, json
+          import os, re, shutil
           from PIL import Image
           src = Image.open('icon-512.png').convert('RGBA')
           res = 'android/app/src/main/res'
@@ -109,26 +112,21 @@ jobs:
           open(mp, 'w').write(m)
           gp = 'android/app/build.gradle'
           g = open(gp).read()
-          dep = 'implementation "androidx.health.connect:connect-client:1.1.0-alpha11"'
+          d1 = 'implementation "androidx.health.connect:connect-client:1.1.0-alpha11"'
+          d2 = 'implementation "com.google.android.gms:play-services-auth:21.2.0"'
           if 'connect-client' not in g:
-              g = g.replace('dependencies {', 'dependencies {\n    ' + dep, 1)
+              g = g.replace('dependencies {', 'dependencies {\n    ' + d1, 1)
+          if 'play-services-auth' not in g:
+              g = g.replace('dependencies {', 'dependencies {\n    ' + d2, 1)
           open(gp, 'w').write(g)
           cid = '469014808149-ehj9g7d69n2imae21rju23r09bh1ed41'
           cid += '.apps.googleusercontent.com'
           sp = 'android/app/src/main/res/values/strings.xml'
           sx = open(sp).read()
-          if 'server_client_id' not in sx:
-              tag = '<string name="server_client_id">' + cid + '</string>'
-              sx = sx.replace('</resources>', '  ' + tag + '\n</resources>')
+          if 'default_web_client_id' not in sx:
+              t1 = '<string name="default_web_client_id">' + cid + '</string>'
+              sx = sx.replace('</resources>', '  ' + t1 + '\n</resources>')
               open(sp, 'w').write(sx)
-          cp = 'android/app/src/main/assets/capacitor.config.json'
-          cj = json.load(open(cp))
-          ga = cj.setdefault('plugins', {}).setdefault('GoogleAuth', {})
-          ga['clientId'] = cid
-          ga['androidClientId'] = cid
-          ga['serverClientId'] = cid
-          ga['forceCodeForRefreshToken'] = False
-          json.dump(cj, open(cp, 'w'), indent=2)
           PY
       - name: Build APK
         run: |
