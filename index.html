@@ -1369,6 +1369,44 @@
       cursor: pointer;
       padding: 0;
     }
+    .ai-msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .ai-bubble.user .ai-msg-actions {
+      border-top-color: rgba(255, 255, 255, 0.16);
+      justify-content: flex-start;
+    }
+    .ai-msg-act-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      color: #cbd5e1;
+      font-family: "Rubik", "Heebo", sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .ai-msg-act-btn:active {
+      transform: scale(0.95);
+      background: rgba(45, 212, 191, 0.22);
+      border-color: rgba(45, 212, 191, 0.5);
+      color: #f0fdfa;
+    }
+    .ai-msg-act-btn.copied {
+      color: #34d399;
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+    }
     .ai-bubble-imgs {
       display: grid;
       gap: 6px;
@@ -3715,7 +3753,660 @@
       color: #ccfbf1;
     }
 
-</style>
+
+    /* === Futuristic Cosmic Glass HUD AI Calendar Picker === */
+    #aiTargetDaySelect { display: none !important; }
+    .ai-cal-trigger-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      background: linear-gradient(145deg, rgba(13, 38, 44, 0.92), rgba(7, 22, 28, 0.96));
+      color: #e6fffb;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      text-align: right;
+    }
+    .ai-cal-trigger-btn:active { transform: scale(0.985); }
+    .ai-cal-trigger-btn:hover { border-color: rgba(45, 212, 191, 0.68); box-shadow: 0 0 12px rgba(45, 212, 191, 0.22); }
+    .ai-cal-trigger-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-cal-trigger-ico { flex-shrink: 0; color: #2dd4bf; display: inline-flex; align-items: center; }
+
+    .ai-cal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 10, 14, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 10040;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .ai-cal-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .ai-cal-overlay {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -46%) scale(0.95);
+      width: min(92vw, 370px);
+      background: linear-gradient(155deg, rgba(10, 31, 38, 0.98) 0%, rgba(4, 15, 21, 0.99) 100%);
+      border: 1px solid rgba(45, 212, 191, 0.36);
+      border-radius: 22px;
+      padding: 16px 14px 14px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 28px rgba(20, 184, 166, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: #f0fdfa;
+      z-index: 10041;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      direction: rtl;
+    }
+    .ai-cal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .ai-cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+    .ai-cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+    .ai-cal-nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      background: rgba(15, 42, 49, 0.85);
+      color: #5eead4;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .ai-cal-nav-btn:active { transform: scale(0.92); background: rgba(20, 184, 166, 0.24); }
+    .ai-cal-month-lbl {
+      flex: 1;
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #ccfbf1;
+    }
+    .ai-cal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #99f6e4;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .ai-cal-quick {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .ai-cal-quick-btn {
+      padding: 7px 6px;
+      border-radius: 11px;
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      background: rgba(20, 184, 166, 0.1);
+      color: #99f6e4;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ai-cal-quick-btn.active {
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      border-color: #2dd4bf;
+      color: #042f2e;
+      box-shadow: 0 0 12px rgba(45, 212, 191, 0.35);
+    }
+    .ai-cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: rgba(153, 246, 228, 0.65);
+    }
+    .ai-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .ai-cal-cell {
+      position: relative;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.03);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .ai-cal-cell:hover { background: rgba(45, 212, 191, 0.14); border-color: rgba(45, 212, 191, 0.35); }
+    .ai-cal-cell.other-month { color: rgba(148, 163, 184, 0.34); background: transparent; }
+    .ai-cal-cell.is-today {
+      border-color: rgba(45, 212, 191, 0.78);
+      color: #5eead4;
+      box-shadow: inset 0 0 8px rgba(45, 212, 191, 0.18);
+    }
+    .ai-cal-cell.is-selected {
+      background: linear-gradient(135deg, #2dd4bf, #0d9488);
+      color: #022c22;
+      font-weight: 800;
+      border-color: #99f6e4;
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.48);
+    }
+    .ai-cal-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: #34d399;
+      margin-top: 2px;
+      box-shadow: 0 0 5px #34d399;
+    }
+    .ai-cal-cell.is-selected .ai-cal-dot { background: #022c22; box-shadow: none; }
+    .ai-cal-foot {
+      margin-top: 10px;
+      font-size: 0.7rem;
+      color: rgba(153, 246, 228, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .ai-cal-foot-dot {
+      width: 6px; height: 6px; border-radius: 99px; background: #34d399; box-shadow: 0 0 6px #34d399;
+    }
+
+  
+    /* === Live Workout Launcher & Fullscreen Cosmic Glass HUD === */
+    .fab-item.fab-item-live {
+      border-color: rgba(45, 212, 191, 0.55) !important;
+      background: linear-gradient(135deg, rgba(13, 148, 136, 0.96), rgba(15, 118, 110, 0.96)) !important;
+      color: #f0fdfa !important;
+      box-shadow: 0 6px 20px rgba(20, 184, 166, 0.32) !important;
+    }
+
+    .lw-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 10, 14, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 10050;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .lw-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .lw-chooser {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -46%) scale(0.95);
+      width: min(92vw, 370px);
+      background: linear-gradient(155deg, rgba(10, 31, 38, 0.98) 0%, rgba(4, 15, 21, 0.99) 100%);
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      border-radius: 24px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), 0 0 32px rgba(20, 184, 166, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: #f0fdfa;
+      z-index: 10051;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      direction: rtl;
+    }
+    .lw-chooser.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+
+    .lw-chooser-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .lw-chooser-title { font-size: 1.04rem; font-weight: 800; color: #ccfbf1; }
+    .lw-chooser-sub { font-size: 0.74rem; color: rgba(153, 246, 228, 0.68); margin-top: 2px; }
+    .lw-close-btn {
+      width: 34px; height: 34px; border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #99f6e4; font-size: 0.92rem; cursor: pointer;
+    }
+    .lw-opt-grid { display: flex; flex-direction: column; gap: 10px; }
+    .lw-opt-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      background: linear-gradient(145deg, rgba(16, 46, 54, 0.85), rgba(8, 25, 31, 0.94));
+      color: #f0fdfa;
+      font-family: inherit;
+      text-align: right;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .lw-opt-card:active { transform: scale(0.98); }
+    .lw-opt-card:hover { border-color: rgba(45, 212, 191, 0.65); box-shadow: 0 0 18px rgba(45, 212, 191, 0.18); }
+    .lw-opt-left { display: flex; align-items: center; gap: 12px; }
+    .lw-opt-ico {
+      width: 42px; height: 42px; border-radius: 13px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      font-size: 1.25rem; flex-shrink: 0;
+    }
+    .lw-opt-title { font-size: 0.95rem; font-weight: 800; color: #f0fdfa; }
+    .lw-opt-desc { font-size: 0.72rem; color: rgba(153, 246, 228, 0.72); margin-top: 2px; }
+    .lw-opt-badge {
+      font-size: 0.68rem; font-weight: 700;
+      padding: 4px 8px; border-radius: 999px;
+      background: rgba(45, 212, 191, 0.16); color: #5eead4;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      white-space: nowrap;
+    }
+    .lw-opt-badge.soon {
+      background: rgba(251, 191, 36, 0.14); color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+    .lw-back-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #99f6e4;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Fullscreen Live Cardio Overlay */
+    .lw-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10060;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(20, 184, 166, 0.22), transparent 46%),
+        radial-gradient(circle at 12% 88%, rgba(6, 182, 212, 0.14), transparent 40%),
+        linear-gradient(175deg, #041318 0%, #071e26 55%, #030e13 100%);
+      color: #f0fdfa;
+      display: none;
+      flex-direction: column;
+      direction: rtl;
+      overflow: hidden;
+    }
+    .lw-screen.open { display: flex; }
+
+    .lw-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(45, 212, 191, 0.18);
+      background: rgba(4, 19, 24, 0.72);
+      backdrop-filter: blur(10px);
+    }
+    .lw-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #ccfbf1;
+    }
+    .lw-pulse-dot {
+      width: 9px; height: 9px; border-radius: 999px;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: lwPulse 1.3s ease-in-out infinite;
+    }
+    .lw-pulse-dot.paused { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; animation: none; }
+    @keyframes lwPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.65; }
+    }
+    .lw-top-meta { font-size: 0.72rem; color: rgba(153, 246, 228, 0.72); margin-top: 2px; }
+    .lw-top-actions { display: flex; align-items: center; gap: 6px; }
+    .lw-mini-btn {
+      padding: 7px 11px; border-radius: 10px;
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      background: rgba(15, 42, 49, 0.75);
+      color: #99f6e4; font-family: inherit; font-size: 0.75rem; font-weight: 700;
+      cursor: pointer;
+    }
+    .lw-mini-btn.danger {
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.28);
+    }
+
+    .lw-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lw-timer-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 20px 16px 18px;
+      text-align: center;
+      background: linear-gradient(145deg, rgba(13, 41, 49, 0.88), rgba(6, 20, 26, 0.94));
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 0 26px rgba(45, 212, 191, 0.08);
+    }
+    .lw-timer-lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: rgba(153, 246, 228, 0.72);
+      margin-bottom: 6px;
+    }
+    .lw-timer-val {
+      font-size: clamp(2.8rem, 13vw, 4rem);
+      font-weight: 800;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      color: #f0fdfa;
+      text-shadow: 0 0 24px rgba(45, 212, 191, 0.45);
+    }
+    .lw-timer-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .lw-ctrl-btn {
+      padding: 9px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      background: rgba(20, 184, 166, 0.16);
+      color: #99f6e4;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .lw-ctrl-btn.paused {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    .lw-fields-card {
+      border-radius: 20px;
+      padding: 14px;
+      background: rgba(9, 28, 34, 0.86);
+      border: 1px solid rgba(45, 212, 191, 0.24);
+    }
+    .lw-fields-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #99f6e4;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .lw-fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .lw-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .lw-field.span2 { grid-column: span 2; }
+    .lw-field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: rgba(153, 246, 228, 0.78);
+    }
+    .lw-field input {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      background: rgba(3, 14, 18, 0.86);
+      color: #f0fdfa;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-align: center;
+      direction: ltr;
+      outline: none;
+    }
+    .lw-field input:focus {
+      border-color: #2dd4bf;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.2);
+    }
+
+    .lw-preview-card {
+      border-radius: 18px;
+      padding: 13px 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.1));
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .lw-prev-kcal { font-size: 1.35rem; font-weight: 800; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+    .lw-prev-sub { font-size: 0.72rem; color: rgba(209, 250, 229, 0.78); margin-top: 2px; }
+    .lw-prev-zone {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(45, 212, 191, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      color: #5eead4;
+      white-space: nowrap;
+    }
+
+    .lw-foot {
+      padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+      border-top: 1px solid rgba(45, 212, 191, 0.18);
+      background: rgba(4, 19, 24, 0.92);
+      backdrop-filter: blur(10px);
+    }
+    .lw-finish-btn {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(153, 246, 228, 0.55);
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+      color: #022c22;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.34);
+      transition: transform 0.12s ease;
+    }
+    .lw-finish-btn:active { transform: scale(0.985); }
+
+    /* Floating minimized live workout pill */
+    .lw-active-pill {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10045;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      background: linear-gradient(135deg, rgba(6, 39, 44, 0.96), rgba(4, 24, 30, 0.98));
+      color: #ecfdf5;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(16, 185, 129, 0.28);
+      cursor: pointer;
+      direction: rtl;
+    }
+    .lw-active-pill.show { display: inline-flex; }
+    .lw-pill-time { font-variant-numeric: tabular-nums; direction: ltr; color: #6ee7b7; }
+
+  
+    /* === Live BLE Heart Rate Monitor Card (v129) === */
+    .lw-hr-card {
+      border-radius: 20px;
+      padding: 13px 14px;
+      background: linear-gradient(145deg, rgba(46, 14, 24, 0.72), rgba(14, 16, 28, 0.92));
+      border: 1px solid rgba(251, 113, 133, 0.34);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lw-hr-card.connected {
+      border-color: rgba(244, 63, 94, 0.62);
+      box-shadow: 0 8px 28px rgba(244, 63, 94, 0.16), inset 0 0 22px rgba(244, 63, 94, 0.08);
+    }
+    .lw-hr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .lw-hr-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lw-hr-heart {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fb7185;
+      flex-shrink: 0;
+    }
+    .lw-hr-card.connected .lw-hr-heart svg {
+      animation: lwHeartBeat 0.9s ease-in-out infinite;
+    }
+    @keyframes lwHeartBeat {
+      0%, 100% { transform: scale(1); }
+      18% { transform: scale(1.22); }
+      34% { transform: scale(1); }
+      52% { transform: scale(1.14); }
+    }
+    .lw-hr-bpm {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #ffe4e6;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+    .lw-hr-unit { font-size: 0.72rem; font-weight: 700; color: rgba(253, 164, 175, 0.8); margin-right: 4px; }
+    .lw-hr-sub { font-size: 0.69rem; color: rgba(254, 205, 211, 0.72); margin-top: 2px; }
+    .lw-hr-btn {
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 113, 133, 0.48);
+      background: rgba(244, 63, 94, 0.2);
+      color: #ffe4e6;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .lw-hr-btn:active { transform: scale(0.96); }
+    .lw-hr-btn.connected {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.52);
+      color: #a7f3d0;
+    }
+    .lw-hr-stats {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .lw-hr-chip {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fecdd3;
+      font-variant-numeric: tabular-nums;
+    }
+    .lw-hr-hint {
+      font-size: 0.67rem;
+      color: rgba(254, 205, 211, 0.58);
+      line-height: 1.35;
+    }
+    .lw-pill-hr {
+      color: #fda4af;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+
+  </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -4505,7 +5196,11 @@
     <div class="ai-target-bar" id="aiTargetBar" aria-label="תאריך ושעת יעד להזנה">
       <label id="aiTargetDayLabelWrap">
         <span class="ai-lbl-row"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> תאריך יעד</span>
-        <select id="aiTargetDaySelect"></select>
+        <button type="button" id="aiTargetDayBtn" class="ai-cal-trigger-btn" aria-label="בחר תאריך יעד">
+          <span class="ai-cal-trigger-txt" id="aiTargetDayBtnTxt">טוען תאריך...</span>
+          <span class="ai-cal-trigger-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </button>
+        <select id="aiTargetDaySelect" tabindex="-1" aria-hidden="true"></select>
       </label>
       <label id="aiTargetTimeLabelWrap">
         <span class="ai-lbl-row"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> שעה</span>
@@ -4642,6 +5337,7 @@
   <div class="fab-wrap" id="fabSpeedDial" aria-label="פעולות מהירות">
     <button type="button" class="fab-main-btn" id="fabMainBtn" aria-label="הוסף פעולה" aria-expanded="false">+</button>
     <div class="fab-menu" id="fabMenu">
+      <button type="button" class="fab-item fab-item-live" id="fabStartWorkoutBtn"><span class="fab-item-ico">▶️</span><span>התחל אימון</span></button>
       <button type="button" class="fab-item" data-fab-ch="nutrition"><span class="fab-item-ico">🍽️</span><span>הוספת ארוחה</span></button>
       <button type="button" class="fab-item" data-fab-ch="strength"><span class="fab-item-ico">💪</span><span>הוספת אימון כוח</span></button>
       <button type="button" class="fab-item" data-fab-ch="cardio"><span class="fab-item-ico">🏃</span><span>הוספת אירובי</span></button>
@@ -4776,6 +5472,190 @@
     <button type="button" class="meas-save-btn" id="applyChartMetricSheetBtn" style="margin-top:12px;">אישור והצג גרפים</button>
   </div>
 
+  
+
+
+
+
+  <div class="ai-cal-backdrop" id="aiCalBackdrop"></div>
+  <div class="ai-cal-overlay" id="aiCalOverlay" role="dialog" aria-modal="true" aria-label="בחירת תאריך יעד">
+    <div class="ai-cal-head">
+      <div class="ai-cal-nav">
+        <button type="button" class="ai-cal-nav-btn" id="aiCalPrevMonth" aria-label="חודש קודם">›</button>
+        <div class="ai-cal-month-lbl" id="aiCalMonthLbl">דצמבר 2026</div>
+        <button type="button" class="ai-cal-nav-btn" id="aiCalNextMonth" aria-label="חודש הבא">‹</button>
+      </div>
+      <button type="button" class="ai-cal-close" id="aiCalCloseBtn" aria-label="סגור">✕</button>
+    </div>
+    <div class="ai-cal-quick">
+      <button type="button" class="ai-cal-quick-btn" data-ai-cal-offset="0">היום</button>
+      <button type="button" class="ai-cal-quick-btn" data-ai-cal-offset="-1">אתמול</button>
+      <button type="button" class="ai-cal-quick-btn" data-ai-cal-offset="-2">שלשום</button>
+    </div>
+    <div class="ai-cal-weekdays">
+      <span>א'</span><span>ב'</span><span>ג'</span><span>ד'</span><span>ה'</span><span>ו'</span><span>ש'</span>
+    </div>
+    <div class="ai-cal-grid" id="aiCalGrid"></div>
+    <div class="ai-cal-foot"><span class="ai-cal-foot-dot"></span> ימים עם תיעוד תזונה, אימונים או משקל</div>
+  </div>
+
+  
+  <button type="button" class="lw-active-pill" id="lwActivePill" aria-label="חזור לאימון הפעיל">
+    <span class="lw-pulse-dot" id="lwPillDot"></span>
+    <span id="lwPillName">אימון Live</span>
+    <span class="lw-pill-time" id="lwPillTime">00:00</span>
+    <span class="lw-pill-hr" id="lwPillHr" style="display:none;">♥ --</span>
+  </button>
+
+  <div class="lw-backdrop" id="lwChooserBackdrop"></div>
+  <div class="lw-chooser" id="lwChooserOverlay" role="dialog" aria-modal="true" aria-label="בחירת סוג אימון">
+    <div id="lwStepRoot">
+      <div class="lw-chooser-head">
+        <div>
+          <div class="lw-chooser-title">התחל אימון Live</div>
+          <div class="lw-chooser-sub">בחר את סוג האימון להפעלת טיימר ומעקב חי</div>
+        </div>
+        <button type="button" class="lw-close-btn" id="lwChooserCloseBtn" aria-label="סגור">✕</button>
+      </div>
+      <div class="lw-opt-grid">
+        <button type="button" class="lw-opt-card" id="lwPickStrengthBtn">
+          <div class="lw-opt-left">
+            <span class="lw-opt-ico">💪</span>
+            <div>
+              <div class="lw-opt-title">אימון כוח</div>
+              <div class="lw-opt-desc">סטים, משקלים, חזרות וזמני מנוחה</div>
+            </div>
+          </div>
+          <span class="lw-opt-badge soon">שלב הבא</span>
+        </button>
+        <button type="button" class="lw-opt-card" id="lwPickCardioBtn">
+          <div class="lw-opt-left">
+            <span class="lw-opt-ico">🏃</span>
+            <div>
+              <div class="lw-opt-title">אימון אירובי</div>
+              <div class="lw-opt-desc">אליפטי או הליכון עם חישוב קלוריות אוטומטי</div>
+            </div>
+          </div>
+          <span class="lw-opt-badge">זמין</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="lwStepCardio" style="display:none;">
+      <div class="lw-chooser-head">
+        <div>
+          <div class="lw-chooser-title">אימון אירובי</div>
+          <div class="lw-chooser-sub">בחר מכשיר לפתיחת מסך Live</div>
+        </div>
+        <button type="button" class="lw-close-btn" id="lwChooserCloseBtn2" aria-label="סגור">✕</button>
+      </div>
+      <div class="lw-opt-grid">
+        <button type="button" class="lw-opt-card" id="lwStartEllipticalBtn">
+          <div class="lw-opt-left">
+            <span class="lw-opt-ico">🔥</span>
+            <div>
+              <div class="lw-opt-title">אליפטי</div>
+              <div class="lw-opt-desc">זמן חי, Strides, התנגדות, שיפוע ודופק</div>
+            </div>
+          </div>
+          <span class="lw-opt-badge">התחל</span>
+        </button>
+        <button type="button" class="lw-opt-card" id="lwStartTreadmillBtn">
+          <div class="lw-opt-left">
+            <span class="lw-opt-ico">🏃</span>
+            <div>
+              <div class="lw-opt-title">הליכון</div>
+              <div class="lw-opt-desc">זמן חי, מהירות (קמ״ש), שיפוע (%) ודופק</div>
+            </div>
+          </div>
+          <span class="lw-opt-badge">התחל</span>
+        </button>
+      </div>
+      <button type="button" class="lw-back-btn" id="lwCardioBackBtn">→ חזרה לבחירת סוג אימון</button>
+    </div>
+  </div>
+
+  <div class="lw-screen" id="liveWorkoutOverlay" role="dialog" aria-modal="true" aria-label="אימון Live">
+    <div class="lw-top">
+      <div>
+        <div class="lw-live-badge">
+          <span class="lw-pulse-dot" id="lwTopDot"></span>
+          <span id="lwTitleTxt">אליפטי • Live</span>
+        </div>
+        <div class="lw-top-meta" id="lwStartMeta">התחלה: --:--</div>
+      </div>
+      <div class="lw-top-actions">
+        <button type="button" class="lw-mini-btn" id="lwMinimizeBtn">מזער</button>
+        <button type="button" class="lw-mini-btn danger" id="lwCancelBtn">בטל</button>
+      </div>
+    </div>
+
+    <div class="lw-body">
+      <div class="lw-timer-card">
+        <div class="lw-timer-lbl" id="lwTimerStateLbl">זמן אימון פעיל</div>
+        <div class="lw-timer-val" id="lwTimerVal">00:00</div>
+        <div class="lw-timer-controls">
+          <button type="button" class="lw-ctrl-btn" id="lwPauseBtn">⏸ השהה</button>
+        </div>
+      </div>
+
+      <div class="lw-hr-card" id="lwHrCard">
+        <div class="lw-hr-row">
+          <div class="lw-hr-left">
+            <span class="lw-hr-heart" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 21s-6.7-4.35-9.33-8.04C.64 10.12 1.15 6.4 4.1 4.58A5.18 5.18 0 0 1 12 6.24a5.18 5.18 0 0 1 7.9-1.66c2.95 1.82 3.46 5.54 1.43 8.38C18.7 16.65 12 21 12 21z"/></svg>
+            </span>
+            <div>
+              <div><span class="lw-hr-bpm" id="lwHrBpm">--</span><span class="lw-hr-unit">BPM</span></div>
+              <div class="lw-hr-sub" id="lwHrStatus">שעון דופק לא מחובר</div>
+            </div>
+          </div>
+          <button type="button" class="lw-hr-btn" id="lwHrConnectBtn">חבר שעון (BLE)</button>
+        </div>
+        <div class="lw-hr-stats" id="lwHrStats" style="display:none;">
+          <span class="lw-hr-chip" id="lwHrAvgChip">ממוצע: --</span>
+          <span class="lw-hr-chip" id="lwHrMaxChip">שיא: --</span>
+          <span class="lw-hr-chip" id="lwHrCountChip">דגימות: 0</span>
+        </div>
+        <div class="lw-hr-hint" id="lwHrHint">ב-Fitbit Air: פתח את אפליקציית Google Health ← סמל המכשיר ← Fitbit Air ← Share heart rate.</div>
+      </div>
+
+      <div class="lw-fields-card">
+        <div class="lw-fields-title">
+          <span>פורמט הזנת נתוני אימון מהיר</span>
+          <span id="lwWeightNote" style="font-size:0.7rem;color:rgba(153,246,228,0.65);">משקל: —</span>
+        </div>
+
+        <div id="lwFieldsElliptical" class="lw-fields-grid" style="display:none;">
+          <div class="lw-field"><label>זמן (דקות)</label><input type="number" id="lwElMins" min="1" step="1" placeholder="מתעדכן חי" /></div>
+          <div class="lw-field"><label>Strides</label><input type="number" id="lwElStrides" min="0" step="10" placeholder="5500" /></div>
+          <div class="lw-field"><label>התנגדות</label><input type="number" id="lwElRes" min="0" step="1" placeholder="8" /></div>
+          <div class="lw-field"><label>שיפוע</label><input type="number" id="lwElInc" min="0" step="1" placeholder="4" /></div>
+          <div class="lw-field span2"><label>דופק ממוצע (BPM)</label><input type="number" id="lwElHr" min="60" max="220" step="1" placeholder="125" /></div>
+        </div>
+
+        <div id="lwFieldsTreadmill" class="lw-fields-grid" style="display:none;">
+          <div class="lw-field"><label>זמן (דקות)</label><input type="number" id="lwTmMins" min="1" step="1" placeholder="מתעדכן חי" /></div>
+          <div class="lw-field"><label>מהירות (קמ״ש)</label><input type="number" id="lwTmSpeed" min="0.5" step="0.1" placeholder="6.0" /></div>
+          <div class="lw-field"><label>שיפוע (%)</label><input type="number" id="lwTmGrade" min="0" step="0.5" placeholder="6" /></div>
+          <div class="lw-field"><label>דופק ממוצע (BPM)</label><input type="number" id="lwTmHr" min="60" max="220" step="1" placeholder="125" /></div>
+        </div>
+      </div>
+
+      <div class="lw-preview-card">
+        <div>
+          <div class="lw-prev-kcal" id="lwPrevKcal">0 קלוריות</div>
+          <div class="lw-prev-sub" id="lwPrevSub">הקלד נתונים או סיים אימון לחישוב אוטומטי</div>
+        </div>
+        <div class="lw-prev-zone" id="lwPrevZone">Zone —</div>
+      </div>
+    </div>
+
+    <div class="lw-foot">
+      <button type="button" class="lw-finish-btn" id="lwFinishBtn">✅ סיים אימון והזן לאימוני היום</button>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'hitov_2026_private_v1';
     const INITIAL_DAYS = [{"id": "day-starter", "row": null, "week": "שבוע חדש", "dayNum": 1, "weekday": "רביעי", "date": "2026-12-23", "note": "", "meals": [], "tefMultiplier": 0.2, "onTarget": "", "challengeTarget": -1500, "workouts": {"abs": {"desc": "", "duration": "", "calories": 0}, "cardio1": {"desc": "", "minutes": 0, "strides": 0, "zone": 0, "calories": 0, "endTime": ""}, "cardio2": {"desc": "", "minutes": 0, "strides": 0, "zone": 0, "calories": 0, "startTime": ""}, "strength": {"desc": "", "part1": "", "part2": "", "total": "", "calories": 0}, "steps": {"count": 0, "calories": 0}}, "measurements": {"circumTime": "", "waistRelaxed": null, "waistFlexed": null, "arm": null, "weightTime": "", "weight": null, "bmi": null}}];
@@ -4801,9 +5681,20 @@
       }
     }
 
+    const LOCAL_UPDATED_AT_KEY = 'jimmy_local_updated_at_v1';
+    const CLOUD_DIRTY_KEY = 'jimmy_cloud_dirty_v1';
+
+    function markLocalDataDirty() {
+      try {
+        localStorage.setItem(LOCAL_UPDATED_AT_KEY, String(Date.now()));
+        localStorage.setItem(CLOUD_DIRTY_KEY, '1');
+      } catch (e) {}
+    }
+
     function saveDays() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(days));
+        markLocalDataDirty();
         if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
       } catch (e) {}
     }
@@ -5316,6 +6207,7 @@
     }
     function saveLifts(arr) {
       try { localStorage.setItem(LIFTS_STORAGE_KEY, JSON.stringify(arr));
+        markLocalDataDirty();
         if (typeof scheduleCloudSync === 'function') scheduleCloudSync(); } catch (e) {}
     }
     function addLiftEntries(dateIso, timeStr, exercises) {
@@ -6492,7 +7384,7 @@
       };
       days.push(newDay);
       days.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-      if (typeof saveState === 'function') saveState();
+      if (typeof saveDays === 'function') saveDays();
       return days.findIndex((d) => d.date === iso);
     }
 
@@ -7983,6 +8875,77 @@
           if (card) div.appendChild(card);
         }
 
+        const msgPlainText = String(msg.text || '').trim();
+        if (msgPlainText) {
+          const actRow = document.createElement('div');
+          actRow.className = 'ai-msg-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'ai-msg-act-btn';
+          const copySvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+          const checkSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+          copyBtn.innerHTML = `${copySvg}<span>העתק</span>`;
+          copyBtn.setAttribute('aria-label', 'העתק הודעה');
+          copyBtn.addEventListener('click', async () => {
+            let ok = false;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(msgPlainText);
+                ok = true;
+              }
+            } catch (e) {}
+            if (!ok) {
+              try {
+                const ta = document.createElement('textarea');
+                ta.value = msgPlainText;
+                ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                ok = true;
+              } catch (e) {}
+            }
+            if (ok) {
+              copyBtn.classList.add('copied');
+              copyBtn.innerHTML = `${checkSvg}<span>הועתק</span>`;
+              if (typeof showToast === 'function') showToast('ההודעה הועתקה ללוח');
+              setTimeout(() => {
+                copyBtn.classList.remove('copied');
+                copyBtn.innerHTML = `${copySvg}<span>העתק</span>`;
+              }, 1600);
+            }
+          });
+
+          const shareBtn = document.createElement('button');
+          shareBtn.type = 'button';
+          shareBtn.className = 'ai-msg-act-btn';
+          const shareSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>';
+          shareBtn.innerHTML = `${shareSvg}<span>שתף</span>`;
+          shareBtn.setAttribute('aria-label', 'שתף הודעה');
+          shareBtn.addEventListener('click', async () => {
+            if (navigator.share) {
+              try {
+                await navigator.share({ text: msgPlainText });
+                return;
+              } catch (e) {
+                if (e && e.name === 'AbortError') return;
+              }
+            }
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(msgPlainText);
+                if (typeof showToast === 'function') showToast('הועתק ללוח לשיתוף');
+              }
+            } catch (e) {}
+          });
+
+          actRow.appendChild(copyBtn);
+          actRow.appendChild(shareBtn);
+          div.appendChild(actRow);
+        }
+
         box.appendChild(div);
       });
 
@@ -8201,18 +9164,175 @@
       return currentIndex;
     }
 
+    function formatAiDayLabel(d, idx) {
+      if (!d) return '';
+      const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : '';
+      const prefix = d.date === todayIso ? 'היום • ' : '';
+      return `${prefix}${d.weekday || ''} ${fmtDateHe(d.date)} (יום ${d.dayNum || idx + 1})`;
+    }
+
     function syncAiTargetDaySelect() {
       const sel = document.getElementById('aiTargetDaySelect');
-      if (!sel) return;
-      sel.innerHTML = '';
-      days.forEach((d, idx) => {
-        const opt = document.createElement('option');
-        opt.value = String(idx);
-        opt.textContent = `${d.weekday || ''} ${fmtDateHe(d.date)} (יום ${d.dayNum || idx + 1})`;
-        if (idx === currentIndex) opt.selected = true;
-        sel.appendChild(opt);
-      });
+      if (sel) {
+        sel.innerHTML = '';
+        days.forEach((d, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = `${d.weekday || ''} ${fmtDateHe(d.date)} (יום ${d.dayNum || idx + 1})`;
+          if (idx === currentIndex) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+      const btnTxt = document.getElementById('aiTargetDayBtnTxt');
+      if (btnTxt && days[currentIndex]) {
+        btnTxt.textContent = formatAiDayLabel(days[currentIndex], currentIndex);
+      }
     }
+
+    (function initAiCalendarPicker() {
+      const monthsHe = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+      let calYear = new Date().getFullYear();
+      let calMonth = new Date().getMonth();
+
+      const backdrop = document.getElementById('aiCalBackdrop');
+      const overlay = document.getElementById('aiCalOverlay');
+      const grid = document.getElementById('aiCalGrid');
+      const monthLbl = document.getElementById('aiCalMonthLbl');
+      const triggerBtn = document.getElementById('aiTargetDayBtn');
+      const closeBtn = document.getElementById('aiCalCloseBtn');
+      const prevBtn = document.getElementById('aiCalPrevMonth');
+      const nextBtn = document.getElementById('aiCalNextMonth');
+
+      if (!backdrop || !overlay || !grid || !triggerBtn) return;
+
+      const toIso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const offsetIso = (daysDelta) => {
+        const dt = new Date();
+        dt.setDate(dt.getDate() + daysDelta);
+        return toIso(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      };
+
+      const dayHasData = (d) => {
+        if (!d) return false;
+        if (Array.isArray(d.meals) && d.meals.length > 0) return true;
+        if (Number(d.measurements?.weight) > 0) return true;
+        const w = d.workouts || {};
+        if ((Number(w.strength?.calories) || 0) > 0) return true;
+        if ((Number(w.abs?.calories) || 0) > 0) return true;
+        if ((Number(w.cardio1?.calories) || 0) > 0) return true;
+        if ((Number(w.cardio2?.calories) || 0) > 0) return true;
+        if ((Number(w.steps?.count) || 0) > 0 && (Number(w.steps?.calories) || 0) > 0) return true;
+        return false;
+      };
+
+      const pickIso = (iso) => {
+        const idx = (typeof window.ensureDayByIso === 'function')
+          ? window.ensureDayByIso(iso)
+          : days.findIndex((d) => d && d.date === iso);
+        if (idx >= 0) {
+          currentIndex = idx;
+          syncAiTargetDaySelect();
+          if (typeof renderAiMessages === 'function') renderAiMessages();
+        }
+        closeCal();
+      };
+
+      const renderCal = () => {
+        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : offsetIso(0);
+        const selIso = days[currentIndex]?.date || todayIso;
+        if (monthLbl) monthLbl.textContent = `${monthsHe[calMonth]} ${calYear}`;
+
+        const dataMap = new Set();
+        days.forEach((d) => { if (d && d.date && dayHasData(d)) dataMap.add(d.date); });
+
+        overlay.querySelectorAll('.ai-cal-quick-btn').forEach((qb) => {
+          const off = Number(qb.dataset.aiCalOffset || 0);
+          qb.classList.toggle('active', offsetIso(off) === selIso);
+        });
+
+        grid.innerHTML = '';
+        const firstDay = new Date(calYear, calMonth, 1).getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) {
+          const dNum = prevMonthDays - firstDay + 1 + i;
+          const pm = calMonth === 0 ? 11 : calMonth - 1;
+          const py = calMonth === 0 ? calYear - 1 : calYear;
+          const iso = toIso(py, pm, dNum);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'ai-cal-cell other-month';
+          cell.textContent = String(dNum);
+          cell.addEventListener('click', () => pickIso(iso));
+          grid.appendChild(cell);
+        }
+
+        for (let dNum = 1; dNum <= daysInMonth; dNum++) {
+          const iso = toIso(calYear, calMonth, dNum);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'ai-cal-cell';
+          if (iso === todayIso) cell.classList.add('is-today');
+          if (iso === selIso) cell.classList.add('is-selected');
+          cell.innerHTML = `<span>${dNum}</span>${dataMap.has(iso) ? '<span class="ai-cal-dot"></span>' : ''}`;
+          cell.addEventListener('click', () => pickIso(iso));
+          grid.appendChild(cell);
+        }
+
+        const totalCells = firstDay + daysInMonth;
+        const trailing = (7 - (totalCells % 7)) % 7;
+        for (let dNum = 1; dNum <= trailing; dNum++) {
+          const nm = calMonth === 11 ? 0 : calMonth + 1;
+          const ny = calMonth === 11 ? calYear + 1 : calYear;
+          const iso = toIso(ny, nm, dNum);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'ai-cal-cell other-month';
+          cell.textContent = String(dNum);
+          cell.addEventListener('click', () => pickIso(iso));
+          grid.appendChild(cell);
+        }
+      };
+
+      const openCal = () => {
+        const curIso = days[currentIndex]?.date || ((typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : offsetIso(0));
+        const parts = String(curIso).split('-').map(Number);
+        if (parts.length === 3 && parts[0] && parts[1]) {
+          calYear = parts[0];
+          calMonth = parts[1] - 1;
+        }
+        renderCal();
+        backdrop.classList.add('open');
+        overlay.classList.add('open');
+      };
+
+      const closeCal = () => {
+        backdrop.classList.remove('open');
+        overlay.classList.remove('open');
+      };
+
+      triggerBtn.addEventListener('click', openCal);
+      if (closeBtn) closeBtn.addEventListener('click', closeCal);
+      backdrop.addEventListener('click', closeCal);
+      if (prevBtn) prevBtn.addEventListener('click', () => {
+        calMonth--;
+        if (calMonth < 0) { calMonth = 11; calYear--; }
+        renderCal();
+      });
+      if (nextBtn) nextBtn.addEventListener('click', () => {
+        calMonth++;
+        if (calMonth > 11) { calMonth = 0; calYear++; }
+        renderCal();
+      });
+      overlay.querySelectorAll('.ai-cal-quick-btn').forEach((qb) => {
+        qb.addEventListener('click', () => {
+          const off = Number(qb.dataset.aiCalOffset || 0);
+          pickIso(offsetIso(off));
+        });
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCal(); });
+    })();
 
     document.getElementById('aiTargetDaySelect').addEventListener('change', (e) => {
       const idx = Number(e.target.value);
@@ -8231,7 +9351,13 @@
         });
       }
       if (typeof window.closeFabMenu === 'function') window.closeFabMenu();
-      document.getElementById('aiOverlay').classList.add('open');
+      const _aiOv = document.getElementById('aiOverlay');
+      const _wasOpen = _aiOv.classList.contains('open');
+      if (!_wasOpen && typeof window.ensureDayByIso === 'function' && typeof getLocalTodayIso === 'function') {
+        const _todayIdx = window.ensureDayByIso(getLocalTodayIso());
+        if (_todayIdx >= 0) currentIndex = _todayIdx;
+      }
+      _aiOv.classList.add('open');
       const fabWrap = document.getElementById('fabSpeedDial');
       if (fabWrap) fabWrap.classList.add('hidden-by-modal');
       document.getElementById('aiApiKeyInput').value = getAiKey();
@@ -8367,6 +9493,7 @@
     }
     function saveUserProfile(p) {
       try { localStorage.setItem(PROFILE_STORAGE, JSON.stringify(p));
+        markLocalDataDirty();
         if (typeof scheduleCloudSync === 'function') scheduleCloudSync(); } catch (e) {}
       if (p.goal) setGoalMode(p.goal);
     }
@@ -9159,8 +10286,9 @@
         suppsCatalog,
         suppsSchedules,
         suppsLogs,
-        updatedAt: Date.now(),
-        appVersion: 'v122'
+        customMetrics: (typeof getCustomMetrics === 'function' ? getCustomMetrics() : []),
+        updatedAt: Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now(),
+        appVersion: 'v129'
       };
     }
 
@@ -9168,19 +10296,45 @@
       if (!cloudUser || !fbDb || cloudHydrating) return;
       try {
         updateCloudPill('syncing', '⏳ מסנכרן לענן...');
+        const pushTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now();
         const payload = buildCloudSnapshot();
+        payload.updatedAt = pushTs;
         await fbDb.collection('users').doc(cloudUser.uid).collection('appData').doc('state').set(payload, { merge: true });
+        try {
+          const curLocalTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || 0;
+          if (curLocalTs <= pushTs) localStorage.setItem(CLOUD_DIRTY_KEY, '0');
+        } catch (e) {}
         updateCloudPill('online', `☁️ מסונכרן (${cloudUser.displayName || cloudUser.email?.split('@')[0] || 'חשבון'})`);
       } catch (e) {
-        updateCloudPill('err', '⚠️ שגיאת סנכרון');
+        console.error('Cloud push failed:', e);
+        updateCloudPill('err', '⚠️ שגיאת סנכרון (שמור מקומית)');
       }
     }
 
     function scheduleCloudSync() {
       if (!cloudUser || !fbDb || cloudHydrating) return;
       clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(() => { pushCloudState(); }, 1200);
+      cloudSyncTimer = setTimeout(() => { pushCloudState(); }, 350);
     }
+
+    window.addEventListener('pagehide', () => {
+      try {
+        if (localStorage.getItem(CLOUD_DIRTY_KEY) === '1' && cloudUser && fbDb && !cloudHydrating) {
+          clearTimeout(cloudSyncTimer);
+          pushCloudState();
+        }
+      } catch (e) {}
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        try {
+          if (localStorage.getItem(CLOUD_DIRTY_KEY) === '1' && cloudUser && fbDb && !cloudHydrating) {
+            clearTimeout(cloudSyncTimer);
+            pushCloudState();
+          }
+        } catch (e) {}
+      }
+    });
 
     async function pullOrMigrateCloudState(user) {
       if (!fbDb || !user) return;
@@ -9190,7 +10344,24 @@
         const ref = fbDb.collection('users').doc(user.uid).collection('appData').doc('state');
         const snap = await ref.get();
         if (snap.exists) {
-          const data = snap.data();
+          const data = snap.data() || {};
+          const cloudUpdatedAt = Number(data.updatedAt) || 0;
+          let localUpdatedAt = 0;
+          let isLocalDirty = false;
+          try {
+            localUpdatedAt = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || 0;
+            isLocalDirty = localStorage.getItem(CLOUD_DIRTY_KEY) === '1';
+          } catch (e) {}
+
+          // Never overwrite newer or unsynced local data with a stale cloud snapshot on refresh!
+          const localHasDays = Array.isArray(days) && days.length > 0;
+          if (localHasDays && (isLocalDirty || localUpdatedAt > cloudUpdatedAt)) {
+            cloudHydrating = false;
+            await pushCloudState();
+            showToast('☁️ נשמרו נתונים מקומיים חדשים יותר וגובו לענן');
+            return;
+          }
+
           if (Array.isArray(data.days) && data.days.length > 0) {
             days = data.days;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(days)); } catch (e) {}
@@ -9216,6 +10387,14 @@
           if (data.suppsLogs && typeof data.suppsLogs === 'object') {
             try { localStorage.setItem('jimmy_supps_logs_v1', JSON.stringify(data.suppsLogs)); } catch (e) {}
           }
+          if (Array.isArray(data.customMetrics)) {
+            try { localStorage.setItem(CUSTOM_MEAS_KEY, JSON.stringify(data.customMetrics)); } catch (e) {}
+            if (typeof syncCustomMetricsToCharts === 'function') syncCustomMetricsToCharts();
+          }
+          try {
+            localStorage.setItem(LOCAL_UPDATED_AT_KEY, String(cloudUpdatedAt || Date.now()));
+            localStorage.setItem(CLOUD_DIRTY_KEY, '0');
+          } catch (e) {}
           if (typeof renderSupps === 'function') renderSupps();
           currentIndex = Math.max(0, days.length - 1);
           if (typeof render === 'function') render();
@@ -9224,11 +10403,19 @@
           showToast('☁️ הנתונים שלך נטענו מהענן');
         } else {
           // First cloud login -> migrate existing local data safely into user's cloud account!
-          await fbDb.collection('users').doc(user.uid).collection('appData').doc('state').set(buildCloudSnapshot());
+          const initTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now();
+          const payload = buildCloudSnapshot();
+          payload.updatedAt = initTs;
+          await fbDb.collection('users').doc(user.uid).collection('appData').doc('state').set(payload);
+          try {
+            localStorage.setItem(LOCAL_UPDATED_AT_KEY, String(initTs));
+            localStorage.setItem(CLOUD_DIRTY_KEY, '0');
+          } catch (e) {}
           updateCloudPill('online', `☁️ מסונכרן (${user.displayName || user.email?.split('@')[0] || 'חשבון'})`);
           showToast('☁️ הנתונים המקומיים גובו לחשבון שלך');
         }
       } catch (e) {
+        console.error('Cloud pull failed:', e);
         updateCloudPill('err', '⚠️ שגיאת טעינה');
       } finally {
         cloudHydrating = false;
@@ -10598,11 +11785,17 @@
           if (!day) return;
           if (!day.measurements) day.measurements = {};
           const m = day.measurements;
-          m.weight = wInp.value !== '' ? Number(wInp.value) : null;
-          m.bmi = bmiInp.value !== '' ? Number(bmiInp.value) : null;
-          m.waistRelaxed = wrInp.value !== '' ? Number(wrInp.value) : null;
-          m.waistFlexed = wfInp.value !== '' ? Number(wfInp.value) : null;
-          m.arm = armInp.value !== '' ? Number(armInp.value) : null;
+          const _parseMeasNum = (v) => {
+            const s = String(v ?? '').trim().replace(',', '.');
+            if (s === '') return null;
+            const n = Number(s);
+            return Number.isFinite(n) ? n : null;
+          };
+          m.weight = _parseMeasNum(wInp.value);
+          m.bmi = _parseMeasNum(bmiInp.value);
+          m.waistRelaxed = _parseMeasNum(wrInp.value);
+          m.waistFlexed = _parseMeasNum(wfInp.value);
+          m.arm = _parseMeasNum(armInp.value);
           m.weightTime = timeInp?.value || '';
           // Save custom body measurement values
           const customVals = (m.custom && typeof m.custom === 'object') ? { ...m.custom } : {};
@@ -10619,7 +11812,8 @@
           day.dailyTarget = _newT;
           day.goalMode = _newT < -50 ? 'cut' : (_newT > 50 ? (_newT >= 500 ? 'agg_bulk' : 'clean_bulk') : 'maintain');
           currentIndex = targetIdx;
-          if (typeof saveState === 'function') saveState();
+          if (typeof saveDays === 'function') saveDays();
+          if (typeof syncAiTargetDaySelect === 'function') syncAiTargetDaySelect();
           if (typeof render === 'function') render();
           if (typeof window.checkDailyWeighBanner === 'function') window.checkDailyWeighBanner();
           closeSheet();
@@ -10680,7 +11874,9 @@
     }
 
     function saveCustomMetrics(list) {
-      try { localStorage.setItem(CUSTOM_MEAS_KEY, JSON.stringify(list)); } catch (e) {}
+      try { localStorage.setItem(CUSTOM_MEAS_KEY, JSON.stringify(list));
+        markLocalDataDirty();
+        if (typeof scheduleCloudSync === 'function') scheduleCloudSync(); } catch (e) {}
     }
 
     function syncCustomMetricsToCharts() {
@@ -11152,9 +12348,523 @@
       setTimeout(() => window.renderMetricsHud(), 350);
     })();
 
+  
+    /* === Live Cardio Workout Engine (v128) === */
+    (function initLiveCardioWorkout() {
+      const LW_KEY = 'jimmy_live_workout_v1';
+      let lwState = null;
+      let lwTick = null;
+      let minsManuallyEdited = false;
+
+      const fabStartBtn = document.getElementById('fabStartWorkoutBtn');
+      const chBackdrop = document.getElementById('lwChooserBackdrop');
+      const chOverlay = document.getElementById('lwChooserOverlay');
+      const stepRoot = document.getElementById('lwStepRoot');
+      const stepCardio = document.getElementById('lwStepCardio');
+      const closeBtn1 = document.getElementById('lwChooserCloseBtn');
+      const closeBtn2 = document.getElementById('lwChooserCloseBtn2');
+      const pickStrengthBtn = document.getElementById('lwPickStrengthBtn');
+      const pickCardioBtn = document.getElementById('lwPickCardioBtn');
+      const backBtn = document.getElementById('lwCardioBackBtn');
+      const startElBtn = document.getElementById('lwStartEllipticalBtn');
+      const startTmBtn = document.getElementById('lwStartTreadmillBtn');
+
+      const screen = document.getElementById('liveWorkoutOverlay');
+      const activePill = document.getElementById('lwActivePill');
+      const pillDot = document.getElementById('lwPillDot');
+      const pillName = document.getElementById('lwPillName');
+      const pillTime = document.getElementById('lwPillTime');
+      const topDot = document.getElementById('lwTopDot');
+      const titleTxt = document.getElementById('lwTitleTxt');
+      const startMeta = document.getElementById('lwStartMeta');
+      const timerStateLbl = document.getElementById('lwTimerStateLbl');
+      const timerVal = document.getElementById('lwTimerVal');
+      const pauseBtn = document.getElementById('lwPauseBtn');
+      const minimizeBtn = document.getElementById('lwMinimizeBtn');
+      const cancelBtn = document.getElementById('lwCancelBtn');
+      const finishBtn = document.getElementById('lwFinishBtn');
+      const weightNote = document.getElementById('lwWeightNote');
+      const prevKcalEl = document.getElementById('lwPrevKcal');
+      const prevSubEl = document.getElementById('lwPrevSub');
+      const prevZoneEl = document.getElementById('lwPrevZone');
+
+      const hrCard = document.getElementById('lwHrCard');
+      const hrBpmEl = document.getElementById('lwHrBpm');
+      const hrStatusEl = document.getElementById('lwHrStatus');
+      const hrConnectBtn = document.getElementById('lwHrConnectBtn');
+      const hrStatsEl = document.getElementById('lwHrStats');
+      const hrAvgChip = document.getElementById('lwHrAvgChip');
+      const hrMaxChip = document.getElementById('lwHrMaxChip');
+      const hrCountChip = document.getElementById('lwHrCountChip');
+      const hrHintEl = document.getElementById('lwHrHint');
+      const pillHrEl = document.getElementById('lwPillHr');
+
+      // BLE Heart Rate state (0x180D / 0x2A37)
+      let bleDevice = null;
+      let bleChar = null;
+      let bleConnected = false;
+      let bleDeviceName = '';
+      let hrLiveBpm = 0;
+      let hrSum = 0;
+      let hrCount = 0;
+      let hrMax = 0;
+
+      const parseHeartRateMeasurement = (value) => {
+        const flags = value.getUint8(0);
+        const isUint16 = (flags & 0x01) !== 0;
+        const bpm = isUint16 ? value.getUint16(1, true) : value.getUint8(1);
+        return (bpm >= 30 && bpm <= 235) ? bpm : 0;
+      };
+
+      const renderHrUi = () => {
+        const avg = hrCount > 0 ? Math.round(hrSum / hrCount) : 0;
+        if (hrCard) hrCard.classList.toggle('connected', bleConnected);
+        if (hrBpmEl) hrBpmEl.textContent = hrLiveBpm > 0 ? String(hrLiveBpm) : '--';
+        if (hrConnectBtn) {
+          hrConnectBtn.classList.toggle('connected', bleConnected);
+          hrConnectBtn.textContent = bleConnected ? 'מחובר • נתק' : 'חבר שעון (BLE)';
+        }
+        if (hrStatusEl) {
+          hrStatusEl.textContent = bleConnected
+            ? `משדר חי${bleDeviceName ? ` • ${bleDeviceName}` : ''}`
+            : (hrCount > 0 ? `נותק (נשמר ממוצע ${avg})` : 'שעון דופק לא מחובר');
+        }
+        if (hrStatsEl) hrStatsEl.style.display = hrCount > 0 ? 'flex' : 'none';
+        if (hrAvgChip) hrAvgChip.textContent = `ממוצע: ${avg || '--'}`;
+        if (hrMaxChip) hrMaxChip.textContent = `שיא: ${hrMax || '--'}`;
+        if (hrCountChip) hrCountChip.textContent = `דגימות: ${hrCount}`;
+        if (hrHintEl) hrHintEl.style.display = bleConnected ? 'none' : 'block';
+        if (pillHrEl) {
+          pillHrEl.style.display = (bleConnected && hrLiveBpm > 0) ? 'inline' : 'none';
+          if (hrLiveBpm > 0) pillHrEl.textContent = `♥ ${hrLiveBpm}`;
+        }
+      };
+
+      const onHrValueChanged = (event) => {
+        const bpm = parseHeartRateMeasurement(event.target.value);
+        if (!bpm) return;
+        hrLiveBpm = bpm;
+        hrSum += bpm;
+        hrCount += 1;
+        if (bpm > hrMax) hrMax = bpm;
+        const avg = Math.round(hrSum / hrCount);
+        if (lwState) {
+          const hrInp = document.getElementById(lwState.act === 'elliptical' ? 'lwElHr' : 'lwTmHr');
+          if (hrInp && document.activeElement !== hrInp) hrInp.value = String(avg);
+          lwState.hrStats = { sum: hrSum, count: hrCount, max: hrMax, last: bpm };
+          lwState.inputs = readInputs();
+          saveLwState();
+        }
+        renderHrUi();
+        refreshPreview();
+      };
+
+      const disconnectBleHr = () => {
+        try {
+          if (bleChar) {
+            bleChar.removeEventListener('characteristicvaluechanged', onHrValueChanged);
+            bleChar.stopNotifications().catch(() => {});
+          }
+          if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+            bleDevice.gatt.disconnect();
+          }
+        } catch (e) {}
+        bleConnected = false;
+        bleChar = null;
+        renderHrUi();
+      };
+
+      const connectBleHr = async () => {
+        if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
+          showToast('Bluetooth חי נתמך ב-Chrome באנדרואיד דרך האתר (GitHub Pages)');
+          return;
+        }
+        if (bleConnected) {
+          disconnectBleHr();
+          showToast('שעון הדופק נותק');
+          return;
+        }
+        try {
+          if (hrStatusEl) hrStatusEl.textContent = 'מחפש שעון דופק...';
+          if (hrConnectBtn) hrConnectBtn.textContent = 'מחפש...';
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ services: ['heart_rate'] }],
+            optionalServices: ['battery_service']
+          });
+          bleDevice = device;
+          bleDeviceName = device.name || 'שעון דופק';
+          device.addEventListener('gattserverdisconnected', () => {
+            bleConnected = false;
+            bleChar = null;
+            renderHrUi();
+            if (lwState) showToast('הקשר לשעון הדופק נותק — לחץ לחיבור מחדש');
+          });
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService('heart_rate');
+          const characteristic = await service.getCharacteristic('heart_rate_measurement');
+          bleChar = characteristic;
+          await characteristic.startNotifications();
+          characteristic.addEventListener('characteristicvaluechanged', onHrValueChanged);
+          bleConnected = true;
+          renderHrUi();
+          showToast(`❤️ מחובר חי ל-${bleDeviceName}`);
+        } catch (err) {
+          bleConnected = false;
+          renderHrUi();
+          if (err && err.name !== 'NotFoundError') {
+            showToast('לא הצלחתי להתחבר לשעון — ודא ש-Share heart rate פעיל');
+          }
+        }
+      };
+
+      if (hrConnectBtn) hrConnectBtn.addEventListener('click', connectBleHr);
+
+      const fieldsEl = document.getElementById('lwFieldsElliptical');
+      const fieldsTm = document.getElementById('lwFieldsTreadmill');
+
+      if (!screen || !chOverlay || !fabStartBtn) return;
+
+      const pad = (n) => String(Math.floor(Math.max(0, n))).padStart(2, '0');
+      const nowHHMM = () => {
+        const d = new Date();
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+      const fmtElapsed = (ms) => {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+      };
+      const getElapsedMs = () => {
+        if (!lwState) return 0;
+        const ref = lwState.pausedAt || Date.now();
+        return Math.max(0, ref - lwState.startTs - (lwState.pausedTotalMs || 0));
+      };
+      const saveLwState = () => {
+        try {
+          if (lwState) localStorage.setItem(LW_KEY, JSON.stringify(lwState));
+          else localStorage.removeItem(LW_KEY);
+        } catch (e) {}
+      };
+      const openChooser = () => {
+        if (typeof window.closeFabMenu === 'function') window.closeFabMenu();
+        if (stepRoot) stepRoot.style.display = '';
+        if (stepCardio) stepCardio.style.display = 'none';
+        chBackdrop.classList.add('open');
+        chOverlay.classList.add('open');
+      };
+      const closeChooser = () => {
+        chBackdrop.classList.remove('open');
+        chOverlay.classList.remove('open');
+      };
+      const getWeightForWorkout = () => {
+        const targetIdx = (lwState && lwState.dateIso && typeof window.ensureDayByIso === 'function')
+          ? window.ensureDayByIso(lwState.dateIso)
+          : currentIndex;
+        const wInfo = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(targetIdx) : null;
+        return wInfo ? Number(wInfo.weight) : (Number(getUserProfile()?.weight) || 79);
+      };
+      const readInputs = () => {
+        if (!lwState) return {};
+        if (lwState.act === 'elliptical') {
+          return {
+            mins: document.getElementById('lwElMins')?.value || '',
+            strides: document.getElementById('lwElStrides')?.value || '',
+            res: document.getElementById('lwElRes')?.value || '',
+            inc: document.getElementById('lwElInc')?.value || '',
+            hr: document.getElementById('lwElHr')?.value || ''
+          };
+        }
+        return {
+          mins: document.getElementById('lwTmMins')?.value || '',
+          speed: document.getElementById('lwTmSpeed')?.value || '',
+          grade: document.getElementById('lwTmGrade')?.value || '',
+          hr: document.getElementById('lwTmHr')?.value || ''
+        };
+      };
+      const applyInputs = (inp) => {
+        if (!lwState || !inp) return;
+        if (lwState.act === 'elliptical') {
+          if (inp.mins !== undefined) document.getElementById('lwElMins').value = inp.mins;
+          if (inp.strides !== undefined) document.getElementById('lwElStrides').value = inp.strides;
+          if (inp.res !== undefined) document.getElementById('lwElRes').value = inp.res;
+          if (inp.inc !== undefined) document.getElementById('lwElInc').value = inp.inc;
+          if (inp.hr !== undefined) document.getElementById('lwElHr').value = inp.hr;
+        } else {
+          if (inp.mins !== undefined) document.getElementById('lwTmMins').value = inp.mins;
+          if (inp.speed !== undefined) document.getElementById('lwTmSpeed').value = inp.speed;
+          if (inp.grade !== undefined) document.getElementById('lwTmGrade').value = inp.grade;
+          if (inp.hr !== undefined) document.getElementById('lwTmHr').value = inp.hr;
+        }
+      };
+
+      const computeLiveMetrics = () => {
+        if (!lwState) return { mins: 0, netKcal: 0, hr: 0, zone: 0, strides: 0, wKg: 79 };
+        const wKg = getWeightForWorkout();
+        const elapsedMins = Math.max(1, Math.round(getElapsedMs() / 60000));
+        let rawKcal = 0, hr = 0, zone = 0, strides = 0, mins = elapsedMins;
+        if (lwState.act === 'elliptical') {
+          const mv = Number(document.getElementById('lwElMins')?.value);
+          if (mv > 0) mins = mv;
+          strides = Number(document.getElementById('lwElStrides')?.value) || 0;
+          hr = Number(document.getElementById('lwElHr')?.value) || 0;
+          if (strides > 0) rawKcal = Math.round(strides * wKg * 0.001916);
+        } else {
+          const mv = Number(document.getElementById('lwTmMins')?.value);
+          if (mv > 0) mins = mv;
+          const speedKmh = Number(document.getElementById('lwTmSpeed')?.value) || 0;
+          const gradePct = Number(document.getElementById('lwTmGrade')?.value) || 0;
+          hr = Number(document.getElementById('lwTmHr')?.value) || 0;
+          if (mins > 0 && speedKmh > 0) {
+            const mMin = speedKmh * 1000 / 60;
+            const vo2Net = 0.1 * mMin + 1.8 * mMin * (gradePct / 100);
+            rawKcal = Math.round(((vo2Net * wKg) / 200) * mins);
+          }
+        }
+        const netKcal = Math.round(rawKcal * 0.925);
+        zone = (typeof hrToZone === 'function') ? hrToZone(hr) : 0;
+        return { mins, netKcal, hr, zone, strides, wKg };
+      };
+
+      const refreshPreview = () => {
+        if (!lwState) return;
+        const m = computeLiveMetrics();
+        if (weightNote) weightNote.textContent = `משקל: ${m.wKg} ק"ג`;
+        if (prevKcalEl) prevKcalEl.textContent = `${fmtNum(m.netKcal)} קלוריות`;
+        if (prevZoneEl) prevZoneEl.textContent = m.zone > 0 ? `Zone ${m.zone}` : 'Zone —';
+        if (prevSubEl) {
+          prevSubEl.textContent = m.netKcal > 0
+            ? `מחושב אוטומטית לפי ${m.mins} דק' • ${m.hr > 0 ? `דופק ${m.hr}` : 'הוסף דופק לחישוב Zone'}`
+            : (lwState.act === 'elliptical' ? 'הזן Strides כדי לראות הערכת קלוריות חיה' : 'הזן מהירות (קמ״ש) כדי לראות הערכת קלוריות חיה');
+        }
+      };
+
+      const updateTick = () => {
+        if (!lwState) return;
+        const ms = getElapsedMs();
+        const txt = fmtElapsed(ms);
+        if (timerVal) timerVal.textContent = txt;
+        if (pillTime) pillTime.textContent = txt;
+        const isPaused = Boolean(lwState.pausedAt);
+        if (topDot) topDot.classList.toggle('paused', isPaused);
+        if (pillDot) pillDot.classList.toggle('paused', isPaused);
+        if (timerStateLbl) timerStateLbl.textContent = isPaused ? 'אימון מושהה' : 'זמן אימון פעיל';
+        if (pauseBtn) {
+          pauseBtn.textContent = isPaused ? '▶ המשך' : '⏸ השהה';
+          pauseBtn.classList.toggle('paused', isPaused);
+        }
+        if (!minsManuallyEdited) {
+          const autoMins = Math.floor(ms / 60000);
+          if (autoMins >= 1) {
+            const minInp = document.getElementById(lwState.act === 'elliptical' ? 'lwElMins' : 'lwTmMins');
+            if (minInp && document.activeElement !== minInp) minInp.value = String(autoMins);
+          }
+        }
+        refreshPreview();
+      };
+
+      const showLiveScreen = () => {
+        if (!lwState) return;
+        const isEl = lwState.act === 'elliptical';
+        if (titleTxt) titleTxt.textContent = isEl ? 'אליפטי • Live' : 'הליכון • Live';
+        if (pillName) pillName.textContent = isEl ? 'אליפטי' : 'הליכון';
+        if (startMeta) startMeta.textContent = `התחלה: ${lwState.startTime} • ${fmtDateHe(lwState.dateIso)}`;
+        if (fieldsEl) fieldsEl.style.display = isEl ? 'grid' : 'none';
+        if (fieldsTm) fieldsTm.style.display = isEl ? 'none' : 'grid';
+        screen.classList.add('open');
+        activePill.classList.remove('show');
+        const fabWrap = document.getElementById('fabSpeedDial');
+        if (fabWrap) fabWrap.classList.add('hidden-by-modal');
+        updateTick();
+        clearInterval(lwTick);
+        lwTick = setInterval(updateTick, 1000);
+      };
+
+      const startWorkout = (act) => {
+        closeChooser();
+        minsManuallyEdited = false;
+        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
+        lwState = {
+          act,
+          startTs: Date.now(),
+          startTime: nowHHMM(),
+          dateIso: todayIso,
+          pausedAt: null,
+          pausedTotalMs: 0,
+          inputs: {}
+        };
+        ['lwElMins','lwElStrides','lwElRes','lwElInc','lwElHr','lwTmMins','lwTmSpeed','lwTmGrade','lwTmHr'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        hrLiveBpm = 0; hrSum = 0; hrCount = 0; hrMax = 0;
+        renderHrUi();
+        saveLwState();
+        showLiveScreen();
+      };
+
+      const endCleanup = () => {
+        clearInterval(lwTick);
+        lwTick = null;
+        disconnectBleHr();
+        hrLiveBpm = 0; hrSum = 0; hrCount = 0; hrMax = 0;
+        renderHrUi();
+        lwState = null;
+        minsManuallyEdited = false;
+        saveLwState();
+        screen.classList.remove('open');
+        activePill.classList.remove('show');
+        const fabWrap = document.getElementById('fabSpeedDial');
+        if (fabWrap) fabWrap.classList.remove('hidden-by-modal');
+      };
+
+      fabStartBtn.addEventListener('click', () => {
+        if (lwState) {
+          if (typeof window.closeFabMenu === 'function') window.closeFabMenu();
+          showLiveScreen();
+        } else {
+          openChooser();
+        }
+      });
+      if (closeBtn1) closeBtn1.addEventListener('click', closeChooser);
+      if (closeBtn2) closeBtn2.addEventListener('click', closeChooser);
+      chBackdrop.addEventListener('click', closeChooser);
+
+      if (pickStrengthBtn) pickStrengthBtn.addEventListener('click', () => {
+        showToast('מצב אימון כוח Live יתווסף בשלב הבא 💪');
+      });
+      if (pickCardioBtn) pickCardioBtn.addEventListener('click', () => {
+        if (stepRoot) stepRoot.style.display = 'none';
+        if (stepCardio) stepCardio.style.display = '';
+      });
+      if (backBtn) backBtn.addEventListener('click', () => {
+        if (stepCardio) stepCardio.style.display = 'none';
+        if (stepRoot) stepRoot.style.display = '';
+      });
+      if (startElBtn) startElBtn.addEventListener('click', () => startWorkout('elliptical'));
+      if (startTmBtn) startTmBtn.addEventListener('click', () => startWorkout('treadmill'));
+
+      if (pauseBtn) pauseBtn.addEventListener('click', () => {
+        if (!lwState) return;
+        if (lwState.pausedAt) {
+          lwState.pausedTotalMs = (lwState.pausedTotalMs || 0) + (Date.now() - lwState.pausedAt);
+          lwState.pausedAt = null;
+        } else {
+          lwState.pausedAt = Date.now();
+        }
+        saveLwState();
+        updateTick();
+      });
+
+      if (minimizeBtn) minimizeBtn.addEventListener('click', () => {
+        screen.classList.remove('open');
+        activePill.classList.add('show');
+        const fabWrap = document.getElementById('fabSpeedDial');
+        if (fabWrap) fabWrap.classList.remove('hidden-by-modal');
+      });
+
+      activePill.addEventListener('click', showLiveScreen);
+
+      if (cancelBtn) cancelBtn.addEventListener('click', () => {
+        if (confirm('לבטל את אימון ה-Live הנוכחי בלי לשמור?')) {
+          endCleanup();
+          showToast('האימון בוטל');
+        }
+      });
+
+      ['lwElMins','lwTmMins'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => {
+          minsManuallyEdited = el.value.trim() !== '';
+          if (lwState) { lwState.inputs = readInputs(); saveLwState(); }
+          refreshPreview();
+        });
+      });
+      ['lwElStrides','lwElRes','lwElInc','lwElHr','lwTmSpeed','lwTmGrade','lwTmHr'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => {
+          if (lwState) { lwState.inputs = readInputs(); saveLwState(); }
+          refreshPreview();
+        });
+      });
+
+      if (finishBtn) finishBtn.addEventListener('click', () => {
+        if (!lwState) return;
+        const m = computeLiveMetrics();
+        const endTime = nowHHMM();
+        const startTime = lwState.startTime;
+        const dateIso = lwState.dateIso || ((typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10));
+        const targetIdx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(dateIso) : currentIndex;
+        const day = days[targetIdx];
+        if (!day) return;
+        if (!day.workouts) day.workouts = {};
+        if (!day.workouts.cardio1) day.workouts.cardio1 = { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, endTime: '' };
+        if (!day.workouts.cardio2) day.workouts.cardio2 = { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, startTime: '' };
+
+        let desc = '';
+        if (lwState.act === 'elliptical') {
+          const res = document.getElementById('lwElRes')?.value?.trim();
+          const inc = document.getElementById('lwElInc')?.value?.trim();
+          desc = `${m.mins} דק' אליפטי` +
+            (m.strides > 0 ? `, ${fmtNum(m.strides)} Strides` : '') +
+            (res ? `, התנגדות ${res}` : '') +
+            (inc ? `, שיפוע ${inc}` : '') +
+            (m.hr > 0 ? `, דופק ${m.hr}` : '') +
+            ` (${startTime}–${endTime})`;
+        } else {
+          const spd = document.getElementById('lwTmSpeed')?.value?.trim();
+          const grd = document.getElementById('lwTmGrade')?.value?.trim();
+          desc = `${m.mins} דק' הליכון` +
+            (spd ? `, מהירות ${spd} קמ״ש` : '') +
+            (grd ? `, שיפוע ${grd}%` : '') +
+            (m.hr > 0 ? `, דופק ${m.hr}` : '') +
+            ` (${startTime}–${endTime})`;
+        }
+
+        const c1Used = (Number(day.workouts.cardio1?.calories) || 0) > 0 || Boolean((day.workouts.cardio1?.desc || '').trim());
+        const slot = c1Used ? day.workouts.cardio2 : day.workouts.cardio1;
+        slot.desc = desc;
+        slot.minutes = m.mins;
+        slot.strides = lwState.act === 'elliptical' ? m.strides : 0;
+        slot.zone = m.zone;
+        slot.calories = m.netKcal;
+        slot.startTime = startTime;
+        slot.endTime = endTime;
+
+        currentIndex = targetIdx;
+        saveDays();
+        endCleanup();
+        if (typeof render === 'function') render();
+        const wTab = document.querySelector('[data-tab="workouts"]');
+        if (wTab) wTab.click();
+        showToast(`✅ האימון נשמר (${fmtNum(m.netKcal)} קלוריות • ${startTime}–${endTime})`);
+      });
+
+      // Restore active Live workout after reload/background kill
+      try {
+        const saved = JSON.parse(localStorage.getItem(LW_KEY) || 'null');
+        if (saved && saved.startTs && saved.act) {
+          lwState = saved;
+          applyInputs(saved.inputs);
+          if (saved.inputs && saved.inputs.mins) minsManuallyEdited = true;
+          if (saved.hrStats) {
+            hrSum = Number(saved.hrStats.sum) || 0;
+            hrCount = Number(saved.hrStats.count) || 0;
+            hrMax = Number(saved.hrStats.max) || 0;
+            hrLiveBpm = Number(saved.hrStats.last) || 0;
+            renderHrUi();
+          }
+          activePill.classList.add('show');
+          if (pillName) pillName.textContent = saved.act === 'elliptical' ? 'אליפטי' : 'הליכון';
+          updateTick();
+          clearInterval(lwTick);
+          lwTick = setInterval(updateTick, 1000);
+        }
+      } catch (e) {}
+    })();
+
   </script>
-
-
 
 </body>
 </html>
