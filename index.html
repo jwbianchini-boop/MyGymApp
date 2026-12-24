@@ -5747,6 +5747,44 @@
       border-top: 1px solid rgba(45, 212, 191, 0.14);
     }
 
+  
+    /* === v147: Watch & Health App Setup Guide Modal === */
+    .wg-bg {
+      position: fixed; inset: 0; z-index: 10155;
+      background: rgba(2, 10, 14, 0.8); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; direction: rtl;
+    }
+    .wg-bg.open { display: flex; }
+    .wg-card {
+      width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto;
+      border-radius: 24px; padding: 18px 16px 14px;
+      background:
+        radial-gradient(circle at 80% 0%, rgba(45, 212, 191, 0.16), transparent 45%),
+        linear-gradient(165deg, #071b22 0%, #0a242c 60%, #041217 100%);
+      border: 1px solid rgba(45, 212, 191, 0.34);
+      color: #f0fdfa;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .wg-item {
+      border-radius: 16px; padding: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(45, 212, 191, 0.2);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .wg-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.88rem; font-weight: 900; }
+    .wg-item-txt { font-size: 0.74rem; line-height: 1.48; color: rgba(226, 232, 240, 0.88); }
+    .wg-pill { font-size: 0.64rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .wg-pill.ok { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .wg-pill.ios { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .wg-open-btn {
+      width: 100%; border: 1px solid rgba(15, 118, 110, 0.35);
+      background: #fff; color: #0f766e; border-radius: 10px;
+      padding: 8px 10px; font-family: inherit; font-size: 0.78rem;
+      font-weight: 800; cursor: pointer; margin-top: 2px;
+    }
+
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -5928,6 +5966,7 @@
           </div>
           <span class="perm-badge off" id="permSetBleBadge">בבדיקה</span>
         </div>
+              <button type="button" class="wg-open-btn" id="openWatchGuideBtn">⌚ בחר את השעון / אפליקציית הבריאות שלך (מדריך חיבור)</button>
       </div>
 
       <button type="button" class="btn-secondary" id="profApplyWeekBtn" style="padding:10px 12px; border-radius:12px; font-size:0.84rem; font-weight:800; color:#0f766e; border-color:#5eead4; background:#f0fdfa;">
@@ -7413,6 +7452,33 @@
     </div>
     <div class="sm-drill-foot">
       <button type="button" class="ls-cta-btn teal" id="smDrillEditBtn" style="width:100%;min-height:48px;">עדכן נתון זה</button>
+    </div>
+  </div>
+
+  
+  <div class="wg-bg" id="watchGuideModalBg" role="dialog" aria-modal="true" aria-label="חיבור שעונים ואפליקציות בריאות">
+    <div class="wg-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="font-size:1.05rem;font-weight:900;">⌚ בחר את השעון שלך</div>
+        <button type="button" class="sm-back-btn" id="wgCloseBtn">סגור ✕</button>
+      </div>
+      <div class="wg-item">
+        <div class="wg-item-head"><span>Google Health / Fitbit Air / Pixel</span><span class="wg-pill ok">נתמך</span></div>
+        <div class="wg-item-txt">לדופק חי: באפליקציית Google Health ← סמל השעון ← Fitbit Air ← הפעל <b>Share heart rate</b> (ואופציית <b>Always visible</b>). אם לא מופיע, כבה והדלק את המתג מחדש. לצעדים אוטומטיים (בגרסת APK): הפעל סנכרון מול Health Connect.</div>
+      </div>
+      <div class="wg-item">
+        <div class="wg-item-head"><span>Samsung Health (Galaxy Watch)</span><span class="wg-pill ok">נתמך</span></div>
+        <div class="wg-item-txt">היכנס ל-Samsung Health ← הגדרות ← <b>Health Connect</b> ← אשר שיתוף <b>צעדים</b>. לדופק חי: חבר דרך Bluetooth מהכפתור בדף "מדדים ודופק".</div>
+      </div>
+      <div class="wg-item">
+        <div class="wg-item-head"><span>Garmin / Polar / Wahoo / Xiaomi</span><span class="wg-pill ok">נתמך</span></div>
+        <div class="wg-item-txt">כל רצועת דופק או שעון עם תקן Bluetooth HR (`0x180D`) מתחבר ישירות בלחיצה מדף "מדדים ודופק".</div>
+      </div>
+      <div class="wg-item">
+        <div class="wg-item-head"><span>Apple Watch (Apple Health)</span><span class="wg-pill ios">דורש iOS</span></div>
+        <div class="wg-item-txt">אפל לא מאפשרת קריאת HealthKit מאנדרואיד או מדפדפן. תמיכה מלאה תתווסף בגרסת iOS ייעודית בעתיד.</div>
+      </div>
+      <button type="button" class="ls-cta-btn teal" id="wgConnectHrNowBtn" style="width:100%;min-height:46px;margin-top:2px;">❤️ עבור לחיבור דופק חי עכשיו</button>
     </div>
   </div>
 
@@ -12109,7 +12175,7 @@
         suppsLogs,
         customMetrics: (typeof getCustomMetrics === 'function' ? getCustomMetrics() : []),
         updatedAt: Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now(),
-        appVersion: 'v146-native-apk'
+        appVersion: 'v147'
       };
     }
 
@@ -12403,10 +12469,6 @@
         return;
       }
       showAuthError('');
-      if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
-        showAuthError('באפליקציית האנדרואיד התחבר עם אימייל וסיסמה למטה (עובד מיד ומסנכרן את כל הנתונים בענן).');
-        return;
-      }
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
         await fbAuth.signInWithPopup(provider);
@@ -16685,208 +16747,27 @@
     })();
 
   
-    /* === Native Android APK Bridges v2: Health Connect Steps + Native BLE HR + Native Notifications === */
-    (function initNativeApkBridges() {
-      const getPlugins = () => (window.Capacitor && window.Capacitor.Plugins) || {};
-      const isNative = () => Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-
-      // A. Native Health Connect raw steps -> our formula (steps * 0.04 * wKg / 75)
-      const applyNativeSteps = (stepsCount) => {
-        const sc = Math.max(0, Math.round(Number(stepsCount) || 0));
-        if (sc <= 0 || !Array.isArray(days) || days.length === 0) return;
-        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
-        const idx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(todayIso) : currentIndex;
-        const day = days[idx];
-        if (!day) return;
-        if (!day.workouts) day.workouts = {};
-        if (!day.workouts.steps) day.workouts.steps = { count: 0, calories: 0 };
-        const prev = Number(day.workouts.steps.count) || 0;
-        if (sc <= prev && prev > 0) return;
-        const wKg = (typeof getLatestWeightKg === 'function') ? getLatestWeightKg() : 75;
-        day.workouts.steps.count = sc;
-        day.workouts.steps.calories = Math.round(sc * 0.04 * (wKg / 75));
-        if (typeof saveDays === 'function') saveDays();
-        if (typeof render === 'function') render();
-        if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) {
-          try { window._jimmySideMetrics.renderCubes(); } catch (e) {}
+    /* === v147: Watch & Health App Setup Guide Modal === */
+    (function initWatchGuide() {
+      const bg = document.getElementById('watchGuideModalBg');
+      const openBtn = document.getElementById('openWatchGuideBtn');
+      const closeBtn = document.getElementById('wgCloseBtn');
+      const goHrBtn = document.getElementById('wgConnectHrNowBtn');
+      if (!bg) return;
+      const open = () => bg.classList.add('open');
+      const close = () => bg.classList.remove('open');
+      if (openBtn) openBtn.addEventListener('click', open);
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      if (bg) bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+      if (goHrBtn) goHrBtn.addEventListener('click', () => {
+        close();
+        const profOv = document.getElementById('profileOverlay');
+        if (profOv) profOv.style.display = 'none';
+        if (window._jimmySideMetrics && window._jimmySideMetrics.setOpen) {
+          window._jimmySideMetrics.setOpen(true);
         }
-      };
-
-      const syncNativeSteps = async (askPerm = false) => {
-        const hc = getPlugins().GymyHealth;
-        if (!hc) return false;
-        try {
-          if (askPerm && hc.requestPermissions) await hc.requestPermissions();
-          if (hc.getTodaySteps) {
-            const res = await hc.getTodaySteps();
-            if (res && typeof res.steps === 'number' && res.steps > 0) {
-              applyNativeSteps(res.steps);
-              return true;
-            }
-          }
-        } catch (e) { console.warn('Native steps sync err:', e); }
-        return false;
-      };
-
-      // B. Native Bluetooth LE Heart Rate (@capacitor-community/bluetooth-le)
-      const HR_SVC = '0000180d-0000-1000-8000-00805f9b34fb';
-      const HR_CHR = '00002a37-0000-1000-8000-00805f9b34fb';
-      let nativeDeviceId = '';
-      let nativeDeviceName = '';
-      let nativeConnected = false;
-      let nativeBpm = 0;
-      let nativeSum = 0, nativeCount = 0, nativeMax = 0;
-      const nativeSubs = new Set();
-
-      const emitNativeHr = () => {
-        const info = { connected: nativeConnected, bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName };
-        nativeSubs.forEach((fn) => { try { fn(info); } catch (e) {} });
-        const bpmEls = ['smHrBpm', 'lwHrBpm', 'lsHrBpm'];
-        bpmEls.forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = nativeBpm > 0 ? String(nativeBpm) : '--'; });
-      };
-
-      const parseNativeHrData = (val) => {
-        try {
-          if (val && typeof val.getUint8 === 'function') {
-            const flags = val.getUint8(0);
-            return (flags & 0x1) ? val.getUint16(1, true) : val.getUint8(1);
-          }
-          if (typeof val === 'string') {
-            const bin = atob(val);
-            if (bin.length < 2) return 0;
-            const flags = bin.charCodeAt(0);
-            return (flags & 0x1) && bin.length >= 3 ? (bin.charCodeAt(1) | (bin.charCodeAt(2) << 8)) : bin.charCodeAt(1);
-          }
-          if (val && val.value) return parseNativeHrData(val.value);
-        } catch (e) {}
-        return 0;
-      };
-
-      const nativeBleConnect = async (scanAll = false) => {
-        const ble = getPlugins().BluetoothLe;
-        if (!ble) {
-          if (typeof showToast === 'function') showToast('תוסף Bluetooth לא נטען ב-APK');
-          return;
-        }
-        if (nativeConnected && nativeDeviceId) {
-          try { await ble.stopNotifications({ deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR }); } catch (e) {}
-          try { await ble.disconnect({ deviceId: nativeDeviceId }); } catch (e) {}
-          nativeConnected = false; nativeDeviceId = ''; nativeBpm = 0;
-          emitNativeHr();
-          if (typeof showToast === 'function') showToast('שעון הדופק נותק');
-          return;
-        }
-        try {
-          await ble.initialize({ androidNeverForLocation: true });
-          const reqOpts = scanAll ? { optionalServices: [HR_SVC] } : { services: [HR_SVC] };
-          const dev = await ble.requestDevice(reqOpts);
-          if (!dev || !dev.deviceId) return;
-          nativeDeviceId = dev.deviceId;
-          nativeDeviceName = dev.name || 'שעון דופק';
-          try { localStorage.setItem('jimmy_ble_hr_device_name_v1', nativeDeviceName); } catch (e) {}
-          await ble.connect({ deviceId: nativeDeviceId }, () => {
-            nativeConnected = false; nativeBpm = 0; emitNativeHr();
-          });
-          await ble.startNotifications(
-            { deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR },
-            (value) => {
-              const bpm = parseNativeHrData(value);
-              if (bpm >= 30 && bpm <= 240) {
-                nativeBpm = bpm;
-                nativeSum += bpm; nativeCount += 1;
-                if (bpm > nativeMax) nativeMax = bpm;
-                emitNativeHr();
-              }
-            }
-          );
-          nativeConnected = true;
-          emitNativeHr();
-          if (typeof showToast === 'function') showToast(`❤️ מחובר חי (נייטיבי) ל-${nativeDeviceName}`);
-        } catch (e) {
-          nativeConnected = false; emitNativeHr();
-          if (typeof showToast === 'function') showToast('לא התחבר — ודא ש-Share heart rate פעיל בשעון ושהרשאת Bluetooth מאושרת');
-        }
-      };
-
-      // C. Override window._jimmyBleHr & window._jimmyLiveNotif ONLY inside Native APK
-      if (isNative()) {
-        setTimeout(() => {
-          const pl = getPlugins();
-          if (pl.BluetoothLe) {
-            const origHr = window._jimmyBleHr;
-            window._jimmyBleHr = {
-              connect: () => nativeBleConnect(false),
-              connectAll: () => nativeBleConnect(true),
-              disconnect: async () => { if (nativeConnected) await nativeBleConnect(false); },
-              isConnected: () => nativeConnected,
-              getLiveBpm: () => nativeBpm,
-              getStats: () => ({ bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName }),
-              resetStats: () => { nativeBpm = 0; nativeSum = 0; nativeCount = 0; nativeMax = 0; emitNativeHr(); },
-              resetSessionStats: () => { nativeSum = 0; nativeCount = 0; nativeMax = 0; emitNativeHr(); },
-              subscribe: (fn) => { nativeSubs.add(fn); fn({ connected: nativeConnected, bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName }); return () => nativeSubs.delete(fn); }
-            };
-          }
-          if (pl.LocalNotifications) {
-            const LN = pl.LocalNotifications;
-            const ensurePerm = async () => {
-              try {
-                const res = await LN.requestPermissions();
-                return res && res.display === 'granted';
-              } catch (e) { return false; }
-            };
-            let lastTs = 0;
-            window._jimmyLiveNotif = {
-              ensurePermission: ensurePerm,
-              update: async ({ title, body, force = false } = {}) => {
-                const now = Date.now();
-                if (!force && now - lastTs < 4500) return;
-                lastTs = now;
-                try {
-                  await LN.schedule({
-                    notifications: [{
-                      id: 9901,
-                      title: title || "ג'ימי • אימון פעיל",
-                      body: body || '',
-                      ongoing: true,
-                      autoCancel: false,
-                      sound: undefined
-                    }]
-                  });
-                } catch (e) {}
-              },
-              notifyRestDone: async (text) => {
-                try {
-                  await LN.schedule({
-                    notifications: [{
-                      id: 9902,
-                      title: '⏱️ המנוחה הסתיימה — צא לסט!',
-                      body: text || 'חזור לג׳ימי לסט הבא',
-                      autoCancel: true
-                    }]
-                  });
-                } catch (e) {}
-              },
-              clear: async () => {
-                try { await LN.cancel({ notifications: [{ id: 9901 }] }); } catch (e) {}
-              }
-            };
-          }
-          if (pl.GymyHealth) {
-            syncNativeSteps(true);
-            setInterval(() => syncNativeSteps(false), 60000);
-            document.addEventListener('visibilitychange', () => {
-              if (document.visibilityState === 'visible') syncNativeSteps(false);
-            });
-          }
-          // Update Settings Permissions badges cleanly in Native APK
-          const setBleBadge = document.getElementById('permSetBleBadge');
-          const setBleHint = document.getElementById('permSetBleHint');
-          if (setBleBadge && pl.BluetoothLe) { setBleBadge.textContent = 'נתמך ✓'; setBleBadge.className = 'perm-badge ok'; }
-          if (setBleHint && pl.BluetoothLe) setBleHint.textContent = 'Bluetooth LE אנדרואיד מקורי פעיל';
-          const setNotifHint = document.getElementById('permSetNotifHint');
-          if (setNotifHint && pl.LocalNotifications) setNotifHint.textContent = 'התראות אנדרואיד מקוריות פעילות';
-        }, 1200);
-      }
+      });
+      window._openWatchGuide = open;
     })();
 
   </script>
