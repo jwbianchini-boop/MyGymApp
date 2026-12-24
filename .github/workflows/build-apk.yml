@@ -31,7 +31,7 @@ jobs:
           import os, re, shutil
           from PIL import Image
 
-          # 1. Replace ALL Android launcher icons with Gymy penguin logo!
+          # 1. Replace ALL Android launcher icons with Gymy penguin logo
           src = Image.open('icon-512.png').convert('RGBA')
           res = 'android/app/src/main/res'
           sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
@@ -66,11 +66,45 @@ jobs:
               t = t.replace('public class MainActivity extends BridgeActivity {}', 'import android.os.Bundle;\npublic class MainActivity extends BridgeActivity {\n  @Override public void onCreate(Bundle s) {\n    registerPlugin(GymyHealthPlugin.class);\n    super.onCreate(s);\n  }\n}')
           open(p, 'w').write(t)
 
-          # 4. Permissions
+          # 4. Permissions + Health Connect Android 13/14/15 declarations
           mp = 'android/app/src/main/AndroidManifest.xml'
           m = open(mp).read()
-          perms = '\n<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n<uses-permission android:name="android.permission.VIBRATE" />\n<uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n<uses-permission android:name="android.permission.health.READ_STEPS" />\n'
-          open(mp, 'w').write(m.replace('<application', perms + '<application', 1))
+          perms = '''
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.BLUETOOTH" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.health.READ_STEPS" />
+              <queries>
+                  <package android:name="com.google.android.apps.healthdata" />
+              </queries>
+          '''
+          if 'VIEW_PERMISSION_USAGE' not in m:
+              m = m.replace('<application', perms + '    <application', 1)
+              rationale = '''
+                      <intent-filter>
+                          <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+                      </intent-filter>
+              '''
+              m = m.replace('</activity>', rationale + '        </activity>', 1)
+              alias = '''
+                  <activity-alias
+                      android:name="ViewPermissionUsageActivity"
+                      android:exported="true"
+                      android:targetActivity=".MainActivity"
+                      android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                          <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+                      </intent-filter>
+                  </activity-alias>
+              '''
+              m = m.replace('</application>', alias + '    </application>', 1)
+          open(mp, 'w').write(m)
 
           # 5. Health Connect Gradle dep
           gp = 'android/app/build.gradle'
