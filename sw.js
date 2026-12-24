@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hitov-2026-v120';
+const CACHE_NAME = 'hitov-2026-v121';
 const ASSETS = [
   './',
   './index.html',

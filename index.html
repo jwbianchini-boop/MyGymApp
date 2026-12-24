@@ -7542,7 +7542,7 @@
       try { return localStorage.getItem(AI_KEY_STORAGE) || ''; } catch (e) { return ''; }
     }
 
-    const AI_MODEL_LADDER = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    const AI_MODEL_LADDER = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 
     function getCachedModel() {
       try {
@@ -7950,10 +7950,14 @@
       renderAiMessages();
 
       try {
-        const contents = history.map((m) => {
+        const _recentHist = history.slice(-10);
+        const contents = _recentHist.map((m, idx) => {
           const parts = [];
-          if (m.imageData) {
+          const isLatestMsg = idx === _recentHist.length - 1;
+          if (m.imageData && isLatestMsg) {
             parts.push({ inline_data: { mime_type: m.imageData.mimeType, data: m.imageData.base64 } });
+          } else if (m.imageData && !isLatestMsg) {
+            parts.push({ text: '[תמונה שכבר נותחה בהודעה קודמת]' });
           }
           parts.push({ text: m.rawModelText || m.text });
           return { role: m.role === 'user' ? 'user' : 'model', parts };
@@ -8037,7 +8041,7 @@
         const friendly = (/failed to fetch|networkerror/i.test(em) && window.__IS_PRIVATE_PREVIEW__)
           ? 'התצוגה המקדימה כאן רצה בסביבה סגורה שלא מאפשרת קריאות רשת חיצוניות לצ\'אט AI. בגרסה המלאה (GitHub Pages) הצ\'אט עובד רגיל.'
           : /high demand|overloaded|temporar|503|429|timeout/i.test(em)
-            ? 'יש עומס זמני קטן בשרתים כרגע. נסה לשלוח שוב בעוד כמה שניות.'
+            ? `יש עומס זמני בשרתים כרגע (${/429|quota|rate/i.test(em) ? '429 - מגבלת מכסה' : (/timeout/i.test(em) ? 'timeout' : '503')}). נסה שוב בעוד כמה שניות.`
             : `לא הצלחתי להתחבר כרגע (${em}). בדוק חיבור אינטרנט ונסה שוב.`;
         history.push({ role: 'model', text: friendly });
       } finally {
@@ -9039,7 +9043,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v120'
+        appVersion: 'v121'
       };
     }
 
