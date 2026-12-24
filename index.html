@@ -16964,8 +16964,8 @@
             const res = await hc.getTodaySteps({ source: _src });
             if (res && typeof res.steps === 'number' && res.steps > 0) {
               applyNativeSteps(res.steps);
-              const _origTxt = (Array.isArray(res.origins) && res.origins.length) ? ` • ${res.origins.map(s => String(s).split('.').slice(-1)[0]).join(', ')}` : '';
-              if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${res.steps.toLocaleString('he-IL')} צעדים (${_src}${_origTxt})`;
+              const _srcHeb = _src === 'phone' ? 'טלפון' : (_src === 'band' ? 'צמיד' : 'משולב');
+              if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${res.steps.toLocaleString('he-IL')} צעדים (${_srcHeb})`;
               if (showFeedback && typeof showToast === 'function') showToast(`✓ נמשכו ${res.steps.toLocaleString('he-IL')} צעדים`);
               return true;
             }
@@ -16979,9 +16979,9 @@
               if (hcHintEl) hcHintEl.textContent = `⚠️ שגיאת Health Connect: ${res.error || 'לא ידוע'}`;
               if (showFeedback && typeof showToast === 'function') showToast(`שגיאה: ${res.error || 'לא ידוע'}`);
             } else if (res && res.status === 'no_matching_origin') {
-              const _avail = (Array.isArray(res.origins) && res.origins.length) ? res.origins.map(s => String(s).split('.').slice(-1)[0]).join(', ') : 'אין מקורות';
-              if (hcHintEl) hcHintEl.textContent = `אין צעדים מ-${_src} (זמין ב-HC: ${_avail})`;
-              if (showFeedback && typeof showToast === 'function') showToast(`זמין ב-Health Connect: ${_avail}`);
+              const _srcHeb = _src === 'phone' ? 'טלפון' : (_src === 'band' ? 'צמיד' : 'משולב');
+              if (hcHintEl) hcHintEl.textContent = `עדיין אין צעדים היום ממקור ${_srcHeb}`;
+              if (showFeedback && typeof showToast === 'function') showToast(`אין עדיין צעדים היום ממקור ${_srcHeb}`);
             } else if (showFeedback) {
               if (hcHintEl) hcHintEl.textContent = `מקור ${_src}: 0 צעדים היום ב-Health Connect`;
               if (typeof showToast === 'function') showToast('התקבלו 0 צעדים ממקור זה היום');
@@ -17484,9 +17484,24 @@
           }
         };
         window._lastGymyBlePick = connectById;
+        const openNativePicker = async () => {
+          try {
+            if (typeof showToast === 'function') showToast('מחפש שעוני דופק בסביבה...');
+            await ble.initialize();
+            const dev = await ble.requestDevice({ optionalServices: [HR_SVC] });
+            if (dev && dev.deviceId) {
+              await connectById({ deviceId: dev.deviceId, name: dev.name || 'שעון דופק', isHr: true });
+            }
+          } catch (e) {
+            const msg = (e && e.message) ? e.message : String(e || '');
+            if (!msg.toLowerCase().includes('cancel') && typeof showToast === 'function') {
+              showToast('שגיאת חיבור: ' + msg);
+            }
+          }
+        };
         if (window._jimmyBleHr) {
-          window._jimmyBleHr.connect = () => activeNativeDevId ? disconnectNativeHr() : window._openGymyDarkBleScanner(false, connectById);
-          window._jimmyBleHr.connectAll = () => window._openGymyDarkBleScanner(true, connectById);
+          window._jimmyBleHr.connect = () => activeNativeDevId ? disconnectNativeHr() : openNativePicker();
+          window._jimmyBleHr.connectAll = () => openNativePicker();
           window._jimmyBleHr.disconnect = disconnectNativeHr;
           window._jimmyBleHr.isConnected = () => Boolean(activeNativeDevId);
           window._jimmyBleHr.getLiveBpm = () => nativeLiveBpm;

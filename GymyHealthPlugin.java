@@ -27,8 +27,10 @@ import kotlin.coroutines.EmptyCoroutineContext;
 public class GymyHealthPlugin extends Plugin {
 
     private boolean isPhoneOrigin(String pkg) {
-        String p = pkg == null ? "" : pkg.toLowerCase();
-        return p.contains("shealth") || p.contains("samsung") || p.contains("sec.android");
+        if (pkg == null || pkg.isEmpty()) return false;
+        // On Android 14-16 Health Connect, the phone's built-in step counter (e.g. Zz1)
+        // often uses an anonymized ID hash rather than com.sec.android.app.shealth.
+        return !isBandOrigin(pkg);
     }
 
     private boolean isBandOrigin(String pkg) {
