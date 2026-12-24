@@ -5632,6 +5632,121 @@
       margin-top: 2px;
     }
 
+  
+    /* === v146: Swipeable Cube Drill-Down Screen === */
+    .sm-drill-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10095;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(20, 184, 166, 0.2), transparent 44%),
+        radial-gradient(circle at 80% 88%, rgba(56, 189, 248, 0.14), transparent 40%),
+        linear-gradient(175deg, #041318 0%, #071e26 55%, #030e13 100%);
+      color: #f0fdfa;
+      display: none;
+      flex-direction: column;
+      direction: rtl;
+      overflow: hidden;
+    }
+    .sm-drill-overlay.open { display: flex; }
+    .sm-drill-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(45, 212, 191, 0.16);
+    }
+    .sm-drill-title { font-size: 1.05rem; font-weight: 900; color: #f0fdfa; }
+    .sm-drill-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 16px 6px;
+    }
+    .sm-drill-navbtn {
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      background: rgba(13, 148, 136, 0.16);
+      color: #ccfbf1;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sm-drill-navbtn:disabled { opacity: 0.32; cursor: default; }
+    .sm-drill-date { font-size: 0.88rem; font-weight: 800; color: #99f6e4; text-align: center; }
+    .sm-drill-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sm-drill-hero {
+      border-radius: 22px;
+      padding: 20px 18px;
+      text-align: center;
+      background: rgba(12, 32, 40, 0.92);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+    }
+    .sm-drill-big { font-size: 2.5rem; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .sm-drill-sub { font-size: 0.84rem; color: #99f6e4; margin-top: 6px; font-weight: 700; }
+    .sm-drill-delta {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(148, 163, 184, 0.18);
+      color: #e2e8f0;
+    }
+    .sm-drill-delta.up { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .sm-drill-delta.down { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+    .sm-drill-bars-card {
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(12, 32, 40, 0.86);
+      border: 1px solid rgba(45, 212, 191, 0.2);
+    }
+    .sm-drill-bars-title { font-size: 0.76rem; font-weight: 800; color: rgba(153, 246, 228, 0.8); margin-bottom: 10px; }
+    .sm-drill-bars {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 104px;
+    }
+    .sm-dbar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      height: 100%;
+      cursor: pointer;
+    }
+    .sm-dbar-val { font-size: 0.6rem; color: #cbd5e1; font-weight: 700; }
+    .sm-dbar {
+      width: 100%;
+      border-radius: 6px 6px 3px 3px;
+      background: rgba(45, 212, 191, 0.38);
+      min-height: 4px;
+      transition: height 0.25s ease, background 0.2s ease;
+    }
+    .sm-dbar-col.active .sm-dbar { background: linear-gradient(180deg, #2dd4bf, #0d9488); box-shadow: 0 0 12px rgba(45, 212, 191, 0.45); }
+    .sm-dbar-lbl { font-size: 0.62rem; color: rgba(148, 163, 184, 0.9); font-weight: 700; }
+    .sm-dbar-col.active .sm-dbar-lbl { color: #5eead4; font-weight: 900; }
+    .sm-drill-hint { text-align: center; font-size: 0.68rem; color: rgba(148, 163, 184, 0.8); }
+    .sm-drill-foot {
+      padding: 12px 16px 18px;
+      border-top: 1px solid rgba(45, 212, 191, 0.14);
+    }
+
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -7272,6 +7387,34 @@
       <div class="sm-grid" id="smMetricsGrid"></div>
     </div>
   </section>
+
+  
+  <div class="sm-drill-overlay" id="smDrillOverlay" role="dialog" aria-modal="true" aria-label="פירוט מדד">
+    <div class="sm-drill-head">
+      <div class="sm-drill-title" id="smDrillTitle">פירוט מדד</div>
+      <button type="button" class="sm-back-btn" id="smDrillCloseBtn">סגור ✕</button>
+    </div>
+    <div class="sm-drill-nav">
+      <button type="button" class="sm-drill-navbtn" id="smDrillNextBtn">יום הבא ←</button>
+      <div class="sm-drill-date" id="smDrillDate">—</div>
+      <button type="button" class="sm-drill-navbtn" id="smDrillPrevBtn">→ יום קודם</button>
+    </div>
+    <div class="sm-drill-body" id="smDrillBody">
+      <div class="sm-drill-hero">
+        <div class="sm-drill-big" id="smDrillBig">—</div>
+        <div class="sm-drill-sub" id="smDrillSub">—</div>
+        <div class="sm-drill-delta" id="smDrillDelta" style="display:none;"></div>
+      </div>
+      <div class="sm-drill-bars-card">
+        <div class="sm-drill-bars-title">מגמת 7 ימים (הקש על יום למעבר מהיר)</div>
+        <div class="sm-drill-bars" id="smDrillBars"></div>
+      </div>
+      <div class="sm-drill-hint">החלק ימינה / שמאלה למעבר בין ימים</div>
+    </div>
+    <div class="sm-drill-foot">
+      <button type="button" class="ls-cta-btn teal" id="smDrillEditBtn" style="width:100%;min-height:48px;">עדכן נתון זה</button>
+    </div>
+  </div>
 
   <script>
     const STORAGE_KEY = 'hitov_2026_private_v1';
@@ -11966,7 +12109,7 @@
         suppsLogs,
         customMetrics: (typeof getCustomMetrics === 'function' ? getCustomMetrics() : []),
         updatedAt: Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now(),
-        appVersion: 'v146-apk'
+        appVersion: 'v146-native-apk'
       };
     }
 
@@ -12260,6 +12403,10 @@
         return;
       }
       showAuthError('');
+      if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+        showAuthError('באפליקציית האנדרואיד התחבר עם אימייל וסיסמה למטה (עובד מיד ומסנכרן את כל הנתונים בענן).');
+        return;
+      }
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
         await fbAuth.signInWithPopup(provider);
@@ -16277,11 +16424,274 @@
     })();
 
   
-    /* === Native Android Health Connect Automatic Steps Bridge (APK Mode) === */
-    (function initNativeHealthConnectSteps() {
-      const getPlugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth) || null;
+    /* === v146: Swipeable Drill-Down Detail View for Every Cube === */
+    (function initCubeDrillDown() {
+      const ov = document.getElementById('smDrillOverlay');
+      const titleEl = document.getElementById('smDrillTitle');
+      const dateEl = document.getElementById('smDrillDate');
+      const bigEl = document.getElementById('smDrillBig');
+      const subEl = document.getElementById('smDrillSub');
+      const deltaEl = document.getElementById('smDrillDelta');
+      const barsEl = document.getElementById('smDrillBars');
+      const prevBtn = document.getElementById('smDrillPrevBtn');
+      const nextBtn = document.getElementById('smDrillNextBtn');
+      const closeBtn = document.getElementById('smDrillCloseBtn');
+      const editBtn = document.getElementById('smDrillEditBtn');
+      const bodyEl = document.getElementById('smDrillBody');
+      if (!ov) return;
 
-      const applySteps = (stepsCount) => {
+      let activeKey = 'steps';
+      let activeIdx = 0;
+
+      const METRICS_DEF = {
+        steps: {
+          title: '👣 צעדים וקלוריות',
+          tab: 'workouts',
+          read: (d) => {
+            const c = Number(d?.workouts?.steps?.count) || 0;
+            const k = Math.round(Number(d?.workouts?.steps?.calories) || 0);
+            return { val: c, txt: fmtNum(c), sub: `~${fmtNum(k)} קלוריות שנשרפו` };
+          }
+        },
+        cardio: {
+          title: '🏃 אימון אירובי',
+          tab: 'workouts',
+          read: (d) => {
+            const c1 = d?.workouts?.cardio1 || {};
+            const c2 = d?.workouts?.cardio2 || {};
+            const k = Math.round((Number(c1.calories) || 0) + (Number(c2.calories) || 0));
+            const desc = [c1.desc, c2.desc].filter(Boolean).join(' • ').trim();
+            const z = Number(c2.zone || c1.zone) || 0;
+            return { val: k, txt: k > 0 ? `${fmtNum(k)} קק"ל` : '—', sub: desc || (z > 0 ? `Zone ${z.toFixed(1)}` : 'לא נרשם אימון אירובי ביום זה') };
+          }
+        },
+        strength: {
+          title: '💪 אימון כוח',
+          tab: 'workouts',
+          read: (d) => {
+            const s = d?.workouts?.strength || {};
+            const k = Math.round(Number(s.calories) || 0);
+            const parts = [];
+            if ((s.desc || '').trim()) parts.push(s.desc.trim());
+            if (s.total) parts.push(String(s.total));
+            if (Number(s.zone) > 0) parts.push(`Zone ${Number(s.zone).toFixed(1)}`);
+            return { val: k, txt: k > 0 ? `${fmtNum(k)} קק"ל` : '—', sub: parts.join(', ') || 'לא נרשם אימון כוח ביום זה' };
+          }
+        },
+        weight: {
+          title: '⚖️ משקל גוף',
+          tab: 'metrics',
+          read: (d) => {
+            const v = Number((d?.measurements || d?.metrics || {}).weight) || 0;
+            return { val: v, txt: v > 0 ? `${v} ק"ג` : '—', sub: v > 0 ? 'מדידת בוקר' : 'לא הוזן משקל ביום זה' };
+          }
+        },
+        bmi: {
+          title: '📏 BMI',
+          tab: 'metrics',
+          read: (d) => {
+            const m = d?.measurements || d?.metrics || {};
+            let v = Number(m.bmi) || 0;
+            if (!v && Number(m.weight) > 0 && typeof getUserProfile === 'function') {
+              const hM = (Number(getUserProfile()?.height) || 0) / 100;
+              if (hM > 0) v = Math.round((Number(m.weight) / (hM * hM)) * 10) / 10;
+            }
+            return { val: v, txt: v > 0 ? String(v) : '—', sub: 'מדד מסת גוף' };
+          }
+        },
+        waistR: {
+          title: '📐 היקף מותן (רפוי)',
+          tab: 'metrics',
+          read: (d) => {
+            const v = Number((d?.measurements || d?.metrics || {}).waistRelaxed) || 0;
+            return { val: v, txt: v > 0 ? `${v} ס"מ` : '—', sub: v > 0 ? 'מדידת מותן רפוי' : 'לא הוזן מדד ביום זה' };
+          }
+        },
+        waistF: {
+          title: '📐 היקף מותן (שריר)',
+          tab: 'metrics',
+          read: (d) => {
+            const v = Number((d?.measurements || d?.metrics || {}).waistFlexed) || 0;
+            return { val: v, txt: v > 0 ? `${v} ס"מ` : '—', sub: v > 0 ? 'מדידת מותן מכווץ' : 'לא הוזן מדד ביום זה' };
+          }
+        },
+        arm: {
+          title: '💪 היקף יד',
+          tab: 'metrics',
+          read: (d) => {
+            const v = Number((d?.measurements || d?.metrics || {}).arm) || 0;
+            return { val: v, txt: v > 0 ? `${v} ס"מ` : '—', sub: v > 0 ? 'מדידת היקף יד' : 'לא הוזן מדד ביום זה' };
+          }
+        },
+        calories: {
+          title: '🔥 קלוריות נותרות',
+          tab: 'meals',
+          read: (d) => {
+            const st = (typeof computeDayStats === 'function' && d?.date) ? computeDayStats(d) : {};
+            const eaten = Math.round(Number(st.intake) || 0);
+            const goal = Math.round(Number(st.goal) || 2100);
+            const rem = Math.round(Number(st.remaining) || (goal - eaten));
+            return { val: eaten, txt: fmtNum(rem), sub: `נאכלו ${fmtNum(eaten)} מתוך ${fmtNum(goal)}` };
+          }
+        },
+        protein: {
+          title: '🥩 חלבון יומי',
+          tab: 'meals',
+          read: (d) => {
+            const st = (typeof computeDayStats === 'function' && d?.date) ? computeDayStats(d) : {};
+            const p = Math.round(Number(st.protein) || 0);
+            const g = Math.round(Number(st.proteinGoal) || 140);
+            return { val: p, txt: `${p} ג׳`, sub: `יעד יומי: ${g} ג׳` };
+          }
+        }
+      };
+
+      const renderDrill = () => {
+        const safeDays = Array.isArray(days) ? days : [];
+        if (safeDays.length === 0) return;
+        activeIdx = Math.max(0, Math.min(safeDays.length - 1, activeIdx));
+        const def = METRICS_DEF[activeKey] || METRICS_DEF.steps;
+        const d = safeDays[activeIdx];
+        const cur = def.read(d);
+
+        titleEl.textContent = def.title;
+        dateEl.textContent = (typeof fmtDateHe === 'function') ? fmtDateHe(d.date) : d.date;
+        bigEl.textContent = cur.txt;
+        subEl.textContent = cur.sub;
+
+        prevBtn.disabled = activeIdx <= 0;
+        nextBtn.disabled = activeIdx >= safeDays.length - 1;
+
+        // Delta vs previous day
+        if (activeIdx > 0) {
+          const prev = def.read(safeDays[activeIdx - 1]);
+          if (cur.val > 0 && prev.val > 0) {
+            const diff = Math.round((cur.val - prev.val) * 10) / 10;
+            deltaEl.style.display = 'inline-block';
+            deltaEl.className = 'sm-drill-delta ' + (diff > 0 ? 'up' : (diff < 0 ? 'down' : ''));
+            deltaEl.textContent = diff === 0 ? '= זהה ליום הקודם' : `${diff > 0 ? '+' : ''}${diff} מול יום קודם`;
+          } else {
+            deltaEl.style.display = 'none';
+          }
+        } else {
+          deltaEl.style.display = 'none';
+        }
+
+        // 7-day trend bar chart around activeIdx
+        const end = Math.min(safeDays.length - 1, Math.max(6, activeIdx + 2));
+        const start = Math.max(0, end - 6);
+        const slice = [];
+        for (let i = start; i <= end; i++) slice.push({ idx: i, date: safeDays[i].date, r: def.read(safeDays[i]) });
+        const maxV = Math.max(1, ...slice.map((x) => Math.max(0, x.r.val)));
+        barsEl.innerHTML = slice.map((x) => {
+          const hPct = x.r.val > 0 ? Math.max(10, Math.round((x.r.val / maxV) * 74)) : 4;
+          const lbl = (typeof fmtDateHe === 'function') ? fmtDateHe(x.date).slice(0, 5) : x.date.slice(5);
+          const vTxt = x.r.val > 0 ? (x.r.val >= 1000 ? (x.r.val / 1000).toFixed(1) + 'k' : String(x.r.val)) : '';
+          return `<div class="sm-dbar-col ${x.idx === activeIdx ? 'active' : ''}" data-idx="${x.idx}">
+            <div class="sm-dbar-val">${vTxt}</div>
+            <div class="sm-dbar" style="height:${hPct}px;"></div>
+            <div class="sm-dbar-lbl">${lbl}</div>
+          </div>`;
+        }).join('');
+        barsEl.querySelectorAll('.sm-dbar-col').forEach((col) => {
+          col.addEventListener('click', () => {
+            activeIdx = Number(col.dataset.idx);
+            renderDrill();
+          });
+        });
+      };
+
+      const openDrill = (key) => {
+        activeKey = METRICS_DEF[key] ? key : 'steps';
+        const safeDays = Array.isArray(days) ? days : [];
+        activeIdx = Math.max(0, Math.min(safeDays.length - 1, currentIndex));
+        renderDrill();
+        ov.classList.add('open');
+      };
+
+      if (prevBtn) prevBtn.addEventListener('click', () => { activeIdx--; renderDrill(); });
+      if (nextBtn) nextBtn.addEventListener('click', () => { activeIdx++; renderDrill(); });
+      if (closeBtn) closeBtn.addEventListener('click', () => ov.classList.remove('open'));
+      if (editBtn) editBtn.addEventListener('click', () => {
+        const def = METRICS_DEF[activeKey] || METRICS_DEF.steps;
+        currentIndex = activeIdx;
+        ov.classList.remove('open');
+        if (window._jimmySideMetrics && window._jimmySideMetrics.setOpen) window._jimmySideMetrics.setOpen(false);
+        if (typeof render === 'function') render();
+        const tb = document.querySelector(`[data-tab="${def.tab}"]`);
+        if (tb) tb.click();
+      });
+
+      // Swipe left/right between days inside Drill-Down screen
+      let sx = 0, sy = 0, tr = false;
+      ov.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; tr = true;
+      }, { passive: true });
+      ov.addEventListener('touchend', (e) => {
+        if (!tr || !e.changedTouches.length) return;
+        tr = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 55 || Math.abs(dy) > 60) return;
+        if (dx > 55) { activeIdx--; renderDrill(); }  // Swipe right -> previous day (RTL intuitive)
+        else if (dx < -55) { activeIdx++; renderDrill(); } // Swipe left -> next day
+      }, { passive: true });
+
+      // Wire top quad cubes (except HR live pairing cube)
+      const bindCube = (id, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const clone = el.cloneNode(true);
+        el.parentNode.replaceChild(clone, el);
+        clone.addEventListener('click', () => openDrill(key));
+      };
+      bindCube('smStepsCube', 'steps');
+      bindCube('smCardioCube', 'cardio');
+      bindCube('smStrengthCube', 'strength');
+
+      // Re-wire lower smMetricsGrid cubes after renderCubes runs
+      const origSm = window._jimmySideMetrics;
+      if (origSm && origSm.renderCubes) {
+        const lblToKey = {
+          'משקל נוכחי': 'weight',
+          'BMI': 'bmi',
+          'היקף מותן (רפוי)': 'waistR',
+          'היקף מותן (שריר)': 'waistF',
+          'היקף יד': 'arm',
+          'קלוריות נותרות': 'calories',
+          'חלבון היום': 'protein'
+        };
+        const hookLower = () => {
+          document.querySelectorAll('#smMetricsGrid .sm-cube').forEach((cube) => {
+            const lbl = (cube.querySelector('.sm-cube-lbl')?.textContent || '').trim();
+            const key = lblToKey[lbl];
+            if (!key) return;
+            const c = cube.cloneNode(true);
+            cube.parentNode.replaceChild(c, cube);
+            c.addEventListener('click', () => openDrill(key));
+          });
+        };
+        const origRenderCubes = origSm.renderCubes;
+        origSm.renderCubes = function() {
+          origRenderCubes();
+          hookLower();
+        };
+        // Also hook whenever metrics switcher button opens page
+        document.getElementById('hpBtnMetrics')?.addEventListener('click', () => setTimeout(hookLower, 20));
+      }
+
+      window._jimmyDrill = { openDrill };
+    })();
+
+  
+    /* === Native Android APK Bridges v2: Health Connect Steps + Native BLE HR + Native Notifications === */
+    (function initNativeApkBridges() {
+      const getPlugins = () => (window.Capacitor && window.Capacitor.Plugins) || {};
+      const isNative = () => Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
+      // A. Native Health Connect raw steps -> our formula (steps * 0.04 * wKg / 75)
+      const applyNativeSteps = (stepsCount) => {
         const sc = Math.max(0, Math.round(Number(stepsCount) || 0));
         if (sc <= 0 || !Array.isArray(days) || days.length === 0) return;
         const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
@@ -16291,11 +16701,10 @@
         if (!day.workouts) day.workouts = {};
         if (!day.workouts.steps) day.workouts.steps = { count: 0, calories: 0 };
         const prev = Number(day.workouts.steps.count) || 0;
-        if (sc <= prev && prev > 0) return; // Never overwrite higher manual count with smaller stale read
+        if (sc <= prev && prev > 0) return;
         const wKg = (typeof getLatestWeightKg === 'function') ? getLatestWeightKg() : 75;
-        const kcal = Math.round(sc * 0.04 * (wKg / 75));
         day.workouts.steps.count = sc;
-        day.workouts.steps.calories = kcal;
+        day.workouts.steps.calories = Math.round(sc * 0.04 * (wKg / 75));
         if (typeof saveDays === 'function') saveDays();
         if (typeof render === 'function') render();
         if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) {
@@ -16303,37 +16712,181 @@
         }
       };
 
-      const syncNow = async (askPerm = false) => {
-        const plugin = getPlugin();
-        if (!plugin) return false;
+      const syncNativeSteps = async (askPerm = false) => {
+        const hc = getPlugins().GymyHealth;
+        if (!hc) return false;
         try {
-          if (askPerm && plugin.requestPermissions) {
-            await plugin.requestPermissions();
-          }
-          if (plugin.getTodaySteps) {
-            const res = await plugin.getTodaySteps();
+          if (askPerm && hc.requestPermissions) await hc.requestPermissions();
+          if (hc.getTodaySteps) {
+            const res = await hc.getTodaySteps();
             if (res && typeof res.steps === 'number' && res.steps > 0) {
-              applySteps(res.steps);
+              applyNativeSteps(res.steps);
               return true;
             }
           }
-        } catch (e) {
-          console.warn('Health Connect sync skipped:', e);
-        }
+        } catch (e) { console.warn('Native steps sync err:', e); }
         return false;
       };
 
-      // When running inside the Gymy APK: request once on load + auto-poll every 60s & on app resume
-      setTimeout(() => {
-        if (!getPlugin()) return;
-        syncNow(true);
-        setInterval(() => syncNow(false), 60000);
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') syncNow(false);
-        });
-      }, 2200);
+      // B. Native Bluetooth LE Heart Rate (@capacitor-community/bluetooth-le)
+      const HR_SVC = '0000180d-0000-1000-8000-00805f9b34fb';
+      const HR_CHR = '00002a37-0000-1000-8000-00805f9b34fb';
+      let nativeDeviceId = '';
+      let nativeDeviceName = '';
+      let nativeConnected = false;
+      let nativeBpm = 0;
+      let nativeSum = 0, nativeCount = 0, nativeMax = 0;
+      const nativeSubs = new Set();
 
-      window._jimmyHealthConnect = { syncNow, isNative: () => Boolean(getPlugin()) };
+      const emitNativeHr = () => {
+        const info = { connected: nativeConnected, bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName };
+        nativeSubs.forEach((fn) => { try { fn(info); } catch (e) {} });
+        const bpmEls = ['smHrBpm', 'lwHrBpm', 'lsHrBpm'];
+        bpmEls.forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = nativeBpm > 0 ? String(nativeBpm) : '--'; });
+      };
+
+      const parseNativeHrData = (val) => {
+        try {
+          if (val && typeof val.getUint8 === 'function') {
+            const flags = val.getUint8(0);
+            return (flags & 0x1) ? val.getUint16(1, true) : val.getUint8(1);
+          }
+          if (typeof val === 'string') {
+            const bin = atob(val);
+            if (bin.length < 2) return 0;
+            const flags = bin.charCodeAt(0);
+            return (flags & 0x1) && bin.length >= 3 ? (bin.charCodeAt(1) | (bin.charCodeAt(2) << 8)) : bin.charCodeAt(1);
+          }
+          if (val && val.value) return parseNativeHrData(val.value);
+        } catch (e) {}
+        return 0;
+      };
+
+      const nativeBleConnect = async (scanAll = false) => {
+        const ble = getPlugins().BluetoothLe;
+        if (!ble) {
+          if (typeof showToast === 'function') showToast('תוסף Bluetooth לא נטען ב-APK');
+          return;
+        }
+        if (nativeConnected && nativeDeviceId) {
+          try { await ble.stopNotifications({ deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR }); } catch (e) {}
+          try { await ble.disconnect({ deviceId: nativeDeviceId }); } catch (e) {}
+          nativeConnected = false; nativeDeviceId = ''; nativeBpm = 0;
+          emitNativeHr();
+          if (typeof showToast === 'function') showToast('שעון הדופק נותק');
+          return;
+        }
+        try {
+          await ble.initialize({ androidNeverForLocation: true });
+          const reqOpts = scanAll ? { optionalServices: [HR_SVC] } : { services: [HR_SVC] };
+          const dev = await ble.requestDevice(reqOpts);
+          if (!dev || !dev.deviceId) return;
+          nativeDeviceId = dev.deviceId;
+          nativeDeviceName = dev.name || 'שעון דופק';
+          try { localStorage.setItem('jimmy_ble_hr_device_name_v1', nativeDeviceName); } catch (e) {}
+          await ble.connect({ deviceId: nativeDeviceId }, () => {
+            nativeConnected = false; nativeBpm = 0; emitNativeHr();
+          });
+          await ble.startNotifications(
+            { deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR },
+            (value) => {
+              const bpm = parseNativeHrData(value);
+              if (bpm >= 30 && bpm <= 240) {
+                nativeBpm = bpm;
+                nativeSum += bpm; nativeCount += 1;
+                if (bpm > nativeMax) nativeMax = bpm;
+                emitNativeHr();
+              }
+            }
+          );
+          nativeConnected = true;
+          emitNativeHr();
+          if (typeof showToast === 'function') showToast(`❤️ מחובר חי (נייטיבי) ל-${nativeDeviceName}`);
+        } catch (e) {
+          nativeConnected = false; emitNativeHr();
+          if (typeof showToast === 'function') showToast('לא התחבר — ודא ש-Share heart rate פעיל בשעון ושהרשאת Bluetooth מאושרת');
+        }
+      };
+
+      // C. Override window._jimmyBleHr & window._jimmyLiveNotif ONLY inside Native APK
+      if (isNative()) {
+        setTimeout(() => {
+          const pl = getPlugins();
+          if (pl.BluetoothLe) {
+            const origHr = window._jimmyBleHr;
+            window._jimmyBleHr = {
+              connect: () => nativeBleConnect(false),
+              connectAll: () => nativeBleConnect(true),
+              disconnect: async () => { if (nativeConnected) await nativeBleConnect(false); },
+              isConnected: () => nativeConnected,
+              getLiveBpm: () => nativeBpm,
+              getStats: () => ({ bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName }),
+              resetStats: () => { nativeBpm = 0; nativeSum = 0; nativeCount = 0; nativeMax = 0; emitNativeHr(); },
+              resetSessionStats: () => { nativeSum = 0; nativeCount = 0; nativeMax = 0; emitNativeHr(); },
+              subscribe: (fn) => { nativeSubs.add(fn); fn({ connected: nativeConnected, bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName }); return () => nativeSubs.delete(fn); }
+            };
+          }
+          if (pl.LocalNotifications) {
+            const LN = pl.LocalNotifications;
+            const ensurePerm = async () => {
+              try {
+                const res = await LN.requestPermissions();
+                return res && res.display === 'granted';
+              } catch (e) { return false; }
+            };
+            let lastTs = 0;
+            window._jimmyLiveNotif = {
+              ensurePermission: ensurePerm,
+              update: async ({ title, body, force = false } = {}) => {
+                const now = Date.now();
+                if (!force && now - lastTs < 4500) return;
+                lastTs = now;
+                try {
+                  await LN.schedule({
+                    notifications: [{
+                      id: 9901,
+                      title: title || "ג'ימי • אימון פעיל",
+                      body: body || '',
+                      ongoing: true,
+                      autoCancel: false,
+                      sound: undefined
+                    }]
+                  });
+                } catch (e) {}
+              },
+              notifyRestDone: async (text) => {
+                try {
+                  await LN.schedule({
+                    notifications: [{
+                      id: 9902,
+                      title: '⏱️ המנוחה הסתיימה — צא לסט!',
+                      body: text || 'חזור לג׳ימי לסט הבא',
+                      autoCancel: true
+                    }]
+                  });
+                } catch (e) {}
+              },
+              clear: async () => {
+                try { await LN.cancel({ notifications: [{ id: 9901 }] }); } catch (e) {}
+              }
+            };
+          }
+          if (pl.GymyHealth) {
+            syncNativeSteps(true);
+            setInterval(() => syncNativeSteps(false), 60000);
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible') syncNativeSteps(false);
+            });
+          }
+          // Update Settings Permissions badges cleanly in Native APK
+          const setBleBadge = document.getElementById('permSetBleBadge');
+          const setBleHint = document.getElementById('permSetBleHint');
+          if (setBleBadge && pl.BluetoothLe) { setBleBadge.textContent = 'נתמך ✓'; setBleBadge.className = 'perm-badge ok'; }
+          if (setBleHint && pl.BluetoothLe) setBleHint.textContent = 'Bluetooth LE אנדרואיד מקורי פעיל';
+          const setNotifHint = document.getElementById('permSetNotifHint');
+          if (setNotifHint && pl.LocalNotifications) setNotifHint.textContent = 'התראות אנדרואיד מקוריות פעילות';
+        }, 1200);
+      }
     })();
 
   </script>
