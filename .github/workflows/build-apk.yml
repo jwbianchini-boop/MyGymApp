@@ -22,12 +22,36 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-      - name: Add Health Connect Steps Plugin & SDK 35
+      - name: Add Gymy Logo, Health Connect Plugin & SDK 35
         run: |
+          python3 -m pip install --quiet Pillow
           mkdir -p android/app/src/main/java/com/gymy/app
           cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/GymyHealthPlugin.java
           python3 - << 'PY'
-          import re
+          import os, re, shutil
+          from PIL import Image
+
+          # 1. Replace ALL Android launcher icons with Gymy penguin logo!
+          src = Image.open('icon-512.png').convert('RGBA')
+          res = 'android/app/src/main/res'
+          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
+          for folder, sz in sizes.items():
+              out_dir = os.path.join(res, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = src.resize((sz, sz), Image.LANCZOS)
+              resized.save(os.path.join(out_dir, 'ic_launcher.png'))
+              resized.save(os.path.join(out_dir, 'ic_launcher_round.png'))
+              fg_sz = int(sz * 1.5)
+              bg = Image.new('RGBA', (fg_sz, fg_sz), (255, 255, 255, 255))
+              pad = int(fg_sz * 0.16)
+              inner = src.resize((fg_sz - pad*2, fg_sz - pad*2), Image.LANCZOS)
+              bg.paste(inner, (pad, pad), inner)
+              bg.save(os.path.join(out_dir, 'ic_launcher_foreground.png'))
+          anydpi = os.path.join(res, 'mipmap-anydpi-v26')
+          if os.path.isdir(anydpi):
+              shutil.rmtree(anydpi)
+
+          # 2. SDK 35
           vp = 'android/variables.gradle'
           v = open(vp).read()
           v = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', v)
@@ -35,17 +59,20 @@ jobs:
           v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v)
           open(vp, 'w').write(v)
 
+          # 3. Register Health Connect Plugin
           p = 'android/app/src/main/java/com/gymy/app/MainActivity.java'
           t = open(p).read()
           if 'GymyHealthPlugin' not in t:
               t = t.replace('public class MainActivity extends BridgeActivity {}', 'import android.os.Bundle;\npublic class MainActivity extends BridgeActivity {\n  @Override public void onCreate(Bundle s) {\n    registerPlugin(GymyHealthPlugin.class);\n    super.onCreate(s);\n  }\n}')
           open(p, 'w').write(t)
 
+          # 4. Permissions
           mp = 'android/app/src/main/AndroidManifest.xml'
           m = open(mp).read()
           perms = '\n<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n<uses-permission android:name="android.permission.VIBRATE" />\n<uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n<uses-permission android:name="android.permission.health.READ_STEPS" />\n'
           open(mp, 'w').write(m.replace('<application', perms + '<application', 1))
 
+          # 5. Health Connect Gradle dep
           gp = 'android/app/build.gradle'
           g = open(gp).read()
           if 'connect-client' not in g:
