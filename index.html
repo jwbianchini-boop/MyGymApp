@@ -6006,6 +6006,201 @@
     #lwPillHr {
       transition: color 0.5s ease, border-color 0.5s ease, background 0.5s ease;
     }
+
+    /* === v15: Futuristic Dark-Glass RTL Hebrew Calendar Modal === */
+    .gymy-cal-trigger {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%) !important;
+      border: 1.5px solid rgba(15, 118, 110, 0.28) !important;
+      border-radius: 14px !important;
+      font-weight: 800 !important;
+      color: #0f172a !important;
+      padding: 0 12px !important;
+      min-height: 44px !important;
+      flex: 1;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .gymy-cal-trigger:active { transform: scale(0.98); }
+    .gymy-cal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 9992;
+      background: rgba(2, 10, 14, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      direction: rtl;
+    }
+    .gymy-cal-bg.open { display: flex; }
+    .gymy-cal-card {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 24px;
+      background: linear-gradient(160deg, rgba(10, 31, 35, 0.96) 0%, rgba(4, 16, 20, 0.98) 100%);
+      border: 1px solid rgba(94, 234, 212, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 16px;
+      color: #f0fdfa;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: gymyCalPop 0.18s ease-out;
+    }
+    @keyframes gymyCalPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .gymy-cal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .gymy-cal-month-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(94, 234, 212, 0.28);
+      background: rgba(13, 148, 136, 0.18);
+      color: #5eead4;
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gymy-cal-month-btn:active { transform: scale(0.92); }
+    .gymy-cal-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      color: #ecfdf5;
+    }
+    .gymy-cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: rgba(153, 246, 228, 0.65);
+      padding: 2px 0;
+    }
+    .gymy-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .gymy-cal-cell {
+      aspect-ratio: 1 / 1.08;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(240, 253, 250, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      padding: 2px;
+      position: relative;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+      font-family: inherit;
+    }
+    .gymy-cal-cell.empty {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .gymy-cal-cell.no-data {
+      opacity: 0.34;
+    }
+    .gymy-cal-cell.has-data {
+      background: rgba(16, 185, 129, 0.11);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+    .gymy-cal-cell.high-cal {
+      background: rgba(245, 158, 11, 0.13);
+      border-color: rgba(251, 191, 36, 0.34);
+    }
+    .gymy-cal-cell.today {
+      box-shadow: inset 0 0 0 1.5px rgba(94, 234, 212, 0.72);
+    }
+    .gymy-cal-cell.selected {
+      background: linear-gradient(145deg, #0d9488 0%, #059669 100%) !important;
+      border-color: #99f6e4 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 16px rgba(20, 184, 166, 0.55) !important;
+      transform: scale(1.04);
+      opacity: 1 !important;
+    }
+    .gymy-cal-cell:active { transform: scale(0.92); }
+    .gymy-cal-daynum {
+      font-size: 0.88rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .gymy-cal-kcal {
+      font-size: 0.56rem;
+      font-weight: 700;
+      line-height: 1;
+      opacity: 0.86;
+      white-space: nowrap;
+    }
+    .gymy-cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #34d399;
+      position: absolute;
+      top: 4px;
+      left: 5px;
+    }
+    .gymy-cal-cell.high-cal .gymy-cal-dot { background: #fbbf24; }
+    .gymy-cal-cell.selected .gymy-cal-dot { background: #ffffff; }
+    .gymy-cal-preview {
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(94, 234, 212, 0.16);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .gymy-cal-preview-main { font-weight: 800; color: #ccfbf1; }
+    .gymy-cal-preview-sub { font-size: 0.7rem; color: rgba(204, 251, 241, 0.7); margin-top: 2px; }
+    .gymy-cal-foot {
+      display: flex;
+      gap: 8px;
+    }
+    .gymy-cal-btn {
+      flex: 1;
+      min-height: 42px;
+      border-radius: 12px;
+      border: 1px solid rgba(94, 234, 212, 0.35);
+      background: rgba(13, 148, 136, 0.22);
+      color: #5eead4;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .gymy-cal-btn.primary {
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+      border-color: rgba(167, 243, 208, 0.6);
+      color: #022c22;
+    }
+    .gymy-cal-btn:active { transform: scale(0.97); }
 </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -6233,7 +6428,8 @@
 
       <div class="day-nav">
         <button type="button" class="nav-arrow" id="prevDayBtn" aria-label="יום קודם">▶</button>
-        <select id="daySelect" class="day-select" aria-label="בחירת יום"></select>
+        <select id="daySelect" class="day-select" aria-label="בחירת יום" style="display:none;"></select>
+        <button type="button" id="gymyCalTriggerBtn" class="gymy-cal-trigger" aria-label="פתח לוח שנה"><span>📅</span><span id="gymyCalTriggerLabel">טוען תאריך...</span><span style="opacity:0.55;font-size:0.75rem;">▾</span></button>
         <button type="button" class="nav-arrow" id="nextDayBtn" aria-label="יום הבא">◀</button>
       </div>
       <div class="note-strip">
@@ -17982,5 +18178,221 @@
 
   </script>
 
+
+  <div class="gymy-cal-bg" id="gymyCalModalBg" role="dialog" aria-modal="true" aria-label="לוח שנה לבחירת יום">
+    <div class="gymy-cal-card">
+      <div class="gymy-cal-top">
+        <button type="button" class="gymy-cal-month-btn" id="gymyCalPrevMonth" aria-label="חודש קודם">›</button>
+        <div class="gymy-cal-title" id="gymyCalMonthTitle">דצמבר 2026</div>
+        <button type="button" class="gymy-cal-month-btn" id="gymyCalNextMonth" aria-label="חודש הבא">‹</button>
+      </div>
+      <div class="gymy-cal-weekdays">
+        <div>א׳</div><div>ב׳</div><div>ג׳</div><div>ד׳</div><div>ה׳</div><div>ו׳</div><div>ש׳</div>
+      </div>
+      <div class="gymy-cal-grid" id="gymyCalGrid"></div>
+      <div class="gymy-cal-preview">
+        <div>
+          <div class="gymy-cal-preview-main" id="gymyCalPrevTitle">—</div>
+          <div class="gymy-cal-preview-sub" id="gymyCalPrevSub">—</div>
+        </div>
+        <div style="font-size:1.15rem;">✨</div>
+      </div>
+      <div class="gymy-cal-foot">
+        <button type="button" class="gymy-cal-btn primary" id="gymyCalTodayBtn">עבור להיום</button>
+        <button type="button" class="gymy-cal-btn" id="gymyCalCloseBtn">סגור</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* === v15: Futuristic RTL Calendar Controller === */
+    (function initGymyFuturisticCalendar() {
+      const MONTHS_HE = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+      const DAYS_HE = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+      const bg = document.getElementById('gymyCalModalBg');
+      const trig = document.getElementById('gymyCalTriggerBtn');
+      const trigLbl = document.getElementById('gymyCalTriggerLabel');
+      const titleEl = document.getElementById('gymyCalMonthTitle');
+      const gridEl = document.getElementById('gymyCalGrid');
+      const prevM = document.getElementById('gymyCalPrevMonth');
+      const nextM = document.getElementById('gymyCalNextMonth');
+      const todayBtn = document.getElementById('gymyCalTodayBtn');
+      const closeBtn = document.getElementById('gymyCalCloseBtn');
+      const pvTitle = document.getElementById('gymyCalPrevTitle');
+      const pvSub = document.getElementById('gymyCalPrevSub');
+      if (!bg || !trig || !gridEl) return;
+
+      let viewYear = 2026;
+      let viewMonth = 11; // 0-indexed
+
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const toIso = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+      const todayIso = () => {
+        const t = new Date();
+        return toIso(t.getFullYear(), t.getMonth(), t.getDate());
+      };
+
+      const syncTriggerLabel = () => {
+        if (!trigLbl || typeof days === 'undefined' || !Array.isArray(days) || !days[currentIndex]) return;
+        const cur = days[currentIndex];
+        const parts = String(cur.date || '').split('-');
+        if (parts.length === 3) {
+          const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          const dow = DAYS_HE[dt.getDay()] || '';
+          const shortD = `${parts[2]}/${parts[1]}/${parts[0]}`;
+          const label = cur.label ? ` • ${cur.label}` : '';
+          trigLbl.textContent = `${dow} ${shortD}${label}`;
+        } else {
+          trigLbl.textContent = cur.date || 'בחר תאריך';
+        }
+      };
+
+      const fmtShortKcal = (n) => {
+        if (!n || n <= 0) return '';
+        if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return String(Math.round(n));
+      };
+
+      const updatePreview = (d, st) => {
+        if (!pvTitle || !pvSub) return;
+        if (!d) { pvTitle.textContent = 'אין נתונים ליום זה'; pvSub.textContent = ''; return; }
+        const parts = String(d.date || '').split('-');
+        const dt = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date();
+        pvTitle.textContent = `יום ${DAYS_HE[dt.getDay()]} ${parts[2]}/${parts[1]}/${parts[0]}${d.label ? ' • ' + d.label : ''}`;
+        const cal = Math.round((st && st.eaten) || 0);
+        const burned = Math.round((st && st.burned) || 0);
+        const steps = Math.round(Number(d.steps) || 0);
+        const bits = [];
+        bits.push(cal > 0 ? `אכילה: ${cal.toLocaleString()} קק״ל` : 'לא הוזנה אכילה');
+        if (burned > 0) bits.push(`פעיל: ${burned}`);
+        if (steps > 0) bits.push(`${steps.toLocaleString()} צעדים`);
+        pvSub.textContent = bits.join(' • ');
+      };
+
+      const renderGrid = () => {
+        if (typeof days === 'undefined' || !Array.isArray(days)) return;
+        titleEl.textContent = `${MONTHS_HE[viewMonth]} ${viewYear}`;
+        gridEl.innerHTML = '';
+
+        const mapByDate = new Map();
+        days.forEach((d, idx) => {
+          if (d && d.date) {
+            let st = null;
+            try { st = typeof computeDayStats === 'function' ? computeDayStats(d) : null; } catch (e) {}
+            mapByDate.set(d.date, { idx, d, st });
+          }
+        });
+
+        const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+        const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const curDate = (days[currentIndex] && days[currentIndex].date) || '';
+        const tIso = todayIso();
+
+        for (let i = 0; i < firstDow; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'gymy-cal-cell empty';
+          gridEl.appendChild(empty);
+        }
+
+        for (let dayNum = 1; dayNum <= totalDays; dayNum++) {
+          const iso = toIso(viewYear, viewMonth, dayNum);
+          const entry = mapByDate.get(iso);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'gymy-cal-cell';
+
+          const eaten = entry && entry.st ? Math.round(entry.st.eaten || 0) : 0;
+          const target = entry && entry.st ? Math.round(entry.st.target || 2400) : 2400;
+          const hasAny = Boolean(entry && (eaten > 0 || (entry.d.meals && entry.d.meals.length > 0) || (entry.st && entry.st.burned > 0) || Number(entry.d.steps) > 0));
+
+          if (!entry) cell.classList.add('no-data');
+          else if (eaten > target + 250) cell.classList.add('high-cal');
+          else if (hasAny) cell.classList.add('has-data');
+
+          if (iso === tIso) cell.classList.add('today');
+          if (iso === curDate) cell.classList.add('selected');
+
+          let inner = `<div class="gymy-cal-daynum">${dayNum}</div>`;
+          if (hasAny) {
+            inner = `<span class="gymy-cal-dot"></span>` + inner;
+            if (eaten > 0) inner += `<div class="gymy-cal-kcal">${fmtShortKcal(eaten)}</div>`;
+          }
+          cell.innerHTML = inner;
+
+          if (entry) {
+            cell.addEventListener('click', () => {
+              try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) {}
+              currentIndex = entry.idx;
+              const sel = document.getElementById('daySelect');
+              if (sel) sel.value = String(entry.idx);
+              const mf = document.getElementById('mealForm');
+              if (mf) mf.style.display = 'none';
+              if (typeof render === 'function') render();
+              syncTriggerLabel();
+              bg.classList.remove('open');
+            });
+          } else {
+            cell.disabled = true;
+          }
+          gridEl.appendChild(cell);
+        }
+
+        const curEntry = mapByDate.get(curDate);
+        updatePreview(curEntry ? curEntry.d : null, curEntry ? curEntry.st : null);
+      };
+
+      const openCal = () => {
+        if (typeof days !== 'undefined' && days[currentIndex] && days[currentIndex].date) {
+          const p = String(days[currentIndex].date).split('-');
+          if (p.length === 3) {
+            viewYear = Number(p[0]);
+            viewMonth = Number(p[1]) - 1;
+          }
+        }
+        renderGrid();
+        bg.classList.add('open');
+      };
+
+      trig.addEventListener('click', openCal);
+      if (closeBtn) closeBtn.addEventListener('click', () => bg.classList.remove('open'));
+      bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.remove('open'); });
+      if (prevM) prevM.addEventListener('click', () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+        renderGrid();
+      });
+      if (nextM) nextM.addEventListener('click', () => {
+        viewMonth += 1;
+        if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+        renderGrid();
+      });
+      if (todayBtn) todayBtn.addEventListener('click', () => {
+        if (typeof days === 'undefined' || !Array.isArray(days)) return;
+        const tIso = todayIso();
+        let idx = days.findIndex((d) => d && d.date === tIso);
+        if (idx === -1) idx = days.length - 1;
+        if (idx >= 0) {
+          currentIndex = idx;
+          const sel = document.getElementById('daySelect');
+          if (sel) sel.value = String(idx);
+          if (typeof render === 'function') render();
+          syncTriggerLabel();
+        }
+        bg.classList.remove('open');
+      });
+
+      // Keep trigger label always synced whenever renderDaySelect runs or arrows are clicked
+      const origRenderDaySelect = window.renderDaySelect;
+      if (typeof origRenderDaySelect === 'function') {
+        window.renderDaySelect = function () {
+          const r = origRenderDaySelect.apply(this, arguments);
+          syncTriggerLabel();
+          return r;
+        };
+      }
+      setInterval(syncTriggerLabel, 800);
+      syncTriggerLabel();
+    })();
+  </script>
 </body>
 </html>
