@@ -2,6 +2,7 @@ package com.gymy.app;
 
 import android.content.Intent;
 import androidx.health.connect.client.HealthConnectClient;
+import androidx.health.connect.client.permission.HealthPermission;
 import androidx.health.connect.client.records.StepsRecord;
 import androidx.health.connect.client.records.metadata.DataOrigin;
 import androidx.health.connect.client.request.AggregateRequest;
@@ -22,6 +23,8 @@ import java.util.Set;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
+import kotlin.reflect.KClass;
+import kotlin.jvm.JvmClassMappingKt;
 
 @CapacitorPlugin(name = "GymyHealth")
 public class GymyHealthPlugin extends Plugin {
@@ -46,19 +49,43 @@ public class GymyHealthPlugin extends Plugin {
             if (status != HealthConnectClient.SDK_AVAILABLE) {
                 JSObject ret = new JSObject();
                 ret.put("available", false);
+                ret.put("status", status == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED ? "update_required" : "unavailable");
                 call.resolve(ret);
                 return;
             }
-            Intent intent = new Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // Try opening this app's specific Health Connect permission screen first, then fallback to general HC settings
+            boolean opened = false;
             try {
-                getContext().startActivity(intent);
+                Intent specific = new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS");
+                specific.putExtra(Intent.EXTRA_PACKAGE_NAME, getContext().getPackageName());
+                specific.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(specific);
+                opened = true;
             } catch (Exception ignored) {}
+            if (!opened) {
+                try {
+                    Intent general = new Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS");
+                    general.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(general);
+                    opened = true;
+                } catch (Exception ignored) {}
+            }
+            if (!opened) {
+                Intent appDetails = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                appDetails.setData(android.net.Uri.parse("package:" + getContext().getPackageName()));
+                appDetails.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(appDetails);
+            }
             JSObject ret = new JSObject();
             ret.put("available", true);
+            ret.put("opened", true);
             call.resolve(ret);
         } catch (Exception e) {
-            call.reject("Health Connect error: " + e.getMessage());
+            JSObject ret = new JSObject();
+            ret.put("available", false);
+            ret.put("status", "error");
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
         }
     }
 
@@ -70,11 +97,13 @@ public class GymyHealthPlugin extends Plugin {
                 JSObject ret = new JSObject();
                 ret.put("steps", 0);
                 ret.put("available", false);
+                ret.put("status", "unavailable");
+                ret.put("error", "Health Connect SDK status=" + status);
                 call.resolve(ret);
                 return;
             }
             final String source = call.getString("source", "phone");
-            Set<DataOrigin> originFilter = buildOriginFilter(source);
+            final Set<DataOrigin> originFilter = buildOriginFilter(source);
 
             HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
             ZoneId zone = ZoneId.systemDefault();
@@ -93,9 +122,14 @@ public class GymyHealthPlugin extends Plugin {
                 @Override
                 public void resumeWith(Object result) {
                     if (result instanceof kotlin.Result.Failure) {
+                        Throwable err = ((kotlin.Result.Failure) result).exception;
+                        String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
                         JSObject ret = new JSObject();
                         ret.put("steps", 0);
                         ret.put("source", source);
+                        ret.put("available", true);
+                        ret.put("status", msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission") ? "permission_missing" : "error");
+                        ret.put("error", msg);
                         call.resolve(ret);
                         return;
                     }
@@ -115,12 +149,16 @@ public class GymyHealthPlugin extends Plugin {
                     ret.put("source", source);
                     ret.put("origins", usedOrigins);
                     ret.put("available", true);
+                    ret.put("status", "ok");
                     call.resolve(ret);
                 }
             });
         } catch (Exception e) {
             JSObject ret = new JSObject();
             ret.put("steps", 0);
+            ret.put("available", false);
+            ret.put("status", "error");
+            ret.put("error", String.valueOf(e.getMessage()));
             call.resolve(ret);
         }
     }

@@ -5829,6 +5829,80 @@
       border-radius: 9px; padding: 7px 9px; font-weight: 600;
     }
 
+  
+    /* v6 Native: Scroll-Snap Wheel Pickers for Age & Height */
+    .gymy-wheel-wrap {
+      position: relative;
+      height: 132px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .gymy-wheel-wrap::before,
+    .gymy-wheel-wrap::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      height: 44px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .gymy-wheel-wrap::before {
+      top: 0;
+      background: linear-gradient(180deg, rgba(248,250,252,0.96) 0%, rgba(248,250,252,0) 100%);
+    }
+    .gymy-wheel-wrap::after {
+      bottom: 0;
+      background: linear-gradient(0deg, rgba(248,250,252,0.96) 0%, rgba(248,250,252,0) 100%);
+    }
+    .gymy-wheel-band {
+      position: absolute;
+      left: 8px; right: 8px;
+      top: 50%;
+      height: 40px;
+      transform: translateY(-50%);
+      border-radius: 10px;
+      background: rgba(13, 148, 136, 0.10);
+      border: 1.5px solid rgba(13, 148, 136, 0.38);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .gymy-wheel-scroll {
+      height: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 46px 0;
+      box-sizing: border-box;
+      position: relative;
+      z-index: 1;
+    }
+    .gymy-wheel-scroll::-webkit-scrollbar { display: none; }
+    .gymy-wheel-item {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      scroll-snap-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #64748b;
+      transition: color 0.12s ease, transform 0.12s ease;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .gymy-wheel-item.active {
+      color: #0f766e;
+      font-weight: 900;
+      font-size: 1.28rem;
+      transform: scale(1.04);
+    }
+
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -16840,8 +16914,9 @@
         }
       };
 
-      const syncNativeSteps = async (askPerm = false) => {
+      const syncNativeSteps = async (askPerm = false, showFeedback = false) => {
         const hc = getPlugins().GymyHealth;
+        const hcHintEl = document.getElementById('permSetHcHint');
         if (!hc) return false;
         try {
           if (askPerm && hc.requestPermissions) await hc.requestPermissions();
@@ -16850,10 +16925,28 @@
             const res = await hc.getTodaySteps({ source: _src });
             if (res && typeof res.steps === 'number' && res.steps > 0) {
               applyNativeSteps(res.steps);
+              if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${res.steps.toLocaleString('he-IL')} צעדים (${_src})`;
+              if (showFeedback && typeof showToast === 'function') showToast(`✓ נמשכו ${res.steps.toLocaleString('he-IL')} צעדים`);
               return true;
             }
+            if (res && res.status === 'permission_missing') {
+              if (hcHintEl) hcHintEl.textContent = '⚠️ חסרה הרשאת צעדים — לחץ "חבר" ואשר צעדים ב-Health Connect';
+              if (showFeedback && typeof showToast === 'function') showToast('חסרה הרשאת צעדים ב-Health Connect');
+            } else if (res && res.status === 'unavailable') {
+              if (hcHintEl) hcHintEl.textContent = '⚠️ Health Connect לא זמין במכשיר';
+              if (showFeedback && typeof showToast === 'function') showToast('Health Connect לא זמין במכשיר');
+            } else if (res && res.status === 'error') {
+              if (hcHintEl) hcHintEl.textContent = `⚠️ שגיאת Health Connect: ${res.error || 'לא ידוע'}`;
+              if (showFeedback && typeof showToast === 'function') showToast(`שגיאה: ${res.error || 'לא ידוע'}`);
+            } else if (showFeedback) {
+              if (hcHintEl) hcHintEl.textContent = `מקור ${_src}: 0 צעדים היום ב-Health Connect`;
+              if (typeof showToast === 'function') showToast('התקבלו 0 צעדים ממקור זה היום');
+            }
           }
-        } catch (e) { console.warn('Native steps sync err:', e); }
+        } catch (e) {
+          if (hcHintEl) hcHintEl.textContent = `⚠️ שגיאה: ${(e && e.message) || e}`;
+          if (showFeedback && typeof showToast === 'function') showToast(`שגיאת סנכרון צעדים: ${(e && e.message) || e}`);
+        }
         return false;
       };
 
@@ -17073,7 +17166,7 @@
           paintStepsSource();
           if (typeof showToast === 'function') showToast(`מקור צעדים עודכן: ${SRC_LABELS[src]}`);
           if (window._jimmyHealthConnect && window._jimmyHealthConnect.syncNow) {
-            window._jimmyHealthConnect.syncNow(false);
+            window._jimmyHealthConnect.syncNow(false, true);
           }
         });
       });
@@ -17135,9 +17228,9 @@
         bg.classList.add('open');
 
         try {
-          await ble.initialize({ androidNeverForLocation: true });
+          await ble.initialize();
           scanning = true;
-          const opts = showAll ? {} : { services: [HR_SVC] };
+          const opts = showAll ? { allowDuplicates: true } : { services: [HR_SVC], allowDuplicates: true };
           await ble.requestLEScan(opts, (res) => {
             const dev = res && res.device;
             if (!dev || !dev.deviceId) return;
@@ -17157,7 +17250,9 @@
           }, 12000);
         } catch (e) {
           scanning = false;
-          if (statusEl) statusEl.textContent = 'אשר הרשאת Bluetooth באנדרואיד ונסה שוב';
+          const msg = (e && e.message) ? e.message : String(e || '');
+          if (statusEl) statusEl.textContent = `שגיאת סריקה: ${msg || 'אשר הרשאת מכשירים קרובים'} — נסה "סריקת מערכת מובנית" למטה`;
+          if (listEl) listEl.innerHTML = `<div class="gble-empty">לא ניתן לסרוק כרגע.<br><span style="opacity:0.75;font-size:0.72rem;">${msg}</span></div>`;
         }
         return true;
       };
@@ -17167,6 +17262,25 @@
       if (toggleAllBtn) toggleAllBtn.addEventListener('click', async () => {
         await stopScan();
         window._openGymyDarkBleScanner(!showAll, window._lastGymyBlePick || (() => {}));
+      });
+      const sysBtn = document.getElementById('gymyBleSystemBtn');
+      if (sysBtn) sysBtn.addEventListener('click', async () => {
+        await stopScan();
+        const ble = window.Capacitor?.Plugins?.BluetoothLe;
+        if (!ble || typeof ble.requestDevice !== 'function') return;
+        try {
+          if (statusEl) statusEl.textContent = 'פותח חלון סריקה מובנה...';
+          await ble.initialize();
+          const dev = await ble.requestDevice({ optionalServices: [HR_SVC] });
+          if (dev && dev.deviceId) {
+            await closeModal();
+            const pick = window._lastGymyBlePick || (() => {});
+            pick({ deviceId: dev.deviceId, name: dev.name || 'שעון דופק', isHr: true });
+          }
+        } catch (e) {
+          const msg = (e && e.message) ? e.message : String(e || '');
+          if (statusEl) statusEl.textContent = msg.includes('cancel') ? 'הסריקה בוטלה' : `שגיאה: ${msg}`;
+        }
       });
 
       // Hook nativeBleConnect to use our dark futuristic scanner automatically
@@ -17211,6 +17325,137 @@
           window._jimmyBleHr.connectAll = () => window._openGymyDarkBleScanner(true, connectById);
         }
       }, 1600);
+    })();
+
+  
+    /* === v6 Native: Scroll-Snap Wheel Pickers for Profile Age & Height === */
+    (function initProfileWheelPickers() {
+      const ITEM_H = 40;
+      const fireEvents = (el) => {
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+
+      const buildWheel = ({ inputId, min, max, unit, defaultVal }) => {
+        const inp = document.getElementById(inputId);
+        if (!inp || inp.dataset.wheelMounted === '1') return null;
+        inp.dataset.wheelMounted = '1';
+
+        // Visually hide native input/select while keeping it inside form & DOM
+        inp.style.position = 'absolute';
+        inp.style.opacity = '0';
+        inp.style.pointerEvents = 'none';
+        inp.style.width = '1px';
+        inp.style.height = '1px';
+        inp.style.margin = '0';
+        inp.style.padding = '0';
+        inp.tabIndex = -1;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'gymy-wheel-wrap';
+        wrap.setAttribute('aria-label', unit || 'picker');
+
+        const band = document.createElement('div');
+        band.className = 'gymy-wheel-band';
+        const scroller = document.createElement('div');
+        scroller.className = 'gymy-wheel-scroll';
+
+        const values = [];
+        for (let v = min; v <= max; v++) {
+          values.push(v);
+          const item = document.createElement('div');
+          item.className = 'gymy-wheel-item';
+          item.dataset.val = String(v);
+          item.textContent = unit ? `${v} ${unit}` : String(v);
+          item.addEventListener('click', () => {
+            scroller.scrollTo({ top: (v - min) * ITEM_H, behavior: 'smooth' });
+          });
+          scroller.appendChild(item);
+        }
+
+        wrap.appendChild(band);
+        wrap.appendChild(scroller);
+        inp.parentNode.insertBefore(wrap, inp.nextSibling);
+
+        let lastIdx = -1;
+        let scrollEndTimer = null;
+
+        const markActive = (idx) => {
+          const children = scroller.children;
+          if (lastIdx >= 0 && children[lastIdx]) children[lastIdx].classList.remove('active');
+          if (idx >= 0 && children[idx]) children[idx].classList.add('active');
+        };
+
+        const applyIndex = (idx, emit) => {
+          const clamped = Math.max(0, Math.min(values.length - 1, idx));
+          const val = values[clamped];
+          markActive(clamped);
+          if (clamped !== lastIdx) {
+            lastIdx = clamped;
+            if (emit && navigator.vibrate) {
+              try { navigator.vibrate(5); } catch (e) {}
+            }
+            if (String(inp.value) !== String(val)) {
+              // Ensure option exists if native element is a <select>
+              if (inp.tagName === 'SELECT' && !Array.from(inp.options).some((o) => o.value === String(val))) {
+                const opt = document.createElement('option');
+                opt.value = String(val);
+                opt.textContent = String(val);
+                inp.appendChild(opt);
+              }
+              inp.value = String(val);
+              if (emit) fireEvents(inp);
+            }
+          }
+        };
+
+        const syncFromInput = () => {
+          let cur = Number(inp.value);
+          if (!Number.isFinite(cur) || cur < min || cur > max) {
+            cur = defaultVal;
+          }
+          const idx = Math.max(0, Math.min(values.length - 1, Math.round(cur) - min));
+          scroller.scrollTop = idx * ITEM_H;
+          lastIdx = -1;
+          applyIndex(idx, false);
+        };
+
+        scroller.addEventListener('scroll', () => {
+          const idx = Math.round(scroller.scrollTop / ITEM_H);
+          applyIndex(idx, true);
+          clearTimeout(scrollEndTimer);
+          scrollEndTimer = setTimeout(() => {
+            const snapIdx = Math.round(scroller.scrollTop / ITEM_H);
+            applyIndex(snapIdx, true);
+          }, 90);
+        }, { passive: true });
+
+        // Initialize position
+        syncFromInput();
+        return { syncFromInput };
+      };
+
+      const ageWheel = buildWheel({ inputId: 'profAgeInput', min: 18, max: 95, unit: 'שנים', defaultVal: 30 });
+      const heightWheel = buildWheel({ inputId: 'profHeightInput', min: 120, max: 230, unit: 'ס״מ', defaultVal: 175 });
+
+      // Re-sync wheels every time the profile modal opens
+      const overlay = document.getElementById('profileOverlay');
+      if (overlay && typeof MutationObserver !== 'undefined') {
+        const mo = new MutationObserver(() => {
+          if (overlay.classList.contains('open') || getComputedStyle(overlay).display !== 'none') {
+            setTimeout(() => {
+              if (ageWheel) ageWheel.syncFromInput();
+              if (heightWheel) heightWheel.syncFromInput();
+            }, 60);
+          }
+        });
+        mo.observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+      // Also sync once after initial profile hydration settles
+      setTimeout(() => {
+        if (ageWheel) ageWheel.syncFromInput();
+        if (heightWheel) heightWheel.syncFromInput();
+      }, 450);
     })();
 
   </script>
