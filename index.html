@@ -12470,6 +12470,78 @@
       return Array.from(map.values());
     }
 
+    /* === v14: Bulletproof Firestore REST API helpers (bypasses CapacitorHttp WebChannel 'unavailable') === */
+    function _jsToFsVal(v) {
+      if (v === null || v === undefined) return { nullValue: null };
+      if (typeof v === 'boolean') return { booleanValue: v };
+      if (typeof v === 'number') {
+        if (!isFinite(v)) return { nullValue: null };
+        return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+      }
+      if (typeof v === 'string') return { stringValue: v };
+      if (Array.isArray(v)) return { arrayValue: { values: v.map(_jsToFsVal) } };
+      if (typeof v === 'object') {
+        const fields = {};
+        Object.keys(v).forEach((k) => {
+          if (v[k] !== undefined) fields[k] = _jsToFsVal(v[k]);
+        });
+        return { mapValue: { fields } };
+      }
+      return { stringValue: String(v) };
+    }
+    function _fsValToJs(fv) {
+      if (!fv || typeof fv !== 'object') return null;
+      if ('nullValue' in fv) return null;
+      if ('booleanValue' in fv) return Boolean(fv.booleanValue);
+      if ('integerValue' in fv) return Number(fv.integerValue);
+      if ('doubleValue' in fv) return Number(fv.doubleValue);
+      if ('stringValue' in fv) return String(fv.stringValue);
+      if ('timestampValue' in fv) return String(fv.timestampValue);
+      if ('arrayValue' in fv) return (fv.arrayValue.values || []).map(_fsValToJs);
+      if ('mapValue' in fv) {
+        const out = {};
+        const f = fv.mapValue.fields || {};
+        Object.keys(f).forEach((k) => { out[k] = _fsValToJs(f[k]); });
+        return out;
+      }
+      return null;
+    }
+    function _isCapNativeApp() {
+      return Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    }
+    async function _fsRestGetState(user) {
+      const pid = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId) || 'gymy-app-9f407';
+      const token = await user.getIdToken();
+      const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/users/${user.uid}/appData/state`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 404) return { exists: false, data: null };
+      if (!res.ok) throw new Error(`REST ${res.status}`);
+      const json = await res.json();
+      const out = {};
+      const f = (json && json.fields) || {};
+      Object.keys(f).forEach((k) => { out[k] = _fsValToJs(f[k]); });
+      return { exists: true, data: out };
+    }
+    async function _fsRestSetState(user, payload) {
+      const pid = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId) || 'gymy-app-9f407';
+      const token = await user.getIdToken();
+      const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/users/${user.uid}/appData/state`;
+      const fields = {};
+      Object.keys(payload || {}).forEach((k) => {
+        if (payload[k] !== undefined) fields[k] = _jsToFsVal(payload[k]);
+      });
+      const res = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ fields })
+      });
+      if (!res.ok) throw new Error(`REST PATCH ${res.status}`);
+      return true;
+    }
+
     async function pushCloudState() {
       if (!cloudUser || !fbDb || cloudHydrating) return;
       // CRITICAL GUARD: Never push to cloud before initial cloud pull finishes!
@@ -12494,7 +12566,15 @@
         const pushTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now();
         const payload = buildCloudSnapshot();
         payload.updatedAt = pushTs;
-        await fbDb.collection('users').doc(cloudUser.uid).collection('appData').doc('state').set(payload, { merge: true });
+        if (_isCapNativeApp()) {
+          await _fsRestSetState(cloudUser, payload);
+        } else {
+          try {
+            await fbDb.collection('users').doc(cloudUser.uid).collection('appData').doc('state').set(payload, { merge: true });
+          } catch (sdkErr) {
+            await _fsRestSetState(cloudUser, payload);
+          }
+        }
         try {
           if (Array.isArray(days) && days.length > 0) {
             localStorage.setItem(CLOUD_DAYS_COUNT_KEY, String(days.length));
@@ -12540,10 +12620,26 @@
       cloudInitialPullDone = false;
       updateCloudPill('syncing', '⏳ טוען מהענן...');
       try {
-        const ref = fbDb.collection('users').doc(user.uid).collection('appData').doc('state');
-        const snap = await ref.get();
-        if (snap.exists) {
-          const data = snap.data() || {};
+        let snapExists = false;
+        let snapData = {};
+        if (_isCapNativeApp()) {
+          const rr = await _fsRestGetState(user);
+          snapExists = rr.exists;
+          snapData = rr.data || {};
+        } else {
+          try {
+            const ref = fbDb.collection('users').doc(user.uid).collection('appData').doc('state');
+            const snap = await ref.get();
+            snapExists = snap.exists;
+            snapData = snap.exists ? (snap.data() || {}) : {};
+          } catch (sdkErr) {
+            const rr = await _fsRestGetState(user);
+            snapExists = rr.exists;
+            snapData = rr.data || {};
+          }
+        }
+        if (snapExists) {
+          const data = snapData || {};
           const cloudUpdatedAt = Number(data.updatedAt) || 0;
           let localUpdatedAt = 0;
           let isLocalDirty = false;
@@ -12626,7 +12722,15 @@
           const initTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now();
           const payload = buildCloudSnapshot();
           payload.updatedAt = initTs;
-          await fbDb.collection('users').doc(user.uid).collection('appData').doc('state').set(payload);
+          if (_isCapNativeApp()) {
+            await _fsRestSetState(user, payload);
+          } else {
+            try {
+              await fbDb.collection('users').doc(user.uid).collection('appData').doc('state').set(payload);
+            } catch (sdkErr) {
+              await _fsRestSetState(user, payload);
+            }
+          }
           cloudInitialPullDone = true;
           try {
             localStorage.setItem(CLOUD_DAYS_COUNT_KEY, String(Array.isArray(days) ? days.length : 0));
