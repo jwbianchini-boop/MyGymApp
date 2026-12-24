@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "469014808149",
+    "project_id": "gymy-app-9f407",
+    "storage_bucket": "gymy-app-9f407.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:469014808149:android:05c08e4f2b82a16ec376dc",
+        "android_client_info": {
+          "package_name": "com.gymy.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "469014808149-69kiv3j7trabi7ngg699dl5n4v9ft31b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gymy.app",
+            "certificate_hash": "f46f56aeee42db50c7cda273beca14bd806e9d83"
+          }
+        },
+        {
+          "client_id": "469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAsEz5VyC9HnoxLX-cb0HG5DC4GEo1sJ5E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

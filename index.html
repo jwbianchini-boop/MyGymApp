@@ -12698,18 +12698,11 @@
       }
       showAuthError('');
       if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
-        const gAuth = window.Capacitor?.Plugins?.GoogleAuth;
-        if (gAuth && typeof gAuth.signIn === 'function') {
+        const fbPlugin = window.Capacitor?.Plugins?.FirebaseAuthentication;
+        if (fbPlugin && typeof fbPlugin.signInWithGoogle === 'function') {
           try {
-            try {
-              await gAuth.initialize({
-                clientId: '469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com',
-                scopes: ['profile', 'email'],
-                grantOfflineAccess: false
-              });
-            } catch (e) {}
-            const gUser = await gAuth.signIn();
-            const idToken = (gUser && gUser.authentication && gUser.authentication.idToken) || (gUser && gUser.idToken) || '';
+            const res = await fbPlugin.signInWithGoogle();
+            const idToken = (res && res.credential && res.credential.idToken) || '';
             if (!idToken) throw new Error('לא התקבל אישור מ-Google');
             const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
             await fbAuth.signInWithCredential(cred);
@@ -12721,7 +12714,7 @@
             return;
           }
         }
-        showAuthError('תוסף התחברות Google לא נטען עדיין — נסה להתחבר עם אימייל וסיסמה למטה.');
+        showAuthError('תוסף התחברות Google לא נטען — ודא שהותקנה גרסה v13.');
         return;
       }
       try {

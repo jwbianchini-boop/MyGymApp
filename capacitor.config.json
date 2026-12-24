@@ -10,13 +10,11 @@
     "CapacitorHttp": {
       "enabled": true
     },
-    "GoogleAuth": {
-      "scopes": [
-        "profile",
-        "email"
-      ],
-      "serverClientId": "469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com",
-      "forceCodeForRefreshToken": false
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
     }
   }
 }
