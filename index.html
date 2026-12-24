@@ -5903,7 +5903,110 @@
       transform: scale(1.04);
     }
 
-  </style>
+  
+    /* === v12: Dynamic Age-Synced HR Zone Themes & Lub-Dub Pulse === */
+    @keyframes gymyLubDub {
+      0%   { transform: scale(1); }
+      14%  { transform: scale(1.22); }
+      28%  { transform: scale(1.0); }
+      42%  { transform: scale(1.13); }
+      62%  { transform: scale(1); }
+      100% { transform: scale(1); }
+    }
+    @keyframes gymyBpmPulse {
+      0%   { transform: scale(1); }
+      14%  { transform: scale(1.055); }
+      28%  { transform: scale(1); }
+      42%  { transform: scale(1.03); }
+      62%  { transform: scale(1); }
+      100% { transform: scale(1); }
+    }
+    @keyframes gymyCardGlow {
+      0%   { box-shadow: 0 0 0 0 var(--hr-glow-soft, rgba(16,185,129,0.12)), inset 0 1px 0 rgba(255,255,255,0.08); }
+      14%  { box-shadow: 0 0 22px 2px var(--hr-glow-strong, rgba(16,185,129,0.34)), inset 0 1px 0 rgba(255,255,255,0.15); }
+      28%  { box-shadow: 0 0 5px 0 var(--hr-glow-soft, rgba(16,185,129,0.16)), inset 0 1px 0 rgba(255,255,255,0.08); }
+      42%  { box-shadow: 0 0 13px 1px var(--hr-glow-strong, rgba(16,185,129,0.26)), inset 0 1px 0 rgba(255,255,255,0.12); }
+      65%  { box-shadow: 0 0 0 0 var(--hr-glow-soft, rgba(16,185,129,0.08)), inset 0 1px 0 rgba(255,255,255,0.07); }
+      100% { box-shadow: 0 0 0 0 var(--hr-glow-soft, rgba(16,185,129,0.08)), inset 0 1px 0 rgba(255,255,255,0.07); }
+    }
+    #lwHrCard, #lsHrCard, #smHrCard {
+      transition: background 0.65s ease, border-color 0.65s ease, color 0.65s ease !important;
+    }
+    /* Calm neutral slate-teal when disconnected (no scary red!) */
+    #lwHrCard:not(.hr-z1):not(.hr-z2):not(.hr-z3):not(.hr-z4):not(.hr-z5),
+    #lsHrCard:not(.hr-z1):not(.hr-z2):not(.hr-z3):not(.hr-z4):not(.hr-z5),
+    #smHrCard:not(.hr-z1):not(.hr-z2):not(.hr-z3):not(.hr-z4):not(.hr-z5) {
+      background: linear-gradient(145deg, rgba(15,41,42,0.88), rgba(11,28,32,0.92)) !important;
+      border-color: rgba(94,234,212,0.24) !important;
+    }
+    .hr-z1, .hr-z2 {
+      --hr-accent: #34d399;
+      --hr-glow-soft: rgba(16,185,129,0.18);
+      --hr-glow-strong: rgba(16,185,129,0.38);
+      background: linear-gradient(145deg, rgba(6,78,59,0.72), rgba(4,47,46,0.88)) !important;
+      border-color: rgba(52,211,153,0.52) !important;
+    }
+    .hr-z3 {
+      --hr-accent: #38bdf8;
+      --hr-glow-soft: rgba(14,165,233,0.18);
+      --hr-glow-strong: rgba(14,165,233,0.40);
+      background: linear-gradient(145deg, rgba(12,74,110,0.74), rgba(8,47,73,0.90)) !important;
+      border-color: rgba(56,189,248,0.55) !important;
+    }
+    .hr-z4 {
+      --hr-accent: #fb923c;
+      --hr-glow-soft: rgba(245,158,11,0.22);
+      --hr-glow-strong: rgba(249,115,22,0.44);
+      background: linear-gradient(145deg, rgba(124,45,18,0.76), rgba(67,20,7,0.92)) !important;
+      border-color: rgba(251,146,60,0.60) !important;
+    }
+    .hr-z5 {
+      --hr-accent: #f87171;
+      --hr-glow-soft: rgba(239,68,68,0.24);
+      --hr-glow-strong: rgba(239,68,68,0.48);
+      background: linear-gradient(145deg, rgba(127,29,29,0.80), rgba(69,10,10,0.94)) !important;
+      border-color: rgba(248,113,113,0.65) !important;
+    }
+    .hr-beating {
+      animation: gymyCardGlow var(--hr-beat-dur, 0.8s) ease-in-out infinite !important;
+    }
+    .hr-beating .lw-hr-heart,
+    .hr-beating .sm-hr-heart {
+      background: rgba(255,255,255,0.10) !important;
+      border-color: var(--hr-accent, #34d399) !important;
+    }
+    .hr-beating .lw-hr-heart svg,
+    .hr-beating .sm-hr-heart svg {
+      color: var(--hr-accent, #34d399) !important;
+      fill: var(--hr-accent, #34d399) !important;
+      animation: gymyLubDub var(--hr-beat-dur, 0.8s) ease-in-out infinite !important;
+      transform-origin: center;
+    }
+    .hr-beating #lwHrBpm,
+    .hr-beating #lsHrBpm,
+    .hr-beating #smHrBpm {
+      display: inline-block;
+      color: #ffffff !important;
+      text-shadow: 0 0 14px var(--hr-glow-strong, rgba(52,211,153,0.45));
+      animation: gymyBpmPulse var(--hr-beat-dur, 0.8s) ease-in-out infinite !important;
+      transform-origin: center;
+    }
+    .hr-beating #smHrZonePill {
+      background: rgba(255,255,255,0.12) !important;
+      color: var(--hr-accent, #34d399) !important;
+      border: 1px solid var(--hr-accent, #34d399) !important;
+    }
+    .hr-beating #lwHrConnectBtn,
+    .hr-beating #lsHrConnectBtn,
+    .hr-beating #smHrConnectBtn {
+      border-color: var(--hr-accent, #34d399) !important;
+      background: rgba(0,0,0,0.28) !important;
+      color: #f8fafc !important;
+    }
+    #lwPillHr {
+      transition: color 0.5s ease, border-color 0.5s ease, background 0.5s ease;
+    }
+</style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -12602,7 +12705,7 @@
               await gAuth.initialize({
                 clientId: '469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com',
                 scopes: ['profile', 'email'],
-                grantOfflineAccess: true
+                grantOfflineAccess: false
               });
             } catch (e) {}
             const gUser = await gAuth.signIn();
@@ -12612,8 +12715,9 @@
             await fbAuth.signInWithCredential(cred);
             return;
           } catch (e) {
+            const code = (e && (e.code || e.error)) ? String(e.code || e.error) : '';
             const msg = (e && e.message) ? e.message : String(e || '');
-            showAuthError('שגיאת התחברות Google: ' + msg);
+            showAuthError('שגיאת התחברות Google' + (code ? ' [' + code + ']' : '') + ': ' + msg);
             return;
           }
         }
@@ -14583,6 +14687,7 @@
       const renderHrUi = () => {
         const avg = hrCount > 0 ? Math.round(hrSum / hrCount) : 0;
         if (hrCard) hrCard.classList.toggle('connected', bleConnected);
+        if (typeof window._applyGymyHrZoneTheme === 'function') window._applyGymyHrZoneTheme(bleConnected, hrLiveBpm);
         if (hrBpmEl) hrBpmEl.textContent = hrLiveBpm > 0 ? String(hrLiveBpm) : '--';
         if (hrConnectBtn) {
           hrConnectBtn.classList.toggle('connected', bleConnected);
@@ -17412,6 +17517,45 @@
           return 0;
         };
 
+
+        const getGymyHrZoneMeta = (bpm) => {
+          const p = (typeof getUserProfile === 'function' ? getUserProfile() : null);
+          const age = Math.max(15, Math.min(95, Number(p && p.age) || 35));
+          const maxHr = Math.max(150, 220 - age);
+          const pct = (bpm / maxHr) * 100;
+          if (pct < 60) return { cls: 'hr-z1', label: 'Z1 • קל', color: '#34d399', zNum: (1 + Math.max(0, (pct - 45) / 15)).toFixed(1) };
+          if (pct < 70) return { cls: 'hr-z2', label: 'Z2 • אירובי קל', color: '#34d399', zNum: (2 + (pct - 60) / 10).toFixed(1) };
+          if (pct < 80) return { cls: 'hr-z3', label: 'Z3 • אירובי', color: '#38bdf8', zNum: (3 + (pct - 70) / 10).toFixed(1) };
+          if (pct < 90) return { cls: 'hr-z4', label: 'Z4 • עצים', color: '#fb923c', zNum: (4 + (pct - 80) / 10).toFixed(1) };
+          return { cls: 'hr-z5', label: 'Z5 • שיא', color: '#f87171', zNum: Math.min(5.0, 5.0).toFixed(1) };
+        };
+        const applyGymyHrZoneTheme = (connected, bpm) => {
+          const zClsList = ['hr-z1', 'hr-z2', 'hr-z3', 'hr-z4', 'hr-z5', 'hr-beating'];
+          const live = Boolean(connected && bpm >= 30 && bpm <= 240);
+          const meta = live ? getGymyHrZoneMeta(bpm) : null;
+          const dur = live ? Math.max(0.32, Math.min(1.4, 60 / bpm)).toFixed(2) + 's' : '0.9s';
+          ['lwHrCard', 'lsHrCard', 'smHrCard'].forEach((id) => {
+            const c = document.getElementById(id);
+            if (!c) return;
+            zClsList.forEach((cls) => c.classList.remove(cls));
+            if (live && meta) {
+              c.classList.add(meta.cls, 'hr-beating');
+              c.style.setProperty('--hr-beat-dur', dur);
+            } else if (connected) {
+              c.classList.add('hr-z1');
+            }
+          });
+          const pill = document.getElementById('smHrZonePill');
+          if (pill) {
+            pill.textContent = live && meta ? meta.label : (connected ? 'מחובר' : 'מנותק');
+          }
+          const pillHr = document.getElementById('lwPillHr');
+          if (pillHr && live && meta) {
+            pillHr.style.color = meta.color;
+          }
+        };
+        window._applyGymyHrZoneTheme = applyGymyHrZoneTheme;
+
         const paintNativeConnected = (connected, bpm) => {
           const avg = nativeHrCount > 0 ? Math.round(nativeHrSum / nativeHrCount) : 0;
           const btn = document.getElementById('smHrConnectBtn');
@@ -17420,7 +17564,7 @@
           const smStatus = document.getElementById('smHrStatus');
           if (btn) {
             btn.textContent = connected ? 'מחובר ✓ • נתק' : '🔗 חבר שעון';
-            btn.style.background = connected ? '#0f766e' : '';
+            btn.style.background = '';
           }
           if (smStatus) {
             smStatus.textContent = connected
@@ -17442,8 +17586,9 @@
             }
           }
           if (heart) {
-            heart.style.animation = (connected && bpm >= 30) ? 'pulse 0.9s infinite' : '';
+            heart.style.animation = '';
           }
+          applyGymyHrZoneTheme(connected, bpm);
           // Sync live cardio & live strength HR cards completely
           ['lwHrCard', 'lsHrCard'].forEach((id) => {
             const c = document.getElementById(id);
