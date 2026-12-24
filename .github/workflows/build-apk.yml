@@ -15,25 +15,21 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Use Fixed Signing Key
-        run: |
-          mkdir -p ~/.android
-          cp gymy-debug.keystore ~/.android/debug.keystore
       - name: Prepare www and Capacitor Android
         run: |
           mkdir -p www
           cp index.html sw.js manifest.json icon-192.png icon-512.png www/
           npm install
           npx cap add android
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
+          fi
           npx cap sync android
-      - name: Add Gymy Logo, Health Connect & Firebase Auth
+      - name: Add Gymy Logo, Health Connect & Forced Signing
         run: |
           python3 -m pip install --quiet Pillow
           mkdir -p android/app/src/main/java/com/gymy/app
           cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
-          if [ -f google-services.json ]; then
-            cp google-services.json android/app/google-services.json
-          fi
           python3 - << 'PY'
           import os, re, shutil
           from PIL import Image
@@ -118,6 +114,23 @@ jobs:
               g = g.replace('dependencies {', 'dependencies {\n    ' + d1, 1)
           if 'play-services-auth' not in g:
               g = g.replace('dependencies {', 'dependencies {\n    ' + d2, 1)
+          sig = (
+              '\n    signingConfigs {\n'
+              '        debug {\n'
+              '            storeFile file("../../gymy-debug.keystore")\n'
+              '            storePassword "android"\n'
+              '            keyAlias "androiddebugkey"\n'
+              '            keyPassword "android"\n'
+              '        }\n'
+              '    }\n'
+          )
+          if 'gymy-debug.keystore' not in g:
+              g = g.replace('buildTypes {', sig + '    buildTypes {', 1)
+              g = g.replace(
+                  'buildTypes {',
+                  'buildTypes {\n        debug { signingConfig signingConfigs.debug }',
+                  1
+              )
           open(gp, 'w').write(g)
           cid = '469014808149-ehj9g7d69n2imae21rju23r09bh1ed41'
           cid += '.apps.googleusercontent.com'
@@ -133,12 +146,11 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-      - name: Print SHA-1
+      - name: Print Real APK SHA-1
         run: |
-          keytool -list -v -keystore ~/.android/debug.keystore \
-            -alias androiddebugkey \
-            -storepass android \
-            -keypass android | grep -i SHA1 || true
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          S=$(find "$ANDROID_HOME/build-tools" -name apksigner | tail -1)
+          "$S" verify --print-certs "$APK" | grep -i "SHA-1"
       - uses: actions/upload-artifact@v4
         with:
           name: Gymy-APK
