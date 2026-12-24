@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -44,7 +47,7 @@
     }
 
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-family: "Heebo", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -931,7 +934,7 @@
     }
     .ai-hourglass-spin {
       display: inline-block;
-      animation: jimmyHourglassSpin 1.8s ease-in-out infinite;
+      animation: jimmyHourglassSpin 6.0s ease-in-out infinite;
     }
     .rings-grid {
       display: grid;
@@ -1220,10 +1223,13 @@
 
     .ai-bubble {
       max-width: 90%;
-      padding: 11px 13px;
-      border-radius: 14px;
-      font-size: 0.9rem;
-      line-height: 1.48;
+      padding: 12px 15px;
+      border-radius: 16px;
+      font-family: "Heebo", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 0.96rem;
+      font-weight: 400;
+      line-height: 1.66;
+      letter-spacing: 0.004em;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -1824,6 +1830,1628 @@
       text-align: right;
       margin: 0;
     }
+
+    .kpi-card { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .kpi-card:active { transform: scale(0.975); }
+    .kpi-drill-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    .kpi-drill-overlay.open { display: flex; }
+    .kpi-drill-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 10px;
+      background: rgba(248, 250, 252, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.18);
+    }
+    .kpi-drill-back {
+      background: #fff;
+      border: 1.5px solid rgba(59, 130, 246, 0.42);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .kpi-drill-title { font-size: 1.05rem; font-weight: 900; color: var(--text); }
+    .kpi-drill-body {
+      padding: 14px 14px 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .kpi-drill-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .kpi-drill-chips::-webkit-scrollbar { display: none; }
+    .kpi-drill-chip {
+      flex-shrink: 0;
+      border: 1.5px solid rgba(59, 130, 246, 0.30);
+      background: #fff;
+      color: #334155;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .kpi-drill-chip.active {
+      background: #0f766e;
+      color: #fff;
+      border-color: #0f766e;
+    }
+    .kpi-drill-datenav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-drill-navbtn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(59, 130, 246, 0.35);
+      background: #fff;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kpi-drill-navbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .kpi-drill-datepill {
+      flex: 1;
+      text-align: center;
+      background: #e2e8f0;
+      color: #0f172a;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+    .kpi-drill-card {
+      background: #fff;
+      border: 1.5px solid rgba(59, 130, 246, 0.42);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .kpi-drill-hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-drill-big { font-size: 2rem; font-weight: 900; line-height: 1.05; direction: ltr; unicode-bidi: isolate; }
+    .kpi-drill-unit { font-size: 0.8rem; color: var(--muted); font-weight: 700; margin-top: 3px; }
+    .kpi-drill-stats { display: flex; flex-direction: column; gap: 4px; text-align: left; font-size: 0.78rem; color: #334155; font-weight: 700; }
+    .kpi-drill-bar-bg { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .kpi-drill-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .kpi-drill-bar-labels { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); font-weight: 700; margin-top: 5px; }
+    .kpi-drill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.82rem;
+    }
+    .kpi-drill-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .kpi-drill-row-title { font-weight: 700; color: var(--text); min-width: 0; flex: 1; }
+    .kpi-drill-row-val { font-weight: 800; color: #0f766e; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+    .kpi-drill-7d-wrap {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 120px;
+      padding-top: 22px;
+      margin-top: 8px;
+    }
+    .kpi-drill-avgline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1.5px dashed #94a3b8;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .kpi-drill-avglabel {
+      position: absolute;
+      left: 2px;
+      transform: translateY(-100%);
+      background: #f1f5f9;
+      color: #475569;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      pointer-events: none;
+      z-index: 2;
+      white-space: nowrap;
+    }
+    .kpi-drill-barcol {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+    }
+    .kpi-drill-bar {
+      width: 14px;
+      border-radius: 999px;
+      min-height: 6px;
+      transition: height 0.2s ease, transform 0.15s ease;
+    }
+    .kpi-drill-barcol.selected .kpi-drill-bar {
+      transform: scaleX(1.22);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.28);
+    }
+    .kpi-drill-barnum { font-size: 0.62rem; font-weight: 800; color: #334155; margin-bottom: 3px; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+    .kpi-drill-daylbl { font-size: 0.68rem; font-weight: 800; color: #64748b; margin-top: 4px; }
+    .kpi-drill-barcol.selected .kpi-drill-daylbl { color: #0f766e; font-weight: 900; }
+    .kpi-drill-hint { text-align: center; font-size: 0.7rem; color: #94a3b8; font-weight: 600; margin-top: -2px; }
+
+    /* === v95: Note Strip integrated inside topbar === */
+    .topbar .note-strip {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 7px 11px;
+      margin-top: 2px;
+      width: 100%;
+    }
+    .topbar .note-strip .note-input {
+      font-size: 0.85rem;
+      color: #0f172a;
+    }
+
+    /* === v95: Delta-style vertical glowing Battery Gauge === */
+    .delta-batt-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #0b1615 0%, #0f2523 55%, #091315 100%);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin: 6px 0 8px;
+      color: #f0fdf4;
+      box-shadow: 0 8px 24px rgba(2, 18, 16, 0.22), inset 0 1px 0 rgba(255,255,255,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .delta-batt-card.warn {
+      border-color: rgba(251, 191, 36, 0.35);
+      background: linear-gradient(135deg, #16140b 0%, #26200d 55%, #12100a 100%);
+    }
+    .delta-batt-card.danger {
+      border-color: rgba(248, 113, 113, 0.42);
+      background: linear-gradient(135deg, #1a0d0e 0%, #2a1214 55%, #14090b 100%);
+    }
+    .delta-batt-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .delta-batt-cap {
+      width: 24px;
+      height: 5px;
+      border-radius: 4px 4px 1px 1px;
+      background: rgba(226, 232, 240, 0.35);
+      margin-bottom: 2px;
+    }
+    .delta-batt-shell {
+      width: 58px;
+      height: 98px;
+      border-radius: 14px;
+      border: 2px solid rgba(226, 232, 240, 0.28);
+      background: rgba(255, 255, 255, 0.04);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45);
+    }
+    .delta-batt-fill {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      bottom: 3px;
+      height: 0%;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #a7f3d0 0%, #34d399 45%, #10b981 100%);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.65);
+      transition: height 4.5s cubic-bezier(0.16, 1, 0.3, 1), background 0.55s ease, box-shadow 0.55s ease;
+    }
+    .delta-batt-card.warn .delta-batt-fill {
+      background: linear-gradient(180deg, #fde68a 0%, #fbbf24 50%, #f59e0b 100%);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.6);
+    }
+    .delta-batt-card.danger .delta-batt-fill {
+      background: linear-gradient(180deg, #fca5a5 0%, #f87171 50%, #dc2626 100%);
+      box-shadow: 0 0 18px rgba(248, 113, 113, 0.65);
+    }
+    .delta-batt-num {
+      position: relative;
+      z-index: 2;
+      font-size: 1.28rem;
+      font-weight: 900;
+      color: #06281e;
+      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.55);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+    .delta-batt-num.on-dark {
+      color: #f8fafc;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+    }
+    .delta-batt-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .delta-batt-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #99f6e4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .delta-batt-card.warn .delta-batt-title { color: #fde68a; }
+    .delta-batt-card.danger .delta-batt-title { color: #fecaca; }
+    .delta-batt-status {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.25;
+    }
+    .delta-batt-sub {
+      font-size: 0.75rem;
+      color: rgba(226, 232, 240, 0.8);
+      line-height: 1.3;
+    }
+    .delta-batt-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .delta-batt-chip {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 5px 6px;
+      text-align: center;
+    }
+    .delta-batt-chip-lbl {
+      font-size: 0.64rem;
+      color: rgba(203, 213, 225, 0.82);
+    }
+    .delta-batt-chip-val {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
+      direction: ltr;
+      margin-top: 1px;
+    }
+
+    /* === v95: Futuristic Scroll-Fill Transitions for Rings & Weekly Bars === */
+    .ring-arc {
+      transition: stroke-dashoffset 4.2s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.55s ease, filter 0.65s ease !important;
+      filter: drop-shadow(0 0 3px rgba(13, 148, 136, 0.35));
+    }
+    .ring-arc.warn { filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.4)); }
+    .ring-arc.danger { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.45)); }
+    .ring-arc.done { filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.5)); }
+    .ring-arc.protein { filter: drop-shadow(0 0 4px rgba(99, 102, 241, 0.38)); }
+    .wk-bar-fill {
+      transition: width 3.8s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+
+    /* === v95: Calm slow fade quote during AI thinking === */
+    .ai-quote-thinking {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.62;
+      color: #334155;
+      font-family: "Heebo", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 0.93rem;
+      font-weight: 400;
+    }
+    .ai-quote-text {
+      display: inline-block;
+      opacity: 1;
+      transition: opacity 0.65s ease;
+    }
+    .ai-quote-text.fading {
+      opacity: 0;
+    }
+
+    /* === v95: Delta-style floating + speed-dial FAB === */
+    .fab-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.38);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 94;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .fab-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .fab-wrap {
+      position: fixed;
+      right: 18px;
+      left: auto;
+      bottom: 22px;
+      z-index: 95;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 11px;
+      width: auto;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .fab-wrap.hidden-by-modal {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.8);
+    }
+    .fab-main-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #14b8a6 0%, #0d9488 55%, #0f766e 100%);
+      color: #ffffff;
+      font-size: 2rem;
+      font-weight: 400;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 26px rgba(13, 148, 136, 0.42), 0 2px 6px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fab-main-btn:active {
+      transform: scale(0.93);
+    }
+    .fab-wrap.open .fab-main-btn {
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.38);
+    }
+    .fab-menu {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 9px;
+      pointer-events: none;
+    }
+    .fab-wrap.open .fab-menu {
+      pointer-events: auto;
+    }
+    .fab-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(14px) scale(0.92);
+      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .fab-wrap.open .fab-item {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .fab-wrap.open .fab-item:nth-child(1) { transition-delay: 0.02s; }
+    .fab-wrap.open .fab-item:nth-child(2) { transition-delay: 0.06s; }
+    .fab-wrap.open .fab-item:nth-child(3) { transition-delay: 0.10s; }
+    .fab-wrap.open .fab-item:nth-child(4) { transition-delay: 0.14s; }
+    .fab-item:active {
+      background: #f0fdfa;
+      transform: scale(0.96);
+    }
+    .fab-item-ico {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+
+    /* === v97: Continuous Live Liquid Water Waves inside Battery Gauge === */
+    @keyframes liquidWaveA {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes liquidWaveB {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0); }
+    }
+    .delta-batt-fill {
+      overflow: visible !important;
+      color: #6ee7b7;
+    }
+    .delta-batt-card.warn .delta-batt-fill { color: #fde68a; }
+    .delta-batt-card.danger .delta-batt-fill { color: #fca5a5; }
+    .batt-wave {
+      position: absolute;
+      left: 0;
+      width: 200%;
+      height: 15px;
+      pointer-events: none;
+    }
+    .batt-wave.wave-front {
+      top: -9px;
+      fill: currentColor;
+      opacity: 0.92;
+      animation: liquidWaveA 6.5s linear infinite;
+    }
+    .batt-wave.wave-back {
+      top: -12px;
+      fill: currentColor;
+      opacity: 0.42;
+      animation: liquidWaveB 9.8s linear infinite;
+    }
+
+    /* === v97: Animations for ALL Graphs (Bars grow up + Lines draw left-to-right) === */
+    .chart-anim-bar {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transform: scaleY(0);
+      transition: transform 3.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .chart-anim-bar.is-drawn {
+      transform: scaleY(1);
+    }
+    .chart-anim-area {
+      opacity: 0;
+      transition: opacity 3.2s ease;
+    }
+    .chart-anim-area.is-drawn {
+      opacity: 0.15;
+    }
+    .chart-anim-line {
+      transition: stroke-dashoffset 3.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .chart-anim-dot {
+      transform-box: fill-box;
+      transform-origin: center center;
+      transform: scale(0);
+      opacity: 0;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+    }
+    .chart-anim-dot.is-drawn {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* === v97: Futuristic Cosmic Glass HUD Makeover for ALL AI Chats === */
+    @keyframes aiAuroraPulse {
+      0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.72; }
+      50% { transform: scale(1.12) translate3d(0, -14px, 0); opacity: 0.98; }
+    }
+    @keyframes aiMsgSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes aiOrbGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(45, 212, 191, 0.45), inset 0 0 8px rgba(45, 212, 191, 0.3); }
+      50% { box-shadow: 0 0 26px rgba(45, 212, 191, 0.85), inset 0 0 14px rgba(153, 246, 228, 0.5); }
+    }
+
+    .ai-overlay.ai-hud-mode {
+      background: linear-gradient(165deg, #061014 0%, #091b20 48%, #07131a 100%) !important;
+      font-family: "Rubik", "Heebo", system-ui, -apple-system, sans-serif !important;
+      overflow: hidden;
+    }
+    .ai-aurora-bg {
+      position: absolute;
+      inset: -15% -20% auto -20%;
+      height: 46%;
+      background:
+        radial-gradient(circle at 25% 30%, rgba(20, 184, 166, 0.24) 0%, transparent 55%),
+        radial-gradient(circle at 78% 20%, rgba(56, 189, 248, 0.16) 0%, transparent 50%),
+        radial-gradient(circle at 50% 60%, rgba(16, 185, 129, 0.12) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+      animation: aiAuroraPulse 12s ease-in-out infinite;
+    }
+    .ai-hud-mode > *:not(.ai-aurora-bg) {
+      position: relative;
+      z-index: 1;
+    }
+    .ai-hud-mode .ai-header {
+      background: rgba(8, 22, 27, 0.72) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(45, 212, 191, 0.22);
+      padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+    }
+    .ai-hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ai-hud-orb {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(20,184,166,0.28) 0%, rgba(6,182,212,0.22) 100%);
+      border: 1px solid rgba(45, 212, 191, 0.55);
+      color: #99f6e4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: aiOrbGlow 4.5s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    .ai-hud-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #f0fdfa;
+      letter-spacing: -0.01em;
+    }
+    .ai-hud-sub {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: rgba(153, 246, 228, 0.78);
+      margin-top: 1px;
+    }
+    .ai-hud-mode .ai-header-btn {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      color: #e2e8f0 !important;
+      border-radius: 12px !important;
+      font-family: "Rubik", sans-serif !important;
+      font-weight: 600 !important;
+    }
+    .ai-hud-iconbtn {
+      width: 36px;
+      height: 36px;
+      padding: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ai-hud-closebtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px !important;
+      font-size: 0.84rem !important;
+    }
+    .ai-hud-mode .ai-channel-bar {
+      background: rgba(8, 22, 27, 0.55) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+      padding: 8px 10px !important;
+      gap: 7px !important;
+    }
+    .ai-hud-mode .ai-ch-btn {
+      background: rgba(255, 255, 255, 0.05) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      color: rgba(226, 232, 240, 0.78) !important;
+      border-radius: 14px !important;
+      padding: 8px 4px !important;
+      font-family: "Rubik", sans-serif !important;
+      font-weight: 600 !important;
+      font-size: 0.8rem !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ai-hud-mode .ai-ch-btn.active {
+      background: linear-gradient(135deg, rgba(20,184,166,0.3) 0%, rgba(15,118,110,0.45) 100%) !important;
+      border-color: rgba(45, 212, 191, 0.75) !important;
+      color: #f0fdfa !important;
+      box-shadow: 0 0 18px rgba(20, 184, 166, 0.34), inset 0 1px 0 rgba(255,255,255,0.18) !important;
+    }
+    .ai-ch-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .ai-hud-mode .ai-target-bar {
+      background: rgba(11, 28, 34, 0.62) !important;
+      border-bottom: 1px solid rgba(45, 212, 191, 0.14) !important;
+      padding: 8px 12px !important;
+    }
+    .ai-lbl-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #99f6e4 !important;
+      font-size: 0.73rem !important;
+      font-weight: 600 !important;
+    }
+    .ai-hud-mode .ai-target-bar select,
+    .ai-hud-mode .ai-target-bar input[type="time"] {
+      background: rgba(6, 16, 20, 0.78) !important;
+      border: 1px solid rgba(45, 212, 191, 0.3) !important;
+      color: #f1f5f9 !important;
+      border-radius: 11px !important;
+      font-family: "Rubik", sans-serif !important;
+      font-weight: 600 !important;
+    }
+    .ai-hud-mode .ai-messages {
+      padding: 14px 12px 18px !important;
+      gap: 12px !important;
+    }
+    .ai-hud-mode .ai-bubble {
+      font-family: "Rubik", "Heebo", system-ui, sans-serif !important;
+      font-size: 0.99rem !important;
+      font-weight: 500 !important;
+      line-height: 1.72 !important;
+      letter-spacing: 0.005em !important;
+      border-radius: 18px !important;
+      padding: 13px 16px !important;
+      animation: aiMsgSlideIn 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ai-hud-mode .ai-bubble.user {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 58%, #115e59 100%) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(153, 246, 228, 0.28) !important;
+      box-shadow: 0 8px 22px rgba(13, 148, 136, 0.28), inset 0 1px 0 rgba(255,255,255,0.2) !important;
+    }
+    .ai-hud-mode .ai-bubble.model {
+      background: rgba(13, 30, 36, 0.84) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(45, 212, 191, 0.25) !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255,255,255,0.06) !important;
+    }
+    .ai-hud-mode .ai-quote-thinking {
+      color: #ccfbf1 !important;
+      font-family: "Rubik", sans-serif !important;
+      font-weight: 500 !important;
+      font-size: 0.94rem !important;
+      align-items: center !important;
+    }
+    .ai-pulse-orb {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.5);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      animation: aiOrbGlow 3.2s ease-in-out infinite;
+    }
+    .ai-hud-mode .ai-input-bar {
+      background: rgba(7, 20, 25, 0.88) !important;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(45, 212, 191, 0.22) !important;
+      padding: 10px 12px max(12px, env(safe-area-inset-bottom)) !important;
+    }
+    .ai-hud-mode .ai-textarea {
+      background: rgba(255, 255, 255, 0.07) !important;
+      border: 1px solid rgba(45, 212, 191, 0.28) !important;
+      color: #f8fafc !important;
+      border-radius: 16px !important;
+      font-family: "Rubik", sans-serif !important;
+      font-size: 0.96rem !important;
+      font-weight: 500 !important;
+      padding: 10px 14px !important;
+    }
+    .ai-hud-mode .ai-textarea::placeholder {
+      color: rgba(148, 163, 184, 0.8) !important;
+    }
+    .ai-hud-photobtn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      color: #99f6e4;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ai-hud-mode .ai-send-btn {
+      background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+      color: #042f2e !important;
+      border: none !important;
+      border-radius: 14px !important;
+      padding: 0 16px !important;
+      height: 44px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      font-family: "Rubik", sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 0.92rem !important;
+      box-shadow: 0 6px 18px rgba(20, 184, 166, 0.38) !important;
+    }
+    .ai-hud-mode .ai-smart-btn.primary {
+      background: rgba(20, 184, 166, 0.16) !important;
+      border: 1px solid rgba(45, 212, 191, 0.36) !important;
+      color: #ccfbf1 !important;
+    }
+    .fab-item {
+      font-family: "Rubik", "Heebo", system-ui, sans-serif !important;
+    }
+    .kpi-drill-bar-fill {
+      transition: height 2.8s cubic-bezier(0.16, 1, 0.3, 1), width 2.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+
+    /* === v98: Daily Weigh-in Reminder Banner === */
+    .daily-weigh-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.11) 0%, rgba(14, 165, 233, 0.08) 100%);
+      border: 1px solid rgba(13, 148, 136, 0.28);
+      border-radius: 14px;
+      padding: 9px 12px;
+      margin: 4px 0 6px;
+      font-family: "Rubik", "Heebo", system-ui, sans-serif;
+    }
+    .dwb-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .dwb-ico { font-size: 1.15rem; line-height: 1.2; flex-shrink: 0; }
+    .dwb-title { font-size: 0.84rem; font-weight: 700; color: #0f766e; }
+    .dwb-sub { font-size: 0.74rem; color: #334155; line-height: 1.35; margin-top: 1px; }
+    .dwb-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .dwb-btn-go {
+      background: #0d9488;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dwb-btn-x {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 0.95rem;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+
+    /* === v98: Futuristic Floating Body Measurements Bottom Sheet === */
+    .meas-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 16, 20, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 260;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .meas-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .meas-sheet-overlay {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translate(-50%, 104%);
+      width: 100%;
+      max-width: 540px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, #071419 0%, #0b2026 55%, #07141a 100%);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 10px 16px max(22px, env(safe-area-inset-bottom));
+      z-index: 261;
+      color: #f1f5f9;
+      font-family: "Rubik", "Heebo", system-ui, sans-serif;
+      box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.45);
+      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .meas-sheet-overlay.open { transform: translate(-50%, 0); }
+    .meas-sheet-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 12px;
+    }
+    .meas-sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .meas-sheet-title { font-size: 1.12rem; font-weight: 700; color: #f0fdfa; }
+    .meas-sheet-sub { font-size: 0.76rem; color: #99f6e4; opacity: 0.85; margin-top: 1px; }
+    .meas-sheet-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .meas-tip-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      background: rgba(20, 184, 166, 0.13);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .meas-tip-ico { font-size: 1.05rem; line-height: 1.3; flex-shrink: 0; }
+    .meas-tip-txt { font-size: 0.79rem; color: #ccfbf1; line-height: 1.5; font-weight: 500; }
+    .meas-last-pill {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.75rem;
+      color: #99f6e4;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .meas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .meas-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .meas-field.full { grid-column: 1 / -1; }
+    .meas-field label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: rgba(226, 232, 240, 0.85);
+    }
+    .meas-field input {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 12px;
+      color: #f8fafc;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      outline: none;
+      width: 100%;
+    }
+    .meas-field input:focus {
+      border-color: #2dd4bf;
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18);
+    }
+    .meas-save-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+      color: #042f2e;
+      border: none;
+      border-radius: 14px;
+      padding: 13px;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(20, 184, 166, 0.35);
+    }
+    .meas-save-btn:active { transform: scale(0.98); }
+    .fab-item:nth-child(5) { transition-delay: 0.18s; }
+
+
+    /* === v100: Futuristic Calendar & Digital Clock + Target Stepper in Measurements Sheet === */
+    .meas-dt-row {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 9px;
+      margin-bottom: 11px;
+    }
+    .meas-dt-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: linear-gradient(145deg, rgba(13, 38, 44, 0.92) 0%, rgba(8, 24, 30, 0.96) 100%);
+      border: 1px solid rgba(45, 212, 191, 0.36);
+      border-radius: 15px;
+      padding: 9px 12px;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 14px rgba(0,0,0,0.22);
+    }
+    .meas-dt-tile.clock {
+      border-color: rgba(56, 189, 248, 0.38);
+      background: linear-gradient(145deg, rgba(10, 28, 44, 0.92) 0%, rgba(7, 19, 30, 0.96) 100%);
+    }
+    .meas-dt-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #99f6e4;
+    }
+    .meas-dt-tile.clock .meas-dt-top { color: #bae6fd; }
+    .meas-dt-disp {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.02em;
+    }
+    .meas-dt-disp.digital {
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #7dd3fc;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+    .meas-dt-native {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+    .meas-target-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(45, 212, 191, 0.24);
+      border-radius: 16px;
+      padding: 10px 12px 12px;
+      margin-bottom: 12px;
+    }
+    .meas-target-note {
+      font-size: 0.72rem;
+      color: rgba(204, 251, 241, 0.82);
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .meas-target-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #99f6e4;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .meas-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .meas-step-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      background: rgba(20, 184, 166, 0.16);
+      color: #f0fdfa;
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .meas-step-btn:active { transform: scale(0.92); background: rgba(20, 184, 166, 0.34); }
+    .meas-step-val {
+      min-width: 96px;
+      text-align: center;
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: #34d399;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+
+    /* === v101: Custom Body Measurements inside Quick Sheet === */
+    .custom-meas-section {
+      margin: 2px 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .custom-meas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+    .custom-meas-grid:empty { display: none; }
+    .custom-meas-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .custom-meas-lbl-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .custom-meas-lbl-row label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #a7f3d0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .custom-meas-del {
+      background: transparent;
+      border: none;
+      color: rgba(248, 113, 113, 0.85);
+      font-size: 0.82rem;
+      cursor: pointer;
+      padding: 0 3px;
+      line-height: 1;
+    }
+    .custom-meas-item input {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      border-radius: 12px;
+      color: #f8fafc;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.94rem;
+      font-weight: 600;
+      padding: 9px 11px;
+      width: 100%;
+    }
+    .custom-meas-add-toggle {
+      width: 100%;
+      background: rgba(20, 184, 166, 0.1);
+      border: 1.5px dashed rgba(45, 212, 191, 0.45);
+      color: #99f6e4;
+      border-radius: 13px;
+      padding: 9px 12px;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .custom-meas-add-toggle:active { background: rgba(20, 184, 166, 0.22); }
+    .custom-meas-creator {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 14px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .custom-meas-creator-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #99f6e4;
+    }
+    .custom-meas-creator-row {
+      display: grid;
+      grid-template-columns: 1.7fr 0.8fr;
+      gap: 7px;
+    }
+    .custom-meas-creator-row input {
+      background: rgba(6, 16, 20, 0.82);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 10px;
+      color: #f8fafc;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 10px;
+      width: 100%;
+    }
+    .custom-meas-creator-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 7px;
+    }
+    .custom-meas-create-btn {
+      background: rgba(20, 184, 166, 0.28);
+      border: 1px solid rgba(45, 212, 191, 0.55);
+      color: #f0fdfa;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .custom-meas-cancel-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+
+    /* === v102: Fix invisible white-on-white chart period/date header === */
+    .card.chart-period-card {
+      background: linear-gradient(135deg, #0b2428 0%, #0f766e 100%) !important;
+      color: #f0fdfa !important;
+      border: 1px solid rgba(45, 212, 191, 0.45) !important;
+      box-shadow: 0 8px 22px rgba(15, 118, 110, 0.24) !important;
+    }
+    .card.chart-period-card strong,
+    .card.chart-period-card span,
+    .card.chart-period-card div {
+      color: #f0fdfa !important;
+    }
+    .card.chart-period-card .icon-btn {
+      background: rgba(255, 255, 255, 0.14) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      border-radius: 10px !important;
+      font-weight: 700 !important;
+    }
+    .card.chart-period-card .icon-btn:disabled {
+      opacity: 0.42 !important;
+    }
+
+
+    /* === v103: Sleek 2-Button Chart Filter Bar + Floating Multi-Select Sheets === */
+    .charts-filter-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .cf-trigger-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(145deg, #0b2428 0%, #0f4c49 100%);
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      border-radius: 16px;
+      padding: 11px 12px;
+      color: #f0fdfa;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.18), inset 0 1px 0 rgba(255,255,255,0.1);
+      text-align: right;
+      font-family: "Rubik", "Heebo", system-ui, sans-serif;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+    .cf-trigger-btn.metric {
+      background: linear-gradient(145deg, #0f1c2e 0%, #1e3a5f 100%);
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+    .cf-trigger-btn:active { transform: scale(0.96); }
+    .cf-trig-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #5eead4;
+      flex-shrink: 0;
+    }
+    .cf-trigger-btn.metric .cf-trig-ico { color: #7dd3fc; }
+    .cf-trig-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .cf-trig-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .cf-trig-sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #99f6e4;
+      opacity: 0.9;
+    }
+    .cf-trigger-btn.metric .cf-trig-sub { color: #bae6fd; }
+
+    .cf-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 16, 20, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 262;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .cf-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .cf-sheet-overlay {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translate(-50%, 104%);
+      width: 100%;
+      max-width: 540px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, #071419 0%, #0b2026 55%, #07141a 100%);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 10px 16px max(22px, env(safe-area-inset-bottom));
+      z-index: 263;
+      color: #f1f5f9;
+      font-family: "Rubik", "Heebo", system-ui, sans-serif;
+      box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.45);
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .cf-sheet-overlay.open { transform: translate(-50%, 0); }
+    .cf-sheet-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cf-mini-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      border-radius: 11px;
+      padding: 8px;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cf-mini-btn:active { background: rgba(20, 184, 166, 0.22); }
+    .cf-sheet-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cf-sheet-chips.metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .cf-sheet-chips .m-chip {
+      width: 100%;
+      justify-content: center;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      border-radius: 13px;
+      padding: 10px 10px;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .cf-sheet-chips .m-chip.active {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.34) 0%, rgba(15, 118, 110, 0.56) 100%);
+      border-color: rgba(45, 212, 191, 0.78);
+      color: #f0fdfa;
+      box-shadow: 0 0 14px rgba(20, 184, 166, 0.28);
+    }
+
+
+    /* === v104: Editable Target Input & Futuristic Body-Metrics HUD Tab === */
+    .meas-step-val-inp {
+      width: 112px;
+      text-align: center;
+      font-family: "Rubik", sans-serif;
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: #34d399;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(45, 212, 191, 0.34);
+      border-radius: 12px;
+      padding: 6px 8px;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .meas-step-val-inp:focus {
+      border-color: #2dd4bf;
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22);
+    }
+    .metrics-hud-wrap {
+      background: linear-gradient(160deg, #071419 0%, #0b2228 55%, #07141a 100%);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 22px;
+      padding: 15px 14px;
+      color: #f1f5f9;
+      font-family: "Rubik", "Heebo", system-ui, sans-serif;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+    }
+    .metrics-hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .metrics-hud-title { font-size: 1.08rem; font-weight: 700; color: #f0fdfa; }
+    .metrics-hud-sub { font-size: 0.74rem; color: #99f6e4; opacity: 0.82; }
+    .metrics-hud-editbtn {
+      background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+      color: #042f2e;
+      border: none;
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-family: "Rubik", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(20, 184, 166, 0.32);
+    }
+    .metrics-hud-target-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .mht-lbl { font-size: 0.74rem; color: #99f6e4; font-weight: 600; }
+    .mht-mode { font-size: 0.86rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .mht-stepper { display: flex; align-items: center; gap: 8px; }
+    .mht-step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      background: rgba(20, 184, 166, 0.16);
+      color: #f0fdfa;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mht-val {
+      min-width: 68px;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #34d399;
+      font-variant-numeric: tabular-nums;
+    }
+    .metrics-hud-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      will-change: transform, opacity;
+    }
+    .mhg-tile {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 15px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.16s ease;
+    }
+    .mhg-tile:active { transform: scale(0.97); border-color: rgba(45, 212, 191, 0.55); }
+    .mhg-lbl { font-size: 0.72rem; font-weight: 600; color: rgba(203, 213, 225, 0.85); }
+    .mhg-val { font-size: 1.28rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .mhg-val.empty { color: rgba(148, 163, 184, 0.55); font-size: 1rem; }
+    .mhg-meta { font-size: 0.67rem; color: #5eead4; opacity: 0.86; }
+
+
+    /* === v105: Day Swipe Navigation & Retro Editing in Metrics HUD === */
+    .mhd-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      border-radius: 14px;
+      padding: 7px 9px;
+      margin-bottom: 11px;
+      touch-action: pan-y;
+    }
+    .mhd-nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(45, 212, 191, 0.36);
+      background: rgba(20, 184, 166, 0.14);
+      color: #f0fdfa;
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mhd-nav-btn:disabled { opacity: 0.32; cursor: default; }
+    .mhd-nav-btn:active:not(:disabled) { transform: scale(0.92); }
+    .mhd-nav-center {
+      text-align: center;
+      flex: 1;
+      min-width: 0;
+    }
+    .mhd-nav-date {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #f0fdfa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mhd-nav-hint {
+      font-size: 0.66rem;
+      color: rgba(153, 246, 228, 0.72);
+      margin-top: 1px;
+    }
+    .metrics-hud-wrap {
+      touch-action: pan-y;
+      user-select: none;
+    }
+    .mhg-meta.carried {
+      color: #fcd34d !important;
+      opacity: 0.95 !important;
+    }
+    @keyframes mhgSwipeIn {
+      from { opacity: 0.35; transform: translateX(var(--mhg-shift, 14px)); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .metrics-hud-grid.swiping {
+      animation: mhgSwipeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+
+    /* === v106: Zero-latency native Android touch & tap responsiveness === */
+    button, a, select, input, textarea, label,
+    .cf-trigger-btn, .fab-main-btn, .fab-item,
+    .tab-btn, .pill-btn, .m-chip, .mht-step-btn, .mhd-nav-btn,
+    .meas-step-btn, .meas-dt-tile, .kpi-card, .kpi-strip-card, .ring-card {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .metrics-hud-wrap, .mhd-nav-bar, .kpi-drill-body {
+      touch-action: pan-y;
+    }
+
+
+    /* === v109: True tile-through horizontal swipe + bottom date feedback pill === */
+    #panel-metrics, #metricsHudWrap, #mhgSnapTrack, .mhg-snap-slide, .metrics-hud-grid, .mhg-tile, .mhg-tile * {
+      touch-action: pan-x pan-y !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+    .mhg-snap-track {
+      display: flex;
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      width: 100%;
+    }
+    .mhg-snap-track::-webkit-scrollbar {
+      display: none;
+    }
+    .mhg-snap-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      min-width: 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      box-sizing: border-box;
+      padding: 0 1px;
+    }
+    @keyframes mhgBounceEdge {
+      0% { transform: translateX(0); }
+      35% { transform: translateX(var(--mhg-edge, 14px)); }
+      100% { transform: translateX(0); }
+    }
+    .metrics-hud-grid.edge-bounce {
+      animation: mhgBounceEdge 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mhd-bottom-strip {
+      margin-top: 11px;
+      background: rgba(20, 184, 166, 0.12);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 12px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ccfbf1;
+    }
+
 </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1991,9 +3619,9 @@
         </div>
         <div class="top-actions" style="justify-content:center; flex-wrap:wrap; width:100%;">
           <button type="button" class="pill-btn" id="openProfileBtn" title="פרופיל אישי">👤</button>
-          <button type="button" class="pill-btn" id="openAiChatBtn" style="background:#eef2ff; color:#4f46e5; border-color:#c7d2fe; white-space:nowrap;">הזנת אימון/ארוחה</button>
-          <button type="button" class="pill-btn" id="jumpTodayBtn">היום</button>
-          <button type="button" class="pill-btn primary" id="addDayBtn">+ יום</button>
+          <button type="button" class="pill-btn primary" id="jumpTodayBtn">היום</button>
+          <button type="button" class="pill-btn" id="jumpYesterdayBtn">אתמול</button>
+          <button type="button" class="pill-btn" id="jumpDayBeforeBtn">שלשום</button>
         </div>
       </div>
 
@@ -2002,7 +3630,25 @@
         <select id="daySelect" class="day-select" aria-label="בחירת יום"></select>
         <button type="button" class="nav-arrow" id="nextDayBtn" aria-label="יום הבא">◀</button>
       </div>
+      <div class="note-strip">
+        <span>📝</span>
+        <input type="text" id="dayNoteInput" class="note-input" placeholder="הערת יום (למשל: יום צ'יט, יום מנוחה)..." />
+      </div>
     </header>
+
+    <div class="daily-weigh-banner" id="dailyWeighBanner" style="display:none;" role="status" aria-live="polite">
+      <div class="dwb-main">
+        <span class="dwb-ico" aria-hidden="true">⚖️</span>
+        <div class="dwb-text">
+          <div class="dwb-title">תזכורת שקילה יומית</div>
+          <div class="dwb-sub" id="dailyWeighSub">עוד לא הזנת משקל להיום. בינתיים כל החישובים משתמשים במשקל האחרון שעודכן.</div>
+        </div>
+      </div>
+      <div class="dwb-actions">
+        <button type="button" class="dwb-btn-go" id="dailyWeighGoBtn">הזן עכשיו</button>
+        <button type="button" class="dwb-btn-x" id="dailyWeighDismissBtn" aria-label="סגור תזכורת להיום">✕</button>
+      </div>
+    </div>
 
     <div id="importBanner" class="card" style="background:#f0fdfa; border:1.5px solid #99f6e4; padding:12px 14px; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -2015,11 +3661,6 @@
     </div>
     <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain" style="display:none;" />
 
-    <div class="note-strip">
-      <span>📝</span>
-      <input type="text" id="dayNoteInput" class="note-input" placeholder="הערת יום (למשל: יום צ'יט, יום מנוחה)..." />
-    </div>
-
     <div class="ai-smart-grid" id="homeAiSmartGrid" aria-label="פעולות חכמות עם AI">
       <button type="button" class="ai-smart-btn primary" id="homePrevWeekSummaryBtn">✨ סיכום שבוע קודם</button>
       <button type="button" class="ai-smart-btn primary" id="homeYesterdaySummaryBtn">✨ סכם לי את אתמול</button>
@@ -2027,23 +3668,67 @@
       <button type="button" class="ai-smart-btn primary" id="homeWhatToEatBtn">✨ אני רעב — מה לאכול?</button>
     </div>
 
+      <div class="delta-batt-card" id="deltaBatteryCard" aria-label="סוללת תקציב קלורי יומי">
+        <div class="delta-batt-wrap">
+          <div class="delta-batt-cap"></div>
+          <div class="delta-batt-shell">
+            <div class="delta-batt-fill" id="deltaBattFill" data-target-height="0%" style="height:0%;">
+              <svg class="batt-wave wave-back" viewBox="0 0 120 18" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,9 C15,1 30,17 45,9 C60,1 75,17 90,9 C105,1 120,17 120,9 L120,18 L0,18 Z" />
+              </svg>
+              <svg class="batt-wave wave-front" viewBox="0 0 120 18" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,10 C15,18 30,2 45,10 C60,18 75,2 90,10 C105,18 120,2 120,10 L120,18 L0,18 Z" />
+              </svg>
+            </div>
+            <div class="delta-batt-num on-dark" id="deltaBattNum">0%</div>
+          </div>
+        </div>
+        <div class="delta-batt-info">
+          <div class="delta-batt-title">
+            <span>⚡ סוללת תקציב יומי</span>
+            <span id="deltaBattStateLbl" style="font-size:0.72rem; opacity:0.9;">טוען...</span>
+          </div>
+          <div class="delta-batt-status" id="deltaBattStatus">0 קק"ל נותרו</div>
+          <div class="delta-batt-sub" id="deltaBattSub">מתוך תקציב יומי כולל אימונים וצעדים</div>
+          <div class="delta-batt-chips" style="grid-template-columns:repeat(2, 1fr);">
+            <div class="delta-batt-chip">
+              <div class="delta-batt-chip-lbl">אכילה</div>
+              <div class="delta-batt-chip-val" id="deltaBattEaten">0</div>
+            </div>
+            <div class="delta-batt-chip">
+              <div class="delta-batt-chip-lbl">תקציב יומי</div>
+              <div class="delta-batt-chip-val" id="deltaBattBudget">0</div>
+            </div>
+            <div class="delta-batt-chip">
+              <div class="delta-batt-chip-lbl">הוצאה פעילה</div>
+              <div class="delta-batt-chip-val" id="deltaBattBurn">0</div>
+            </div>
+            <div class="delta-batt-chip delta-batt-chip-rem" id="deltaBattRemChip">
+              <div class="delta-batt-chip-lbl" id="deltaBattRemLbl">נותר לאכול</div>
+              <div class="delta-batt-chip-val" id="deltaBattRemVal">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
     <section class="kpi-grid" aria-label="סיכום יומי מחושב">
-      <div class="kpi-card">
+      <div class="kpi-card" id="kpiBalanceCard" data-drill="balance">
         <span class="kpi-label">⚖️ מאזן קלורי יומי</span>
         <span class="kpi-val c-primary" id="kpiBalance">0</span>
         <span class="kpi-sub" id="kpiTargetSub">יעד: -1500</span>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card" id="kpiBurnCard" data-drill="workouts">
         <span class="kpi-label">🏃 שריפת קלוריות מאימונים</span>
         <span class="kpi-val c-indigo" id="kpiBurn">0</span>
         <span class="kpi-sub" id="kpiStepsSub">0 צעדים</span>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card" id="kpiCaloriesCard" data-drill="calories">
         <span class="kpi-label">🔥 סך קלוריות</span>
         <span class="kpi-val c-amber" id="kpiCalories">0</span>
         <span class="kpi-sub" id="kpiProteinCal">חלבון: 0 קלוריות</span>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card" id="kpiProteinCard" data-drill="protein">
         <span class="kpi-label">🥩 סך חלבון</span>
         <span class="kpi-val c-green" id="kpiProtein">0 ג׳</span>
         <span class="kpi-sub" id="kpiProteinSplit">נקי: 0 | משני: 0</span>
@@ -2298,42 +3983,51 @@
 
     <!-- METRICS PANEL -->
     <section class="panel" id="panel-metrics">
-      <div class="card">
-        <h2 class="card-title">📏 משקל והיקפים</h2>
-        <div class="form-grid">
-          <div class="field">
-            <label for="mWeight">משקל (ק״ג)</label>
-            <input type="number" id="mWeight" step="0.1" min="0" />
+      <div class="metrics-hud-wrap" id="metricsHudWrap">
+        <div class="metrics-hud-top">
+          <div>
+            <div class="metrics-hud-title">מדדי גוף</div>
+            <div class="metrics-hud-sub" id="metricsHudSub">הנתונים האחרונים המתועדים</div>
           </div>
-          <div class="field">
-            <label for="mBmi">BMI</label>
-            <input type="number" id="mBmi" step="0.1" min="0" />
+          <button type="button" class="metrics-hud-editbtn" id="metricsHudOpenSheetBtn">ערוך / הוסף מדד</button>
+        </div>
+
+        <div class="mhd-nav-bar" aria-label="מעבר בין ימים">
+          <button type="button" class="mhd-nav-btn" id="metricsHudPrevBtn" aria-label="יום קודם">›</button>
+          <div class="mhd-nav-center">
+            <div class="mhd-nav-date" id="metricsHudDatePill">—</div>
+            <div class="mhd-nav-hint">החלק ימינה או שמאלה למעבר בין ימים</div>
           </div>
-          <div class="field">
-            <label for="mWaistRel">מותן מנוחה (ס״מ)</label>
-            <input type="number" id="mWaistRel" step="0.1" min="0" />
+          <button type="button" class="mhd-nav-btn" id="metricsHudNextBtn" aria-label="יום הבא">‹</button>
+        </div>
+
+        <div class="metrics-hud-target-bar" id="metricsHudTargetBar">
+          <div>
+            <div class="mht-lbl">יעד קלורי יומי ליום הנבחר</div>
+            <div class="mht-mode" id="metricsHudGoalMode">חיטוב</div>
           </div>
-          <div class="field">
-            <label for="mWaistFlex">מותן כיווץ (ס״מ)</label>
-            <input type="number" id="mWaistFlex" step="0.1" min="0" />
-          </div>
-          <div class="field">
-            <label for="mArm">היקף יד (ס״מ)</label>
-            <input type="number" id="mArm" step="0.1" min="0" />
-          </div>
-          
-          <div class="field full">
-            <label for="mTarget">יעד קלורי יומי</label>
-            <input type="number" id="mTarget" step="50" />
-          </div>
-          <div class="field full">
-            <label for="mWeightTime">הערת שעת מדידה</label>
-            <input type="text" id="mWeightTime" />
+          <div class="mht-stepper">
+            <button type="button" class="mht-step-btn" id="mhtMinusBtn" aria-label="הפחת 50">−</button>
+            <span class="mht-val" id="metricsHudTargetVal" dir="ltr">-500</span>
+            <button type="button" class="mht-step-btn" id="mhtPlusBtn" aria-label="הוסף 50">+</button>
           </div>
         </div>
-        <button type="button" class="btn-primary" id="saveMetricsBtn">שמור מדדים ויעדים</button>
 
-        <div class="formula-box" id="formulaBreakdown"></div>
+        <div class="mhg-snap-track" id="mhgSnapTrack" dir="ltr"></div>
+        <div class="mhd-bottom-strip" id="metricsHudBottomStrip">
+          <span id="metricsHudBottomPrev" style="opacity:0.85;">› קודם</span>
+          <span id="metricsHudBottomDate">—</span>
+          <span id="metricsHudBottomNext" style="opacity:0.85;">הבא ‹</span>
+        </div>
+      </div>
+
+      <div style="display:none;" aria-hidden="true">
+        <input type="number" id="mWeight" /><input type="number" id="mBmi" />
+        <input type="number" id="mWaistRel" /><input type="number" id="mWaistFlex" />
+        <input type="number" id="mArm" /><input type="number" id="mTarget" />
+        <input type="text" id="mWeightTime" />
+        <button type="button" id="saveMetricsBtn"></button>
+        <div id="formulaBreakdown"></div>
       </div>
     </section>
 
@@ -2440,24 +4134,26 @@
     </section>
     <!-- CHARTS PANEL -->
     <section class="panel" id="panel-charts">
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">📈 סינון גרפים</h2>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="icon-btn" id="chartsSelectAllBtn">הצג הכל</button>
-            <button type="button" class="icon-btn" id="chartsClearAllBtn">נקה מדדים</button>
-          </div>
-        </div>
+      <div class="charts-filter-bar" aria-label="סינון גרפים">
+        <button type="button" class="cf-trigger-btn" id="openChartRangeSheetBtn">
+          <span class="cf-trig-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </span>
+          <span class="cf-trig-text">
+            <span class="cf-trig-title">בחר תקופת זמן</span>
+            <span class="cf-trig-sub" id="chartRangeSummaryLbl">1 נבחרו</span>
+          </span>
+        </button>
 
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <span class="kpi-label">טווחי זמן (לחץ להסתרה / הצגה):</span>
-          <div class="metric-chips" id="chartRangeChips"></div>
-        </div>
-
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <span class="kpi-label">מדדים (כולם פתוחים כברירת מחדל — לחץ כדי להסיר):</span>
-          <div class="metric-chips" id="chartMetricChips"></div>
-        </div>
+        <button type="button" class="cf-trigger-btn metric" id="openChartMetricSheetBtn">
+          <span class="cf-trig-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+          </span>
+          <span class="cf-trig-text">
+            <span class="cf-trig-title">בחר מדד</span>
+            <span class="cf-trig-sub" id="chartMetricSummaryLbl">3 נבחרו</span>
+          </span>
+        </button>
       </div>
 
       <div id="chartsSectionsContainer" style="display:flex; flex-direction:column; gap:14px;"></div>
@@ -2477,34 +4173,60 @@
     </div>
   </div>
 
-  <div class="ai-overlay" id="aiOverlay" role="dialog" aria-modal="true" aria-label="צ'אט תזונה AI">
+  <div class="ai-overlay ai-hud-mode" id="aiOverlay" role="dialog" aria-modal="true" aria-label="צ'אט תזונה AI">
+    <div class="ai-aurora-bg" aria-hidden="true"></div>
     <div class="ai-header">
-      <div>
-        <div style="font-size:1rem; font-weight:800;" id="aiHeaderTitle">🤖 צ'אט תזונה</div>
-        <div style="font-size:0.74rem; opacity:0.9;" id="aiTargetDayLabel">מזין ליום הנבחר</div>
+      <div class="ai-hud-brand">
+        <div class="ai-hud-orb" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4L12 2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="ai-hud-title" id="aiHeaderTitle">ג'ימי • תזונה</div>
+          <div class="ai-hud-sub" id="aiTargetDayLabel">מזין ליום הנבחר</div>
+        </div>
       </div>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:7px; align-items:center;">
         <button type="button" class="ai-header-btn" id="aiSettingsToggleBtn" title="הגדרות" style="display:none;">⚙️</button>
-        <button type="button" class="ai-header-btn" id="aiNewChatBtn" title="אפס שיחה זו">🔄</button>
-        <button type="button" class="ai-header-btn" id="closeAiChatBtn">✕ סגור</button>
+        <button type="button" class="ai-header-btn ai-hud-iconbtn" id="aiNewChatBtn" title="אפס שיחה זו" aria-label="אפס שיחה">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button type="button" class="ai-header-btn ai-hud-closebtn" id="closeAiChatBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          <span>סגור</span>
+        </button>
       </div>
     </div>
 
     <div class="ai-channel-bar" role="tablist" aria-label="ערוצי צ'אט מופרדים">
-      <button type="button" class="ai-ch-btn active" data-channel="nutrition"><span>🥗</span><span>תזונה</span></button>
-      <button type="button" class="ai-ch-btn" data-channel="strength"><span>💪</span><span>כוח</span></button>
-      <button type="button" class="ai-ch-btn" data-channel="cardio"><span>🏃</span><span>אירובי</span></button>
-      <button type="button" class="ai-ch-btn" data-channel="insights"><span>📊</span><span>תובנות AI</span></button>
+      <button type="button" class="ai-ch-btn active" data-channel="nutrition">
+        <span class="ai-ch-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13C4 7 12 3 20 4c1 8-3 16-9 16z"/><path d="M11 20c0-5 3-9 8-12"/></svg></span>
+        <span>תזונה</span>
+      </button>
+      <button type="button" class="ai-ch-btn" data-channel="strength">
+        <span class="ai-ch-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg></span>
+        <span>כוח</span>
+      </button>
+      <button type="button" class="ai-ch-btn" data-channel="cardio">
+        <span class="ai-ch-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+        <span>אירובי</span>
+      </button>
+      <button type="button" class="ai-ch-btn" data-channel="insights">
+        <span class="ai-ch-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span>
+        <span>תובנות AI</span>
+      </button>
     </div>
-
 
     <div class="ai-target-bar" id="aiTargetBar" aria-label="תאריך ושעת יעד להזנה">
       <label id="aiTargetDayLabelWrap">
-        <span>📅 לאיזה יום להזין?</span>
+        <span class="ai-lbl-row"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> תאריך יעד</span>
         <select id="aiTargetDaySelect"></select>
       </label>
       <label id="aiTargetTimeLabelWrap">
-        <span>🕒 שעת הארוחה</span>
+        <span class="ai-lbl-row"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> שעה</span>
         <input type="time" id="aiTargetTimeInput" />
       </label>
     </div>
@@ -2596,14 +4318,181 @@
       </div>
       <div class="ai-input-row">
         <input type="file" id="aiPhotoInput" accept="image/*" style="display:none;" />
-        <button type="button" class="icon-btn" id="aiAttachPhotoBtn" style="height:42px; padding:0 11px; font-size:1.1rem;" title="צרף תמונה">📷</button>
-        <textarea id="aiUserInput" class="ai-textarea" rows="1" placeholder="כתוב מה אכלת (או תקן אותי, למשל: הוצאתי את השומן)..."></textarea>
-        <button type="button" class="ai-send-btn" id="aiSendBtn">שלח</button>
+        <button type="button" class="ai-hud-photobtn" id="aiAttachPhotoBtn" title="צרף תמונה" aria-label="צרף תמונה">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+          </svg>
+        </button>
+        <textarea id="aiUserInput" class="ai-textarea" rows="1" placeholder="כתוב כאן בחופשיות..."></textarea>
+        <button type="button" class="ai-send-btn" id="aiSendBtn" aria-label="שלח">
+          <span>שלח</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+          </svg>
+        </button>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="kpi-drill-overlay" id="kpiDrillOverlay" role="dialog" aria-modal="true" aria-label="פירוט מדד">
+    <div class="kpi-drill-header">
+      <button type="button" class="kpi-drill-back" id="kpiDrillCloseBtn">← חזרה</button>
+      <div class="kpi-drill-title" id="kpiDrillTitle">פירוט מדד</div>
+      <div style="width:64px;"></div>
+    </div>
+    <div class="kpi-drill-body" id="kpiDrillSwipeArea">
+      <div class="kpi-drill-chips" id="kpiDrillChips"></div>
+      <div class="kpi-drill-datenav">
+        <button type="button" class="kpi-drill-navbtn" id="kpiDrillPrevBtn" aria-label="יום קודם">›</button>
+        <div class="kpi-drill-datepill" id="kpiDrillDatePill">—</div>
+        <button type="button" class="kpi-drill-navbtn" id="kpiDrillNextBtn" aria-label="יום הבא">‹</button>
+      </div>
+      <div class="kpi-drill-hint">החלק ימינה או שמאלה למעבר בין ימים</div>
+      <div class="kpi-drill-card" id="kpiDrillHeroCard"></div>
+      <div class="kpi-drill-card" id="kpiDrillBreakdownCard"></div>
+      <div class="kpi-drill-card" id="kpiDrillTrendCard"></div>
+    </div>
+  </div>
+
+  <div class="fab-backdrop" id="fabBackdrop"></div>
+  <div class="fab-wrap" id="fabSpeedDial" aria-label="פעולות מהירות">
+    <button type="button" class="fab-main-btn" id="fabMainBtn" aria-label="הוסף פעולה" aria-expanded="false">+</button>
+    <div class="fab-menu" id="fabMenu">
+      <button type="button" class="fab-item" data-fab-ch="nutrition"><span class="fab-item-ico">🍽️</span><span>הוספת ארוחה</span></button>
+      <button type="button" class="fab-item" data-fab-ch="strength"><span class="fab-item-ico">💪</span><span>הוספת אימון כוח</span></button>
+      <button type="button" class="fab-item" data-fab-ch="cardio"><span class="fab-item-ico">🏃</span><span>הוספת אירובי</span></button>
+      <button type="button" class="fab-item" data-fab-ch="insights"><span class="fab-item-ico">📊</span><span>תובנות AI</span></button>
+      <button type="button" class="fab-item" id="fabMeasBtn" data-fab-meas="1"><span class="fab-item-ico">📏</span><span>מדדי גוף</span></button>
+    </div>
+  </div>
+
+  <div class="meas-sheet-backdrop" id="measQuickBackdrop"></div>
+  <div class="meas-sheet-overlay" id="measQuickOverlay" role="dialog" aria-modal="true" aria-label="הזנת מדדי גוף">
+    <div class="meas-sheet-handle" aria-hidden="true"></div>
+    <div class="meas-sheet-head">
+      <div>
+        <div class="meas-sheet-title">מדדי גוף</div>
+        <div class="meas-sheet-sub" id="measQuickDayLbl">היום הנבחר</div>
+      </div>
+      <button type="button" class="meas-sheet-close" id="measQuickCloseBtn" aria-label="סגור">✕</button>
+    </div>
+
+    <div class="meas-tip-card">
+      <span class="meas-tip-ico" aria-hidden="true">💡</span>
+      <div class="meas-tip-txt">
+        מומלץ להישקל על הבוקר, לאחר התפנות ולפני אכילה או שתייה, ולהקפיד על שעת שקילה זהה ככל שניתן.
+      </div>
+    </div>
+
+    <div class="meas-last-pill" id="measLastPill">משקל אחרון: —</div>
+
+    <div class="meas-dt-row" aria-label="בחירת תאריך ושעה">
+      <label class="meas-dt-tile" for="qmDate">
+        <div class="meas-dt-top">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>תאריך מדידה</span>
+        </div>
+        <div class="meas-dt-disp" id="qmDateDisp">--/--/----</div>
+        <input type="date" id="qmDate" class="meas-dt-native" />
+      </label>
+
+      <label class="meas-dt-tile clock" for="qmTime">
+        <div class="meas-dt-top">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>שעת מדידה</span>
+        </div>
+        <div class="meas-dt-disp digital" id="qmTimeDisp" dir="ltr">00:00</div>
+        <input type="time" id="qmTime" class="meas-dt-native" />
+      </label>
+    </div>
+
+    <div class="meas-target-card">
+      <div class="meas-target-note">
+        כברירת מחדל היעד נקבע בעת פתיחת התכנית. ניתן לשנות יעד נקודתית ליום זה בלבד (למשל בימים עם ארוחות צ'יט, חופשות, או ימים בהם מכוונים לגירעון גבוה יותר) — וכל הסוללות והגרפים יתעדכנו בהתאם ליום זה.
+      </div>
+      <div class="meas-target-label">יעד קלורי יומי (ליום זה בלבד)</div>
+      <div class="meas-stepper">
+        <button type="button" class="meas-step-btn" id="qmTargetMinusBtn" aria-label="הפחת 50 קק״ל">−</button>
+        <input type="number" class="meas-step-val-inp" id="qmTargetVal" dir="ltr" step="50" value="-500" aria-label="יעד קלורי יומי" />
+        <button type="button" class="meas-step-btn" id="qmTargetPlusBtn" aria-label="הוסף 50 קק״ל">+</button>
+      </div>
+      <input type="hidden" id="qmTarget" value="-500" />
+    </div>
+
+    <div class="meas-grid">
+      <div class="meas-field">
+        <label for="qmWeight">משקל (ק״ג)</label>
+        <input type="number" id="qmWeight" step="0.1" min="0" inputmode="decimal" placeholder="למשל 79.0" />
+      </div>
+      <div class="meas-field">
+        <label for="qmBmi">BMI (מחושב אוטומטית)</label>
+        <input type="number" id="qmBmi" step="0.1" min="0" inputmode="decimal" placeholder="אוטומטי" />
+      </div>
+      <div class="meas-field">
+        <label for="qmWaistRel">היקף מותן במנוחה (ס״מ)</label>
+        <input type="number" id="qmWaistRel" step="0.1" min="0" inputmode="decimal" placeholder="ס״מ" />
+      </div>
+      <div class="meas-field">
+        <label for="qmWaistFlex">היקף מותן בכיווץ (ס״מ)</label>
+        <input type="number" id="qmWaistFlex" step="0.1" min="0" inputmode="decimal" placeholder="ס״מ" />
+      </div>
+      <div class="meas-field full">
+        <label for="qmArm">היקף יד (ס״מ)</label>
+        <input type="number" id="qmArm" step="0.1" min="0" inputmode="decimal" placeholder="ס״מ" />
+      </div>
+    </div>
+
+    <div class="custom-meas-section">
+      <div class="custom-meas-grid" id="customMeasInputs"></div>
+      <button type="button" class="custom-meas-add-toggle" id="toggleCustomMeasAddBtn">+ הוסף מדדים נוספים</button>
+      <div class="custom-meas-creator" id="customMeasCreator" style="display:none;">
+        <div class="custom-meas-creator-title">הוספת מדד מותאם אישית (ייפתח עבורו גרף אוטומטי)</div>
+        <div class="custom-meas-creator-row">
+          <input type="text" id="newCustomMeasName" placeholder="שם המדד (למשל: אחוזי שומן, היקף ירך)" />
+          <input type="text" id="newCustomMeasUnit" placeholder="יחידה (ס״מ / %)" value="ס״מ" />
+        </div>
+        <div class="custom-meas-creator-actions">
+          <button type="button" class="custom-meas-create-btn" id="confirmAddCustomMeasBtn">הוסף מדד + גרף</button>
+          <button type="button" class="custom-meas-cancel-btn" id="cancelAddCustomMeasBtn">ביטול</button>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="meas-save-btn" id="measQuickSaveBtn">שמור מדדי גוף</button>
+  </div>
+
+  <div class="cf-sheet-backdrop" id="chartFilterBackdrop"></div>
+  <div class="cf-sheet-overlay" id="chartRangeSheet" role="dialog" aria-modal="true" aria-label="בחר תקופת זמן">
+    <div class="meas-sheet-handle" aria-hidden="true"></div>
+    <div class="meas-sheet-head">
+      <div>
+        <div class="meas-sheet-title">בחר תקופת זמן</div>
+        <div class="meas-sheet-sub">ניתן לבחור תקופה אחת או יותר במקביל</div>
+      </div>
+      <button type="button" class="meas-sheet-close" id="closeChartRangeSheetBtn" aria-label="סגור">✕</button>
+    </div>
+    <div class="cf-sheet-chips" id="chartRangeChips"></div>
+    <button type="button" class="meas-save-btn" id="applyChartRangeSheetBtn" style="margin-top:12px;">אישור והצג גרפים</button>
+  </div>
+
+  <div class="cf-sheet-overlay" id="chartMetricSheet" role="dialog" aria-modal="true" aria-label="בחר מדד">
+    <div class="meas-sheet-handle" aria-hidden="true"></div>
+    <div class="meas-sheet-head">
+      <div>
+        <div class="meas-sheet-title">בחר מדד</div>
+        <div class="meas-sheet-sub">בחירה מרובה • כולל מדדים אישיים שהוספת</div>
+      </div>
+      <button type="button" class="meas-sheet-close" id="closeChartMetricSheetBtn" aria-label="סגור">✕</button>
+    </div>
+    <div class="cf-sheet-actions">
+      <button type="button" class="cf-mini-btn" id="chartsSelectAllBtn">הצג הכל</button>
+      <button type="button" class="cf-mini-btn" id="chartsClearAllBtn">נקה הכל</button>
+    </div>
+    <div class="cf-sheet-chips metric-grid" id="chartMetricChips"></div>
+    <button type="button" class="meas-save-btn" id="applyChartMetricSheetBtn" style="margin-top:12px;">אישור והצג גרפים</button>
+  </div>
 
   <script>
     const STORAGE_KEY = 'hitov_2026_private_v1';
@@ -2679,7 +4568,21 @@
         (Number(w.steps.calories) || 0);
       const netBurn = rawBurn * 0.925;
 
-      const weight = Number(day.measurements.weight) || 0;
+      let weight = Number(day.measurements?.weight) || 0;
+      if (weight <= 0 && typeof days !== 'undefined' && Array.isArray(days) && days.length > 0) {
+        const curDate = day.date || '';
+        for (let _wi = days.length - 1; _wi >= 0; _wi--) {
+          const _d = days[_wi];
+          if (_d && (!_d.date || !curDate || _d.date <= curDate) && Number(_d.measurements?.weight) > 0) {
+            weight = Number(_d.measurements.weight);
+            break;
+          }
+        }
+        if (weight <= 0) {
+          const _prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+          weight = Number(_prof?.weight) || 0;
+        }
+      }
       const bmr = weight > 0 ? -(weight * 21) : 0;
       const tefMult = Number(day.tefMultiplier) || 0;
       const autoMealsTef = (day.meals || []).reduce((sum, m) => sum + estimateMealTefKcal(m), 0);
@@ -3333,7 +5236,12 @@
         let totCal = 0, totPro = 0, totClean = 0, totOther = 0, totBurn = 0, totBal = 0;
         let totTarget = 0, totBudget = 0, totProTarget = 0;
         const modeCounts = {};
-        g.items.forEach(({ day }) => {
+        const loggedItems = g.items.filter(({ day }) => {
+          const stCheck = computeDayStats(day);
+          return (Array.isArray(day.meals) && day.meals.length > 0) || (stCheck.totalCals || 0) > 0;
+        });
+        const activeItems = loggedItems.length > 0 ? loggedItems : g.items;
+        activeItems.forEach(({ day }) => {
           const st = computeDayStats(day);
           const sp = getDayGoalSpec(day);
           const wD = Number(day?.measurements?.weight) || Number(profWk?.weight) || 75;
@@ -3350,7 +5258,7 @@
           totProTarget += Math.max(40, Math.round(wD * getProteinPerKg(profWk, sp.mode)));
           modeCounts[sp.mode] = (modeCounts[sp.mode] || 0) + 1;
         });
-        const nDays = Math.max(1, g.items.length);
+        const nDays = Math.max(1, activeItems.length);
         const domMode = Object.entries(modeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'cut';
         const domLabel = GOAL_TARGETS[domMode]?.label || domMode;
         const balPct = domMode === 'cut'
@@ -3414,7 +5322,7 @@
               <span class="wk-bar-label">🔥 קלוריות</span>
               <span class="wk-bar-badge ${calStatus.kpiCls}">${calPct}%</span>
             </div>
-            <div class="wk-bar-track"><div class="wk-bar-fill ${calStatus.kpiCls}" style="width:${calBarPct}%;"></div></div>
+            <div class="wk-bar-track"><div class="wk-bar-fill ${calStatus.kpiCls}" data-target-width="${calBarPct}%" style="width:0%;"></div></div>
             <div class="wk-bar-sub">${ltrW(fmtNum(totCal))} מתוך ${ltrW(fmtNum(totBudget))}</div>
           </div>
           <div class="wk-bar-row">
@@ -3422,7 +5330,7 @@
               <span class="wk-bar-label">🥩 חלבון</span>
               <span class="wk-bar-badge ${proEval.kpiCls}">${proEval.targetPct}%</span>
             </div>
-            <div class="wk-bar-track"><div class="wk-bar-fill ${proEval.kpiCls}" style="width:${proBarPct}%;"></div></div>
+            <div class="wk-bar-track"><div class="wk-bar-fill ${proEval.kpiCls}" data-target-width="${proBarPct}%" style="width:0%;"></div></div>
             <div class="wk-bar-sub">${ltrW(fmtNum(Math.round(totPro)))} מתוך ${ltrW(fmtNum(totProTarget))} ג׳ • משני ${proEval.secPct}%</div>
           </div>
           <div class="wk-bar-row">
@@ -3430,8 +5338,8 @@
               <span class="wk-bar-label">⚖️ מאזן קלורי (${domLabel})</span>
               <span class="wk-bar-badge ${wkStatus.kpiCls}">${balPct}% • ${wkStatus.label}</span>
             </div>
-            <div class="wk-bar-track"><div class="wk-bar-fill ${wkStatus.kpiCls}" style="width:${balBarPct}%;"></div></div>
-            <div class="wk-bar-sub">${ltrW(fmtSigned(totBal))} מתוך ${ltrW(fmtSigned(totTarget))} • ${balanceSignLabel(totBal / nDays)}</div>
+            <div class="wk-bar-track"><div class="wk-bar-fill ${wkStatus.kpiCls}" data-target-width="${balBarPct}%" style="width:0%;"></div></div>
+            <div class="wk-bar-sub">${ltrW(fmtSigned(totBal))} מתוך ${ltrW(fmtSigned(totTarget))} • ${nDays} ימים מתועדים • ${balanceSignLabel(totBal / nDays)}</div>
           </div>
         `;
 
@@ -3439,6 +5347,7 @@
         card.appendChild(stats);
         container.appendChild(card);
       });
+          if (typeof window.observeAnimatedGauges === 'function') window.observeAnimatedGauges();
     }
 
     function cleanMealTitle(m) {
@@ -3650,7 +5559,7 @@
       const prompt = buildWeeklyAiPrompt(weekGroup, allGroups);
       const shortLabel = `📊 תובנות AI — ${weekGroup.name} (${firstDate}–${lastDate})`;
       activeAiChannel = 'insights';
-      document.getElementById('openAiChatBtn')?.click();
+      window.openAiOverlay();
       setTimeout(() => {
         if (!getAiKey().trim()) {
           document.getElementById('aiKeyPanel').style.display = 'none';
@@ -3946,10 +5855,17 @@
         const pctDisp = Math.max(0, Math.round(ratio * 100));
         const pctClamped = Math.max(0, Math.min(100, ratio * 100));
         if (arc) {
-          arc.style.strokeDashoffset = String(circ * (1 - pctClamped / 100));
+          const targetOff = String(circ * (1 - pctClamped / 100));
+          arc.dataset.targetOffset = targetOff;
+          arc.dataset.circ = String(circ);
           const ringDiffPerDay = (eaten - budget) / Math.max(1, scaleDays);
           const cls = classifyGoalStatus(mode, pctDisp, ringDiffPerDay).ringCls;
           arc.setAttribute('class', 'ring-arc' + (cls ? ' ' + cls : ''));
+          if (arc.dataset.inView === '1') {
+            arc.style.strokeDashoffset = targetOff;
+          } else {
+            arc.style.strokeDashoffset = String(circ);
+          }
         }
         if (pctEl) pctEl.textContent = `${pctDisp}%`;
         if (numsEl) numsEl.textContent = `${fmtNum(eaten)} / ${fmtNum(budget)}`;
@@ -3963,8 +5879,76 @@
       const dBudget = calcBudget(day, st);
       updateRing('daily', dEaten, dBudget, '');
 
+      // Delta-style Vertical Battery Gauge (Remaining daily calorie budget)
+      const battCard = document.getElementById('deltaBatteryCard');
+      const battFill = document.getElementById('deltaBattFill');
+      const battNum = document.getElementById('deltaBattNum');
+      const battStateLbl = document.getElementById('deltaBattStateLbl');
+      const battStatus = document.getElementById('deltaBattStatus');
+      const battSub = document.getElementById('deltaBattSub');
+      const battEaten = document.getElementById('deltaBattEaten');
+      const battBudget = document.getElementById('deltaBattBudget');
+      const battBurn = document.getElementById('deltaBattBurn');
+      if (battCard && battFill && battNum) {
+        const dRem = Math.round(dBudget - dEaten);
+        const remPctRaw = dBudget > 0 ? Math.round((dRem / dBudget) * 100) : 0;
+        const remPctClamped = Math.max(0, Math.min(100, remPctRaw));
+        let bCls = '';
+        let bLbl = 'טעינה מלאה';
+        if (dBudget <= 0) {
+          bLbl = 'ללא יעד';
+        } else if (dRem < 0) {
+          bCls = 'danger';
+          bLbl = 'חריגה מתקציב';
+        } else if (remPctClamped <= 25) {
+          bCls = 'warn';
+          bLbl = 'סוללה נמוכה';
+        } else if (remPctClamped <= 55) {
+          bLbl = 'מאוזן';
+        }
+        battCard.className = 'delta-batt-card' + (bCls ? ' ' + bCls : '');
+        const visualH = dRem < 0 ? 12 : Math.max(4, remPctClamped);
+        const targetH = visualH + '%';
+        battFill.dataset.targetHeight = targetH;
+        const _br = battFill.getBoundingClientRect();
+        const _battVisible = (_br.top < window.innerHeight && _br.bottom > 0) || battFill.dataset.inView === '1';
+        if (_battVisible) {
+          battFill.dataset.inView = '1';
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            battFill.style.height = targetH;
+          }));
+        } else {
+          battFill.style.height = '0%';
+        }
+        battNum.textContent = dRem < 0 ? '0%' : `${remPctClamped}%`;
+        battNum.className = 'delta-batt-num' + ((remPctClamped < 48 || dRem < 0) ? ' on-dark' : '');
+        if (battStateLbl) battStateLbl.textContent = bLbl;
+        if (battStatus) {
+          battStatus.textContent = dRem >= 0
+            ? `נותרו ${fmtNum(dRem)} קק"ל היום`
+            : `חריגה של ${fmtNum(Math.abs(dRem))} קק"ל`;
+        }
+        if (battSub) {
+          const usedPct = dBudget > 0 ? Math.max(0, Math.round((dEaten / dBudget) * 100)) : 0;
+          battSub.textContent = `נוצל ${usedPct}% מהתקציב היומי (כולל אימונים וצעדים)`;
+        }
+        if (battEaten) battEaten.textContent = fmtNum(dEaten);
+        if (battBudget) battBudget.textContent = fmtNum(Math.round(dBudget));
+        if (battBurn) battBurn.textContent = fmtNum(Math.round(st.netBurn || 0));
+        const battRemChip = document.getElementById('deltaBattRemChip');
+        const battRemLbl = document.getElementById('deltaBattRemLbl');
+        const battRemVal = document.getElementById('deltaBattRemVal');
+        if (battRemVal) battRemVal.textContent = dRem >= 0 ? fmtNum(dRem) : `-${fmtNum(Math.abs(dRem))}`;
+        if (battRemLbl) battRemLbl.textContent = dRem >= 0 ? 'נותר לאכול' : 'חריגה מאוכל';
+        if (battRemChip) {
+          battRemChip.style.borderColor = dRem >= 0 ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.5)';
+          battRemChip.style.background = dRem >= 0 ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)';
+        }
+      }
+
       // Daily Protein ring (custom 1.5–2.5 g/kg from profile, with secondary protein >20% orange / >30% red override)
-      const pWeight = Number(day?.measurements?.weight) || Number(prof?.weight) || 75;
+      const _lk = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(currentIndex) : null;
+      const pWeight = Number(day?.measurements?.weight) || Number(_lk?.weight) || Number(prof?.weight) || 75;
       const pMult = getProteinPerKg(prof, mode);
       const pTarget = Math.max(40, Math.round(pWeight * pMult));
       const pEaten = Math.round((st.proteinTotal || 0) * 10) / 10;
@@ -3976,8 +5960,15 @@
       const pRemEl = document.getElementById('proteinRingRem');
       const pCirc = 257.6;
       if (pArc) {
-        pArc.style.strokeDashoffset = String(pCirc * (1 - Math.max(0, Math.min(100, pRatio * 100)) / 100));
+        const pTargetOff = String(pCirc * (1 - Math.max(0, Math.min(100, pRatio * 100)) / 100));
+        pArc.dataset.targetOffset = pTargetOff;
+        pArc.dataset.circ = String(pCirc);
         pArc.setAttribute('class', 'ring-arc ' + pEval.ringCls);
+        if (pArc.dataset.inView === '1') {
+          pArc.style.strokeDashoffset = pTargetOff;
+        } else {
+          pArc.style.strokeDashoffset = String(pCirc);
+        }
       }
       if (pPctEl) pPctEl.textContent = `${Math.max(0, Math.round(pRatio * 100))}%`;
       if (pNumsEl) pNumsEl.textContent = `${fmtNum(pEaten, 0)} / ${fmtNum(pTarget)}`;
@@ -4021,6 +6012,8 @@
         wkExtra += ` • ${avgTxt} (משתנה בהתאם לפעילות הגופנית שתבוצע)`;
       }
       updateRing('weekly', wEaten, wBudget, wkExtra, Math.max(1, wkDays.length));
+      if (typeof window.renderMetricsHud === 'function') window.renderMetricsHud();
+      if (typeof window.observeAnimatedGauges === 'function') window.observeAnimatedGauges();
     }
 
     function renderWorkoutsReadOnly(day, st) {
@@ -4179,60 +6172,87 @@
       }
     });
 
-    document.getElementById('jumpTodayBtn').addEventListener('click', () => {
-      const todayIso = getLocalTodayIso();
-      const idx = days.findIndex((d) => d.date === todayIso);
-      if (idx >= 0) {
-        currentIndex = idx;
-        render();
-        showToast(`עברת ליום ${fmtDateHe(todayIso)}`);
-      } else {
-        currentIndex = days.length - 1;
-        render();
-      }
-    });
+    function makeIsoOffset(offsetDays) {
+      const dt = new Date();
+      dt.setHours(12, 0, 0, 0);
+      dt.setDate(dt.getDate() + offsetDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    }
 
-    document.getElementById('addDayBtn').addEventListener('click', () => {
-      const last = days[days.length - 1];
-      const nextDate = new Date(last.date || '2026-12-26');
-      nextDate.setDate(nextDate.getDate() + 1);
-      const iso = nextDate.toISOString().slice(0, 10);
+    function ensureDayByIso(iso) {
+      let idx = days.findIndex((d) => d.date === iso);
+      if (idx >= 0) return idx;
+      const last = days[days.length - 1] || {};
+      const [yy, mm, dd] = iso.split('-').map(Number);
+      const dt = new Date(yy, mm - 1, dd, 12, 0, 0);
       const heDays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
       const newDay = {
-        id: 'day-' + Date.now(),
+        id: 'day-' + iso + '-' + Date.now(),
         row: null,
         week: last.week || 'שבוע חדש',
-        dayNum: (last.dayNum || days.length) + 1,
-        weekday: heDays[nextDate.getDay()],
+        dayNum: (Number(last.dayNum) || days.length) + 1,
+        weekday: heDays[dt.getDay()],
         date: iso,
         note: '',
         meals: [],
-        tefMultiplier: 0.2,
-        onTarget: '',
-        challengeTarget: last.challengeTarget || -1500,
         workouts: {
-          abs: { desc: '', duration: '', calories: 0 },
-          cardio1: { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, endTime: '' },
-          cardio2: { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, startTime: '' },
-          strength: { desc: '', part1: '', part2: '', total: '', calories: 0 },
-          steps: { count: 0, calories: 0 }
+          abs: { desc: '', duration: null, calories: null },
+          cardio1: { desc: '', duration: null, calories: null, zone: null },
+          cardio2: { desc: '', duration: null, calories: null, zone: null },
+          strength: { desc: '', part1: null, part2: null, total: null, calories: null },
+          steps: { count: null, calories: null }
         },
-        measurements: {
-          circumTime: '',
-          waistRelaxed: null,
-          waistFlexed: null,
-          arm: null,
-          weightTime: '',
-          weight: last.measurements.weight || null,
-          bmi: last.measurements.bmi || null
-        }
+        measurements: { weight: null, bmi: null, waistRelaxed: null, waistFlexed: null, arm: null, weightTime: '' },
+        lifts: [],
+        supplements: {},
+        dailyTarget: null,
+        tefMultiplier: 0
       };
       days.push(newDay);
-      currentIndex = days.length - 1;
-      saveDays();
-      render();
-      showToast(`נוסף יום ${newDay.dayNum} (${fmtDateHe(iso)})`);
+      days.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+      if (typeof saveState === 'function') saveState();
+      return days.findIndex((d) => d.date === iso);
+    }
+
+    window.ensureDayByIso = ensureDayByIso;
+
+    function jumpToOffsetDay(offsetDays, labelHe) {
+      const targetIso = makeIsoOffset(offsetDays);
+      const idx = ensureDayByIso(targetIso);
+      if (idx >= 0) {
+        currentIndex = idx;
+        render();
+        showToast(`עברת ל${labelHe} (${fmtDateHe(targetIso)})`);
+      }
+      document.getElementById('jumpTodayBtn')?.classList.toggle('primary', offsetDays === 0);
+      document.getElementById('jumpYesterdayBtn')?.classList.toggle('primary', offsetDays === -1);
+      document.getElementById('jumpDayBeforeBtn')?.classList.toggle('primary', offsetDays === -2);
+    }
+
+    document.getElementById('jumpTodayBtn')?.addEventListener('click', () => jumpToOffsetDay(0, 'היום'));
+    document.getElementById('jumpYesterdayBtn')?.addEventListener('click', () => jumpToOffsetDay(-1, 'אתמול'));
+    document.getElementById('jumpDayBeforeBtn')?.addEventListener('click', () => jumpToOffsetDay(-2, 'שלשום'));
+
+    // Auto-create today's day whenever the date crosses midnight (on load, wake, and every minute)
+    let _lastCheckedTodayIso = getLocalTodayIso();
+    const _autoMidnightCheck = (jumpIfNew = false) => {
+      const nowIso = getLocalTodayIso();
+      const existed = days.some((d) => d.date === nowIso);
+      if (!existed) {
+        const newIdx = ensureDayByIso(nowIso);
+        if (jumpIfNew || nowIso !== _lastCheckedTodayIso) {
+          currentIndex = newIdx;
+        }
+        if (typeof render === 'function') render();
+      }
+      _lastCheckedTodayIso = nowIso;
+    };
+    setTimeout(() => _autoMidnightCheck(false), 180);
+    setInterval(() => _autoMidnightCheck(false), 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) _autoMidnightCheck(false);
     });
+
 
     document.getElementById('dayNoteInput').addEventListener('change', (e) => {
       days[currentIndex].note = e.target.value.trim();
@@ -4384,11 +6404,29 @@
             showToast('קובץ הגיבוי אינו תקין');
             return;
           }
-          days = parsed;
+          const byDate = new Map();
+          const hasData = (dObj) => {
+            if (!dObj) return false;
+            if (Array.isArray(dObj.meals) && dObj.meals.length > 0) return true;
+            if (dObj.measurements && Number(dObj.measurements.weight) > 0) return true;
+            const w = dObj.workouts || {};
+            return (Number(w.strength?.calories) > 0) || (Number(w.abs?.calories) > 0) || (Number(w.cardio1?.calories) > 0) || (Number(w.cardio2?.calories) > 0) || (Number(w.steps?.count) > 0);
+          };
+          days.forEach((dObj) => { if (dObj && dObj.date) byDate.set(dObj.date, dObj); });
+          let addedCount = 0;
+          parsed.forEach((dObj) => {
+            if (!dObj || !dObj.date) return;
+            const existing = byDate.get(dObj.date);
+            if (!existing || (!hasData(existing) && hasData(dObj))) {
+              byDate.set(dObj.date, dObj);
+              addedCount++;
+            }
+          });
+          days = Array.from(byDate.values()).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
           currentIndex = findDefaultIndex(days);
           saveDays();
           render();
-          showToast(`יובאו בהצלחה ${days.length} ימים!`);
+          showToast(`מוזגו ${addedCount} ימים חדשים (סה"כ ${days.length} ימים — הנתונים הקיימים נשמרו!)`);
         } catch (err) {
           showToast('שגיאה בקריאת הקובץ — ודא שזה קובץ JSON');
         }
@@ -4416,7 +6454,7 @@
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const headers = ['שבוע', 'מספר יום', 'יום', 'תאריך', 'הערה', 'סך קלוריות', 'חלבון סהכ', 'חלבון נקי', 'חלבון משני', 'שריפה נטו', 'BMR', 'TEF', 'מאזן יומי', 'יעד מאתגר', 'צעדים', 'משקל', 'BMI', 'מותן מנוחה', 'מותן כיווץ'];
+      const headers = ['שבוע', 'מספר יום', 'יום', 'תאריך', 'הערה', 'סך קלוריות', 'חלבון סהכ', 'חלבון נקי', 'חלבון משני', 'שריפה נטו', 'BMR', 'TEF', 'מאזן יומי', 'יעד מאתגר', 'צעדים', 'משקל', 'BMI', 'היקף מותן במנוחה', 'היקף מותן בכיווץ'];
       const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const rows = [headers.map(esc).join(',')];
       days.forEach((d) => {
@@ -4450,8 +6488,8 @@
       { key: 'tef', label: 'TEF יומי', unit: 'קלוריות', type: 'bar', color: '#0284c7', dec: 1, zeroBase: true, get: (d, s) => Math.abs(s.tefCals) > 0 ? Math.abs(s.tefCals) : null },
       { key: 'weight', label: 'משקל', unit: 'ק״ג', type: 'line', color: '#4f46e5', dec: 1, zeroBase: false, get: (d) => d.measurements.weight },
       { key: 'bmi', label: 'BMI', unit: '', type: 'line', color: '#7c3aed', dec: 1, zeroBase: false, get: (d) => d.measurements.bmi },
-      { key: 'waistRelaxed', label: 'מותן מנוחה', unit: 'ס״מ', type: 'line', color: '#e11d48', dec: 1, zeroBase: false, get: (d) => d.measurements.waistRelaxed },
-      { key: 'waistFlexed', label: 'מותן כיווץ', unit: 'ס״מ', type: 'line', color: '#db2777', dec: 1, zeroBase: false, get: (d) => d.measurements.waistFlexed },
+      { key: 'waistRelaxed', label: 'היקף מותן במנוחה', unit: 'ס״מ', type: 'line', color: '#e11d48', dec: 1, zeroBase: false, get: (d) => d.measurements.waistRelaxed },
+      { key: 'waistFlexed', label: 'היקף מותן בכיווץ', unit: 'ס״מ', type: 'line', color: '#db2777', dec: 1, zeroBase: false, get: (d) => d.measurements.waistFlexed },
       { key: 'arm', label: 'היקף יד', unit: 'ס״מ', type: 'line', color: '#9333ea', dec: 1, zeroBase: false, get: (d) => d.measurements.arm },
       { key: 'balance', label: 'מאזן יומי', unit: 'קלוריות', type: 'bar', color: '#0f766e', dec: 0, zeroBase: true, signed: true, get: (d, s) => (s.totalCals > 0 || s.netBurn > 0) ? s.dailyBalance : null },
       { key: 'netBurn', label: 'שריפה נטו', unit: 'קלוריות', type: 'bar', color: '#2563eb', dec: 0, zeroBase: true, get: (d, s) => s.netBurn > 0 ? s.netBurn : null },
@@ -4732,7 +6770,7 @@
           const topY = Math.min(vy, baseY);
           const barH = Math.max(3, Math.abs(baseY - vy));
           const fill = metric.signed ? (p.value <= 0 ? '#059669' : '#dc2626') : metric.color;
-          svgParts.push(`<rect class="chart-hit" data-idx="${i}" x="${(cx - barW / 2).toFixed(1)}" y="${topY.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="5" fill="${fill}" opacity="0.9" style="cursor:pointer;" />`);
+          svgParts.push(`<rect class="chart-hit chart-anim-bar" data-idx="${i}" data-delay="${i * 95}" x="${(cx - barW / 2).toFixed(1)}" y="${topY.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="5" fill="${fill}" opacity="0.92" style="cursor:pointer; transition-delay:${i * 95}ms;" />`);
           const lblY = p.value >= 0 ? topY - 4 : topY + barH + 11;
           const baseLblY = Math.max(11, Math.min(H - 20, lblY));
           svgParts.push(`<text x="${cx.toFixed(1)}" y="${baseLblY.toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#0f172a" font-weight="700">${fmtNum(p.value, metric.dec)}</text>`);
@@ -4758,11 +6796,11 @@
         if (coords.length >= 2) {
           const lineD = coords.map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
           const areaD = `${lineD} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-          svgParts.push(`<path d="${areaD}" fill="${metric.color}" opacity="0.12" />`);
-          svgParts.push(`<path d="${lineD}" fill="none" stroke="${metric.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`);
+          svgParts.push(`<path class="chart-anim-area" d="${areaD}" fill="${metric.color}" opacity="0.14" />`);
+          svgParts.push(`<path class="chart-anim-line" d="${lineD}" fill="none" stroke="${metric.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`);
         }
         coords.forEach((c) => {
-          svgParts.push(`<circle class="chart-hit" data-idx="${c.i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="6" fill="#ffffff" stroke="${metric.color}" stroke-width="2.8" style="cursor:pointer;" />`);
+          svgParts.push(`<circle class="chart-hit chart-anim-dot" data-idx="${c.i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="6" fill="#ffffff" stroke="${metric.color}" stroke-width="2.8" style="cursor:pointer; transition-delay:${c.i * 110}ms;" />`);
           svgParts.push(`<text x="${c.x.toFixed(1)}" y="${Math.max(12, c.y - 10).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#0f172a" font-weight="700">${fmtNum(c.p.value, metric.dec)}</text>`);
         });
       }
@@ -4867,6 +6905,7 @@
       });
 
       sectionsWrap.innerHTML = '';
+      if (typeof window.updateChartFilterCounts === 'function') window.updateChartFilterCounts();
       const activeRanges = CHART_RANGES.filter((r) => selectedRanges.has(r.key));
       const activeMetrics = CHART_METRICS.filter((m) => selectedMetrics.has(m.key));
 
@@ -4882,8 +6921,8 @@
         const probe = buildSeriesForRange(rangeObj.key, activeMetrics[0]);
 
         const secHeader = document.createElement('div');
-        secHeader.className = 'card';
-        secHeader.style.background = '#0f766e';
+        secHeader.className = 'card chart-period-card';
+        secHeader.style.background = 'linear-gradient(135deg, #0b1f24 0%, #0f766e 100%)';
         secHeader.style.color = '#ffffff';
         secHeader.style.borderColor = '#0f766e';
         secHeader.style.padding = '12px 14px';
@@ -4964,7 +7003,7 @@
 
     const AI_CHANNELS = {
       nutrition: {
-        title: '🥗 צ\'אט תזונה (ארוחות)',
+        title: 'תזונה וארוחות',
         placeholder: 'מה אכלת? (גרמים + שעה, או תקן עם עובדה)...',
         welcome: 'כדי שאחשב לך הכי מדויק, שלח לי בפורמט כזה (או צלם עם 📷):\n• מה אכלת + גרמים לכל מרכיב (מומלץ לציין אם לפני או אחרי בישול)\n• שעת הארוחה (אם לא תציין — אשתמש בשעה שבחרת למעלה 🕒)\n\nלדוגמה:\n״טונה מסוננת, 100 גרם קוסקוס מבושל, 120 גרם קישוא במים — שעה 12:30״\n\nתמיד אציג לך טבלת חישוב לפי 100 גרם שתוכל לבדוק את החשבון!',
         prompt: `אתה תזונאי ספורט חד, מדויק וחם. עוסק בחישוב ארוחות בלבד. אל תזכיר לעולם את המילה USDA, "משרד הבריאות" או מקורות אקדמיים — תן תשובה קצרה, נקייה, עם אימוג'ים ומשפט פרגון קצר!
@@ -5010,7 +7049,7 @@
 \`\`\``
       },
       strength: {
-        title: '💪 צ\'אט אימוני כוח ובטן',
+        title: 'אימוני כוח ובטן',
         placeholder: 'פרט תרגילים, משקלים, חזרות, סטים ומנוחות...',
         welcome: 'צ\'אט אימוני כוח ובטן נפרד 💪\nהמודל המשולב (ללא ספירה כפולה של BMR):\n• עבודה אקטיבית: MET_נטו × משקל × (דקות / 60)\n  - לחיצה / מורכבים / בידוד כבד / ליבה עם התנגדות / סופר-סט: MET 4.5 נטו\n  - בידוד קל-רגיל: MET 3.5 נטו\n• מנוחה אקטיבית: MET 1.2 × משקל × (דקות / 60)\n\nכולל גם השוואה להיסטוריית אימוני הכוח שלך והתראת משקל בוקר!',
         prompt: `אתה מאמן כושר ופיזיולוג מאמץ חד, מדויק וענייני בעברית. עוסק אך ורק באימוני כוח ובטן/ליבה.
@@ -5629,21 +7668,30 @@
       if (aiBusy) {
         const loading = document.createElement('div');
         loading.className = 'ai-bubble model';
-        const profNow = (typeof getUserProfile === 'function') ? getUserProfile() : null;
-        const isFemUser = profNow?.sex === 'female';
-        const hypeWords = isFemUser
-          ? ['אלופה... 🏆', 'תותחית... 🔥', 'ווינרית... 🥇', 'מלכה... 👑', 'חזקה... 💪']
-          : ['אלוף... 🏆', 'תותח... 🔥', 'ווינר... 🥇', 'מלך... 👑', 'חזק... 💪'];
-        loading.innerHTML = `<span class="ai-hourglass-spin">⏳</span> <span id="aiHypeWord">${hypeWords[0]}</span>`;
+        if (!window._gymyMotQuotes) {
+          window._gymyMotQuotes = ["\"המסע של אלף מייל מתחיל בצעד אחד קטן.\" — לאו דזה", "\"אל תחכה להזדמנות המושלמת, צור אותה.\" — ג'ורג' ברנרד שו", "\"ההבדל בין האדם המצליח לאחרים הוא לא חוסר כוח או ידע, אלא רצון.\" — וינס לומברדי", "\"היריב הכי גדול שלך הוא מי שהיית אתמול.\"", "\"משמעת היא לבחור בין מה שאתה רוצה עכשיו לבין מה שאתה רוצה הכי הרבה.\"", "\"לא חשוב כמה לאט אתה הולך, כל עוד אינך עוצר.\" — קונפוציוס", "\"הצלחה היא סך כל המאמצים הקטנים שחוזרים על עצמם יום אחר יום.\" — רוברט קולייר", "\"כדי לשנות את הגוף, קודם כל שנה את ההרגלים.\"", "\"הכוח לא מגיע ממה שאתה יכול לעשות, אלא מהתגברות על מה שחשבת שאינך יכול.\"", "\"עשה היום משהו שהעצמי העתידי שלך יודה לך עליו.\"", "\"הדרך הטובה ביותר לחזות את העתיד היא ליצור אותו.\" — פיטר דרוקר", "\"עקביות מנצחת עוצמה לאורך זמן.\"", "\"גם אם נפלת שבע פעמים — קום בשמינית.\"", "\"המוח מוותר הרבה לפני שהגוף באמת עייף.\"", "\"השקעה בבריאות היא ההשקעה הטובה ביותר שתעשה בחייך.\"", "\"אל תספור את הימים, תגרום לימים להיספר.\" — מוחמד עלי", "\"כל אימון הוא צעד קרוב יותר לגרסה החזקה ביותר שלך.\"", "\"החיים מתחילים בקצה אזור הנוחות שלך.\" — ניל דונלד וולש", "\"לא צריך להיות מצוין כדי להתחיל, אבל צריך להתחיל כדי להיות מצוין.\" — זיג זיגלר", "\"אנרגיה ודבקות במטרה כובשות הכל.\" — בנג'מין פרנקלין", "\"מי שיש לו 'למה' לחיות עבורו, יכול לשאת כמעט כל 'איך'.\" — פרידריך ניטשה", "\"האדם אינו אלא תבנית נוף הרגליו.\"", "\"תוצאות גדולות דורשות סבלנות והתמדה.\"", "\"אל תשווה את ההתחלה שלך לאמצע של מישהו אחר.\"", "\"תתמקד בהתקדמות, לא בשלמות.\"", "\"גם צעד קטן קדימה הוא התקדמות אמיתית.\"", "\"הכישלון הוא רק הזדמנות להתחיל מחדש, הפעם בחוכמה רבה יותר.\" — הנרי פורד", "\"שליטה עצמית היא החופש האמיתי.\" — סנקה", "\"אין קיצורי דרך למקום ששווה להגיע אליו.\" — בוורלי סילס", "\"מה שאתה עושה בכל יום חשוב יותר ממה שאתה עושה מדי פעם.\"", "\"תבחר להיות חזק יותר מהתירוצים שלך.\"", "\"אל תפחד להתחיל מחדש. הפעם אתה לא מתחיל מאפס, אלא מניסיון.\"", "\"הצלחה היא לא סופית, וכישלון הוא לא קטלני: האומץ להמשיך הוא מה שחשוב.\" — וינסטון צ'רצ'יל", "\"כל מה שאנחנו חושבים שאנחנו, מעצב את מה שאנחנו הופכים להיות.\" — בודהה", "\"קח אחריות מלאה על הבחירות שלך היום.\"", "\"אנחנו מה שאנחנו עושים שוב ושוב. מצוינות היא לא מעשה, אלא הרגל.\" — אריסטו", "\"אם זה היה קל, כולם היו עושים את זה.\"", "\"תאמין שאתה מסוגל וכבר עשית חצי מהדרך.\" — תיאודור רוזוולט", "\"לעולם אל תוותר על חלום רק בגלל הזמן שייקח להגשים אותו. הזמן יעבור בכל מקרה.\" — ארל נייטינגייל", "\"האדם המאושר הוא מי שיודע להעריך את הדרך ולא רק את היעד.\"", "\"שמירה על הגוף היא חובה; בלעדיה לא נוכל לשמור על מוח חזק וצלול.\" — בודהה", "\"תהיה אדיב לעצמך, אבל תמשיך לדרוש מעצמך.\"", "\"התקדמות שקטה הופכת עם הזמן לתוצאה שאי אפשר להתעלם ממנה.\"", "\"מה שמאתגר אותך היום, בונה את הכוח שלך למחר.\"", "\"התמדה הופכת חלום למטרה, ומטרה למציאות.\"", "\"אל תחכה למוטיבציה — תתחיל בפעולה והמוטיבציה תגיע.\"", "\"זמן הוא המשאב הכי יקר שלך; השקע אותו בעצמך.\"", "\"גם ביום קשה, לעשות את המינימום עדיין מנצח לא לעשות כלום.\"", "\"סבלנות, נשימה עמוקה, ועוד צעד אחד.\"", "\"הגוף שלך שומע כל מה שהמחשבות שלך אומרות. דבר אליו בכבוד.\"", "\"The only bad workout is the one that didn't happen.\"", "\"It always seems impossible until it's done.\" — Nelson Mandela", "\"Action is the foundational key to all success.\" — Pablo Picasso", "\"Strength does not come from physical capacity. It comes from an indomitable will.\" — Mahatma Gandhi", "\"You miss 100% of the shots you don't take.\" — Wayne Gretzky", "\"Hard work beats talent when talent doesn't work hard.\" — Tim Notke", "\"Well done is better than well said.\" — Benjamin Franklin", "\"Do not wait to strike till the iron is hot; make it hot by striking.\" — William Butler Yeats", "\"The secret of getting ahead is getting started.\" — Mark Twain", "\"I hated every minute of training, but I said, don't quit. Suffer now and live the rest of your life as a champion.\" — Muhammad Ali", "\"Knowing is not enough, we must apply. Willing is not enough, we must do.\" — Bruce Lee", "\"I can accept failure, everyone fails at something. But I can't accept not trying.\" — Michael Jordan", "\"He who has a health has hope; and he who has hope has everything.\" — Thomas Carlyle", "\"Take care of your body. It's the only place you have to live.\" — Jim Rohn", "\"We suffer more often in imagination than in reality.\" — Seneca", "\"You have power over your mind — not outside events. Realize this, and you will find strength.\" — Marcus Aurelius", "\"Fall seven times, stand up eight.\" — Japanese Proverb", "\"Small daily improvements over time lead to stunning results.\" — Robin Sharma", "\"Motivation gets you going, but discipline keeps you growing.\" — John C. Maxwell", "\"The pain you feel today will be the strength you feel tomorrow.\"", "\"Don't wish it were easier. Wish you were better.\" — Jim Rohn", "\"Stay hungry, stay foolish.\" — Steve Jobs", "\"If you can dream it, you can do it.\" — Walt Disney", "\"In the middle of difficulty lies opportunity.\" — Albert Einstein", "\"Do one thing every day that scares you.\" — Eleanor Roosevelt", "\"Nothing will work unless you do.\" — Maya Angelou", "\"Keep your face always toward the sunshine—and shadows will fall behind you.\" — Walt Whitman", "\"Success usually comes to those who are too busy to be looking for it.\" — Henry David Thoreau", "\"What gets measured gets managed.\" — Peter Drucker", "\"It does not matter how slowly you go as long as you do not stop.\" — Confucius", "\"Focus on the step in front of you, not the whole staircase.\"", "\"Be stronger than your strongest excuse.\"", "\"Your future self is watching you right now through your memories.\"", "\"One day or day one. You decide.\"", "\"Sweat is just your fat crying — keep going.\"", "\"Little by little, one travels far.\" — J.R.R. Tolkien", "\"Luck is what happens when preparation meets opportunity.\" — Seneca", "\"The best way out is always through.\" — Robert Frost", "\"Quality is not an act, it is a habit.\" — Aristotle", "\"Great things never come from comfort zones.\"", "\"Trust the process. Stay consistent.\"", "\"Every champion was once a contender that refused to give up.\" — Rocky Balboa", "\"Energy flows where attention goes.\" — Tony Robbins", "\"The only person you are destined to become is the person you decide to be.\" — Ralph Waldo Emerson", "\"Do what you can, with what you have, where you are.\" — Theodore Roosevelt", "\"Quiet progress speaks louder than loud promises.\"", "\"Consistency compounds faster than perfection.\"", "\"Breathe in calm, breathe out doubt.\"", "\"Progress is still progress, no matter how small.\"", "\"Tomorrow's strength is built by today's calm focus.\""];
+        }
+        const _quotes = window._gymyMotQuotes;
+        let _qi = Math.floor(Math.random() * _quotes.length);
+        loading.innerHTML = `<div class="ai-quote-thinking"><span class="ai-pulse-orb" aria-hidden="true"><span class="ai-hourglass-spin" style="font-size:0.95rem; line-height:1;">⏳</span></span><span class="ai-quote-text" id="aiHypeWord">${_quotes[_qi]}</span></div>`;
         box.appendChild(loading);
         if (window._aiHypeTimer) clearInterval(window._aiHypeTimer);
-        let _hi = 0;
         window._aiHypeTimer = setInterval(() => {
           const el = document.getElementById('aiHypeWord');
           if (!el || !aiBusy) { clearInterval(window._aiHypeTimer); window._aiHypeTimer = null; return; }
-          _hi = (_hi + 1) % hypeWords.length;
-          el.textContent = hypeWords[_hi];
-        }, 1250);
+          el.classList.add('fading');
+          setTimeout(() => {
+            const el2 = document.getElementById('aiHypeWord');
+            if (!el2 || !aiBusy) return;
+            let nextIdx = _qi;
+            if (_quotes.length > 1) {
+              while (nextIdx === _qi) nextIdx = Math.floor(Math.random() * _quotes.length);
+            }
+            _qi = nextIdx;
+            el2.textContent = _quotes[_qi];
+            el2.classList.remove('fading');
+          }, 660);
+        }, 4500);
       }
 
       box.scrollTop = box.scrollHeight;
@@ -5756,9 +7804,11 @@
         history.push({ role: 'model', text: cleanText || 'הנה החישוב:', rawModelText: rawText, actionData });
       } catch (err) {
         const em = err?.message || '';
-        const friendly = /high demand|overloaded|temporar|503|429|timeout/i.test(em)
-          ? 'יש עומס זמני קטן בשרתים כרגע 😅 נסה לשלוח שוב בעוד כמה שניות 🔄'
-          : `לא הצלחתי להתחבר כרגע (${em}). בדוק חיבור אינטרנט ושהמפתח ב-⚙️ תקין.`;
+        const friendly = (/failed to fetch|networkerror/i.test(em) && window.__IS_PRIVATE_PREVIEW__)
+          ? 'התצוגה המקדימה כאן רצה בסביבה סגורה שלא מאפשרת קריאות רשת חיצוניות לצ\'אט AI. בגרסה המלאה (GitHub Pages) הצ\'אט עובד רגיל.'
+          : /high demand|overloaded|temporar|503|429|timeout/i.test(em)
+            ? 'יש עומס זמני קטן בשרתים כרגע. נסה לשלוח שוב בעוד כמה שניות.'
+            : `לא הצלחתי להתחבר כרגע (${em}). בדוק חיבור אינטרנט ונסה שוב.`;
         history.push({ role: 'model', text: friendly });
       } finally {
         aiBusy = false;
@@ -5830,17 +7880,29 @@
       }
     });
 
-    document.getElementById('openAiChatBtn').addEventListener('click', () => {
+    window.openAiOverlay = function(channel = null) {
+      if (channel) {
+        activeAiChannel = channel;
+        document.querySelectorAll('[data-ai-channel], .ai-ch-btn, .ai-tab-btn').forEach(b => {
+          const ch = b.dataset.aiChannel || b.dataset.channel;
+          if (ch) b.classList.toggle('active', ch === channel);
+        });
+      }
+      if (typeof window.closeFabMenu === 'function') window.closeFabMenu();
       document.getElementById('aiOverlay').classList.add('open');
+      const fabWrap = document.getElementById('fabSpeedDial');
+      if (fabWrap) fabWrap.classList.add('hidden-by-modal');
       document.getElementById('aiApiKeyInput').value = getAiKey();
       document.getElementById('aiKeyPanel').style.display = 'none';
       syncAiTargetDaySelect();
       document.getElementById('aiTargetTimeInput').value = getNowHHMM();
       renderAiMessages();
-    });
+    };
 
     document.getElementById('closeAiChatBtn').addEventListener('click', () => {
       document.getElementById('aiOverlay').classList.remove('open');
+      const fabWrap = document.getElementById('fabSpeedDial');
+      if (fabWrap) fabWrap.classList.remove('hidden-by-modal');
     });
 
     document.getElementById('aiSettingsToggleBtn').addEventListener('click', () => {
@@ -6166,7 +8228,7 @@
 
     document.getElementById('jumpAiFromLiftsBtn')?.addEventListener('click', () => {
       activeAiChannel = 'strength';
-      document.getElementById('openAiChatBtn')?.click();
+      window.openAiOverlay();
     });
     function triggerYesterdaySummary() {
       const yIdx = currentIndex > 0 ? currentIndex - 1 : -1;
@@ -6204,7 +8266,7 @@
       ].join('\n');
       const shortLabel = `⏪ סיכום אתמול (${fmtDateHe(yDay.date)})`;
       activeAiChannel = 'insights';
-      document.getElementById('openAiChatBtn')?.click();
+      window.openAiOverlay();
       setTimeout(() => {
         if (!getAiKey().trim()) {
           document.getElementById('aiKeyPanel').style.display = 'none';
@@ -6309,7 +8371,7 @@
       ].join('\n');
       const shortLabel = '🏋️ איזה אימון כדאי לי לעשות היום?';
       activeAiChannel = 'insights';
-      document.getElementById('openAiChatBtn')?.click();
+      window.openAiOverlay();
       setTimeout(() => {
         if (!getAiKey().trim()) {
           document.getElementById('aiKeyPanel').style.display = 'none';
@@ -6353,7 +8415,7 @@
         `חשוב: הימנע מלהמליץ על אוכל מבחוץ/מסעדות/משלוחים! המלץ על אוכל ביתי וזמין בלבד (אלא אם אני מבקש במפורש בחירה מבחוץ בהודעת המשך).`
       ].join('\n');
       activeAiChannel = 'insights';
-      document.getElementById('openAiChatBtn')?.click();
+      window.openAiOverlay();
       setTimeout(() => {
         if (!getAiKey().trim()) {
           document.getElementById('aiKeyPanel').style.display = 'none';
@@ -6413,11 +8475,11 @@
     });
     document.getElementById('jumpAiStrengthBtn')?.addEventListener('click', () => {
       activeAiChannel = 'strength';
-      document.getElementById('openAiChatBtn')?.click();
+      window.openAiOverlay();
     });
     document.getElementById('jumpAiCardioBtn')?.addEventListener('click', () => {
       activeAiChannel = 'cardio';
-      document.getElementById('openAiChatBtn')?.click();
+      window.openAiOverlay();
     });
 
 
@@ -6714,7 +8776,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v88'
+        appVersion: 'v112'
       };
     }
 
@@ -7316,6 +9378,1340 @@
     window.addEventListener('load', () => { forceTopNow(); setTimeout(forceTopNow, 80); setTimeout(forceTopNow, 260); });
     window.addEventListener('pageshow', () => { forceTopNow(); setTimeout(forceTopNow, 60); });
 
+  
+    // ===== Samsung Health-style KPI Drill-Down Overlay (Day & Week Modes + Swipe) =====
+    let drillMetric = 'balance';
+    let drillMode = 'day'; // 'day' | 'week'
+    let drillIndex = 0;
+    let drillWeekIdx = 0;
+    let drillWeeksCache = [];
+
+    const DRILL_METRICS = [
+      { id: 'balance', label: 'מאזן', title: '⚖️ מאזן קלורי יומי', wTitle: '⚖️ מאזן קלורי שבועי' },
+      { id: 'calories', label: 'קלוריות', title: '🔥 סך קלוריות', wTitle: '🔥 קלוריות שבועי' },
+      { id: 'protein', label: 'חלבון', title: '🥩 סך חלבון', wTitle: '🥩 חלבון שבועי' },
+      { id: 'workouts', label: 'אימונים', title: '🏃 שריפה וצעדים', wTitle: '🏃 אימונים שבועי' },
+      { id: 'zone', label: 'זון דופק', title: '💓 זון דופק אירובי', wTitle: '💓 זון דופק שבועי' }
+    ];
+
+    function fmtShortHeDate(dateStr) {
+      const wdShort = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+      const months = ['בינו׳', 'בפבר׳', 'במרץ', 'באפר׳', 'במאי', 'ביוני', 'ביולי', 'באוג׳', 'בספט׳', 'באוק׳', 'בנוב׳', 'בדצמ׳'];
+      const [yy, mm, dd] = String(dateStr || '').split('-').map(Number);
+      if (!yy || !mm || !dd) return dateStr || '—';
+      const dt = new Date(yy, mm - 1, dd);
+      return `יום ${wdShort[dt.getDay()]}, ${dd} ${months[mm - 1]}`;
+    }
+
+    function getSunKey(dateStr) {
+      const [yy, mm, dd] = String(dateStr || '').split('-').map(Number);
+      if (!yy || !mm || !dd) return '';
+      const dt = new Date(yy, mm - 1, dd);
+      dt.setDate(dt.getDate() - dt.getDay());
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function buildDrillWeeks() {
+      const map = new Map();
+      days.forEach((d, idx) => {
+        if (!d || !d.date) return;
+        const wk = getSunKey(d.date);
+        if (!wk) return;
+        if (!map.has(wk)) {
+          const [yy, mm, dd] = wk.split('-').map(Number);
+          const sat = new Date(yy, mm - 1, dd + 6);
+          const satKey = `${sat.getFullYear()}-${String(sat.getMonth() + 1).padStart(2, '0')}-${String(sat.getDate()).padStart(2, '0')}`;
+          map.set(wk, { sunKey: wk, satKey, items: [] });
+        }
+        map.get(wk).items.push({ day: d, idx });
+      });
+      return Array.from(map.values()).sort((a, b) => a.sunKey.localeCompare(b.sunKey));
+    }
+
+    function openKpiDrill(metric, dayIdx, mode = 'day', targetSunKey = null) {
+      if (!days || days.length === 0) return;
+      drillMetric = metric || 'balance';
+      drillMode = mode === 'week' ? 'week' : 'day';
+      drillIndex = Math.max(0, Math.min(days.length - 1, Number.isFinite(dayIdx) ? dayIdx : currentIndex));
+      drillWeeksCache = buildDrillWeeks();
+      if (drillMode === 'week') {
+        const keyToFind = targetSunKey || getSunKey(days[drillIndex]?.date);
+        const wi = drillWeeksCache.findIndex((w) => w.sunKey === keyToFind);
+        drillWeekIdx = wi >= 0 ? wi : Math.max(0, drillWeeksCache.length - 1);
+      }
+      document.getElementById('kpiDrillOverlay')?.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      renderKpiDrill();
+    }
+
+    function closeKpiDrill() {
+      document.getElementById('kpiDrillOverlay')?.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function getMetricValueForDay(dObj, metric) {
+      const st = computeDayStats(dObj);
+      const sp = getDayGoalSpec(dObj);
+      const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+      const wNow = Number(dObj?.measurements?.weight) || Number(prof?.weight) || 75;
+      const bmr = wNow > 0 ? Math.round(wNow * 21) : Math.round(Math.abs(st.bmr || 0));
+      const budget = Math.max(0, Math.round(bmr + Math.round(bmr * 0.10) + (st.netBurn || 0) + sp.target));
+      const protTarget = Math.max(40, Math.round(wNow * getProteinPerKg(prof, sp.mode)));
+      if (metric === 'balance') {
+        const ev = evaluateDayBalancePct(dObj, st);
+        return { val: Math.round(st.dailyBalance), target: sp.target, pct: ev.pct, ok: ev.status.kpiCls === 'c-green', color: ev.status.kpiCls === 'c-green' ? '#16a34a' : (ev.status.kpiCls === 'c-amber' ? '#f59e0b' : '#ef4444'), label: fmtSigned(st.dailyBalance), unit: `יעד: <span dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${fmtSigned(sp.target)}</span> • ${GOAL_TARGETS[sp.mode]?.label || ''}`, ev, st, sp, bmr, budget, wNow };
+      }
+      if (metric === 'calories') {
+        const pct = budget > 0 ? (st.totalCals / budget) * 100 : 0;
+        const ok = pct >= 90 && pct <= 110;
+        return { val: Math.round(st.totalCals), target: budget, pct, ok, color: ok ? '#16a34a' : (pct > 110 ? '#ef4444' : '#f59e0b'), label: fmtNum(st.totalCals), unit: 'קלוריות נאכלו', st, sp, bmr, budget, wNow };
+      }
+      if (metric === 'protein') {
+        const pct = protTarget > 0 ? (st.proteinTotal / protTarget) * 100 : 0;
+        const secPct = st.proteinTotal > 0 ? Math.round((st.proteinOther / st.proteinTotal) * 100) : 0;
+        const ok = st.proteinTotal >= protTarget && secPct <= 20;
+        const color = secPct > 30 ? '#ef4444' : (secPct > 20 ? '#f59e0b' : (st.proteinTotal >= protTarget ? '#16a34a' : '#2563eb'));
+        return { val: Math.round(st.proteinTotal * 10) / 10, target: protTarget, pct, ok, color, secPct, label: `${fmtNum(st.proteinTotal, 1)} ג׳`, unit: `יעד: ${fmtNum(protTarget)} ג׳`, st, sp, wNow };
+      }
+      if (metric === 'workouts') {
+        const steps = Number(dObj?.workouts?.steps?.count) || 0;
+        const burn = Math.round(st.netBurn || 0);
+        return { val: burn, target: Math.max(500, burn), pct: burn > 0 ? Math.min(100, (burn / 600) * 100) : 0, ok: burn >= 300 || steps >= 8000, color: '#4f46e5', steps, label: fmtNum(burn), unit: 'קלוריות שריפה (נטו)', st, sp, wNow };
+      }
+      const wObj = dObj?.workouts || {};
+      const zones = [];
+      if (Number(wObj.cardio1?.zone) > 0) zones.push({ name: 'אירובי 1', z: Number(wObj.cardio1.zone), mins: Number(wObj.cardio1.minutes) || 0, desc: wObj.cardio1.desc || '' });
+      if (Number(wObj.cardio2?.zone) > 0) zones.push({ name: 'אירובי 2', z: Number(wObj.cardio2.zone), mins: Number(wObj.cardio2.minutes) || 0, desc: wObj.cardio2.desc || '' });
+      const totalMins = zones.reduce((s, x) => s + (x.mins || 1), 0);
+      const avgZ = zones.length > 0 ? Math.round((zones.reduce((s, x) => s + x.z * (x.mins || 1), 0) / totalMins) * 100) / 100 : 0;
+      const estHr = avgZ > 0 ? Math.round(110 + (avgZ - 2.0) / 0.05) : 0;
+      return { val: avgZ, target: 4.0, pct: avgZ > 0 ? Math.min(100, (avgZ / 5) * 100) : 0, ok: avgZ >= 2.0 && avgZ <= 3.5, color: '#db2777', estHr, zones, label: avgZ > 0 ? avgZ.toFixed(2) : '—', unit: avgZ > 0 ? `דופק ממוצע משוער: ~${estHr} BPM` : 'אין אירובי עם zone היום', st, sp, wNow };
+    }
+
+    function getMetricValueForWeek(wkObj, metric) {
+      const logged = wkObj.items.filter(({ day }) => {
+        const s = computeDayStats(day);
+        return (Array.isArray(day.meals) && day.meals.length > 0) || (s.totalCals || 0) > 0;
+      });
+      const active = logged.length > 0 ? logged : wkObj.items;
+      let totBal = 0, totTarget = 0, totCals = 0, totBudget = 0, totPro = 0, totOther = 0, totProTarget = 0, totBurn = 0, totSteps = 0, zSum = 0, zWeight = 0;
+      const modeCounts = {};
+      const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+      active.forEach(({ day }) => {
+        const st = computeDayStats(day);
+        const sp = getDayGoalSpec(day);
+        const wNow = Number(day?.measurements?.weight) || Number(prof?.weight) || 75;
+        const bmr = wNow > 0 ? Math.round(wNow * 21) : Math.round(Math.abs(st.bmr || 0));
+        totBal += (st.dailyBalance || 0);
+        totTarget += (sp.target || 0);
+        totCals += (st.totalCals || 0);
+        totBudget += Math.max(0, Math.round(bmr + Math.round(bmr * 0.10) + (st.netBurn || 0) + sp.target));
+        totPro += (st.proteinTotal || 0);
+        totOther += (st.proteinOther || 0);
+        totProTarget += Math.max(40, Math.round(wNow * getProteinPerKg(prof, sp.mode)));
+        totBurn += (st.netBurn || 0);
+        totSteps += Number(day?.workouts?.steps?.count) || 0;
+        const w = day.workouts || {};
+        if (Number(w.cardio1?.zone) > 0) { const m = Number(w.cardio1.minutes) || 1; zSum += Number(w.cardio1.zone) * m; zWeight += m; }
+        if (Number(w.cardio2?.zone) > 0) { const m = Number(w.cardio2.minutes) || 1; zSum += Number(w.cardio2.zone) * m; zWeight += m; }
+        modeCounts[sp.mode] = (modeCounts[sp.mode] || 0) + 1;
+      });
+      const domMode = Object.keys(modeCounts).sort((a, b) => modeCounts[b] - modeCounts[a])[0] || 'cut';
+      const loggedCount = logged.length;
+      if (metric === 'balance') {
+        const actual = Math.round(totBal);
+        const target = Math.round(totTarget);
+        const pct = domMode === 'cut'
+          ? (target < 0 ? (-actual / Math.abs(target)) * 100 : (actual <= 0 ? 100 : 0))
+          : (target > 0 ? (actual / target) * 100 : (actual >= 0 ? 100 : 0));
+        const stCls = classifyGoalStatus(domMode, pct, actual - target);
+        const color = stCls.kpiCls === 'c-green' ? '#16a34a' : (stCls.kpiCls === 'c-amber' ? '#f59e0b' : '#ef4444');
+        return { val: actual, target, pct, color, status: stCls, domMode, loggedCount, label: fmtSigned(actual), unit: `יעד: <span dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${fmtSigned(target)}</span> • ${GOAL_TARGETS[domMode]?.label || ''} • ${loggedCount} ימים`, active };
+      }
+      if (metric === 'calories') {
+        const pct = totBudget > 0 ? (totCals / totBudget) * 100 : 0;
+        const color = (pct >= 90 && pct <= 110) ? '#16a34a' : (pct > 110 ? '#ef4444' : '#f59e0b');
+        return { val: Math.round(totCals), target: Math.round(totBudget), pct, color, loggedCount, label: fmtNum(Math.round(totCals)), unit: `קלוריות שבועי (${loggedCount} ימים)`, active };
+      }
+      if (metric === 'protein') {
+        const pct = totProTarget > 0 ? (totPro / totProTarget) * 100 : 0;
+        const secPct = totPro > 0 ? Math.round((totOther / totPro) * 100) : 0;
+        const color = secPct > 30 ? '#ef4444' : (secPct > 20 ? '#f59e0b' : (totPro >= totProTarget ? '#16a34a' : '#2563eb'));
+        return { val: Math.round(totPro), target: Math.round(totProTarget), pct, color, secPct, loggedCount, label: `${fmtNum(Math.round(totPro))} ג׳`, unit: `יעד: ${fmtNum(Math.round(totProTarget))} ג׳ • משני ${secPct}%`, active };
+      }
+      if (metric === 'workouts') {
+        return { val: Math.round(totBurn), target: Math.max(1500, Math.round(totBurn)), pct: totBurn > 0 ? Math.min(100, (totBurn / 3000) * 100) : 0, color: '#4f46e5', totSteps, loggedCount, label: fmtNum(Math.round(totBurn)), unit: `קלוריות שריפה • ${fmtNum(totSteps)} צעדים`, active };
+      }
+      const avgZ = zWeight > 0 ? Math.round((zSum / zWeight) * 100) / 100 : 0;
+      const estHr = avgZ > 0 ? Math.round(110 + (avgZ - 2.0) / 0.05) : 0;
+      return { val: avgZ, target: 4.0, pct: avgZ > 0 ? Math.min(100, (avgZ / 5) * 100) : 0, color: '#db2777', estHr, loggedCount, label: avgZ > 0 ? avgZ.toFixed(2) : '—', unit: avgZ > 0 ? `דופק שבועי משוער: ~${estHr} BPM` : 'אין אירובי עם zone בשבוע זה', active };
+    }
+
+    function fmtShortDayMonth(iso) {
+      const p = String(iso || '').split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}` : iso;
+    }
+
+    function renderKpiDrill() {
+      const meta = DRILL_METRICS.find((m) => m.id === drillMetric) || DRILL_METRICS[0];
+      const chipsEl = document.getElementById('kpiDrillChips');
+      chipsEl.innerHTML = '';
+
+      // Mode toggle chips (יומי / שבועי)
+      [{ id: 'day', label: 'יומי' }, { id: 'week', label: 'שבועי' }].forEach((md) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'kpi-drill-chip' + (md.id === drillMode ? ' active' : '');
+        b.style.background = md.id === drillMode ? '#1d4ed8' : '#eff6ff';
+        b.style.color = md.id === drillMode ? '#fff' : '#1d4ed8';
+        b.style.borderColor = '#1d4ed8';
+        b.textContent = md.label;
+        b.addEventListener('click', () => {
+          drillMode = md.id;
+          if (drillMode === 'week') {
+            drillWeeksCache = buildDrillWeeks();
+            const wi = drillWeeksCache.findIndex((w) => w.sunKey === getSunKey(days[drillIndex]?.date));
+            drillWeekIdx = wi >= 0 ? wi : Math.max(0, drillWeeksCache.length - 1);
+          }
+          renderKpiDrill();
+        });
+        chipsEl.appendChild(b);
+      });
+
+      const sep = document.createElement('span');
+      sep.style.cssText = 'width:1px; background:#cbd5e1; margin:4px 2px; flex-shrink:0;';
+      chipsEl.appendChild(sep);
+
+      DRILL_METRICS.forEach((m) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'kpi-drill-chip' + (m.id === drillMetric ? ' active' : '');
+        b.textContent = m.label;
+        b.addEventListener('click', () => { drillMetric = m.id; renderKpiDrill(); });
+        chipsEl.appendChild(b);
+      });
+
+      if (drillMode === 'week') {
+        drillWeeksCache = buildDrillWeeks();
+        drillWeekIdx = Math.max(0, Math.min(drillWeeksCache.length - 1, drillWeekIdx));
+        const wk = drillWeeksCache[drillWeekIdx];
+        if (!wk) return;
+        document.getElementById('kpiDrillTitle').textContent = meta.wTitle;
+        document.getElementById('kpiDrillDatePill').innerHTML = `שבוע <span dir="ltr">${fmtShortDayMonth(wk.sunKey)} – ${fmtShortDayMonth(wk.satKey)}</span>`;
+        document.getElementById('kpiDrillPrevBtn').disabled = drillWeekIdx <= 0;
+        document.getElementById('kpiDrillNextBtn').disabled = drillWeekIdx >= drillWeeksCache.length - 1;
+        const hintEl = document.querySelector('.kpi-drill-hint');
+        if (hintEl) hintEl.textContent = 'החלק ימינה או שמאלה למעבר בין שבועות';
+
+        const info = getMetricValueForWeek(wk, drillMetric);
+        const barPct = Math.max(0, Math.min(100, Math.abs(info.pct || 0)));
+        const hero = document.getElementById('kpiDrillHeroCard');
+        const rightStats = drillMetric === 'balance'
+          ? `<div>${info.status.emoji} ${info.status.label} (${Math.round(info.pct)}%)</div><div>ימים מתועדים: ${info.loggedCount}</div><div>מטרה: ${GOAL_TARGETS[info.domMode]?.label || ''}</div>`
+          : `<div>ימים מתועדים: ${info.loggedCount}</div><div>${Math.round(info.pct)}% מהיעד</div>`;
+        hero.innerHTML = `
+          <div class="kpi-drill-hero-top">
+            <div>
+              <div class="kpi-drill-big" style="color:${info.color};">${info.label}</div>
+              <div class="kpi-drill-unit">${info.unit}</div>
+            </div>
+            <div class="kpi-drill-stats">${rightStats}</div>
+          </div>
+          <div class="kpi-drill-bar-bg"><div class="kpi-drill-bar-fill" style="width:${barPct}%; background:${info.color};"></div></div>
+          <div class="kpi-drill-bar-labels"><span>0</span><span><span dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${drillMetric === 'balance' ? fmtSigned(info.target) : fmtNum(info.target)}</span> 🎯</span></div>
+        `;
+
+        // Breakdown = each day in this week (tap any day to jump to day drill!)
+        const bd = document.getElementById('kpiDrillBreakdownCard');
+        const rowsHtml = wk.items.map(({ day, idx }) => {
+          const di = getMetricValueForDay(day, drillMetric);
+          return `<div class="kpi-drill-row" data-open-day="${idx}" style="cursor:pointer;"><span class="kpi-drill-row-title">${fmtShortHeDate(day.date)}</span><span class="kpi-drill-row-val" style="color:${di.color};">${di.label}</span></div>`;
+        }).join('');
+        bd.innerHTML = `<div style="font-size:0.86rem; font-weight:900; color:var(--text); margin-bottom:6px;">פירוט ימי השבוע (לחץ לצלילה ליום)</div>${rowsHtml}`;
+        bd.querySelectorAll('[data-open-day]').forEach((el) => {
+          el.addEventListener('click', () => {
+            drillMode = 'day';
+            drillIndex = Number(el.dataset.openDay);
+            renderKpiDrill();
+          });
+        });
+
+        // 12-week trend chart!
+        const startW = Math.max(0, drillWeekIdx - 11);
+        const wSlice = [];
+        for (let i = startW; i <= drillWeekIdx; i++) {
+          wSlice.push({ wi: i, wk: drillWeeksCache[i], info: getMetricValueForWeek(drillWeeksCache[i], drillMetric) });
+        }
+        const maxVal = Math.max(1, ...wSlice.map((s) => Math.abs(s.info.val || 0)));
+        const avgVal = wSlice.reduce((a, s) => a + (s.info.val || 0), 0) / Math.max(1, wSlice.length);
+        const avgPosPct = Math.max(8, Math.min(92, (Math.abs(avgVal) / maxVal) * 100));
+        const avgText = drillMetric === 'balance' ? fmtSigned(Math.round(avgVal)) : (drillMetric === 'zone' ? avgVal.toFixed(2) : fmtNum(Math.round(avgVal)));
+
+        const barsHtml = wSlice.map((s) => {
+          const hPct = Math.max(8, Math.round((Math.abs(s.info.val || 0) / maxVal) * 78));
+          const valTxt = drillMetric === 'balance' ? fmtSigned(s.info.val) : (drillMetric === 'zone' ? (s.info.val > 0 ? s.info.val.toFixed(1) : '—') : fmtNum(Math.round(s.info.val)));
+          const lbl = fmtShortDayMonth(s.wk.sunKey);
+          return `
+            <div class="kpi-drill-barcol${s.wi === drillWeekIdx ? ' selected' : ''}" data-jump-wk="${s.wi}">
+              <span class="kpi-drill-barnum">${valTxt}</span>
+              <div class="kpi-drill-bar" style="height:${hPct}px; background:${s.info.color};"></div>
+              <span class="kpi-drill-daylbl" dir="ltr">${lbl}</span>
+            </div>
+          `;
+        }).join('');
+        const tc = document.getElementById('kpiDrillTrendCard');
+        tc.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.86rem; font-weight:900; color:var(--text);">12 השבועות האחרונים</span>
+            <span style="font-size:0.74rem; color:#475569; font-weight:800;">ממוצע: <span dir="ltr">${avgText}</span></span>
+          </div>
+          <div style="overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:4px;">
+            <div class="kpi-drill-7d-wrap" style="grid-template-columns:repeat(${wSlice.length}, minmax(40px, 1fr)); min-width:${Math.max(100, wSlice.length * 46)}px;">
+              <div class="kpi-drill-avgline" style="bottom:${Math.round(18 + avgPosPct * 0.72)}px;"></div>
+              ${barsHtml}
+            </div>
+          </div>
+        `;
+        tc.querySelectorAll('[data-jump-wk]').forEach((el) => {
+          el.addEventListener('click', () => { drillWeekIdx = Number(el.dataset.jumpWk); renderKpiDrill(); });
+        });
+        return;
+      }
+
+      // ===== DAY MODE =====
+      const dObj = days[drillIndex];
+      if (!dObj) return;
+      document.getElementById('kpiDrillTitle').textContent = meta.title;
+      document.getElementById('kpiDrillDatePill').textContent = fmtShortHeDate(dObj.date);
+      document.getElementById('kpiDrillPrevBtn').disabled = drillIndex <= 0;
+      document.getElementById('kpiDrillNextBtn').disabled = drillIndex >= days.length - 1;
+      const hintEl = document.querySelector('.kpi-drill-hint');
+      if (hintEl) hintEl.textContent = 'החלק ימינה או שמאלה למעבר בין ימים';
+
+      const info = getMetricValueForDay(dObj, drillMetric);
+      const hero = document.getElementById('kpiDrillHeroCard');
+      const barPct = Math.max(0, Math.min(100, Math.abs(info.pct || 0)));
+
+      let statsHtml = '';
+      if (drillMetric === 'balance') {
+        statsHtml = `<div>${info.ev.status.emoji} ${info.ev.status.label} (${Math.round(info.ev.pct)}%)</div><div>אכילה: ${fmtNum(info.st.totalCals)} קל׳</div><div>משקל: ${info.wNow} ק״ג</div>`;
+      } else if (drillMetric === 'calories') {
+        const rem = Math.round(info.budget - info.st.totalCals);
+        statsHtml = `<div>יעד: ${fmtNum(info.budget)} קל׳</div><div>${rem >= 0 ? 'נותרו: ' + fmtNum(rem) : 'עודף: +' + fmtNum(Math.abs(rem))}</div><div>TEF: ${fmtNum(Math.round(Math.abs(info.st.tefCals || 0)))} קל׳</div>`;
+      } else if (drillMetric === 'protein') {
+        statsHtml = `<div>נקי: ${fmtNum(info.st.proteinClean, 1)} ג׳</div><div>משני: ${fmtNum(info.st.proteinOther, 1)} ג׳ (${info.secPct}%)</div><div>משקל: ${info.wNow} ק״ג</div>`;
+      } else if (drillMetric === 'workouts') {
+        const w = dObj.workouts || {};
+        statsHtml = `<div>צעדים: ${fmtNum(info.steps)}</div><div>כוח+בטן: ${fmtNum((Number(w.strength?.calories) || 0) + (Number(w.abs?.calories) || 0))} קל׳</div><div>אירובי: ${fmtNum((Number(w.cardio1?.calories) || 0) + (Number(w.cardio2?.calories) || 0))} קל׳</div>`;
+      } else {
+        statsHtml = `<div>${info.zones.length} אימוני אירובי</div><div>שריפה כוללת: ${fmtNum(info.st.netBurn)} קל׳</div>`;
+      }
+
+      hero.innerHTML = `
+        <div class="kpi-drill-hero-top">
+          <div>
+            <div class="kpi-drill-big" style="color:${info.color};">${info.label}</div>
+            <div class="kpi-drill-unit">${info.unit}</div>
+          </div>
+          <div class="kpi-drill-stats">${statsHtml}</div>
+        </div>
+        <div class="kpi-drill-bar-bg"><div class="kpi-drill-bar-fill" style="width:${barPct}%; background:${info.color};"></div></div>
+        <div class="kpi-drill-bar-labels"><span>0</span><span><span dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${drillMetric === 'balance' ? fmtSigned(info.target) : fmtNum(info.target)}</span> 🎯</span></div>
+      `;
+
+      const bd = document.getElementById('kpiDrillBreakdownCard');
+      let bdTitle = 'פירוט היום';
+      let bdRows = '';
+      if (drillMetric === 'balance') {
+        bdTitle = 'פירוט מאזן היום';
+        bdRows = `
+          <div class="kpi-drill-row"><span class="kpi-drill-row-title">🍽️ אכילה (קלוריות נכנסות)</span><span class="kpi-drill-row-val">+${fmtNum(info.st.totalCals)}</span></div>
+          <div class="kpi-drill-row"><span class="kpi-drill-row-title">🛌 BMR מנוחה</span><span class="kpi-drill-row-val">-${fmtNum(Math.round(Math.abs(info.st.bmr || info.bmr)))}</span></div>
+          <div class="kpi-drill-row"><span class="kpi-drill-row-title">🔥 אפקט תרמי (TEF)</span><span class="kpi-drill-row-val">-${fmtNum(Math.round(Math.abs(info.st.tefCals || 0)))}</span></div>
+          <div class="kpi-drill-row"><span class="kpi-drill-row-title">🏃 אימונים וצעדים (נטו)</span><span class="kpi-drill-row-val">-${fmtNum(Math.round(info.st.netBurn || 0))}</span></div>
+          <div class="kpi-drill-row"><span class="kpi-drill-row-title" style="font-weight:900;">⚖️ מאזן יומי סופי</span><span class="kpi-drill-row-val" style="color:${info.color}; font-size:0.95rem;">${fmtSigned(info.st.dailyBalance)}</span></div>
+        `;
+      } else if (drillMetric === 'calories' || drillMetric === 'protein') {
+        bdTitle = drillMetric === 'calories' ? `ארוחות היום (${(dObj.meals || []).length})` : 'מקורות חלבון היום';
+        const meals = dObj.meals || [];
+        bdRows = meals.length
+          ? meals.map((m) => `<div class="kpi-drill-row"><span class="kpi-drill-row-title">${m.time ? m.time + ' • ' : ''}${escapeHtml(cleanMealTitle(m))}</span><span class="kpi-drill-row-val">${drillMetric === 'calories' ? fmtNum(Number(m.calories) || 0) + ' קל׳' : fmtNum(Number(m.proteinTotal) || 0, 1) + ' ג׳'}</span></div>`).join('')
+          : '<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:8px;">לא הוזנו ארוחות ביום זה</div>';
+      } else if (drillMetric === 'workouts') {
+        bdTitle = 'אימונים וצעדים ביום זה';
+        const w = dObj.workouts || {};
+        const wr = [];
+        if (w.strength && (w.strength.desc || Number(w.strength.calories) > 0)) wr.push(['💪 ' + (w.strength.desc || 'כוח'), fmtNum(Number(w.strength.calories) || 0) + ' קל׳']);
+        if (w.abs && (w.abs.desc || Number(w.abs.calories) > 0)) wr.push(['🔥 ' + (w.abs.desc || 'בטן/ליבה'), fmtNum(Number(w.abs.calories) || 0) + ' קל׳']);
+        if (w.cardio1 && (w.cardio1.desc || Number(w.cardio1.calories) > 0)) wr.push(['🏃 ' + (w.cardio1.desc || 'אירובי 1'), fmtNum(Number(w.cardio1.calories) || 0) + ' קל׳']);
+        if (w.cardio2 && (w.cardio2.desc || Number(w.cardio2.calories) > 0)) wr.push(['🏃 ' + (w.cardio2.desc || 'אירובי 2'), fmtNum(Number(w.cardio2.calories) || 0) + ' קל׳']);
+        if (Number(w.steps?.count) > 0) wr.push(['👟 ' + fmtNum(w.steps.count) + ' צעדים', fmtNum(Number(w.steps.calories) || 0) + ' קל׳']);
+        bdRows = wr.length
+          ? wr.map(([t, v]) => `<div class="kpi-drill-row"><span class="kpi-drill-row-title">${escapeHtml(t)}</span><span class="kpi-drill-row-val">${v}</span></div>`).join('')
+          : '<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:8px;">לא תועדו אימונים ביום זה</div>';
+      } else {
+        bdTitle = 'אימוני אירובי ודופק';
+        bdRows = info.zones.length
+          ? info.zones.map((z) => `<div class="kpi-drill-row"><span class="kpi-drill-row-title">💓 ${escapeHtml(z.name)}${z.desc ? ' • ' + escapeHtml(z.desc) : ''}</span><span class="kpi-drill-row-val">zone ${z.z.toFixed(2)}</span></div>`).join('')
+          : '<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:8px;">אין אירובי עם zone ביום זה</div>';
+      }
+      bd.innerHTML = `<div style="font-size:0.86rem; font-weight:900; color:var(--text); margin-bottom:6px;">${bdTitle}</div>${bdRows}`;
+
+      const startIdx = Math.max(0, drillIndex - 6);
+      const slice = [];
+      for (let i = startIdx; i <= drillIndex; i++) {
+        slice.push({ idx: i, day: days[i], info: getMetricValueForDay(days[i], drillMetric) });
+      }
+      const absVals = slice.map((s) => Math.abs(s.info.val || 0));
+      const maxVal = Math.max(1, ...absVals);
+      const avgVal = slice.reduce((acc, s) => acc + (s.info.val || 0), 0) / Math.max(1, slice.length);
+      const avgPosPct = Math.max(8, Math.min(92, (Math.abs(avgVal) / maxVal) * 100));
+      const avgText = drillMetric === 'balance' ? fmtSigned(Math.round(avgVal)) : (drillMetric === 'zone' ? avgVal.toFixed(2) : fmtNum(Math.round(avgVal)));
+
+      const barsHtml = slice.map((s) => {
+        const hPct = Math.max(8, Math.round((Math.abs(s.info.val || 0) / maxVal) * 78));
+        const valTxt = drillMetric === 'balance' ? fmtSigned(s.info.val) : (drillMetric === 'zone' ? (s.info.val > 0 ? s.info.val.toFixed(1) : '—') : fmtNum(Math.round(s.info.val)));
+        const isSel = s.idx === drillIndex;
+        return `
+          <div class="kpi-drill-barcol${isSel ? ' selected' : ''}" data-jump-idx="${s.idx}">
+            <span class="kpi-drill-barnum">${valTxt}</span>
+            <div class="kpi-drill-bar" style="height:${hPct}px; background:${s.info.color};"></div>
+            <span class="kpi-drill-daylbl" dir="ltr">${fmtShortDayMonth(s.day.date)}</span>
+          </div>
+        `;
+      }).join('');
+
+      const tc = document.getElementById('kpiDrillTrendCard');
+      tc.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.86rem; font-weight:900; color:var(--text);">7 הימים האחרונים</span>
+          <span style="font-size:0.74rem; color:#475569; font-weight:800;">ממוצע: <span dir="ltr">${avgText}</span></span>
+        </div>
+        <div class="kpi-drill-7d-wrap">
+          <div class="kpi-drill-avgline" style="bottom:${Math.round(18 + avgPosPct * 0.72)}px;"></div>
+          ${barsHtml}
+        </div>
+      `;
+      tc.querySelectorAll('[data-jump-idx]').forEach((el) => {
+        el.addEventListener('click', () => { drillIndex = Number(el.dataset.jumpIdx); renderKpiDrill(); });
+      });
+    }
+
+    function stepDrill(delta) {
+      if (drillMode === 'week') {
+        const nextW = drillWeekIdx + delta;
+        if (nextW >= 0 && nextW < drillWeeksCache.length) { drillWeekIdx = nextW; renderKpiDrill(); }
+      } else {
+        const nextD = drillIndex + delta;
+        if (nextD >= 0 && nextD < days.length) { drillIndex = nextD; renderKpiDrill(); }
+      }
+    }
+
+    document.getElementById('kpiDrillCloseBtn')?.addEventListener('click', closeKpiDrill);
+    document.getElementById('kpiDrillPrevBtn')?.addEventListener('click', () => stepDrill(-1));
+    document.getElementById('kpiDrillNextBtn')?.addEventListener('click', () => stepDrill(1));
+
+    (function attachDrillSwipe() {
+      const overlay = document.getElementById('kpiDrillOverlay');
+      if (!overlay) return;
+      let startX = 0, startY = 0, tracking = false, lastFire = 0;
+      const onStart = (x, y, target) => {
+        if (target && target.closest && target.closest('.kpi-drill-chips, button')) { tracking = false; return; }
+        startX = x; startY = y; tracking = true;
+      };
+      const onEnd = (x, y) => {
+        if (!tracking) return;
+        tracking = false;
+        const now = Date.now();
+        if (now - lastFire < 180) return;
+        const dx = x - startX;
+        const dy = y - startY;
+        if (Math.abs(dx) >= 22 && Math.abs(dx) > Math.abs(dy) * 1.05) {
+          lastFire = now;
+          if (dx > 0) stepDrill(1);
+          else stepDrill(-1);
+        }
+      };
+      overlay.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, { passive: true });
+      overlay.addEventListener('touchend', (e) => {
+        if (e.changedTouches && e.changedTouches[0]) onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }, { passive: true });
+      overlay.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'mouse' || e.pointerType === 'pen') {
+          onStart(e.clientX, e.clientY, e.target);
+        }
+      }, { passive: true });
+      overlay.addEventListener('pointerup', (e) => { onEnd(e.clientX, e.clientY); }, { passive: true });
+    })();
+
+    // Daily cards -> DAY mode; Weekly cards -> WEEK mode!
+    document.getElementById('kpiBalanceCard')?.addEventListener('click', () => openKpiDrill('balance', currentIndex, 'day'));
+    document.getElementById('kpiBurnCard')?.addEventListener('click', () => openKpiDrill('workouts', currentIndex, 'day'));
+    document.getElementById('kpiCaloriesCard')?.addEventListener('click', () => openKpiDrill('calories', currentIndex, 'day'));
+    document.getElementById('kpiProteinCard')?.addEventListener('click', () => openKpiDrill('protein', currentIndex, 'day'));
+    document.getElementById('kpiYesterdayCard')?.addEventListener('click', () => openKpiDrill('balance', Math.max(0, currentIndex - 1), 'day'));
+    document.getElementById('kpiWeekToYestCard')?.addEventListener('click', () => openKpiDrill('balance', currentIndex, 'week', getSunKey(days[currentIndex]?.date)));
+    document.getElementById('kpiPrevWeekCard')?.addEventListener('click', () => {
+      const curD = days[currentIndex];
+      const [cy, cm, cd] = String(curD?.date || '').split('-').map(Number);
+      if (cy && cm && cd) {
+        const dt = new Date(cy, cm - 1, cd);
+        dt.setDate(dt.getDate() - dt.getDay() - 7);
+        const prevSun = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        openKpiDrill('balance', currentIndex, 'week', prevSun);
+      } else {
+        openKpiDrill('balance', currentIndex, 'week');
+      }
+    });
+    document.getElementById('kpiAvgZoneCard')?.addEventListener('click', () => openKpiDrill('zone', currentIndex, 'day'));
+
+
+    // === v95: Delta-style floating + speed-dial FAB ===
+    (function initFabSpeedDial() {
+      const wrap = document.getElementById('fabSpeedDial');
+      const mainBtn = document.getElementById('fabMainBtn');
+      const backdrop = document.getElementById('fabBackdrop');
+      if (!wrap || !mainBtn || !backdrop) return;
+
+      window.closeFabMenu = () => {
+        wrap.classList.remove('open');
+        backdrop.classList.remove('open');
+        mainBtn.setAttribute('aria-expanded', 'false');
+      };
+
+      const toggleFab = () => {
+        const isOpen = wrap.classList.toggle('open');
+        backdrop.classList.toggle('open', isOpen);
+        mainBtn.setAttribute('aria-expanded', String(isOpen));
+      };
+
+      mainBtn.addEventListener('click', toggleFab);
+      backdrop.addEventListener('click', window.closeFabMenu);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') window.closeFabMenu();
+      });
+
+      wrap.querySelectorAll('.fab-item[data-fab-ch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ch = btn.dataset.fabCh;
+          window.closeFabMenu();
+          window.openAiOverlay(ch);
+        });
+      });
+
+      // Keep FAB hidden whenever drill-down overlay is open
+      const drillOv = document.getElementById('kpiDrillOverlay');
+      if (drillOv && 'MutationObserver' in window) {
+        new MutationObserver(() => {
+          const hide = drillOv.classList.contains('open') || document.getElementById('aiOverlay')?.classList.contains('open');
+          wrap.classList.toggle('hidden-by-modal', !!hide);
+        }).observe(drillOv, { attributes: true, attributeFilter: ['class'] });
+      }
+    })();
+
+    // === v95: Futuristic Scroll-Triggered Gauge & Bar Fill Animations ===
+    (function initScrollGaugeAnimations() {
+      const animateEl = (el) => {
+        if (!el) return;
+        el.dataset.inView = '1';
+        if (el.classList.contains('ring-arc') && el.dataset.targetOffset !== undefined) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              el.style.strokeDashoffset = el.dataset.targetOffset;
+            });
+          });
+        } else if (el.classList.contains('delta-batt-fill') && el.dataset.targetHeight !== undefined) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              el.style.height = el.dataset.targetHeight;
+            });
+          });
+        } else if (el.classList.contains('wk-bar-fill') && el.dataset.targetWidth !== undefined) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              el.style.width = el.dataset.targetWidth;
+            });
+          });
+        }
+      };
+
+      const resetEl = (el) => {
+        if (!el) return;
+        el.dataset.inView = '0';
+        if (el.classList.contains('ring-arc')) {
+          el.style.strokeDashoffset = el.dataset.circ || '257.6';
+        } else if (el.classList.contains('delta-batt-fill')) {
+          el.style.height = '0%';
+        } else if (el.classList.contains('wk-bar-fill')) {
+          el.style.width = '0%';
+        }
+      };
+
+      let observer = null;
+      if ('IntersectionObserver' in window) {
+        observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateEl(entry.target);
+            } else {
+              // Reset only when completely offscreen so scrolling back triggers fresh fill!
+              if (entry.boundingClientRect.top > window.innerHeight || entry.boundingClientRect.bottom < 0) {
+                resetEl(entry.target);
+              }
+            }
+          });
+        }, { threshold: 0.15 });
+      }
+
+      const animateChartSvg = (svg) => {
+        if (!svg || svg.dataset.chartAnimated === '1') return;
+        svg.dataset.chartAnimated = '1';
+        svg.querySelectorAll('.chart-anim-bar').forEach((bar) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('is-drawn')));
+        });
+        svg.querySelectorAll('.chart-anim-area').forEach((area) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => area.classList.add('is-drawn')));
+        });
+        svg.querySelectorAll('.chart-anim-dot').forEach((dot) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => dot.classList.add('is-drawn')));
+        });
+        svg.querySelectorAll('.chart-anim-line').forEach((line) => {
+          try {
+            const len = line.getTotalLength();
+            line.style.strokeDasharray = String(len);
+            line.style.strokeDashoffset = String(len);
+            line.getBoundingClientRect();
+            requestAnimationFrame(() => {
+              line.style.strokeDashoffset = '0';
+            });
+          } catch (e) {}
+        });
+      };
+
+      const resetChartSvg = (svg) => {
+        if (!svg) return;
+        svg.dataset.chartAnimated = '0';
+        svg.querySelectorAll('.chart-anim-bar, .chart-anim-area, .chart-anim-dot').forEach((el) => el.classList.remove('is-drawn'));
+        svg.querySelectorAll('.chart-anim-line').forEach((line) => {
+          try {
+            const len = line.getTotalLength();
+            line.style.strokeDasharray = String(len);
+            line.style.strokeDashoffset = String(len);
+          } catch (e) {}
+        });
+      };
+
+      let chartObserver = null;
+      if ('IntersectionObserver' in window) {
+        chartObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateChartSvg(entry.target);
+            } else if (entry.boundingClientRect.top > window.innerHeight || entry.boundingClientRect.bottom < 0) {
+              resetChartSvg(entry.target);
+            }
+          });
+        }, { threshold: 0.15 });
+      }
+
+      window.observeAnimatedGauges = () => {
+        const targets = document.querySelectorAll('.ring-arc, .delta-batt-fill, .wk-bar-fill');
+        targets.forEach((el) => {
+          if (observer) observer.observe(el);
+          const r = el.getBoundingClientRect();
+          if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) {
+            animateEl(el);
+          }
+        });
+        document.querySelectorAll('.chart-wrap svg').forEach((svg) => {
+          if (chartObserver) chartObserver.observe(svg);
+          const r = svg.getBoundingClientRect();
+          if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) {
+            animateChartSvg(svg);
+          }
+        });
+      };
+
+      // Auto-observe newly rendered charts/gauges when switching tabs or updating data
+      if ('MutationObserver' in window) {
+        let _moTimer = null;
+        new MutationObserver((muts) => {
+          // Only re-observe when a new SVG chart or gauge container is actually added (zero lag on taps!)
+          let hasChartAdd = false;
+          for (let i = 0; i < muts.length; i++) {
+            const added = muts[i].addedNodes;
+            for (let j = 0; j < added.length; j++) {
+              const n = added[j];
+              if (n && n.nodeType === 1 && (n.classList?.contains('chart-wrap') || n.querySelector?.('.chart-wrap svg'))) {
+                hasChartAdd = true;
+                break;
+              }
+            }
+            if (hasChartAdd) break;
+          }
+          if (!hasChartAdd) return;
+          if (_moTimer) clearTimeout(_moTimer);
+          _moTimer = setTimeout(() => window.observeAnimatedGauges(), 180);
+        }).observe(document.body, { childList: true, subtree: true });
+      }
+      // Trigger shortly after initial paint
+      setTimeout(() => window.observeAnimatedGauges(), 320);
+    })();
+
+
+    // === v98: Floating Body Measurements Sheet + Daily Weigh-in Reminder ===
+    (function initMeasQuickSheet() {
+      const overlay = document.getElementById('measQuickOverlay');
+      const backdrop = document.getElementById('measQuickBackdrop');
+      const closeBtn = document.getElementById('measQuickCloseBtn');
+      const saveBtn = document.getElementById('measQuickSaveBtn');
+      const fabMeasBtn = document.getElementById('fabMeasBtn');
+      const dateInp = document.getElementById('qmDate');
+      const dateDisp = document.getElementById('qmDateDisp');
+      const timeInp = document.getElementById('qmTime');
+      const timeDisp = document.getElementById('qmTimeDisp');
+      const wInp = document.getElementById('qmWeight');
+      const bmiInp = document.getElementById('qmBmi');
+      const wrInp = document.getElementById('qmWaistRel');
+      const wfInp = document.getElementById('qmWaistFlex');
+      const armInp = document.getElementById('qmArm');
+      const tgtInp = document.getElementById('qmTarget');
+      const tgtVal = document.getElementById('qmTargetVal');
+      const tgtMinus = document.getElementById('qmTargetMinusBtn');
+      const tgtPlus = document.getElementById('qmTargetPlusBtn');
+      const dayLbl = document.getElementById('measQuickDayLbl');
+      const lastPill = document.getElementById('measLastPill');
+      if (!overlay || !backdrop) return;
+
+      const getProfileDefaultTarget = () => {
+        const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+        if (prof && Number.isFinite(Number(prof.dailyTarget)) && Number(prof.dailyTarget) !== 0) return Number(prof.dailyTarget);
+        if (prof && prof.goal === 'bulk') return 250;
+        if (prof && prof.goal === 'maintain') return 0;
+        return -500;
+      };
+
+      const renderStepperVal = (num) => {
+        const n = Math.round(Number(num) || 0);
+        tgtInp.value = String(n);
+        if (tgtVal) {
+          tgtVal.value = String(n);
+          tgtVal.style.color = n < 0 ? '#34d399' : (n === 0 ? '#38bdf8' : '#fbbf24');
+        }
+      };
+      if (tgtVal) {
+        tgtVal.addEventListener('input', () => {
+          const parsed = Number(tgtVal.value);
+          if (Number.isFinite(parsed)) {
+            tgtInp.value = String(Math.round(parsed));
+            tgtVal.style.color = parsed < 0 ? '#34d399' : (parsed === 0 ? '#38bdf8' : '#fbbf24');
+          }
+        });
+      }
+
+      const formatShortDate = (iso) => {
+        if (!iso || !iso.includes('-')) return iso || '--/--/----';
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+      };
+
+      const loadDayIntoSheet = (targetIdx) => {
+        const day = days[targetIdx];
+        if (!day) return;
+        const m = day.measurements || {};
+        if (dayLbl) dayLbl.textContent = (typeof fmtDateHe === 'function') ? fmtDateHe(day.date) : day.date;
+        if (dateInp) dateInp.value = day.date || getLocalTodayIso();
+        if (dateDisp) dateDisp.textContent = formatShortDate(day.date || getLocalTodayIso());
+
+        const now = new Date();
+        const nowHHMM = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        const savedT = (m.weightTime && /^\d{2}:\d{2}$/.test(m.weightTime.trim())) ? m.weightTime.trim() : nowHHMM;
+        if (timeInp) timeInp.value = savedT;
+        if (timeDisp) timeDisp.textContent = savedT;
+
+        const lk = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(targetIdx) : null;
+        if (lastPill) {
+          lastPill.textContent = (lk && lk.weight > 0)
+            ? `משקל אחרון בשימוש לחישובים: ${lk.weight} ק"ג (${lk.source || 'עדכני'})`
+            : 'טרם הוזן משקל — הזן כדי להתחיל חישובים מדויקים';
+        }
+        wInp.value = (m.weight !== null && m.weight !== undefined) ? m.weight : '';
+        bmiInp.value = (m.bmi !== null && m.bmi !== undefined) ? m.bmi : '';
+        wrInp.value = (m.waistRelaxed !== null && m.waistRelaxed !== undefined) ? m.waistRelaxed : '';
+        wfInp.value = (m.waistFlexed !== null && m.waistFlexed !== undefined) ? m.waistFlexed : '';
+        armInp.value = (m.arm !== null && m.arm !== undefined) ? m.arm : '';
+
+        const _gs = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(day) : null;
+        const defT = (_gs && Number.isFinite(Number(_gs.target)))
+          ? Number(_gs.target)
+          : ((day.challengeTarget !== null && day.challengeTarget !== undefined && Number.isFinite(Number(day.challengeTarget)))
+              ? Number(day.challengeTarget)
+              : getProfileDefaultTarget());
+        renderStepperVal(defT);
+        if (typeof renderCustomMeasInputs === 'function') renderCustomMeasInputs(day);
+      };
+
+      const calcAutoBmi = () => {
+        const w = Number(wInp.value);
+        const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+        const hCm = Number(prof?.height) || 0;
+        if (w > 0 && hCm > 0) {
+          const hM = hCm / 100;
+          bmiInp.value = (w / (hM * hM)).toFixed(1);
+        }
+      };
+      wInp.addEventListener('input', calcAutoBmi);
+
+      if (tgtMinus) tgtMinus.addEventListener('click', () => renderStepperVal((Number(tgtInp.value) || 0) - 50));
+      if (tgtPlus) tgtPlus.addEventListener('click', () => renderStepperVal((Number(tgtInp.value) || 0) + 50));
+
+      if (timeInp) {
+        timeInp.addEventListener('input', () => {
+          if (timeDisp) timeDisp.textContent = timeInp.value || '00:00';
+        });
+      }
+
+      if (dateInp) {
+        dateInp.addEventListener('change', () => {
+          const pickedIso = dateInp.value;
+          if (!pickedIso) return;
+          if (dateDisp) dateDisp.textContent = formatShortDate(pickedIso);
+          if (typeof window.ensureDayByIso === 'function') {
+            const idx = window.ensureDayByIso(pickedIso);
+            if (idx >= 0) loadDayIntoSheet(idx);
+          }
+        });
+      }
+
+      window.openMeasQuickSheet = () => {
+        if (typeof window.closeFabMenu === 'function') window.closeFabMenu();
+        loadDayIntoSheet(currentIndex);
+        overlay.classList.add('open');
+        backdrop.classList.add('open');
+        const fabWrap = document.getElementById('fabSpeedDial');
+        if (fabWrap) fabWrap.classList.add('hidden-by-modal');
+      };
+
+      const closeSheet = () => {
+        overlay.classList.remove('open');
+        backdrop.classList.remove('open');
+        const fabWrap = document.getElementById('fabSpeedDial');
+        if (fabWrap) fabWrap.classList.remove('hidden-by-modal');
+      };
+
+      if (fabMeasBtn) fabMeasBtn.addEventListener('click', window.openMeasQuickSheet);
+      if (closeBtn) closeBtn.addEventListener('click', closeSheet);
+      backdrop.addEventListener('click', closeSheet);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+      if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+          const targetIso = dateInp?.value || (days[currentIndex]?.date) || getLocalTodayIso();
+          const targetIdx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(targetIso) : currentIndex;
+          const day = days[targetIdx];
+          if (!day) return;
+          if (!day.measurements) day.measurements = {};
+          const m = day.measurements;
+          m.weight = wInp.value !== '' ? Number(wInp.value) : null;
+          m.bmi = bmiInp.value !== '' ? Number(bmiInp.value) : null;
+          m.waistRelaxed = wrInp.value !== '' ? Number(wrInp.value) : null;
+          m.waistFlexed = wfInp.value !== '' ? Number(wfInp.value) : null;
+          m.arm = armInp.value !== '' ? Number(armInp.value) : null;
+          m.weightTime = timeInp?.value || '';
+          // Save custom body measurement values
+          const customVals = (m.custom && typeof m.custom === 'object') ? { ...m.custom } : {};
+          document.querySelectorAll('#customMeasInputs input[data-cm-id]').forEach((inp) => {
+            const cid = inp.dataset.cmId;
+            customVals[cid] = inp.value !== '' ? Number(inp.value) : null;
+          });
+          m.custom = customVals;
+          if (typeof syncCustomMetricsToCharts === 'function') syncCustomMetricsToCharts();
+          // Day-only target override (sync ALL target fields used by battery, rings, KPIs, weekly & charts!)
+          const _newT = Number(tgtInp.value);
+          day.challengeTarget = _newT;
+          day.goalTarget = _newT;
+          day.dailyTarget = _newT;
+          day.goalMode = _newT < -50 ? 'cut' : (_newT > 50 ? (_newT >= 500 ? 'agg_bulk' : 'clean_bulk') : 'maintain');
+          currentIndex = targetIdx;
+          if (typeof saveState === 'function') saveState();
+          if (typeof render === 'function') render();
+          if (typeof window.checkDailyWeighBanner === 'function') window.checkDailyWeighBanner();
+          closeSheet();
+          if (typeof showToast === 'function') showToast(`המדדים והיעד נשמרו ליום ${formatShortDate(targetIso)}`);
+        });
+      }
+
+      // Daily weigh-in reminder banner (once per calendar day when no weight logged for today)
+      window.checkDailyWeighBanner = () => {
+        const banner = document.getElementById('dailyWeighBanner');
+        const subEl = document.getElementById('dailyWeighSub');
+        if (!banner || !Array.isArray(days) || days.length === 0) return;
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const dismissKey = 'jimmy_weigh_dismiss_' + todayIso;
+        try {
+          if (localStorage.getItem(dismissKey) === '1') { banner.style.display = 'none'; return; }
+        } catch (e) {}
+        const todayDay = days.find(d => d.date === todayIso) || days[currentIndex];
+        const hasTodayWeight = Number(todayDay?.measurements?.weight) > 0;
+        if (hasTodayWeight) {
+          banner.style.display = 'none';
+          return;
+        }
+        const lk = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(currentIndex) : null;
+        if (subEl) {
+          subEl.textContent = (lk && lk.weight > 0)
+            ? `לא הוזן משקל להיום — החישובים ממשיכים לפי ${lk.weight} ק"ג (${lk.source || 'האחרון שעודכן'}).`
+            : 'לא הוזן משקל להיום. מומלץ להישקל בבוקר לאחר התפנות ולפני אוכל/שתייה.';
+        }
+        banner.style.display = 'flex';
+      };
+
+      const goBtn = document.getElementById('dailyWeighGoBtn');
+      const disBtn = document.getElementById('dailyWeighDismissBtn');
+      if (goBtn) goBtn.addEventListener('click', window.openMeasQuickSheet);
+      if (disBtn) disBtn.addEventListener('click', () => {
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        try { localStorage.setItem('jimmy_weigh_dismiss_' + todayIso, '1'); } catch (e) {}
+        const b = document.getElementById('dailyWeighBanner');
+        if (b) b.style.display = 'none';
+      });
+
+      setTimeout(() => window.checkDailyWeighBanner(), 450);
+    })();
+
+
+    // === v101: Custom Body Measurements + Automatic Dynamic Charts ===
+    const CUSTOM_MEAS_KEY = 'jimmy_custom_metrics_v1';
+    const CUSTOM_CHART_COLORS = ['#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#3b82f6'];
+
+    function getCustomMetrics() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(CUSTOM_MEAS_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+
+    function saveCustomMetrics(list) {
+      try { localStorage.setItem(CUSTOM_MEAS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function syncCustomMetricsToCharts() {
+      if (typeof CHART_METRICS === 'undefined' || !Array.isArray(CHART_METRICS)) return;
+      // Remove previously injected custom metrics so re-sync never duplicates
+      for (let i = CHART_METRICS.length - 1; i >= 0; i--) {
+        if (CHART_METRICS[i].isCustom) CHART_METRICS.splice(i, 1);
+      }
+      const customs = getCustomMetrics();
+      customs.forEach((cm, idx) => {
+        const key = 'custom_' + cm.id;
+        CHART_METRICS.push({
+          key,
+          label: cm.name,
+          unit: cm.unit || '',
+          type: 'line',
+          color: CUSTOM_CHART_COLORS[idx % CUSTOM_CHART_COLORS.length],
+          dec: 1,
+          zeroBase: false,
+          isCustom: true,
+          get: (d) => {
+            const v = d?.measurements?.custom?.[cm.id];
+            return (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))) ? Number(v) : null;
+          }
+        });
+      });
+    }
+
+    function renderCustomMeasInputs(day) {
+      const wrap = document.getElementById('customMeasInputs');
+      if (!wrap) return;
+      const list = getCustomMetrics();
+      wrap.innerHTML = '';
+      list.forEach((cm) => {
+        const item = document.createElement('div');
+        item.className = 'custom-meas-item';
+        const val = day?.measurements?.custom?.[cm.id];
+        item.innerHTML = `
+          <div class="custom-meas-lbl-row">
+            <label for="cm_inp_${cm.id}">${cm.name}${cm.unit ? ` (${cm.unit})` : ''}</label>
+            <button type="button" class="custom-meas-del" data-del-cm="${cm.id}" title="מחק מדד">✕</button>
+          </div>
+          <input type="number" step="0.1" inputmode="decimal" id="cm_inp_${cm.id}" data-cm-id="${cm.id}" value="${(val !== null && val !== undefined) ? val : ''}" placeholder="${cm.unit || 'ערך'}" />
+        `;
+        wrap.appendChild(item);
+      });
+      wrap.querySelectorAll('[data-del-cm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delId = btn.dataset.delCm;
+          const next = getCustomMetrics().filter((c) => c.id !== delId);
+          saveCustomMetrics(next);
+          if (typeof selectedMetrics !== 'undefined' && selectedMetrics.delete) {
+            selectedMetrics.delete('custom_' + delId);
+          }
+          syncCustomMetricsToCharts();
+          renderCustomMeasInputs(day);
+          if (typeof renderCharts === 'function') renderCharts();
+          if (typeof showToast === 'function') showToast('המדד הוסר');
+        });
+      });
+    }
+
+    (function initCustomMeasCreator() {
+      const toggleBtn = document.getElementById('toggleCustomMeasAddBtn');
+      const creator = document.getElementById('customMeasCreator');
+      const nameInp = document.getElementById('newCustomMeasName');
+      const unitInp = document.getElementById('newCustomMeasUnit');
+      const addBtn = document.getElementById('confirmAddCustomMeasBtn');
+      const cancelBtn = document.getElementById('cancelAddCustomMeasBtn');
+      if (!toggleBtn || !creator) return;
+
+      toggleBtn.addEventListener('click', () => {
+        creator.style.display = creator.style.display === 'none' ? 'flex' : 'none';
+        if (creator.style.display === 'flex' && nameInp) nameInp.focus();
+      });
+      if (cancelBtn) cancelBtn.addEventListener('click', () => { creator.style.display = 'none'; });
+
+      if (addBtn) {
+        addBtn.addEventListener('click', () => {
+          const name = (nameInp?.value || '').trim();
+          const unit = (unitInp?.value || '').trim();
+          if (!name) {
+            if (typeof showToast === 'function') showToast('הזן שם למדד החדש');
+            return;
+          }
+          const list = getCustomMetrics();
+          const newId = 'm' + Date.now();
+          list.push({ id: newId, name, unit });
+          saveCustomMetrics(list);
+          syncCustomMetricsToCharts();
+          if (typeof selectedMetrics !== 'undefined' && selectedMetrics.add) {
+            selectedMetrics.add('custom_' + newId);
+          }
+          if (nameInp) nameInp.value = '';
+          creator.style.display = 'none';
+          const activeIso = document.getElementById('qmDate')?.value;
+          const activeDay = days.find(d => d.date === activeIso) || days[currentIndex];
+          renderCustomMeasInputs(activeDay);
+          if (typeof renderCharts === 'function') renderCharts();
+          if (typeof showToast === 'function') showToast(`נוסף מדד "${name}" + גרף חדש בלשונית גרפים!`);
+        });
+      }
+      // Initial sync on load
+      syncCustomMetricsToCharts();
+    })();
+
+
+    // === v103: Floating Multi-Select Sheets for Chart Ranges & Metrics ===
+    (function initChartFilterSheets() {
+      const backdrop = document.getElementById('chartFilterBackdrop');
+      const rSheet = document.getElementById('chartRangeSheet');
+      const mSheet = document.getElementById('chartMetricSheet');
+      const openR = document.getElementById('openChartRangeSheetBtn');
+      const openM = document.getElementById('openChartMetricSheetBtn');
+      const closeR = document.getElementById('closeChartRangeSheetBtn');
+      const closeM = document.getElementById('closeChartMetricSheetBtn');
+      const applyR = document.getElementById('applyChartRangeSheetBtn');
+      const applyM = document.getElementById('applyChartMetricSheetBtn');
+      if (!backdrop || !rSheet || !mSheet) return;
+
+      const closeAll = () => {
+        backdrop.classList.remove('open');
+        rSheet.classList.remove('open');
+        mSheet.classList.remove('open');
+        const fabWrap = document.getElementById('fabSpeedDial');
+        if (fabWrap) fabWrap.classList.remove('hidden-by-modal');
+      };
+
+      const openSheet = (sheet) => {
+        if (typeof renderCharts === 'function') renderCharts();
+        backdrop.classList.add('open');
+        rSheet.classList.toggle('open', sheet === rSheet);
+        mSheet.classList.toggle('open', sheet === mSheet);
+        const fabWrap = document.getElementById('fabSpeedDial');
+        if (fabWrap) fabWrap.classList.add('hidden-by-modal');
+      };
+
+      if (openR) openR.addEventListener('click', () => openSheet(rSheet));
+      if (openM) openM.addEventListener('click', () => openSheet(mSheet));
+      if (closeR) closeR.addEventListener('click', closeAll);
+      if (closeM) closeM.addEventListener('click', closeAll);
+      if (applyR) applyR.addEventListener('click', closeAll);
+      if (applyM) applyM.addEventListener('click', closeAll);
+      backdrop.addEventListener('click', closeAll);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+
+      window.updateChartFilterCounts = () => {
+        const rLbl = document.getElementById('chartRangeSummaryLbl');
+        const mLbl = document.getElementById('chartMetricSummaryLbl');
+        const rCount = (typeof selectedRanges !== 'undefined') ? selectedRanges.size : 0;
+        const mCount = (typeof selectedMetrics !== 'undefined') ? selectedMetrics.size : 0;
+        if (rLbl) rLbl.textContent = rCount === 0 ? 'לא נבחרו' : `${rCount} נבחרו`;
+        if (mLbl) mLbl.textContent = mCount === 0 ? 'לא נבחרו' : `${mCount} נבחרו`;
+      };
+      setTimeout(() => window.updateChartFilterCounts(), 200);
+    })();
+
+
+    // === v104: Futuristic Body-Metrics HUD Tab Renderer ===
+    (function initMetricsHud() {
+      const MODE_LABELS = {
+        cut: 'חיטוב',
+        maintain: 'ניטרלי',
+        clean_bulk: 'מסה נקייה',
+        agg_bulk: 'מסה אגרסיבית'
+      };
+
+      const findLatestValue = (getter) => {
+        if (!Array.isArray(days) || days.length === 0) return { val: null, date: null };
+        for (let i = currentIndex; i >= 0; i--) {
+          const v = getter(days[i]);
+          if (v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v))) {
+            return { val: v, date: days[i].date, isToday: i === currentIndex };
+          }
+        }
+        return { val: null, date: null };
+      };
+
+      const _buildMetricsGridForIdx = (targetIdx, isCenter) => {
+        const day = days[targetIdx];
+        const grid = document.createElement('div');
+        grid.className = 'metrics-hud-grid';
+        grid.setAttribute('dir', 'rtl');
+        if (isCenter) grid.id = 'metricsHudGrid';
+        if (!day) return grid;
+
+        const findLatestForIdx = (getter) => {
+          for (let i = targetIdx; i >= 0; i--) {
+            const v = getter(days[i]);
+            if (v !== null && v !== undefined && v !== '' && Number(v) > 0) {
+              return { val: Number(v), date: days[i].date, isToday: i === targetIdx };
+            }
+          }
+          return { val: null, date: null, isToday: false };
+        };
+
+        const defs = [
+          { label: 'משקל', unit: 'ק״ג', get: (d) => d.measurements?.weight },
+          { label: 'BMI', unit: '', get: (d) => d.measurements?.bmi },
+          { label: 'היקף מותן במנוחה', unit: 'ס״מ', get: (d) => d.measurements?.waistRelaxed },
+          { label: 'היקף מותן בכיווץ', unit: 'ס״מ', get: (d) => d.measurements?.waistFlexed },
+          { label: 'היקף יד', unit: 'ס״מ', get: (d) => d.measurements?.arm },
+          { label: 'שעת מדידה אחרונה', unit: '', isText: true, get: (d) => d.measurements?.weightTime || null },
+        ];
+        if (typeof getCustomMetrics === 'function') {
+          getCustomMetrics().forEach((cm) => {
+            defs.push({ label: cm.name, unit: cm.unit || '', get: (d) => d.measurements?.custom?.[cm.id] });
+          });
+        }
+
+        defs.forEach((def) => {
+          const tile = document.createElement('div');
+          tile.className = 'mhg-tile';
+          let res;
+          if (def.isText) {
+            const tv = day.measurements?.weightTime;
+            res = tv ? { val: tv, date: day.date, isToday: true } : { val: null, date: null, isToday: false };
+          } else {
+            res = findLatestForIdx(def.get);
+          }
+          const valStr = res.val !== null ? `${res.val}${def.unit ? ' ' + def.unit : ''}` : 'טרם הוזן';
+          const isCarried = Boolean(res.date && !res.isToday);
+          const metaStr = res.date
+            ? (res.isToday ? 'נמדד ביום זה ✓' : `מיום ${res.date.split('-').reverse().join('/')} • לחץ לעדכון רטרו`)
+            : 'טרם הוזן • לחץ להזנה';
+          tile.innerHTML = `
+            <div class="mhg-lbl">${def.label}</div>
+            <div class="mhg-val${res.val === null ? ' empty' : ''}">${valStr}</div>
+            <div class="mhg-meta${isCarried ? ' carried' : ''}">${metaStr}</div>
+          `;
+          tile.addEventListener('click', () => {
+            if (isCenter && typeof window.openMeasQuickSheet === 'function') window.openMeasQuickSheet();
+          });
+          grid.appendChild(tile);
+        });
+        return grid;
+      };
+
+      let _mhgIgnoreScroll = false;
+      let _mhgScrollTimer = null;
+      let _mhgCenterLeft = 0;
+      let _mhgHasLeftNext = false;
+      let _mhgHasRightPrev = false;
+      let _bgRenderTimer = null;
+
+      window.renderMetricsHud = () => {
+        const track = document.getElementById('mhgSnapTrack');
+        const tValEl = document.getElementById('metricsHudTargetVal');
+        const tModeEl = document.getElementById('metricsHudGoalMode');
+        const subEl = document.getElementById('metricsHudSub');
+        if (!track || !Array.isArray(days) || !days[currentIndex]) return;
+
+        const day = days[currentIndex];
+        if (subEl) subEl.textContent = 'החלק בין ימים ולחץ על כל מדד לעדכון רטרו';
+        const dPill = document.getElementById('metricsHudDatePill');
+        const _fmtD = (typeof fmtDateHe === 'function') ? fmtDateHe(day.date) : day.date;
+        if (dPill) dPill.textContent = _fmtD;
+        const _bDate = document.getElementById('metricsHudBottomDate');
+        if (_bDate) _bDate.textContent = _fmtD;
+        const pBtn = document.getElementById('metricsHudPrevBtn');
+        const nBtn = document.getElementById('metricsHudNextBtn');
+        if (pBtn) pBtn.disabled = currentIndex <= 0;
+        if (nBtn) nBtn.disabled = currentIndex >= days.length - 1;
+        const _bPrev = document.getElementById('metricsHudBottomPrev');
+        const _bNext = document.getElementById('metricsHudBottomNext');
+        if (_bPrev) _bPrev.style.opacity = currentIndex <= 0 ? '0.32' : '0.9';
+        if (_bNext) _bNext.style.opacity = currentIndex >= days.length - 1 ? '0.32' : '0.9';
+
+        const gs = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(day) : { mode: 'cut', target: -500 };
+        const tNum = Math.round(Number(gs.target) || 0);
+        if (tValEl) {
+          tValEl.textContent = tNum > 0 ? `+${tNum}` : `${tNum}`;
+          tValEl.style.color = tNum < 0 ? '#34d399' : (tNum === 0 ? '#38bdf8' : '#fbbf24');
+        }
+        if (tModeEl) tModeEl.textContent = MODE_LABELS[gs.mode] || 'חיטוב';
+
+        // Native 3-pane LTR scroll-snap track:
+        // Left slide  = NEXT day (currentIndex + 1) -> drag finger right reveals it
+        // Center slide = CURRENT day (currentIndex)
+        // Right slide = PREV day (currentIndex - 1) -> drag finger left reveals it
+        _mhgHasLeftNext = currentIndex < days.length - 1;
+        _mhgHasRightPrev = currentIndex > 0;
+
+        _mhgIgnoreScroll = true;
+        track.innerHTML = '';
+
+        if (_mhgHasLeftNext) {
+          const sNext = document.createElement('div');
+          sNext.className = 'mhg-snap-slide';
+          sNext.dataset.dir = '1';
+          sNext.appendChild(_buildMetricsGridForIdx(currentIndex + 1, false));
+          track.appendChild(sNext);
+        }
+
+        const sCur = document.createElement('div');
+        sCur.className = 'mhg-snap-slide';
+        sCur.dataset.dir = '0';
+        sCur.appendChild(_buildMetricsGridForIdx(currentIndex, true));
+        track.appendChild(sCur);
+
+        if (_mhgHasRightPrev) {
+          const sPrev = document.createElement('div');
+          sPrev.className = 'mhg-snap-slide';
+          sPrev.dataset.dir = '-1';
+          sPrev.appendChild(_buildMetricsGridForIdx(currentIndex - 1, false));
+          track.appendChild(sPrev);
+        }
+
+        const recenter = () => {
+          const w = track.clientWidth || track.getBoundingClientRect().width || 0;
+          _mhgCenterLeft = _mhgHasLeftNext ? w : 0;
+          track.style.scrollBehavior = 'auto';
+          track.scrollLeft = _mhgCenterLeft;
+          setTimeout(() => { _mhgIgnoreScroll = false; }, 40);
+        };
+        recenter();
+        requestAnimationFrame(recenter);
+      };
+
+      const stepDayTarget = (delta) => {
+        const day = days[currentIndex];
+        if (!day) return;
+        const gs = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(day) : { target: -500 };
+        const nextT = Math.round((Number(gs.target) || 0) + delta);
+        day.challengeTarget = nextT;
+        day.goalTarget = nextT;
+        day.dailyTarget = nextT;
+        day.goalMode = nextT < -50 ? 'cut' : (nextT > 50 ? (nextT >= 500 ? 'agg_bulk' : 'clean_bulk') : 'maintain');
+        if (typeof saveDays === 'function') saveDays();
+        if (typeof render === 'function') render();
+        if (typeof showToast === 'function') showToast(`יעד קלורי ליום זה עודכן ל-${nextT > 0 ? '+' + nextT : nextT}`);
+      };
+      document.getElementById('mhtMinusBtn')?.addEventListener('click', () => stepDayTarget(-50));
+      document.getElementById('mhtPlusBtn')?.addEventListener('click', () => stepDayTarget(50));
+
+      const commitMetricsDay = (dir, toastMsg) => {
+        const nextIdx = currentIndex + dir;
+        if (nextIdx < 0 || nextIdx >= days.length) {
+          if (typeof showToast === 'function' && days[currentIndex]) {
+            const curD = (typeof fmtDateHe === 'function') ? fmtDateHe(days[currentIndex].date) : days[currentIndex].date;
+            showToast(dir > 0 ? `הגעת ליום האחרון המתועד (${curD})` : `הגעת ליום הראשון המתועד (${curD})`);
+          }
+          return;
+        }
+        currentIndex = nextIdx;
+        window.renderMetricsHud();
+        if (typeof showToast === 'function' && days[currentIndex]) {
+          showToast(toastMsg || ((dir > 0 ? 'הבא ← ' : 'קודם → ') + ((typeof fmtDateHe === 'function') ? fmtDateHe(days[currentIndex].date) : days[currentIndex].date)));
+        }
+        if (_bgRenderTimer) clearTimeout(_bgRenderTimer);
+        _bgRenderTimer = setTimeout(() => {
+          if (typeof render === 'function') render();
+        }, 70);
+      };
+
+      const stepMetricsDay = (dir) => {
+        const track = document.getElementById('mhgSnapTrack');
+        if (!track) { commitMetricsDay(dir); return; }
+        const nextIdx = currentIndex + dir;
+        if (nextIdx < 0 || nextIdx >= days.length) {
+          commitMetricsDay(dir);
+          return;
+        }
+        const w = track.clientWidth || track.getBoundingClientRect().width || 0;
+        if (w <= 0) { commitMetricsDay(dir); return; }
+        let targetLeft = _mhgCenterLeft;
+        if (dir > 0 && _mhgHasLeftNext) targetLeft = 0;
+        else if (dir < 0 && _mhgHasRightPrev) targetLeft = _mhgCenterLeft + w;
+        else { commitMetricsDay(dir); return; }
+        track.style.scrollBehavior = 'smooth';
+        track.scrollLeft = targetLeft;
+      };
+
+      document.getElementById('metricsHudPrevBtn')?.addEventListener('click', () => stepMetricsDay(-1));
+      document.getElementById('metricsHudNextBtn')?.addEventListener('click', () => stepMetricsDay(1));
+      document.getElementById('metricsHudBottomPrev')?.addEventListener('click', () => stepMetricsDay(-1));
+      document.getElementById('metricsHudBottomNext')?.addEventListener('click', () => stepMetricsDay(1));
+
+      // Commit day whenever native scroll-snap settles on Left (next) or Right (prev) slide
+      const _snapTrack = document.getElementById('mhgSnapTrack');
+      if (_snapTrack) {
+        const checkSnapSettle = () => {
+          if (_mhgIgnoreScroll) return;
+          const w = _snapTrack.clientWidth || _snapTrack.getBoundingClientRect().width || 0;
+          if (w <= 0) return;
+          const sl = _snapTrack.scrollLeft;
+          const delta = sl - _mhgCenterLeft;
+          if (delta <= -w * 0.42 && _mhgHasLeftNext) {
+            commitMetricsDay(1);
+          } else if (delta >= w * 0.42 && _mhgHasRightPrev) {
+            commitMetricsDay(-1);
+          }
+        };
+        _snapTrack.addEventListener('scroll', () => {
+          if (_mhgIgnoreScroll) return;
+          if (_mhgScrollTimer) clearTimeout(_mhgScrollTimer);
+          _mhgScrollTimer = setTimeout(checkSnapSettle, 85);
+        }, { passive: true });
+        if ('onscrollend' in window) {
+          _snapTrack.addEventListener('scrollend', () => {
+            if (_mhgScrollTimer) clearTimeout(_mhgScrollTimer);
+            checkSnapSettle();
+          }, { passive: true });
+        }
+      }
+
+      document.querySelectorAll('.tab-btn[data-tab="metrics"]').forEach((b) => {
+        b.addEventListener('click', () => setTimeout(() => window.renderMetricsHud(), 30));
+      });
+      setTimeout(() => window.renderMetricsHud(), 350);
+    })();
+
   </script>
+
+
+
 </body>
 </html>
