@@ -22,26 +22,34 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-      - name: Add Health Connect Steps Plugin
+      - name: Add Health Connect Steps Plugin & SDK 35
         run: |
           mkdir -p android/app/src/main/java/com/gymy/app
           cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/GymyHealthPlugin.java
           python3 - << 'PY'
           import re
+          vp = 'android/variables.gradle'
+          v = open(vp).read()
+          v = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', v)
+          v = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 35', v)
+          v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v)
+          open(vp, 'w').write(v)
+
           p = 'android/app/src/main/java/com/gymy/app/MainActivity.java'
           t = open(p).read()
           if 'GymyHealthPlugin' not in t:
               t = t.replace('public class MainActivity extends BridgeActivity {}', 'import android.os.Bundle;\npublic class MainActivity extends BridgeActivity {\n  @Override public void onCreate(Bundle s) {\n    registerPlugin(GymyHealthPlugin.class);\n    super.onCreate(s);\n  }\n}')
           open(p, 'w').write(t)
+
           mp = 'android/app/src/main/AndroidManifest.xml'
           m = open(mp).read()
           perms = '\n<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n<uses-permission android:name="android.permission.VIBRATE" />\n<uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n<uses-permission android:name="android.permission.health.READ_STEPS" />\n'
           open(mp, 'w').write(m.replace('<application', perms + '<application', 1))
+
           gp = 'android/app/build.gradle'
           g = open(gp).read()
           if 'connect-client' not in g:
               g = g.replace('dependencies {', 'dependencies {\n    implementation "androidx.health.connect:connect-client:1.1.0-alpha11"', 1)
-          g = re.sub(r'minSdkVersion\s+rootProject\.ext\.minSdkVersion', 'minSdkVersion 26', g)
           open(gp, 'w').write(g)
           PY
       - name: Build APK
