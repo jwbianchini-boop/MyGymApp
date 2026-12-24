@@ -31,7 +31,6 @@ jobs:
           import os, re, shutil
           from PIL import Image
 
-          # 1. Replace ALL Android launcher icons with Gymy penguin logo
           src = Image.open('icon-512.png').convert('RGBA')
           res = 'android/app/src/main/res'
           sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
@@ -51,7 +50,6 @@ jobs:
           if os.path.isdir(anydpi):
               shutil.rmtree(anydpi)
 
-          # 2. SDK 35
           vp = 'android/variables.gradle'
           v = open(vp).read()
           v = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', v)
@@ -59,14 +57,12 @@ jobs:
           v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v)
           open(vp, 'w').write(v)
 
-          # 3. Register Health Connect Plugin
           p = 'android/app/src/main/java/com/gymy/app/MainActivity.java'
           t = open(p).read()
           if 'GymyHealthPlugin' not in t:
               t = t.replace('public class MainActivity extends BridgeActivity {}', 'import android.os.Bundle;\npublic class MainActivity extends BridgeActivity {\n  @Override public void onCreate(Bundle s) {\n    registerPlugin(GymyHealthPlugin.class);\n    super.onCreate(s);\n  }\n}')
           open(p, 'w').write(t)
 
-          # 4. Permissions + Health Connect Android 13/14/15 declarations
           mp = 'android/app/src/main/AndroidManifest.xml'
           m = open(mp).read()
           perms = '''
@@ -106,7 +102,6 @@ jobs:
               m = m.replace('</application>', alias + '    </application>', 1)
           open(mp, 'w').write(m)
 
-          # 5. Health Connect Gradle dep
           gp = 'android/app/build.gradle'
           g = open(gp).read()
           if 'connect-client' not in g:
@@ -118,6 +113,9 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+      - name: Print SHA-1
+        run: |
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
       - uses: actions/upload-artifact@v4
         with:
           name: Gymy-APK
