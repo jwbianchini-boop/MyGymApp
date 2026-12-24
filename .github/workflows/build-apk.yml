@@ -22,39 +22,103 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-      - name: Add Gymy Logo, Health Connect Plugin & SDK 35
+      - name: Add Gymy Logo, Health Connect & SDK 35
         run: |
           python3 -m pip install --quiet Pillow
           mkdir -p android/app/src/main/java/com/gymy/app
-          cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/GymyHealthPlugin.java
+          cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
           python3 - << 'PY'
           import os, re, shutil
           from PIL import Image
-
           src = Image.open('icon-512.png').convert('RGBA')
           res = 'android/app/src/main/res'
-          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
-          for folder, sz in sizes.items():
-              out_dir = os.path.join(res, folder)
-              os.makedirs(out_dir, exist_ok=True)
-              resized = src.resize((sz, sz), Image.LANCZOS)
-              resized.save(os.path.join(out_dir, 'ic_launcher.png'))
-              resized.save(os.path.join(out_dir, 'ic_launcher_round.png'))
-              fg_sz = int(sz * 1.5)
-              bg = Image.new('RGBA', (fg_sz, fg_sz), (255, 255, 255, 255))
-              pad = int(fg_sz * 0.16)
-              inner = src.resize((fg_sz - pad*2, fg_sz - pad*2), Image.LANCZOS)
-              bg.paste(inner, (pad, pad), inner)
-              bg.save(os.path.join(out_dir, 'ic_launcher_foreground.png'))
+          szs = {
+            'mipmap-mdpi': 48,
+            'mipmap-hdpi': 72,
+            'mipmap-xhdpi': 96,
+            'mipmap-xxhdpi': 144,
+            'mipmap-xxxhdpi': 192
+          }
+          for d, sz in szs.items():
+              out = os.path.join(res, d)
+              os.makedirs(out, exist_ok=True)
+              im = src.resize((sz, sz), Image.LANCZOS)
+              im.save(os.path.join(out, 'ic_launcher.png'))
+              im.save(os.path.join(out, 'ic_launcher_round.png'))
+              fg = int(sz * 1.5)
+              bg = Image.new('RGBA', (fg, fg), (255, 255, 255, 255))
+              pad = int(fg * 0.16)
+              inn = src.resize((fg - pad*2, fg - pad*2), Image.LANCZOS)
+              bg.paste(inn, (pad, pad), inn)
+              bg.save(os.path.join(out, 'ic_launcher_foreground.png'))
           anydpi = os.path.join(res, 'mipmap-anydpi-v26')
           if os.path.isdir(anydpi):
               shutil.rmtree(anydpi)
-
           vp = 'android/variables.gradle'
           v = open(vp).read()
           v = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', v)
           v = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 35', v)
           v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v)
           open(vp, 'w').write(v)
-
-          p = 'android/app/src/main/java/com/gymy
+          mp_java = 'android/app/src/main/java/com/gymy/app/MainActivity.java'
+          t = open(mp_java).read()
+          if 'GymyHealthPlugin' not in t:
+              rep = (
+                  'import android.os.Bundle;\n'
+                  'public class MainActivity extends BridgeActivity {\n'
+                  '  @Override public void onCreate(Bundle s) {\n'
+                  '    registerPlugin(GymyHealthPlugin.class);\n'
+                  '    super.onCreate(s);\n'
+                  '  }\n'
+                  '}'
+              )
+              t = t.replace('public class MainActivity extends BridgeActivity {}', rep)
+          open(mp_java, 'w').write(t)
+          mp = 'android/app/src/main/AndroidManifest.xml'
+          m = open(mp).read()
+          if 'VIEW_PERMISSION_USAGE' not in m:
+              perms = (
+                  '\n<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+                  '\n<uses-permission android:name="android.permission.VIBRATE" />'
+                  '\n<uses-permission android:name="android.permission.BLUETOOTH" />'
+                  '\n<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />'
+                  '\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'
+                  '\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />'
+                  '\n<uses-permission android:name="android.permission.BLUETOOTH_SCAN" />'
+                  '\n<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />'
+                  '\n<uses-permission android:name="android.permission.health.READ_STEPS" />'
+                  '\n<queries><package android:name="com.google.android.apps.healthdata" /></queries>\n'
+              )
+              m = m.replace('<application', perms + '<application', 1)
+              rat = '\n<intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" /></intent-filter>\n'
+              m = m.replace('</activity>', rat + '</activity>', 1)
+              alias = (
+                  '\n<activity-alias android:name="ViewPermissionUsageActivity"'
+                  ' android:exported="true" android:targetActivity=".MainActivity"'
+                  ' android:permission="android.permission.START_VIEW_PERMISSION_USAGE">'
+                  '<intent-filter>'
+                  '<action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />'
+                  '<category android:name="android.intent.category.HEALTH_PERMISSIONS" />'
+                  '</intent-filter></activity-alias>\n'
+              )
+              m = m.replace('</application>', alias + '</application>', 1)
+          open(mp, 'w').write(m)
+          gp = 'android/app/build.gradle'
+          g = open(gp).read()
+          dep = 'implementation "androidx.health.connect:connect-client:1.1.0-alpha11"'
+          if 'connect-client' not in g:
+              g = g.replace('dependencies {', 'dependencies {\n    ' + dep, 1)
+          open(gp, 'w').write(g)
+          PY
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Print SHA-1
+        run: |
+          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep -i SHA1 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gymy-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
