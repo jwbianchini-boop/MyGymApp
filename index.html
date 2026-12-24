@@ -7968,7 +7968,7 @@
         let data = null;
         let lastErr = null;
         const _aiDeadlineAt = Date.now() + 40000;
-        const _hasImgInReq = Boolean(pendingImg && pendingImg.base64);
+        const _hasImgInReq = contents.some((c) => c.parts.some((p) => p.inline_data));
         for (const model of candidates) {
           const _remainingMs = _aiDeadlineAt - Date.now();
           if (_remainingMs <= 1500) {
@@ -9039,7 +9039,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v119'
+        appVersion: 'v120'
       };
     }
 
