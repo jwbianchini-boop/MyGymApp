@@ -32,7 +32,7 @@ jobs:
           mkdir -p android/app/src/main/java/com/gymy/app
           cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
           python3 - << 'PY'
-          import os, re, shutil
+          import os, re, shutil, json
           from PIL import Image
           src = Image.open('icon-512.png').convert('RGBA')
           res = 'android/app/src/main/res'
@@ -113,6 +113,22 @@ jobs:
           if 'connect-client' not in g:
               g = g.replace('dependencies {', 'dependencies {\n    ' + dep, 1)
           open(gp, 'w').write(g)
+          cid = '469014808149-ehj9g7d69n2imae21rju23r09bh1ed41'
+          cid += '.apps.googleusercontent.com'
+          sp = 'android/app/src/main/res/values/strings.xml'
+          sx = open(sp).read()
+          if 'server_client_id' not in sx:
+              tag = '<string name="server_client_id">' + cid + '</string>'
+              sx = sx.replace('</resources>', '  ' + tag + '\n</resources>')
+              open(sp, 'w').write(sx)
+          cp = 'android/app/src/main/assets/capacitor.config.json'
+          cj = json.load(open(cp))
+          ga = cj.setdefault('plugins', {}).setdefault('GoogleAuth', {})
+          ga['clientId'] = cid
+          ga['androidClientId'] = cid
+          ga['serverClientId'] = cid
+          ga['forceCodeForRefreshToken'] = False
+          json.dump(cj, open(cp, 'w'), indent=2)
           PY
       - name: Build APK
         run: |
