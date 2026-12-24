@@ -2232,7 +2232,24 @@
       align-items: flex-start;
       gap: 11px;
       width: auto;
+      pointer-events: none !important;
       transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .fab-main-btn {
+      pointer-events: auto !important;
+    }
+    .fab-wrap:not(.open) .fab-menu,
+    .fab-wrap:not(.open) .fab-item {
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+    .fab-wrap.open .fab-menu,
+    .fab-wrap.open .fab-item {
+      pointer-events: auto !important;
+      visibility: visible;
+    }
+    #panel-metrics {
+      padding-bottom: 84px;
     }
     .fab-wrap.hidden-by-modal {
       opacity: 0;
@@ -3438,6 +3455,192 @@
     .metrics-hud-grid.edge-bounce {
       animation: mhgBounceEdge 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    /* === v117: Delta-Style Horizontal Liquid Battery (cap on LEFT, fills RIGHT->LEFT, upright number) === */
+    @keyframes mhbWaveVertA {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-50%); }
+    }
+    @keyframes mhbWaveVertB {
+      0% { transform: translateY(-50%); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes mhbSheen {
+      0% { transform: translateX(130%); }
+      100% { transform: translateX(-140%); }
+    }
+    .mhb-card {
+      background: rgba(2, 16, 20, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      border-radius: 18px;
+      padding: 11px 12px 12px;
+      margin-bottom: 12px;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .mhb-card.state-done {
+      border-color: rgba(52, 211, 153, 0.42);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.16);
+    }
+    .mhb-card.state-warn {
+      border-color: rgba(251, 191, 36, 0.46);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.16);
+    }
+    .mhb-card.state-danger {
+      border-color: rgba(248, 113, 113, 0.5);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.18);
+    }
+    .mhb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .mhb-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #f1f5f9;
+    }
+    .mhb-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      box-shadow: 0 0 8px rgba(100, 116, 139, 0.5);
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+    .mhb-card.state-done .mhb-dot { background: #34d399; box-shadow: 0 0 10px #10b981; }
+    .mhb-card.state-warn .mhb-dot { background: #fbbf24; box-shadow: 0 0 10px #f59e0b; }
+    .mhb-card.state-danger .mhb-dot { background: #f87171; box-shadow: 0 0 10px #ef4444; }
+    .mhb-meta {
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .mhb-shell-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      direction: ltr;
+    }
+    .mhb-cap {
+      width: 6px;
+      height: 24px;
+      border-radius: 5px 0 0 5px;
+      background: rgba(148, 163, 184, 0.55);
+      flex-shrink: 0;
+      box-shadow: -2px 0 6px rgba(0, 0, 0, 0.28);
+    }
+    .mhb-shell {
+      position: relative;
+      flex: 1;
+      height: 54px;
+      border-radius: 15px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.96));
+      border: 2.5px solid rgba(148, 163, 184, 0.45);
+      padding: 3.5px;
+      overflow: hidden;
+      box-sizing: border-box;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+    .mhb-fill {
+      position: absolute;
+      top: 3.5px;
+      bottom: 3.5px;
+      right: 3.5px;
+      width: 0%;
+      max-width: calc(100% - 7px);
+      border-radius: 10px;
+      background: linear-gradient(90deg, #64748b 0%, #475569 100%);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease, box-shadow 0.35s ease;
+      overflow: visible;
+    }
+    .mhb-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.32) 50%, transparent 70%);
+      animation: mhbSheen 3.2s ease-in-out infinite;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .mhb-card.state-done .mhb-fill {
+      background: linear-gradient(90deg, #a7f3d0 0%, #34d399 42%, #10b981 100%);
+      color: #a7f3d0;
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.48);
+    }
+    .mhb-card.state-warn .mhb-fill {
+      background: linear-gradient(90deg, #fde68a 0%, #fbbf24 42%, #d97706 100%);
+      color: #fde68a;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.48);
+    }
+    .mhb-card.state-danger .mhb-fill {
+      background: linear-gradient(90deg, #fca5a5 0%, #f87171 42%, #dc2626 100%);
+      color: #fca5a5;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.5);
+    }
+    .mhb-wave-v {
+      position: absolute;
+      left: -8px;
+      top: 0;
+      width: 12px;
+      height: 200%;
+      fill: currentColor;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .mhb-card.state-done .mhb-wave-v,
+    .mhb-card.state-warn .mhb-wave-v,
+    .mhb-card.state-danger .mhb-wave-v {
+      opacity: 0.78;
+    }
+    .mhb-wave-v.w-front {
+      animation: mhbWaveVertA 4.8s linear infinite;
+    }
+    .mhb-wave-v.w-back {
+      left: -11px;
+      opacity: 0.35 !important;
+      animation: mhbWaveVertB 7.2s linear infinite;
+    }
+    .mhb-pct-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: #f8fafc;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      letter-spacing: 0.01em;
+    }
+    .mhb-card.state-done .mhb-pct-overlay,
+    .mhb-card.state-warn .mhb-pct-overlay {
+      color: #052e16;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .mhb-card.state-warn .mhb-pct-overlay {
+      color: #451a03;
+    }
+    .mhb-card.state-danger .mhb-pct-overlay {
+      color: #ffffff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    }
+    .mhg-val.is-text {
+      font-size: 0.92rem;
+      line-height: 1.35;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
     .mhd-bottom-strip {
       margin-top: 11px;
       background: rgba(20, 184, 166, 0.12);
@@ -4013,6 +4216,25 @@
           </div>
         </div>
 
+        <div class="mhb-card" id="mhbCard" aria-label="סוללת עמידה ביעד יומי">
+          <div class="mhb-head">
+            <span class="mhb-status">
+              <span class="mhb-dot" id="mhbDot"></span>
+              <span id="mhbLabel">טוען מצב יעד...</span>
+            </span>
+            <span class="mhb-meta" id="mhbMeta">—</span>
+          </div>
+          <div class="mhb-shell-wrap">
+            <div class="mhb-cap"></div>
+            <div class="mhb-shell">
+              <div class="mhb-fill" id="mhbFill">
+                <svg class="mhb-wave-v w-back" viewBox="0 0 12 120" preserveAspectRatio="none"><path d="M12,0 L12,120 L6,120 Q0,105 6,90 Q12,75 6,60 Q0,45 6,30 Q12,15 6,0 Z"/></svg>
+                <svg class="mhb-wave-v w-front" viewBox="0 0 12 120" preserveAspectRatio="none"><path d="M12,0 L12,120 L6,120 Q12,105 6,90 Q0,75 6,60 Q12,45 6,30 Q0,15 6,0 Z"/></svg>
+              </div>
+              <div class="mhb-pct-overlay" id="mhbPct">0%</div>
+            </div>
+          </div>
+        </div>
         <div class="mhg-snap-track" id="mhgSnapTrack" dir="ltr"></div>
         <div class="mhd-bottom-strip" id="metricsHudBottomStrip">
           <span id="metricsHudBottomPrev" style="opacity:0.85;">› קודם</span>
@@ -8776,7 +8998,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v112'
+        appVersion: 'v118'
       };
     }
 
@@ -10524,7 +10746,7 @@
             : 'טרם הוזן • לחץ להזנה';
           tile.innerHTML = `
             <div class="mhg-lbl">${def.label}</div>
-            <div class="mhg-val${res.val === null ? ' empty' : ''}">${valStr}</div>
+            <div class="mhg-val${res.val === null ? ' empty' : ''}${def.isText && res.val !== null ? ' is-text' : ''}">${valStr}</div>
             <div class="mhg-meta${isCarried ? ' carried' : ''}">${metaStr}</div>
           `;
           tile.addEventListener('click', () => {
@@ -10573,6 +10795,56 @@
         }
         if (tModeEl) tModeEl.textContent = MODE_LABELS[gs.mode] || 'חיטוב';
 
+        // Update horizontal traffic-light liquid battery (uses exact classifyGoalStatus brackets)
+        const mhbCard = document.getElementById('mhbCard');
+        const mhbFill = document.getElementById('mhbFill');
+        const mhbLbl = document.getElementById('mhbLabel');
+        const mhbMeta = document.getElementById('mhbMeta');
+        const mhbPct = document.getElementById('mhbPct');
+        if (mhbCard && mhbFill && typeof computeDayStats === 'function') {
+          const dSt = computeDayStats(day);
+          const profObj = (typeof getUserProfile === 'function') ? getUserProfile() : {};
+          const wVal = Number(day?.measurements?.weight) || (typeof getLatestKnownWeightKg === 'function' ? Number(getLatestKnownWeightKg(currentIndex)) : 0) || Number(profObj?.weight) || 0;
+          const bmrVal = wVal > 0 ? Math.round(wVal * 21) : Math.round(Math.abs(dSt.bmr || 0));
+          const neutralVal = bmrVal + Math.round(bmrVal * 0.10);
+          const budgetVal = Math.max(0, Math.round(neutralVal + (dSt.netBurn || 0) + tNum));
+          const eatenVal = Math.round(dSt.totalCals || 0);
+          const pctRaw = budgetVal > 0 ? Math.round((eatenVal / budgetVal) * 100) : 0;
+          const pctBar = Math.max(0, Math.min(100, pctRaw));
+          const diffKcal = eatenVal - budgetVal;
+
+          mhbCard.classList.remove('state-done', 'state-warn', 'state-danger');
+          if (eatenVal <= 0 && (!Array.isArray(day.meals) || day.meals.length === 0)) {
+            if (mhbLbl) mhbLbl.textContent = 'טרם הוזנו ארוחות';
+            if (mhbMeta) mhbMeta.textContent = `תקציב ${fmtNum(budgetVal)} קק״ל`;
+            if (mhbPct) mhbPct.textContent = '0%';
+            mhbFill.style.width = '0%';
+          } else {
+            const pctExact = budgetVal > 0 ? (eatenVal / budgetVal) * 100 : 0;
+            let stateCls = 'state-danger';
+            let stateText = diffKcal > 0 ? 'חריגה מעל היעד' : 'לא ביעד';
+            if (pctExact >= 90 && pctExact <= 110) {
+              stateCls = 'state-done';
+              stateText = 'ביעד!';
+            } else if (pctExact >= 80 && pctExact < 90) {
+              stateCls = 'state-warn';
+              stateText = 'כמעט ביעד';
+            } else if (pctExact > 110) {
+              stateCls = 'state-danger';
+              stateText = 'חריגה מעל היעד';
+            }
+            mhbCard.classList.add(stateCls);
+            if (mhbLbl) mhbLbl.textContent = stateText;
+            const absDiff = fmtNum(Math.abs(diffKcal));
+            const diffTag = diffKcal === 0
+              ? 'בול ביעד'
+              : (diffKcal > 0 ? `<span dir="ltr">+${absDiff}</span> מעל` : `<span dir="ltr">${absDiff}</span> חסרות`);
+            if (mhbMeta) mhbMeta.innerHTML = `<span dir="ltr">${fmtNum(eatenVal)} / ${fmtNum(budgetVal)}</span> • ${diffTag}`;
+            if (mhbPct) mhbPct.textContent = `${pctRaw}%`;
+            mhbFill.style.width = `${Math.max(4, pctBar)}%`;
+          }
+        }
+
         // Native 3-pane LTR scroll-snap track:
         // Left slide  = NEXT day (currentIndex + 1) -> drag finger right reveals it
         // Center slide = CURRENT day (currentIndex)
@@ -10605,15 +10877,18 @@
           track.appendChild(sPrev);
         }
 
-        const recenter = () => {
-          const w = track.clientWidth || track.getBoundingClientRect().width || 0;
-          _mhgCenterLeft = _mhgHasLeftNext ? w : 0;
-          track.style.scrollBehavior = 'auto';
-          track.scrollLeft = _mhgCenterLeft;
-          setTimeout(() => { _mhgIgnoreScroll = false; }, 40);
-        };
-        recenter();
-        requestAnimationFrame(recenter);
+        const wNow = track.clientWidth || track.getBoundingClientRect().width || 0;
+        _mhgCenterLeft = _mhgHasLeftNext ? wNow : 0;
+        track.style.scrollBehavior = 'auto';
+        track.scrollLeft = _mhgCenterLeft;
+        requestAnimationFrame(() => {
+          const wRaf = track.clientWidth || track.getBoundingClientRect().width || 0;
+          if (wRaf > 0) {
+            _mhgCenterLeft = _mhgHasLeftNext ? wRaf : 0;
+            track.scrollLeft = _mhgCenterLeft;
+          }
+          _mhgIgnoreScroll = false;
+        });
       };
 
       const stepDayTarget = (delta) => {
@@ -10625,12 +10900,22 @@
         day.goalTarget = nextT;
         day.dailyTarget = nextT;
         day.goalMode = nextT < -50 ? 'cut' : (nextT > 50 ? (nextT >= 500 ? 'agg_bulk' : 'clean_bulk') : 'maintain');
+        window._metricsSwipeDirty = false;
         if (typeof saveDays === 'function') saveDays();
         if (typeof render === 'function') render();
         if (typeof showToast === 'function') showToast(`יעד קלורי ליום זה עודכן ל-${nextT > 0 ? '+' + nextT : nextT}`);
       };
       document.getElementById('mhtMinusBtn')?.addEventListener('click', () => stepDayTarget(-50));
       document.getElementById('mhtPlusBtn')?.addEventListener('click', () => stepDayTarget(50));
+
+      // Only sync hidden tabs (charts, weekly, meals, workouts) AFTER user leaves Metrics tab
+      window._metricsSwipeDirty = false;
+      const _syncDeferredIfDirty = () => {
+        if (window._metricsSwipeDirty) {
+          window._metricsSwipeDirty = false;
+          if (typeof render === 'function') render();
+        }
+      };
 
       const commitMetricsDay = (dir, toastMsg) => {
         const nextIdx = currentIndex + dir;
@@ -10642,33 +10927,29 @@
           return;
         }
         currentIndex = nextIdx;
+        window._metricsSwipeDirty = true;
+        // Update ONLY the visible Metrics HUD (<0.5ms!) — NO full-app render/charts rebuild!
         window.renderMetricsHud();
+        // Lightweight date select & top label sync only (no DOM churn)
+        const _ds = document.getElementById('daySelect');
+        if (_ds) _ds.value = String(currentIndex);
         if (typeof showToast === 'function' && days[currentIndex]) {
           showToast(toastMsg || ((dir > 0 ? 'הבא ← ' : 'קודם → ') + ((typeof fmtDateHe === 'function') ? fmtDateHe(days[currentIndex].date) : days[currentIndex].date)));
         }
-        if (_bgRenderTimer) clearTimeout(_bgRenderTimer);
-        _bgRenderTimer = setTimeout(() => {
-          if (typeof render === 'function') render();
-        }, 70);
       };
 
       const stepMetricsDay = (dir) => {
-        const track = document.getElementById('mhgSnapTrack');
-        if (!track) { commitMetricsDay(dir); return; }
-        const nextIdx = currentIndex + dir;
-        if (nextIdx < 0 || nextIdx >= days.length) {
-          commitMetricsDay(dir);
-          return;
-        }
-        const w = track.clientWidth || track.getBoundingClientRect().width || 0;
-        if (w <= 0) { commitMetricsDay(dir); return; }
-        let targetLeft = _mhgCenterLeft;
-        if (dir > 0 && _mhgHasLeftNext) targetLeft = 0;
-        else if (dir < 0 && _mhgHasRightPrev) targetLeft = _mhgCenterLeft + w;
-        else { commitMetricsDay(dir); return; }
-        track.style.scrollBehavior = 'smooth';
-        track.scrollLeft = targetLeft;
+        commitMetricsDay(dir);
       };
+
+      // When user switches AWAY from Metrics tab, sync all other tabs once
+      document.querySelectorAll('.tab-btn:not([data-tab="metrics"])').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (window._metricsSwipeDirty) {
+            setTimeout(_syncDeferredIfDirty, 0);
+          }
+        });
+      });
 
       document.getElementById('metricsHudPrevBtn')?.addEventListener('click', () => stepMetricsDay(-1));
       document.getElementById('metricsHudNextBtn')?.addEventListener('click', () => stepMetricsDay(1));
@@ -10684,16 +10965,16 @@
           if (w <= 0) return;
           const sl = _snapTrack.scrollLeft;
           const delta = sl - _mhgCenterLeft;
-          if (delta <= -w * 0.42 && _mhgHasLeftNext) {
+          if (delta <= -w * 0.35 && _mhgHasLeftNext) {
             commitMetricsDay(1);
-          } else if (delta >= w * 0.42 && _mhgHasRightPrev) {
+          } else if (delta >= w * 0.35 && _mhgHasRightPrev) {
             commitMetricsDay(-1);
           }
         };
         _snapTrack.addEventListener('scroll', () => {
           if (_mhgIgnoreScroll) return;
           if (_mhgScrollTimer) clearTimeout(_mhgScrollTimer);
-          _mhgScrollTimer = setTimeout(checkSnapSettle, 85);
+          _mhgScrollTimer = setTimeout(checkSnapSettle, 40);
         }, { passive: true });
         if ('onscrollend' in window) {
           _snapTrack.addEventListener('scrollend', () => {
