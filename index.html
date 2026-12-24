@@ -1326,6 +1326,66 @@
 
     .ai-photo-preview.visible { display: flex; }
 
+    .ai-photo-strip {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      flex: 1;
+      align-items: center;
+      padding: 2px 0;
+      scrollbar-width: none;
+    }
+    .ai-photo-strip::-webkit-scrollbar { display: none; }
+    .ai-photo-chip {
+      position: relative;
+      flex-shrink: 0;
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid rgba(45, 212, 191, 0.55);
+    }
+    .ai-photo-chip img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ai-photo-chip-rm {
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 0.65rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .ai-bubble-imgs {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .ai-bubble-imgs.cols-1 { grid-template-columns: 1fr; }
+    .ai-bubble-imgs.cols-2 { grid-template-columns: repeat(2, 1fr); max-width: 240px; }
+    .ai-bubble-imgs.cols-3 { grid-template-columns: repeat(3, 1fr); max-width: 255px; }
+    .ai-bubble-imgs img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+      object-fit: cover;
+    }
+    .ai-bubble-imgs.cols-1 img { max-width: 180px; }
+    .ai-bubble-imgs.cols-2 img,
+    .ai-bubble-imgs.cols-3 img { aspect-ratio: 1 / 1; }
     .ai-photo-preview img {
       width: 40px;
       height: 40px;
@@ -4534,12 +4594,12 @@
 
     <div class="ai-input-bar">
       <div class="ai-photo-preview" id="aiPhotoPreview">
-        <img id="aiPhotoThumb" alt="תצוגה מקדימה" />
-        <span style="flex:1;">תמונה מצורפת להודעה</span>
-        <button type="button" class="icon-btn del" id="aiRemovePhotoBtn">✕</button>
+        <div class="ai-photo-strip" id="aiPhotoStrip"></div>
+        <span id="aiPhotoCountLbl" style="font-size:0.74rem; font-weight:700; white-space:nowrap;"></span>
+        <button type="button" class="icon-btn del" id="aiRemovePhotoBtn" title="נקה הכל">✕</button>
       </div>
       <div class="ai-input-row">
-        <input type="file" id="aiPhotoInput" accept="image/*" style="display:none;" />
+        <input type="file" id="aiPhotoInput" accept="image/*" multiple style="display:none;" />
         <button type="button" class="ai-hud-photobtn" id="aiAttachPhotoBtn" title="צרף תמונה" aria-label="צרף תמונה">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
@@ -7220,7 +7280,41 @@
       insights: [],
       tef: []
     };
-    let aiPendingImage = null;
+    let aiPendingImages = [];
+    const AI_MAX_IMAGES = 6;
+    function renderAiPendingPhotos() {
+      const box = document.getElementById('aiPhotoPreview');
+      const strip = document.getElementById('aiPhotoStrip');
+      const cntLbl = document.getElementById('aiPhotoCountLbl');
+      if (!box || !strip) return;
+      strip.innerHTML = '';
+      if (aiPendingImages.length === 0) {
+        box.classList.remove('visible');
+        if (cntLbl) cntLbl.textContent = '';
+        return;
+      }
+      box.classList.add('visible');
+      if (cntLbl) cntLbl.textContent = aiPendingImages.length === 1 ? 'תמונה 1' : `${aiPendingImages.length} תמונות`;
+      aiPendingImages.forEach((imgObj, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'ai-photo-chip';
+        const im = document.createElement('img');
+        im.src = imgObj.dataUrl;
+        im.alt = `תמונה ${i + 1}`;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'ai-photo-chip-rm';
+        rm.textContent = '✕';
+        rm.setAttribute('aria-label', 'הסר תמונה');
+        rm.addEventListener('click', () => {
+          aiPendingImages.splice(i, 1);
+          renderAiPendingPhotos();
+        });
+        chip.appendChild(im);
+        chip.appendChild(rm);
+        strip.appendChild(chip);
+      });
+    }
     let aiBusy = false;
 
     const AI_CHANNELS = {
@@ -7861,14 +7955,19 @@
         const div = document.createElement('div');
         div.className = 'ai-bubble ' + msg.role;
 
-        if (msg.imageData) {
-          const im = document.createElement('img');
-          im.src = msg.imageData.dataUrl;
-          im.style.maxWidth = '180px';
-          im.style.borderRadius = '10px';
-          im.style.display = 'block';
-          im.style.marginBottom = '6px';
-          div.appendChild(im);
+        const _msgImgs = Array.isArray(msg.images) && msg.images.length
+          ? msg.images
+          : (msg.imageData ? [msg.imageData] : []);
+        if (_msgImgs.length > 0) {
+          const grid = document.createElement('div');
+          const cols = _msgImgs.length === 1 ? 'cols-1' : (_msgImgs.length === 2 ? 'cols-2' : 'cols-3');
+          grid.className = 'ai-bubble-imgs ' + cols;
+          _msgImgs.forEach((imgObj) => {
+            const im = document.createElement('img');
+            im.src = imgObj.dataUrl;
+            grid.appendChild(im);
+          });
+          div.appendChild(grid);
         }
 
         const txt = document.createElement('div');
@@ -7930,21 +8029,25 @@
 
       const inputEl = document.getElementById('aiUserInput');
       const userText = overrideText !== null ? overrideText : inputEl.value.trim();
-      if (!userText && !aiPendingImage) return;
+      if (!userText && aiPendingImages.length === 0) return;
 
       const channel = activeAiChannel;
       const history = aiHistories[channel];
       const cfg = AI_CHANNELS[channel];
 
+      const _attachedImgs = aiPendingImages.slice();
+      const _defaultPhotoPrompt = _attachedImgs.length > 1
+        ? `חשב יחד את כל הפריטים בכל ${_attachedImgs.length} התמונות המצורפות בהודעה אחת מסודרת`
+        : 'חשב לפי התמונה המצורפת';
       history.push({
         role: 'user',
-        text: displayLabel || userText || 'חשב לפי התמונה המצורפת',
+        text: displayLabel || userText || _defaultPhotoPrompt,
         rawModelText: displayLabel ? userText : undefined,
-        imageData: aiPendingImage
+        images: _attachedImgs.length ? _attachedImgs : undefined
       });
       if (overrideText === null) inputEl.value = '';
-      aiPendingImage = null;
-      document.getElementById('aiPhotoPreview').classList.remove('visible');
+      aiPendingImages = [];
+      renderAiPendingPhotos();
       aiBusy = true;
       document.getElementById('aiSendBtn').disabled = true;
       renderAiMessages();
@@ -7954,10 +8057,15 @@
         const contents = _recentHist.map((m, idx) => {
           const parts = [];
           const isLatestMsg = idx === _recentHist.length - 1;
-          if (m.imageData && isLatestMsg) {
-            parts.push({ inline_data: { mime_type: m.imageData.mimeType, data: m.imageData.base64 } });
-          } else if (m.imageData && !isLatestMsg) {
-            parts.push({ text: '[תמונה שכבר נותחה בהודעה קודמת]' });
+          const _mImgs = Array.isArray(m.images) && m.images.length
+            ? m.images
+            : (m.imageData ? [m.imageData] : []);
+          if (_mImgs.length > 0 && isLatestMsg) {
+            _mImgs.forEach((im) => {
+              parts.push({ inline_data: { mime_type: im.mimeType, data: im.base64 } });
+            });
+          } else if (_mImgs.length > 0 && !isLatestMsg) {
+            parts.push({ text: _mImgs.length === 1 ? '[תמונה שכבר נותחה בהודעה קודמת]' : `[${_mImgs.length} תמונות שכבר נותחו בהודעה קודמת]` });
           }
           parts.push({ text: m.rawModelText || m.text });
           return { role: m.role === 'user' ? 'user' : 'model', parts };
@@ -8208,20 +8316,29 @@
     }
 
     document.getElementById('aiPhotoInput').addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const compressed = await compressImageForAi(file, 1024, 0.78);
-      if (compressed && compressed.base64) {
-        aiPendingImage = compressed;
-        document.getElementById('aiPhotoThumb').src = compressed.dataUrl;
-        document.getElementById('aiPhotoPreview').classList.add('visible');
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const slotsLeft = Math.max(0, AI_MAX_IMAGES - aiPendingImages.length);
+      if (slotsLeft === 0) {
+        if (typeof showToast === 'function') showToast(`אפשר לצרף עד ${AI_MAX_IMAGES} תמונות בהודעה אחת`);
+        e.target.value = '';
+        return;
       }
+      const picked = files.slice(0, slotsLeft);
+      if (files.length > slotsLeft && typeof showToast === 'function') {
+        showToast(`צורפו ${slotsLeft} תמונות (מקסימום ${AI_MAX_IMAGES} בהודעה)`);
+      }
+      const results = await Promise.all(picked.map((f) => compressImageForAi(f, 960, 0.75)));
+      results.forEach((c) => {
+        if (c && c.base64) aiPendingImages.push(c);
+      });
+      renderAiPendingPhotos();
       e.target.value = '';
     });
 
     document.getElementById('aiRemovePhotoBtn').addEventListener('click', () => {
-      aiPendingImage = null;
-      document.getElementById('aiPhotoPreview').classList.remove('visible');
+      aiPendingImages = [];
+      renderAiPendingPhotos();
     });
 
     document.getElementById('aiSendBtn').addEventListener('click', () => sendAiMessage());
@@ -9043,7 +9160,7 @@
         suppsSchedules,
         suppsLogs,
         updatedAt: Date.now(),
-        appVersion: 'v121'
+        appVersion: 'v122'
       };
     }
 
