@@ -12592,7 +12592,29 @@
       }
       showAuthError('');
       if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
-        showAuthError('באפליקציית האנדרואיד התחבר עם אימייל וסיסמה למטה (עובד מיד ומסנכרן את כל הנתונים בענן).');
+        const gAuth = window.Capacitor?.Plugins?.GoogleAuth;
+        if (gAuth && typeof gAuth.signIn === 'function') {
+          try {
+            try {
+              await gAuth.initialize({
+                clientId: '469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com',
+                scopes: ['profile', 'email'],
+                grantOfflineAccess: true
+              });
+            } catch (e) {}
+            const gUser = await gAuth.signIn();
+            const idToken = (gUser && gUser.authentication && gUser.authentication.idToken) || (gUser && gUser.idToken) || '';
+            if (!idToken) throw new Error('לא התקבל אישור מ-Google');
+            const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
+            await fbAuth.signInWithCredential(cred);
+            return;
+          } catch (e) {
+            const msg = (e && e.message) ? e.message : String(e || '');
+            showAuthError('שגיאת התחברות Google: ' + msg);
+            return;
+          }
+        }
+        showAuthError('תוסף התחברות Google לא נטען עדיין — נסה להתחבר עם אימייל וסיסמה למטה.');
         return;
       }
       try {
@@ -16942,7 +16964,8 @@
             const res = await hc.getTodaySteps({ source: _src });
             if (res && typeof res.steps === 'number' && res.steps > 0) {
               applyNativeSteps(res.steps);
-              if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${res.steps.toLocaleString('he-IL')} צעדים (${_src})`;
+              const _origTxt = (Array.isArray(res.origins) && res.origins.length) ? ` • ${res.origins.map(s => String(s).split('.').slice(-1)[0]).join(', ')}` : '';
+              if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${res.steps.toLocaleString('he-IL')} צעדים (${_src}${_origTxt})`;
               if (showFeedback && typeof showToast === 'function') showToast(`✓ נמשכו ${res.steps.toLocaleString('he-IL')} צעדים`);
               return true;
             }
@@ -16955,6 +16978,10 @@
             } else if (res && res.status === 'error') {
               if (hcHintEl) hcHintEl.textContent = `⚠️ שגיאת Health Connect: ${res.error || 'לא ידוע'}`;
               if (showFeedback && typeof showToast === 'function') showToast(`שגיאה: ${res.error || 'לא ידוע'}`);
+            } else if (res && res.status === 'no_matching_origin') {
+              const _avail = (Array.isArray(res.origins) && res.origins.length) ? res.origins.map(s => String(s).split('.').slice(-1)[0]).join(', ') : 'אין מקורות';
+              if (hcHintEl) hcHintEl.textContent = `אין צעדים מ-${_src} (זמין ב-HC: ${_avail})`;
+              if (showFeedback && typeof showToast === 'function') showToast(`זמין ב-Health Connect: ${_avail}`);
             } else if (showFeedback) {
               if (hcHintEl) hcHintEl.textContent = `מקור ${_src}: 0 צעדים היום ב-Health Connect`;
               if (typeof showToast === 'function') showToast('התקבלו 0 צעדים ממקור זה היום');
@@ -17304,42 +17331,165 @@
       setTimeout(() => {
         if (!window.Capacitor?.Plugins?.BluetoothLe) return;
         const ble = window.Capacitor.Plugins.BluetoothLe;
+        let activeNativeDevId = '';
+        let activeNativeListener = null;
+        let nativeLiveBpm = 0;
+
+        const parseBpmPayload = (raw) => {
+          try {
+            const v = (raw && raw.value !== undefined) ? raw.value : raw;
+            if (!v) return 0;
+            // Case 1: DataView
+            if (typeof v.getUint8 === 'function') {
+              const flags = v.getUint8(0);
+              return (flags & 0x1) && v.byteLength >= 3 ? v.getUint16(1, true) : v.getUint8(1);
+            }
+            // Case 2: ArrayBuffer / Uint8Array / Array
+            if (v instanceof ArrayBuffer) {
+              const dv = new DataView(v);
+              const flags = dv.getUint8(0);
+              return (flags & 0x1) && dv.byteLength >= 3 ? dv.getUint16(1, true) : dv.getUint8(1);
+            }
+            if (ArrayBuffer.isView(v)) {
+              const dv = new DataView(v.buffer, v.byteOffset, v.byteLength);
+              const flags = dv.getUint8(0);
+              return (flags & 0x1) && dv.byteLength >= 3 ? dv.getUint16(1, true) : dv.getUint8(1);
+            }
+            if (Array.isArray(v) && v.length >= 2) {
+              const flags = Number(v[0]) & 0xff;
+              return (flags & 0x1) && v.length >= 3 ? (Number(v[1]) | (Number(v[2]) << 8)) : (Number(v[1]) & 0xff);
+            }
+            // Case 3: Hex string ("06 50" or "0650") or Base64 string
+            if (typeof v === 'string') {
+              const s = v.trim();
+              if (/^[0-9a-fA-F\s]+$/.test(s) && s.replace(/\s+/g, '').length >= 4) {
+                const hex = s.replace(/\s+/g, '');
+                const bytes = [];
+                for (let i = 0; i < hex.length; i += 2) bytes.push(parseInt(hex.substr(i, 2), 16));
+                const flags = bytes[0];
+                return (flags & 0x1) && bytes.length >= 3 ? (bytes[1] | (bytes[2] << 8)) : bytes[1];
+              }
+              const bin = atob(s);
+              if (bin.length >= 2) {
+                const flags = bin.charCodeAt(0);
+                return (flags & 0x1) && bin.length >= 3 ? (bin.charCodeAt(1) | (bin.charCodeAt(2) << 8)) : bin.charCodeAt(1);
+              }
+            }
+          } catch (e) {}
+          return 0;
+        };
+
+        const paintNativeConnected = (connected, bpm) => {
+          const btn = document.getElementById('smHrConnectBtn');
+          const pill = document.getElementById('smHrZonePill');
+          const heart = document.getElementById('smHrHeart');
+          if (btn) {
+            btn.textContent = connected ? 'מחובר ✓ • נתק' : '🔗 חבר שעון';
+            btn.style.background = connected ? '#0f766e' : '';
+          }
+          if (pill) {
+            if (!connected) {
+              pill.textContent = 'מנותק';
+            } else if (bpm >= 30 && bpm <= 240) {
+              const p = (typeof getUserProfile === 'function' ? getUserProfile() : null);
+              const age = Number(p && p.age) || 35;
+              const maxHr = Math.max(150, 220 - age);
+              const pct = Math.min(100, Math.max(0, (bpm / maxHr) * 100));
+              const zone = pct < 50 ? 1.0 : Math.min(5.0, 1.0 + ((pct - 50) / 10));
+              pill.textContent = `Z${zone.toFixed(1)}`;
+            } else {
+              pill.textContent = 'מחובר';
+            }
+          }
+          if (heart) {
+            heart.style.animation = (connected && bpm >= 30) ? 'pulse 0.9s infinite' : '';
+          }
+          if (bpm >= 30 && bpm <= 240) {
+            ['smHrBpm', 'lwHrBpm', 'lsHrBpm'].forEach((id) => {
+              const el = document.getElementById(id);
+              if (el) el.textContent = String(bpm);
+            });
+          } else if (!connected) {
+            ['smHrBpm', 'lwHrBpm', 'lsHrBpm'].forEach((id) => {
+              const el = document.getElementById(id);
+              if (el) el.textContent = '--';
+            });
+          }
+        };
+
+        const disconnectNativeHr = async () => {
+          try {
+            if (activeNativeListener && activeNativeListener.remove) await activeNativeListener.remove();
+          } catch (e) {}
+          activeNativeListener = null;
+          if (activeNativeDevId) {
+            try { await ble.stopNotifications({ deviceId: activeNativeDevId, service: HR_SVC, characteristic: HR_CHR }); } catch (e) {}
+            try { await ble.disconnect({ deviceId: activeNativeDevId }); } catch (e) {}
+          }
+          activeNativeDevId = '';
+          nativeLiveBpm = 0;
+          paintNativeConnected(false, 0);
+          if (typeof showToast === 'function') showToast('שעון הדופק נותק');
+        };
+
         const connectById = async (it) => {
+          if (activeNativeDevId) {
+            await disconnectNativeHr();
+          }
           try {
             if (typeof showToast === 'function') showToast(`מתחבר אל ${it.name}...`);
+            await ble.initialize();
             await ble.connect({ deviceId: it.deviceId });
-            await ble.startNotifications(
-              { deviceId: it.deviceId, service: HR_SVC, characteristic: HR_CHR },
-              (value) => {
-                let bpm = 0;
-                try {
-                  if (value && typeof value.getUint8 === 'function') {
-                    const flags = value.getUint8(0);
-                    bpm = (flags & 0x1) ? value.getUint16(1, true) : value.getUint8(1);
-                  } else if (typeof value === 'string') {
-                    const bin = atob(value);
-                    const flags = bin.charCodeAt(0);
-                    bpm = (flags & 0x1) && bin.length >= 3 ? (bin.charCodeAt(1) | (bin.charCodeAt(2) << 8)) : bin.charCodeAt(1);
-                  }
-                } catch (e) {}
-                if (bpm >= 30 && bpm <= 240) {
-                  ['smHrBpm', 'lwHrBpm', 'lsHrBpm'].forEach((id) => {
-                    const el = document.getElementById(id);
-                    if (el) el.textContent = String(bpm);
-                  });
+            activeNativeDevId = it.deviceId;
+            let gotFirst = false;
+
+            const onHrPacket = (raw) => {
+              const bpm = parseBpmPayload(raw);
+              if (bpm >= 30 && bpm <= 240) {
+                nativeLiveBpm = bpm;
+                paintNativeConnected(true, bpm);
+                if (!gotFirst) {
+                  gotFirst = true;
+                  if (typeof showToast === 'function') showToast(`💓 דופק חי פעיל: ${bpm} BPM`);
                 }
               }
-            );
+            };
+
+            // Primary Capacitor v5/v6 Android event channel for characteristic notifications
+            if (typeof ble.addListener === 'function') {
+              const evtName = `notification|${it.deviceId}|${HR_SVC}|${HR_CHR}`;
+              try {
+                activeNativeListener = await ble.addListener(evtName, onHrPacket);
+              } catch (e) {}
+            }
+
+            // Start GATT notifications (pass callback too for plugin compatibility)
+            try {
+              await ble.startNotifications(
+                { deviceId: it.deviceId, service: HR_SVC, characteristic: HR_CHR },
+                onHrPacket
+              );
+            } catch (e) {
+              await ble.startNotifications({ deviceId: it.deviceId, service: HR_SVC, characteristic: HR_CHR });
+            }
+
+            paintNativeConnected(true, 0);
             try { localStorage.setItem('jimmy_ble_hr_device_name_v1', it.name); } catch (e) {}
-            if (typeof showToast === 'function') showToast(`❤️ מחובר חי ל-${it.name}`);
+            if (typeof showToast === 'function') showToast(`❤️ מחובר אל ${it.name} — ממתין לפעימה ראשונה`);
           } catch (e) {
-            if (typeof showToast === 'function') showToast('המכשיר לא משדר דופק כרגע — הפעל Share heart rate בשעון');
+            activeNativeDevId = '';
+            paintNativeConnected(false, 0);
+            const msg = (e && e.message) ? e.message : String(e || '');
+            if (typeof showToast === 'function') showToast(`שגיאת חיבור: ${msg || 'ודא ש-Share heart rate פעיל'}`);
           }
         };
         window._lastGymyBlePick = connectById;
         if (window._jimmyBleHr) {
-          window._jimmyBleHr.connect = () => window._openGymyDarkBleScanner(false, connectById);
+          window._jimmyBleHr.connect = () => activeNativeDevId ? disconnectNativeHr() : window._openGymyDarkBleScanner(false, connectById);
           window._jimmyBleHr.connectAll = () => window._openGymyDarkBleScanner(true, connectById);
+          window._jimmyBleHr.disconnect = disconnectNativeHr;
+          window._jimmyBleHr.isConnected = () => Boolean(activeNativeDevId);
+          window._jimmyBleHr.getLiveBpm = () => nativeLiveBpm;
         }
       }, 1600);
     })();

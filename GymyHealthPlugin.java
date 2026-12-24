@@ -2,7 +2,6 @@ package com.gymy.app;
 
 import android.content.Intent;
 import androidx.health.connect.client.HealthConnectClient;
-import androidx.health.connect.client.permission.HealthPermission;
 import androidx.health.connect.client.records.StepsRecord;
 import androidx.health.connect.client.records.metadata.DataOrigin;
 import androidx.health.connect.client.request.AggregateRequest;
@@ -23,23 +22,18 @@ import java.util.Set;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
-import kotlin.reflect.KClass;
-import kotlin.jvm.JvmClassMappingKt;
 
 @CapacitorPlugin(name = "GymyHealth")
 public class GymyHealthPlugin extends Plugin {
 
-    private Set<DataOrigin> buildOriginFilter(String source) {
-        Set<DataOrigin> origins = new HashSet<>();
-        if ("phone".equalsIgnoreCase(source)) {
-            origins.add(new DataOrigin("com.sec.android.app.shealth"));
-        } else if ("band".equalsIgnoreCase(source)) {
-            origins.add(new DataOrigin("com.fitbit.FitbitMobile"));
-            origins.add(new DataOrigin("com.google.android.apps.fitness"));
-            origins.add(new DataOrigin("com.google.android.apps.healthdata"));
-            origins.add(new DataOrigin("com.google.android.apps.health"));
-        }
-        return origins;
+    private boolean isPhoneOrigin(String pkg) {
+        String p = pkg == null ? "" : pkg.toLowerCase();
+        return p.contains("shealth") || p.contains("samsung") || p.contains("sec.android");
+    }
+
+    private boolean isBandOrigin(String pkg) {
+        String p = pkg == null ? "" : pkg.toLowerCase();
+        return p.contains("fitbit") || p.contains("google.android.apps.fitness") || p.contains("garmin") || p.contains("polar") || p.contains("huawei") || p.contains("xiaomi") || p.contains("mi.health") || p.contains("withings") || p.contains("whoop") || p.contains("oura");
     }
 
     @PluginMethod
@@ -53,11 +47,11 @@ public class GymyHealthPlugin extends Plugin {
                 call.resolve(ret);
                 return;
             }
-            // Try opening this app's specific Health Connect permission screen first, then fallback to general HC settings
             boolean opened = false;
             try {
                 Intent specific = new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS");
                 specific.putExtra(Intent.EXTRA_PACKAGE_NAME, getContext().getPackageName());
+                specific.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY);
                 specific.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 getContext().startActivity(specific);
                 opened = true;
@@ -89,6 +83,45 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
+    private void resolveAggregate(HealthConnectClient client, Instant start, Instant end, Set<DataOrigin> filter, String source, JSArray allOriginNames, PluginCall call) {
+        AggregateRequest req = new AggregateRequest(
+            Collections.singleton(StepsRecord.COUNT_TOTAL),
+            TimeRangeFilter.between(start, end),
+            filter
+        );
+        client.aggregate(req, new Continuation<AggregationResult>() {
+            @Override
+            public CoroutineContext getContext() {
+                return EmptyCoroutineContext.INSTANCE;
+            }
+            @Override
+            public void resumeWith(Object result) {
+                if (result instanceof kotlin.Result.Failure) {
+                    Throwable err = ((kotlin.Result.Failure) result).exception;
+                    String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
+                    JSObject ret = new JSObject();
+                    ret.put("steps", 0);
+                    ret.put("source", source);
+                    ret.put("origins", allOriginNames);
+                    ret.put("available", true);
+                    ret.put("status", msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission") ? "permission_missing" : "error");
+                    ret.put("error", msg);
+                    call.resolve(ret);
+                    return;
+                }
+                AggregationResult agg = (AggregationResult) result;
+                Long total = agg.get(StepsRecord.COUNT_TOTAL);
+                JSObject ret = new JSObject();
+                ret.put("steps", total != null ? total.longValue() : 0L);
+                ret.put("source", source);
+                ret.put("origins", allOriginNames);
+                ret.put("available", true);
+                ret.put("status", "ok");
+                call.resolve(ret);
+            }
+        });
+    }
+
     @PluginMethod
     public void getTodaySteps(PluginCall call) {
         try {
@@ -102,19 +135,19 @@ public class GymyHealthPlugin extends Plugin {
                 call.resolve(ret);
                 return;
             }
-            final String source = call.getString("source", "phone");
-            final Set<DataOrigin> originFilter = buildOriginFilter(source);
-
-            HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
+            final String source = call.getString("source", "all");
+            final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
             ZoneId zone = ZoneId.systemDefault();
-            Instant startOfDay = LocalDate.now(zone).atStartOfDay(zone).toInstant();
-            Instant now = Instant.now();
-            AggregateRequest req = new AggregateRequest(
+            final Instant startOfDay = LocalDate.now(zone).atStartOfDay(zone).toInstant();
+            final Instant now = Instant.now();
+
+            // Always inspect real contributing DataOrigins first
+            AggregateRequest discoverReq = new AggregateRequest(
                 Collections.singleton(StepsRecord.COUNT_TOTAL),
                 TimeRangeFilter.between(startOfDay, now),
-                originFilter
+                new HashSet<>()
             );
-            client.aggregate(req, new Continuation<AggregationResult>() {
+            client.aggregate(discoverReq, new Continuation<AggregationResult>() {
                 @Override
                 public CoroutineContext getContext() {
                     return EmptyCoroutineContext.INSTANCE;
@@ -134,23 +167,42 @@ public class GymyHealthPlugin extends Plugin {
                         return;
                     }
                     AggregationResult agg = (AggregationResult) result;
-                    Long total = agg.get(StepsRecord.COUNT_TOTAL);
-                    JSArray usedOrigins = new JSArray();
-                    try {
-                        Set<DataOrigin> ds = agg.getDataOrigins();
-                        if (ds != null) {
-                            for (DataOrigin d : ds) {
-                                usedOrigins.put(d.getPackageName());
+                    Set<DataOrigin> allOrigins = agg.getDataOrigins();
+                    JSArray allNames = new JSArray();
+                    Set<DataOrigin> filtered = new HashSet<>();
+                    if (allOrigins != null) {
+                        for (DataOrigin d : allOrigins) {
+                            String pkg = d.getPackageName();
+                            allNames.put(pkg);
+                            if ("phone".equalsIgnoreCase(source) && isPhoneOrigin(pkg)) {
+                                filtered.add(d);
+                            } else if ("band".equalsIgnoreCase(source) && isBandOrigin(pkg)) {
+                                filtered.add(d);
                             }
                         }
-                    } catch (Exception ignored) {}
-                    JSObject ret = new JSObject();
-                    ret.put("steps", total != null ? total.longValue() : 0L);
-                    ret.put("source", source);
-                    ret.put("origins", usedOrigins);
-                    ret.put("available", true);
-                    ret.put("status", "ok");
-                    call.resolve(ret);
+                    }
+                    if ("all".equalsIgnoreCase(source)) {
+                        Long total = agg.get(StepsRecord.COUNT_TOTAL);
+                        JSObject ret = new JSObject();
+                        ret.put("steps", total != null ? total.longValue() : 0L);
+                        ret.put("source", source);
+                        ret.put("origins", allNames);
+                        ret.put("available", true);
+                        ret.put("status", "ok");
+                        call.resolve(ret);
+                        return;
+                    }
+                    if (filtered.isEmpty()) {
+                        JSObject ret = new JSObject();
+                        ret.put("steps", 0);
+                        ret.put("source", source);
+                        ret.put("origins", allNames);
+                        ret.put("available", true);
+                        ret.put("status", "no_matching_origin");
+                        call.resolve(ret);
+                        return;
+                    }
+                    resolveAggregate(client, startOfDay, now, filtered, source, allNames, call);
                 }
             });
         } catch (Exception e) {
