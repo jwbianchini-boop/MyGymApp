@@ -7181,14 +7181,14 @@
           <div class="lw-field"><label>Strides</label><input type="number" id="lwElStrides" min="0" step="10" placeholder="5500" /></div>
           <div class="lw-field"><label>התנגדות</label><input type="number" id="lwElRes" min="0" step="1" placeholder="8" /></div>
           <div class="lw-field"><label>שיפוע</label><input type="number" id="lwElInc" min="0" step="1" placeholder="4" /></div>
-          <div class="lw-field span2"><label>דופק ממוצע (BPM)</label><input type="number" id="lwElHr" min="60" max="220" step="1" placeholder="125" /></div>
+          <div class="lw-field span2"><label>דופק ממוצע (BPM)</label><input type="number" id="lwElHr" min="60" max="220" step="1" placeholder="--" /></div>
         </div>
 
         <div id="lwFieldsTreadmill" class="lw-fields-grid" style="display:none;">
           <div class="lw-field"><label>זמן (דקות)</label><input type="number" id="lwTmMins" min="1" step="1" placeholder="מתעדכן חי" /></div>
           <div class="lw-field"><label>מהירות (קמ״ש)</label><input type="number" id="lwTmSpeed" min="0.5" step="0.1" placeholder="6.0" /></div>
           <div class="lw-field"><label>שיפוע (%)</label><input type="number" id="lwTmGrade" min="0" step="0.5" placeholder="6" /></div>
-          <div class="lw-field"><label>דופק ממוצע (BPM)</label><input type="number" id="lwTmHr" min="60" max="220" step="1" placeholder="125" /></div>
+          <div class="lw-field"><label>דופק ממוצע (BPM)</label><input type="number" id="lwTmHr" min="60" max="220" step="1" placeholder="--" /></div>
         </div>
       </div>
 
@@ -7600,7 +7600,7 @@
       <div class="gble-radar"><span class="gble-dot"></span><span id="gymyBleStatus">סורק חיישני דופק קרובים...</span></div>
       <div class="gble-list" id="gymyBleList"><div class="gble-empty">מחפש שעון דופק... ודא ש-Share heart rate פעיל</div></div>
       <button type="button" id="gymyBleToggleAllBtn" style="background:none;border:none;color:#fda4af;font-family:inherit;font-size:0.74rem;font-weight:800;text-decoration:underline;cursor:pointer;padding:4px 0;">הצג גם מכשירי Bluetooth אחרים</button>
-      <button type="button" id="gymyBleSystemBtn" style="background:rgba(13,148,136,0.2);border:1px solid rgba(94,234,212,0.45);border-radius:10px;color:#5eead4;font-family:inherit;font-size:0.78rem;font-weight:800;cursor:pointer;padding:8px 12px;margin-top:6px;">🔍 סריקת מערכת מובנית (גיבוי)</button>
+      <button type="button" id="gymyBleSystemBtn" style="background:rgba(13,148,136,0.2);border:1px solid rgba(94,234,212,0.45);border-radius:10px;color:#5eead4;font-family:inherit;font-size:0.78rem;font-weight:800;cursor:pointer;padding:8px 12px;margin-top:6px;">חיפוש דרך מערכת אנדרואיד (גיבוי בלבד)</button>
     </div>
   </div>
 
@@ -12535,7 +12535,9 @@
         }
       } catch (e) {
         console.error('Cloud pull failed:', e);
+        const _fc = (e && (e.code || e.message)) ? String(e.code || e.message).slice(0, 38) : '';
         updateCloudPill('err', '⚠️ שגיאת טעינה');
+        if (_fc && typeof showToast === 'function') showToast('שגיאת ענן: ' + _fc);
       } finally {
         cloudHydrating = false;
       }
@@ -12550,6 +12552,7 @@
         if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
         fbAuth = firebase.auth();
         fbDb = firebase.firestore();
+        try { fbDb.settings({ experimentalForceLongPolling: true, merge: true }); } catch (err) {}
         fbAuth.onAuthStateChanged(async (user) => {
           cloudUser = user || null;
           if (user) {
@@ -16240,7 +16243,7 @@
       };
 
       const openModal = () => { syncUi(); if (bg) bg.classList.add('open'); };
-      const closeModal = () => { if (bg) bg.classList.remove('open'); };
+      const closeModal = () => { try { localStorage.setItem(ONBOARD_KEY, '1'); } catch (e) {} if (bg) bg.classList.remove('open'); };
 
       if (approveBtn) {
         approveBtn.addEventListener('click', async () => {
@@ -17138,7 +17141,7 @@
             };
           }
           if (pl.GymyHealth) {
-            syncNativeSteps(true);
+            syncNativeSteps(false);
             setInterval(() => syncNativeSteps(false), 60000);
             document.addEventListener('visibilitychange', () => {
               if (document.visibilityState === 'visible') syncNativeSteps(false);
@@ -17227,10 +17230,22 @@
       let showAll = false;
       let scanning = false;
       let stopTimer = null;
+      let scanListener = null;
       const foundMap = new Map();
+
+      const isLikelyHrDevice = (name, uuids) => {
+        const uList = Array.isArray(uuids) ? uuids.map((u) => String(u).toLowerCase()) : [];
+        if (uList.some((u) => u.includes('180d'))) return true;
+        const n = String(name || '').toLowerCase();
+        return /fitbit|garmin|polar|wahoo|whoop|coros|suunto|amazfit|huawei|watch|band|heart|hr|air|charge|sense|versa|inspire/.test(n);
+      };
 
       const stopScan = async () => {
         clearTimeout(stopTimer);
+        if (scanListener && typeof scanListener.remove === 'function') {
+          try { await scanListener.remove(); } catch (e) {}
+        }
+        scanListener = null;
         if (!scanning) return;
         scanning = false;
         try { await window.Capacitor?.Plugins?.BluetoothLe?.stopLEScan?.(); } catch (e) {}
@@ -17242,9 +17257,14 @@
       };
 
       const renderFound = (onPick) => {
-        const items = Array.from(foundMap.values()).sort((a, b) => (b.rssi || -100) - (a.rssi || -100));
+        const rawItems = Array.from(foundMap.values());
+        const visible = showAll ? rawItems : rawItems.filter((it) => it.isHr || (it.name && it.name !== 'מכשיר לא ידוע'));
+        const items = (visible.length > 0 ? visible : rawItems).sort((a, b) => {
+          if (Boolean(b.isHr) !== Boolean(a.isHr)) return b.isHr ? 1 : -1;
+          return (b.rssi || -100) - (a.rssi || -100);
+        });
         if (items.length === 0) {
-          listEl.innerHTML = `<div class="gble-empty">${showAll ? 'לא נמצאו מכשירי Bluetooth בסביבה' : 'מחפש חיישני דופק (Fitbit Air / רצועה)...<br>ודא ש-Share heart rate פעיל בשעון'}</div>`;
+          listEl.innerHTML = `<div class="gble-empty">${showAll ? 'סורק את כל מכשירי ה-Bluetooth בסביבה...' : 'מחפש שעוני דופק (Fitbit Air / רצועה)...<br>ודא ש-Share heart rate פעיל בשעון'}</div>`;
           return;
         }
         listEl.innerHTML = '';
@@ -17252,7 +17272,9 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'gble-item' + (it.isHr ? ' hr' : '');
-          btn.innerHTML = `<div><div class="gble-name">${it.isHr ? '❤️ ' : '📶 '}${it.name || 'מכשיר Bluetooth'}</div><div class="gble-meta">${it.deviceId}</div></div><div class="gble-rssi">${it.rssi ? it.rssi + ' dBm' : 'זמין'}</div>`;
+          const rssiTxt = it.rssi ? (it.rssi > -65 ? '🟢 חזק' : it.rssi > -80 ? '🟡 בינוני' : '🟠 רחוק') : 'זמין';
+          const shortId = String(it.deviceId || '').slice(-8);
+          btn.innerHTML = `<div><div class="gble-name">${it.isHr ? '❤️ ' : '📶 '}${it.name || 'מכשיר Bluetooth'}</div><div class="gble-meta">${it.isHr ? 'חיישן דופק • ' : ''}${shortId}</div></div><div class="gble-rssi">${rssiTxt}</div>`;
           btn.addEventListener('click', async () => {
             await closeModal();
             onPick(it);
@@ -17274,20 +17296,27 @@
         try {
           await ble.initialize();
           scanning = true;
-          const opts = showAll ? { allowDuplicates: true } : { services: [HR_SVC], allowDuplicates: true };
-          await ble.requestLEScan(opts, (res) => {
-            const dev = res && res.device;
-            if (!dev || !dev.deviceId) return;
-            const uuids = Array.isArray(res.uuids) ? res.uuids.map((u) => String(u).toLowerCase()) : [];
-            const isHr = !showAll || uuids.some((u) => u.includes('180d'));
-            foundMap.set(dev.deviceId, {
-              deviceId: dev.deviceId,
-              name: dev.name || res.localName || (isHr ? 'חיישן דופק' : 'מכשיר לא ידוע'),
-              rssi: res.rssi || null,
-              isHr
+          const handleScanResult = (res) => {
+            const dev = (res && res.device) ? res.device : res;
+            const devId = dev && dev.deviceId;
+            if (!devId) return;
+            const rawName = (dev && dev.name) || (res && res.localName) || '';
+            const uuids = (res && res.uuids) || (dev && dev.uuids) || [];
+            const isHr = isLikelyHrDevice(rawName, uuids);
+            if (!showAll && !rawName && !isHr) return;
+            const prev = foundMap.get(devId);
+            foundMap.set(devId, {
+              deviceId: devId,
+              name: rawName || (prev && prev.name) || (isHr ? 'חיישן דופק' : 'מכשיר לא ידוע'),
+              rssi: (res && res.rssi) || (prev && prev.rssi) || null,
+              isHr: Boolean(isHr || (prev && prev.isHr))
             });
             renderFound(onPick);
-          });
+          };
+          if (typeof ble.addListener === 'function') {
+            try { scanListener = await ble.addListener('onScanResult', handleScanResult); } catch (e) {}
+          }
+          await ble.requestLEScan({ allowDuplicates: true }, handleScanResult);
           stopTimer = setTimeout(async () => {
             await stopScan();
             if (statusEl) statusEl.textContent = foundMap.size > 0 ? `נמצאו ${foundMap.size} מכשירים — לחץ לחיבור` : 'לא נמצאו מכשירים — נסה להפעיל מחדש Share heart rate';
@@ -17334,6 +17363,10 @@
         let activeNativeDevId = '';
         let activeNativeListener = null;
         let nativeLiveBpm = 0;
+        let nativeHrSum = 0;
+        let nativeHrCount = 0;
+        let nativeHrMax = 0;
+        let activeNativeName = '';
 
         const parseBpmPayload = (raw) => {
           try {
@@ -17380,12 +17413,19 @@
         };
 
         const paintNativeConnected = (connected, bpm) => {
+          const avg = nativeHrCount > 0 ? Math.round(nativeHrSum / nativeHrCount) : 0;
           const btn = document.getElementById('smHrConnectBtn');
           const pill = document.getElementById('smHrZonePill');
           const heart = document.getElementById('smHrHeart');
+          const smStatus = document.getElementById('smHrStatus');
           if (btn) {
             btn.textContent = connected ? 'מחובר ✓ • נתק' : '🔗 חבר שעון';
             btn.style.background = connected ? '#0f766e' : '';
+          }
+          if (smStatus) {
+            smStatus.textContent = connected
+              ? `משדר חי${activeNativeName ? ' • ' + activeNativeName : ''}`
+              : (nativeHrCount > 0 ? `נותק (ממוצע ${avg})` : 'מנותק');
           }
           if (pill) {
             if (!connected) {
@@ -17404,11 +17444,55 @@
           if (heart) {
             heart.style.animation = (connected && bpm >= 30) ? 'pulse 0.9s infinite' : '';
           }
+          // Sync live cardio & live strength HR cards completely
+          ['lwHrCard', 'lsHrCard'].forEach((id) => {
+            const c = document.getElementById(id);
+            if (c) c.classList.toggle('connected', Boolean(connected));
+          });
+          ['lwHrConnectBtn', 'lsHrConnectBtn'].forEach((id) => {
+            const b = document.getElementById(id);
+            if (b) {
+              b.classList.toggle('connected', Boolean(connected));
+              b.textContent = connected ? 'מחובר ✓ • נתק' : 'חבר שעון (BLE)';
+            }
+          });
+          const statusMsg = connected
+            ? `משדר חי${activeNativeName ? ' • ' + activeNativeName : ''}`
+            : (nativeHrCount > 0 ? `נותק (נשמר ממוצע ${avg})` : 'שעון דופק לא מחובר');
+          ['lwHrStatus', 'lsHrStatus'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = statusMsg;
+          });
+          const lwHint = document.getElementById('lwHrHint');
+          if (lwHint) lwHint.style.display = connected ? 'none' : 'block';
+          const pillHr = document.getElementById('lwPillHr');
+          if (pillHr) {
+            pillHr.style.display = (connected && bpm >= 30) ? 'inline' : 'none';
+            if (bpm >= 30) pillHr.textContent = `♥ ${bpm}`;
+          }
+          // Stats chips
+          [['lwHrStats', 'lwHrAvgChip', 'lwHrMaxChip', 'lwHrCountChip'], ['lsHrStats', 'lsHrAvgChip', 'lsHrMaxChip', 'lsHrCountChip']].forEach(([sId, aId, mId, cId]) => {
+            const box = document.getElementById(sId);
+            if (box) box.style.display = nativeHrCount > 0 ? 'flex' : 'none';
+            const aEl = document.getElementById(aId);
+            const mEl = document.getElementById(mId);
+            const cEl = document.getElementById(cId);
+            if (aEl) aEl.textContent = `ממוצע: ${avg || '--'}`;
+            if (mEl) mEl.textContent = `שיא: ${nativeHrMax || '--'}`;
+            if (cEl) cEl.textContent = `דגימות: ${nativeHrCount}`;
+          });
           if (bpm >= 30 && bpm <= 240) {
             ['smHrBpm', 'lwHrBpm', 'lsHrBpm'].forEach((id) => {
               const el = document.getElementById(id);
               if (el) el.textContent = String(bpm);
             });
+            // Keep average BPM input updated live during workout!
+            if (avg > 0) {
+              ['lwElHr', 'lwTmHr'].forEach((id) => {
+                const inp = document.getElementById(id);
+                if (inp && document.activeElement !== inp) inp.value = String(avg);
+              });
+            }
           } else if (!connected) {
             ['smHrBpm', 'lwHrBpm', 'lsHrBpm'].forEach((id) => {
               const el = document.getElementById(id);
@@ -17427,6 +17511,7 @@
             try { await ble.disconnect({ deviceId: activeNativeDevId }); } catch (e) {}
           }
           activeNativeDevId = '';
+          activeNativeName = '';
           nativeLiveBpm = 0;
           paintNativeConnected(false, 0);
           if (typeof showToast === 'function') showToast('שעון הדופק נותק');
@@ -17441,12 +17526,19 @@
             await ble.initialize();
             await ble.connect({ deviceId: it.deviceId });
             activeNativeDevId = it.deviceId;
+            activeNativeName = it.name || 'שעון דופק';
+            nativeHrSum = 0;
+            nativeHrCount = 0;
+            nativeHrMax = 0;
             let gotFirst = false;
 
             const onHrPacket = (raw) => {
               const bpm = parseBpmPayload(raw);
               if (bpm >= 30 && bpm <= 240) {
                 nativeLiveBpm = bpm;
+                nativeHrSum += bpm;
+                nativeHrCount += 1;
+                if (bpm > nativeHrMax) nativeHrMax = bpm;
                 paintNativeConnected(true, bpm);
                 if (!gotFirst) {
                   gotFirst = true;
@@ -17484,7 +17576,11 @@
           }
         };
         window._lastGymyBlePick = connectById;
-        const openNativePicker = async () => {
+        const openNativePicker = async (scanAll = false) => {
+          if (typeof window._openGymyDarkBleScanner === 'function') {
+            const opened = await window._openGymyDarkBleScanner(Boolean(scanAll), connectById);
+            if (opened) return;
+          }
           try {
             if (typeof showToast === 'function') showToast('מחפש שעוני דופק בסביבה...');
             await ble.initialize();
@@ -17500,11 +17596,13 @@
           }
         };
         if (window._jimmyBleHr) {
-          window._jimmyBleHr.connect = () => activeNativeDevId ? disconnectNativeHr() : openNativePicker();
-          window._jimmyBleHr.connectAll = () => openNativePicker();
+          window._jimmyBleHr.connect = () => activeNativeDevId ? disconnectNativeHr() : openNativePicker(false);
+          window._jimmyBleHr.connectAll = () => openNativePicker(true);
           window._jimmyBleHr.disconnect = disconnectNativeHr;
           window._jimmyBleHr.isConnected = () => Boolean(activeNativeDevId);
           window._jimmyBleHr.getLiveBpm = () => nativeLiveBpm;
+          window._jimmyBleHr.getStats = () => ({ bpm: nativeLiveBpm, sum: nativeHrSum, count: nativeHrCount, max: nativeHrMax, name: activeNativeName });
+          window._jimmyBleHr.resetSessionStats = () => { nativeHrSum = 0; nativeHrCount = 0; nativeHrMax = 0; paintNativeConnected(Boolean(activeNativeDevId), nativeLiveBpm); };
         }
       }, 1600);
     })();
