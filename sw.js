@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hitov-2026-v150-apk6';
+const CACHE_NAME = 'hitov-2026-v151-apk7';
 const ASSETS = [
   './',
   './index.html',

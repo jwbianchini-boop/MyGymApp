@@ -7600,6 +7600,7 @@
       <div class="gble-radar"><span class="gble-dot"></span><span id="gymyBleStatus">סורק חיישני דופק קרובים...</span></div>
       <div class="gble-list" id="gymyBleList"><div class="gble-empty">מחפש שעון דופק... ודא ש-Share heart rate פעיל</div></div>
       <button type="button" id="gymyBleToggleAllBtn" style="background:none;border:none;color:#fda4af;font-family:inherit;font-size:0.74rem;font-weight:800;text-decoration:underline;cursor:pointer;padding:4px 0;">הצג גם מכשירי Bluetooth אחרים</button>
+      <button type="button" id="gymyBleSystemBtn" style="background:rgba(13,148,136,0.2);border:1px solid rgba(94,234,212,0.45);border-radius:10px;color:#5eead4;font-family:inherit;font-size:0.78rem;font-weight:800;cursor:pointer;padding:8px 12px;margin-top:6px;">🔍 סריקת מערכת מובנית (גיבוי)</button>
     </div>
   </div>
 
@@ -16223,16 +16224,32 @@
         approveBtn.addEventListener('click', async () => {
           setVibEnabled(modalVibToggle ? modalVibToggle.checked : true);
           try { localStorage.setItem(ONBOARD_KEY, '1'); } catch (e) {}
-          if (notifSupported() && Notification.permission === 'default') {
-            try { await Notification.requestPermission(); } catch (e) {}
-          }
+          let granted = false;
+          let denied = false;
+          try {
+            if (hasCapNotif()) {
+              const res = await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
+              granted = Boolean(res && res.display === 'granted');
+              denied = !granted;
+              try { localStorage.setItem('jimmy_native_notif_granted_v1', granted ? '1' : '0'); } catch (e) {}
+            } else if (typeof Notification !== 'undefined' && notifSupported()) {
+              if (Notification.permission === 'default') {
+                const res = await Notification.requestPermission();
+                granted = (res === 'granted');
+                denied = (res === 'denied');
+              } else {
+                granted = (Notification.permission === 'granted');
+                denied = (Notification.permission === 'denied');
+              }
+            }
+          } catch (e) {}
           syncUi();
           closeModal();
           if (typeof showToast === 'function') {
-            if (notifSupported() && Notification.permission === 'granted') {
-              showToast('✅ כל ההרשאות אושרו — שורה רצה פעילה באימונים!');
-            } else if (notifSupported() && Notification.permission === 'denied') {
-              showToast('⚠️ ההתראות חסומות בכרום — אפשר להפעיל בהגדרות האתר');
+            if (granted) {
+              showToast('✅ כל ההרשאות אושרו!');
+            } else if (denied) {
+              showToast('⚠️ התראות לא אושרו — אפשר להפעיל תמיד בהגדרות');
             } else {
               showToast('✅ ההגדרות נשמרו');
             }
