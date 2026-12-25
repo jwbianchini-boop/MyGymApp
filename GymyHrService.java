@@ -3,7 +3,9 @@ package com.gymy.app;
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.os.SystemClock;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.bluetooth.BluetoothAdapter;
@@ -272,7 +274,28 @@ public class GymyHrService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // Keep Foreground Service and BluetoothGatt alive when app is swiped away from recents
+        // Schedule an immediate restart on Samsung/OneUI devices that kill services on swipe-away
+        try {
+            SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+            String savedAddr = prefs.getString(KEY_ADDR, "");
+            if (savedAddr != null && !savedAddr.isEmpty()) {
+                Intent restart = new Intent(getApplicationContext(), GymyHrService.class);
+                restart.setAction(ACTION_START);
+                restart.putExtra(EXTRA_ADDR, savedAddr);
+                restart.putExtra(EXTRA_NAME, prefs.getString(KEY_NAME, ""));
+                restart.putExtra(EXTRA_BPM, latestBpm);
+                int flags = PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    flags |= PendingIntent.FLAG_IMMUTABLE;
+                }
+                PendingIntent pi = PendingIntent.getService(getApplicationContext(), 49101, restart, flags);
+                AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                if (am != null) {
+                    am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 800L, pi);
+                }
+            }
+        } catch (Exception ignored) {}
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override

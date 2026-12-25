@@ -6631,6 +6631,74 @@
       font-size: 0.76rem !important;
       max-width: 72px !important;
     }
+  
+    /* v31: Hide redundant Bluetooth scan-all links + 3-2-1 countdown overlay */
+    #lwHrScanAllBtn, #lsHrScanAllBtn { display: none !important; }
+    .lw-cd-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10100;
+      background: rgba(4, 18, 22, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+    .lw-cd-overlay.open { display: flex; }
+    .lw-cd-num {
+      font-size: 7.5rem;
+      font-weight: 900;
+      color: #2dd4bf;
+      text-shadow: 0 0 42px rgba(45, 212, 191, 0.72), 0 8px 24px rgba(0,0,0,0.6);
+      line-height: 1;
+      animation: lwCdPop 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lw-cd-sub {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.04em;
+    }
+    @keyframes lwCdPop {
+      0% { transform: scale(0.35); opacity: 0; }
+      45% { transform: scale(1.14); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  
+    /* v32: Dark Glass styling for AI Insights / Quick Action Bars matching app theme */
+    #aiOverlay .ai-quick-bar,
+    #aiInsightsQuickBar,
+    #aiTefQuickBar,
+    #aiCardioQuickBar {
+      background: rgba(6, 20, 26, 0.72) !important;
+      backdrop-filter: blur(8px) !important;
+      -webkit-backdrop-filter: blur(8px) !important;
+      border-bottom: 1px solid rgba(45, 212, 191, 0.16) !important;
+      padding: 8px 10px 8px !important;
+    }
+    #aiOverlay .ai-smart-grid {
+      gap: 8px !important;
+    }
+    #aiOverlay .ai-smart-btn,
+    #aiOverlay .ai-smart-btn.primary {
+      background: linear-gradient(135deg, rgba(13, 44, 52, 0.92), rgba(9, 28, 35, 0.92)) !important;
+      color: #f0fdfa !important;
+      border: 1px solid rgba(45, 212, 191, 0.42) !important;
+      border-radius: 12px !important;
+      font-weight: 700 !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(94, 234, 212, 0.14) !important;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease !important;
+    }
+    #aiOverlay .ai-smart-btn:active,
+    #aiOverlay .ai-smart-btn.primary:active {
+      transform: scale(0.97) !important;
+      border-color: #5eead4 !important;
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.85), rgba(13, 44, 52, 0.95)) !important;
+    }
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -7938,7 +8006,7 @@
               <div class="lw-hr-sub" id="lwHrStatus">שעון דופק לא מחובר</div>
             </div>
           </div>
-          <button type="button" class="lw-hr-btn" id="lwHrConnectBtn">חבר שעון (BLE)</button>
+          <button type="button" class="lw-hr-btn" id="lwHrConnectBtn">הוסף שעון</button>
         </div>
         <div class="lw-hr-stats" id="lwHrStats" style="display:none;">
           <span class="lw-hr-chip" id="lwHrAvgChip">ממוצע: --</span>
@@ -8121,7 +8189,7 @@
               <div class="lw-hr-sub" id="lsHrStatus">שעון דופק לא מחובר</div>
             </div>
           </div>
-          <button type="button" class="lw-hr-btn" id="lsHrConnectBtn">חבר שעון (BLE)</button>
+          <button type="button" class="lw-hr-btn" id="lsHrConnectBtn">הוסף שעון</button>
         </div>
         <div class="lw-hr-stats" id="lsHrStats" style="display:none;">
           <span class="lw-hr-chip" id="lsHrAvgChip">ממוצע: --</span>
@@ -15807,7 +15875,7 @@ actions.appendChild(delBtn);
         if (hrBpmEl) hrBpmEl.textContent = hrLiveBpm > 0 ? String(hrLiveBpm) : '--';
         if (hrConnectBtn) {
           hrConnectBtn.classList.toggle('connected', bleConnected);
-          hrConnectBtn.textContent = bleConnected ? 'מחובר • נתק' : 'חבר שעון (BLE)';
+          hrConnectBtn.textContent = bleConnected ? 'מחובר • נתק' : 'הוסף שעון';
         }
         if (hrStatusEl) {
           hrStatusEl.textContent = bleConnected
@@ -15906,9 +15974,9 @@ actions.appendChild(delBtn);
         }
       };
 
-      if (hrConnectBtn) hrConnectBtn.addEventListener('click', () => connectBleHr(false));
+      if (hrConnectBtn) hrConnectBtn.addEventListener('click', () => connectBleHr(true));
       window._jimmyBleHr = {
-        connect: () => connectBleHr(false),
+        connect: () => connectBleHr(true),
         connectAll: () => connectBleHr(true),
         disconnect: disconnectBleHr,
         isConnected: () => bleConnected,
@@ -16052,10 +16120,11 @@ actions.appendChild(delBtn);
         const isPaused = Boolean(lwState.pausedAt);
         if (topDot) topDot.classList.toggle('paused', isPaused);
         if (pillDot) pillDot.classList.toggle('paused', isPaused);
-        if (timerStateLbl) timerStateLbl.textContent = isPaused ? 'אימון מושהה' : 'זמן אימון פעיל';
+        const notStarted = Boolean(lwState.notStarted);
+        if (timerStateLbl) timerStateLbl.textContent = notStarted ? 'מוכן להתחלה — חבר שעון ולחץ התחל' : (isPaused ? 'אימון מושהה' : 'זמן אימון פעיל');
         if (pauseBtn) {
-          pauseBtn.textContent = isPaused ? '▶ המשך' : '⏸ השהה';
-          pauseBtn.classList.toggle('paused', isPaused);
+          pauseBtn.textContent = notStarted ? '▶ התחל אימון' : (isPaused ? '▶ המשך' : '⏸ השהה');
+          pauseBtn.classList.toggle('paused', isPaused && !notStarted);
         }
         if (!minsManuallyEdited) {
           const autoMins = Math.floor(ms / 60000);
@@ -16101,8 +16170,9 @@ actions.appendChild(delBtn);
           startTs: Date.now(),
           startTime: nowHHMM(),
           dateIso: todayIso,
-          pausedAt: null,
+          pausedAt: Date.now(),
           pausedTotalMs: 0,
+          notStarted: true,
           inputs: {}
         };
         ['lwElMins','lwElStrides','lwElRes','lwElInc','lwElHr','lwTmMins','lwTmSpeed','lwTmGrade','lwTmHr'].forEach((id) => {
@@ -16158,8 +16228,76 @@ actions.appendChild(delBtn);
       if (startElBtn) startElBtn.addEventListener('click', () => startWorkout('elliptical'));
       if (startTmBtn) startTmBtn.addEventListener('click', () => startWorkout('treadmill'));
 
+      let _lwCdRunning = false;
+      const playCdBeep = (freq, dur) => {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!window._gymyAudioCtx) window._gymyAudioCtx = new AC();
+          const ctx = window._gymyAudioCtx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          g.gain.setValueAtTime(0.0001, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + dur + 0.02);
+        } catch (e) {}
+      };
+      const runStartCountdown = (onDone) => {
+        if (_lwCdRunning) return;
+        _lwCdRunning = true;
+        const ov = document.getElementById('lwCountdownOverlay');
+        const numEl = document.getElementById('lwCountdownNum');
+        const subEl = document.getElementById('lwCountdownSub');
+        if (!ov || !numEl) { _lwCdRunning = false; onDone(); return; }
+        ov.classList.add('open');
+        const steps = [
+          { t: '3', s: 'מתכוננים...', f: 523.25, d: 0.18, v: 35 },
+          { t: '2', s: 'עוד רגע...', f: 659.25, d: 0.18, v: 35 },
+          { t: '1', s: 'קדימה!', f: 783.99, d: 0.22, v: 45 },
+          { t: 'צא!', s: 'האימון התחיל 💪', f: 1046.5, d: 0.42, v: 90 }
+        ];
+        let i = 0;
+        const next = () => {
+          const st = steps[i++];
+          numEl.textContent = st.t;
+          if (subEl) subEl.textContent = st.s;
+          numEl.style.animation = 'none';
+          void numEl.offsetWidth;
+          numEl.style.animation = 'lwCdPop 0.72s cubic-bezier(0.22, 1, 0.36, 1)';
+          playCdBeep(st.f, st.d);
+          try { if (navigator.vibrate) navigator.vibrate(st.v); } catch (e) {}
+          if (i < steps.length) {
+            setTimeout(next, 900);
+          } else {
+            setTimeout(() => {
+              ov.classList.remove('open');
+              _lwCdRunning = false;
+              onDone();
+            }, 650);
+          }
+        };
+        next();
+      };
       if (pauseBtn) pauseBtn.addEventListener('click', () => {
         if (!lwState) return;
+        if (lwState.notStarted) {
+          runStartCountdown(() => {
+            if (!lwState) return;
+            lwState.notStarted = false;
+            lwState.startTs = Date.now();
+            lwState.startTime = nowHHMM();
+            lwState.pausedAt = null;
+            lwState.pausedTotalMs = 0;
+            saveLwState();
+            updateTick();
+          });
+          return;
+        }
         if (lwState.pausedAt) {
           lwState.pausedTotalMs = (lwState.pausedTotalMs || 0) + (Date.now() - lwState.pausedAt);
           lwState.pausedAt = null;
@@ -16340,7 +16478,7 @@ actions.appendChild(delBtn);
         if (lsHrBpm) lsHrBpm.textContent = info.bpm > 0 ? String(info.bpm) : '--';
         if (lsHrConnectBtn) {
           lsHrConnectBtn.classList.toggle('connected', Boolean(info.connected));
-          lsHrConnectBtn.textContent = info.connected ? 'מחובר • נתק' : 'חבר שעון (BLE)';
+          lsHrConnectBtn.textContent = info.connected ? 'מחובר • נתק' : 'הוסף שעון';
         }
         if (lsHrStatus) {
           lsHrStatus.textContent = info.connected
@@ -18319,9 +18457,16 @@ actions.appendChild(delBtn);
         try {
           const hc = getPlugins().GymyHealth;
           if (hc && typeof hc.startHrService === 'function') {
-            hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '', deviceAddress: nativeDeviceId || '' });
+            const sr = await hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '', deviceAddress: nativeDeviceId || '' });
+            if (sr && sr.started) {
+              if (typeof showToast === 'function') showToast('✓ שירות דופק ברקע הופעל');
+            } else if (sr && sr.error && typeof showToast === 'function') {
+              showToast('שגיאת שירות רקע: ' + sr.error);
+            }
           }
-        } catch (e) {}
+        } catch (e) {
+          if (typeof showToast === 'function') showToast('שגיאת שירות רקע: ' + (e?.message || ''));
+        }
         emitNativeHr();
       };
 
@@ -18876,7 +19021,7 @@ actions.appendChild(delBtn);
             const b = document.getElementById(id);
             if (b) {
               b.classList.toggle('connected', Boolean(connected));
-              b.textContent = connected ? 'מחובר ✓ • נתק' : 'חבר שעון (BLE)';
+              b.textContent = connected ? 'מחובר ✓ • נתק' : 'הוסף שעון';
             }
           });
           const statusMsg = connected
@@ -19490,8 +19635,15 @@ actions.appendChild(delBtn);
       // Real double-pulse vibration + bell chime when AI reply is ready
       window._gymyAiReplyDone = () => {
         try {
-          if (navigator.vibrate) navigator.vibrate([50, 60, 80]);
-        } catch (e) {}
+          const hc = window.Capacitor?.Plugins?.GymyHealth;
+          if (hc && typeof hc.vibrate === 'function') {
+            hc.vibrate();
+          } else if (navigator.vibrate) {
+            navigator.vibrate([65, 65, 95]);
+          }
+        } catch (e) {
+          try { if (navigator.vibrate) navigator.vibrate([65, 65, 95]); } catch (e2) {}
+        }
         try {
           if (window.Capacitor?.Plugins?.Haptics?.notification) {
             window.Capacitor.Plugins.Haptics.notification({ type: 'SUCCESS' });
@@ -20015,5 +20167,10 @@ actions.appendChild(delBtn);
     })();
   </script>
 
+
+  <div class="lw-cd-overlay" id="lwCountdownOverlay" aria-live="assertive">
+    <div class="lw-cd-num" id="lwCountdownNum">3</div>
+    <div class="lw-cd-sub" id="lwCountdownSub">מתכוננים להתחיל...</div>
+  </div>
 </body>
 </html>

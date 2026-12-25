@@ -391,4 +391,47 @@ public class GymyHealthPlugin extends Plugin {
             call.resolve(ret);
         }
     }
+
+    @PluginMethod
+    public void vibrate(PluginCall call) {
+        try {
+            android.content.Context ctx = getContext();
+            android.os.Vibrator vib = null;
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                android.os.VibratorManager vm = (android.os.VibratorManager) ctx.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE);
+                if (vm != null) vib = vm.getDefaultVibrator();
+            } else {
+                vib = (android.os.Vibrator) ctx.getSystemService(android.content.Context.VIBRATOR_SERVICE);
+            }
+            if (vib != null && vib.hasVibrator()) {
+                long[] pattern = new long[]{0, 55, 55, 80};
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    android.os.VibrationAttributes attrs = new android.os.VibrationAttributes.Builder()
+                        .setUsage(android.os.VibrationAttributes.USAGE_TOUCH)
+                        .build();
+                    vib.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1), attrs);
+                } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    android.media.AudioAttributes aa = new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build();
+                    vib.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1), aa);
+                } else {
+                    vib.vibrate(pattern, -1);
+                }
+                JSObject ret = new JSObject();
+                ret.put("vibrated", true);
+                call.resolve(ret);
+                return;
+            }
+            JSObject ret = new JSObject();
+            ret.put("vibrated", false);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("vibrated", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
 }
