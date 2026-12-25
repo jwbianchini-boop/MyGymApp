@@ -7756,7 +7756,7 @@
           <div class="perm-row-title">🔔 התראות אימון חי</div>
           <div class="perm-row-sub">זמן, קלוריות, סטים ודופק בוילון ההתראות</div>
         </div>
-        <span class="perm-badge off" id="permModalNotifBadge">ממתין</span>
+        <button type="button" class="perm-badge off" id="permModalNotifBadge" style="cursor:pointer;border:none;font-family:inherit;">לא מאושר (לחץ)</button>
       </div>
       <div class="perm-row">
         <div>
@@ -11938,7 +11938,17 @@
 
     document.getElementById('profileForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = document.getElementById('profNameInput').value.trim();
+      const nameEl = document.getElementById('profNameInput');
+      const name = (nameEl?.value || '').trim();
+      if (!name) {
+        if (nameEl) {
+          nameEl.focus();
+          nameEl.style.borderColor = '#ef4444';
+          setTimeout(() => { if (nameEl) nameEl.style.borderColor = ''; }, 2500);
+        }
+        if (typeof showToast === 'function') showToast('יש להזין שם פרטי לפני שמירה');
+        return;
+      }
       const weight = Number(document.getElementById('profWeightInput').value);
       const height = Number(document.getElementById('profHeightInput').value);
       const age = Number(document.getElementById('profAgeInput')?.value);
@@ -12925,25 +12935,56 @@
           currentIndex = findDefaultIndex(days);
           if (typeof render === 'function') render();
           if (typeof renderLiftsTab === 'function') renderLiftsTab();
+          const _pBtn = document.getElementById('profileGoogleSignInBtn');
           if (_restoredValidProfile) {
             try {
-              const _po = document.getElementById('profileOverlay');
-              if (_po) _po.classList.remove('open');
-              const _ao = document.getElementById('authOverlay');
-              if (_ao) _ao.classList.remove('open');
-              document.body.style.overflow = '';
-              const _pBtn = document.getElementById('profileGoogleSignInBtn');
-              if (_pBtn) _pBtn.disabled = false;
+              const _dp = data.profile || {};
+              const _pn = (_dp.name || '').trim();
+              if (_pBtn) {
+                _pBtn.disabled = true;
+                _pBtn.style.background = '#d1fae5';
+                _pBtn.style.borderColor = '#10b981';
+                _pBtn.style.color = '#065f46';
+                _pBtn.innerHTML = _pn ? `<span>✅</span><span>נטען בהצלחה — ברוך הבא ${_pn}!</span>` : '<span>✅</span><span>הפרופיל והנתונים נטענו בהצלחה!</span>';
+              }
+              if (_pn && document.getElementById('profNameInput')) {
+                document.getElementById('profNameInput').value = _pn;
+              }
               if (typeof showToast === 'function') {
-                const _pn = (data.profile && data.profile.name) ? data.profile.name : '';
                 showToast(_pn ? `✓ ברוך הבא ${_pn}! הפרופיל והנתונים נטענו` : '✓ הפרופיל וכל הנתונים נטענו מהענן');
+              }
+              if (_pn) {
+                setTimeout(() => {
+                  const _po = document.getElementById('profileOverlay');
+                  if (_po) _po.classList.remove('open');
+                  const _ao = document.getElementById('authOverlay');
+                  if (_ao) _ao.classList.remove('open');
+                  document.body.style.overflow = '';
+                  if (_pBtn) _pBtn.disabled = false;
+                }, 750);
+              } else {
+                const _gName = (user.displayName || '').trim().split(' ')[0];
+                const _nEl = document.getElementById('profNameInput');
+                if (_nEl && !_nEl.value && _gName) _nEl.value = _gName;
+                if (_pBtn) {
+                  _pBtn.disabled = false;
+                  _pBtn.style.background = '#e0f2fe';
+                  _pBtn.style.borderColor = '#0284c7';
+                  _pBtn.style.color = '#0c4a6e';
+                  _pBtn.innerHTML = '<span>✓</span><span>מחובר! השלם שם ופרטים ולחץ שמירה</span>';
+                }
               }
             } catch (e) {}
           } else {
-            const _pBtn = document.getElementById('profileGoogleSignInBtn');
+            const _gName = (user.displayName || '').trim().split(' ')[0];
+            const _nEl = document.getElementById('profNameInput');
+            if (_nEl && !_nEl.value && _gName) _nEl.value = _gName;
             if (_pBtn) {
               _pBtn.disabled = false;
-              _pBtn.innerHTML = '<span>🔐</span><span>כבר יש לי חשבון — התחבר עם Google</span>';
+              _pBtn.style.background = '#e0f2fe';
+              _pBtn.style.borderColor = '#0284c7';
+              _pBtn.style.color = '#0c4a6e';
+              _pBtn.innerHTML = '<span>✓</span><span>מחובר ל-Google! מלא את הפרטים למטה</span>';
             }
           }
         } else {
@@ -16650,6 +16691,30 @@
 
       const bg = document.getElementById('permModalBg');
       const approveBtn = document.getElementById('permApproveAllBtn');
+      document.getElementById('permModalNotifBadge')?.addEventListener('click', async () => {
+        const badge = document.getElementById('permModalNotifBadge');
+        try {
+          if (window.Capacitor?.Plugins?.LocalNotifications?.requestPermissions) {
+            const res = await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
+            const ok = Boolean(res && res.display === 'granted');
+            if (badge) {
+              badge.textContent = ok ? 'מאושר ✓' : 'לא מאושר (לחץ)';
+              badge.classList.toggle('off', !ok);
+              badge.classList.toggle('ok', ok);
+            }
+            if (typeof showToast === 'function') showToast(ok ? '✓ התראות אושרו!' : 'התראות לא אושרו');
+            try { localStorage.setItem('jimmy_native_notif_granted_v1', ok ? '1' : '0'); } catch (e) {}
+          } else if ('Notification' in window && typeof Notification.requestPermission === 'function') {
+            const r = await Notification.requestPermission();
+            const ok = r === 'granted';
+            if (badge) {
+              badge.textContent = ok ? 'מאושר ✓' : 'לא מאושר (לחץ)';
+              badge.classList.toggle('off', !ok);
+              badge.classList.toggle('ok', ok);
+            }
+          }
+        } catch (e) {}
+      });
       const laterBtn = document.getElementById('permLaterBtn');
       const modalNotifBadge = document.getElementById('permModalNotifBadge');
       const modalBleBadge = document.getElementById('permModalBleBadge');
