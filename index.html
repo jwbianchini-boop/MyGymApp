@@ -12876,8 +12876,13 @@
           const mergedLifts = mergeLiftsNonDestructive(data.lifts, localLifts);
           try { localStorage.setItem(LIFTS_STORAGE_KEY, JSON.stringify(mergedLifts)); } catch (e) {}
 
-          if (data.profile && typeof data.profile === 'object') {
+          let _restoredValidProfile = false;
+          if (data.profile && typeof data.profile === 'object' && (data.profile.name || data.profile.age || data.profile.weight)) {
             try { localStorage.setItem(PROFILE_STORAGE, JSON.stringify(data.profile)); } catch (e) {}
+            _restoredValidProfile = true;
+            try {
+              if (data.profile.goal && typeof setGoalMode === 'function') setGoalMode(data.profile.goal);
+            } catch (e) {}
           }
           if (data.goalMode) {
             try { localStorage.setItem(GOAL_MODE_STORAGE, data.goalMode); } catch (e) {}
@@ -12920,6 +12925,27 @@
           currentIndex = findDefaultIndex(days);
           if (typeof render === 'function') render();
           if (typeof renderLiftsTab === 'function') renderLiftsTab();
+          if (_restoredValidProfile) {
+            try {
+              const _po = document.getElementById('profileOverlay');
+              if (_po) _po.classList.remove('open');
+              const _ao = document.getElementById('authOverlay');
+              if (_ao) _ao.classList.remove('open');
+              document.body.style.overflow = '';
+              const _pBtn = document.getElementById('profileGoogleSignInBtn');
+              if (_pBtn) _pBtn.disabled = false;
+              if (typeof showToast === 'function') {
+                const _pn = (data.profile && data.profile.name) ? data.profile.name : '';
+                showToast(_pn ? `✓ ברוך הבא ${_pn}! הפרופיל והנתונים נטענו` : '✓ הפרופיל וכל הנתונים נטענו מהענן');
+              }
+            } catch (e) {}
+          } else {
+            const _pBtn = document.getElementById('profileGoogleSignInBtn');
+            if (_pBtn) {
+              _pBtn.disabled = false;
+              _pBtn.innerHTML = '<span>🔐</span><span>כבר יש לי חשבון — התחבר עם Google</span>';
+            }
+          }
         } else {
           // First cloud login -> migrate existing local data safely into user's cloud account
           const initTs = Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now();
@@ -12998,13 +13024,40 @@
 
     document.getElementById('authContinueGuestBtn')?.addEventListener('click', closeAuthModal);
 
-    document.getElementById('profileGoogleSignInBtn')?.addEventListener('click', () => {
-      const mainBtn = document.getElementById('googleSignInBtn');
-      const authOv = document.getElementById('authOverlay');
-      if (authOv && authOv.style.display !== 'flex') {
-        authOv.classList.add('open');
+    document.getElementById('profileGoogleSignInBtn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('profileGoogleSignInBtn');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>מתחבר ל-Google וטוען את הפרופיל...</span>';
       }
-      if (mainBtn) mainBtn.click();
+      try {
+        if (!isFirebaseConfigured() || !fbAuth) {
+          throw new Error('Firebase לא מוגדר');
+        }
+        if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+          const fbPlugin = window.Capacitor?.Plugins?.FirebaseAuthentication;
+          if (!fbPlugin || typeof fbPlugin.signInWithGoogle !== 'function') {
+            throw new Error('תוסף ההתחברות לא נטען');
+          }
+          const res = await fbPlugin.signInWithGoogle();
+          const idToken = (res && res.credential && res.credential.idToken) || '';
+          if (!idToken) throw new Error('לא התקבל אישור מ-Google');
+          const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
+          await fbAuth.signInWithCredential(cred);
+        } else {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          await fbAuth.signInWithPopup(provider);
+        }
+        // Keep button in loading state briefly until pullOrMigrateCloudState closes #profileOverlay
+        if (btn) btn.innerHTML = '<span>⏳</span><span>מחובר! משחזר פרופיל ונתונים...</span>';
+      } catch (e) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+        if (typeof showToast === 'function') showToast('שגיאת התחברות: ' + (e?.message || 'נסה שוב'));
+      }
     });
 
     document.getElementById('googleSignInBtn')?.addEventListener('click', async () => {
