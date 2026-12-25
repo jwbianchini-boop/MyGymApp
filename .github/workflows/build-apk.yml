@@ -122,6 +122,30 @@ jobs:
                   "        </activity>"
               )
               m = m.replace("        </activity>", flt, 1)
+          alias_name = "ViewPermissionUsageActivity"
+          if alias_name not in m:
+              a_tag = (
+                  '        <activity-alias\n'
+                  '            android:name="'
+                  + alias_name + '"\n'
+                  '            android:exported="true"\n'
+                  '            android:targetActivity='
+                  '".MainActivity"\n'
+                  '            android:permission='
+                  '"android.permission.'
+                  'START_VIEW_PERMISSION_USAGE">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name='
+                  '"android.intent.action.'
+                  'VIEW_PERMISSION_USAGE"/>\n'
+                  '                <category android:name='
+                  '"android.intent.category.'
+                  'HEALTH_PERMISSIONS"/>\n'
+                  '            </intent-filter>\n'
+                  '        </activity-alias>\n'
+                  '    </application>'
+              )
+              m = m.replace("    </application>", a_tag, 1)
           open(mp, "w").write(m)
 
           gp = "android/app/build.gradle"
