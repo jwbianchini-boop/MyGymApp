@@ -6373,6 +6373,193 @@
       backdrop-filter: blur(5px) !important;
       -webkit-backdrop-filter: blur(5px) !important;
     }
+  
+    /* v25: Chat message side avatars + Coach Picker modal + Profile avatar uploader */
+    .ai-msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+    .ai-msg-row.user {
+      justify-content: flex-start;
+    }
+    .ai-msg-row.model {
+      justify-content: flex-end;
+    }
+    .ai-msg-row .ai-bubble {
+      max-width: calc(100% - 60px);
+    }
+    .ai-avatar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex: 0 0 48px;
+      width: 48px;
+    }
+    .ai-avatar-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 38, 46, 0.85);
+      border: 1.5px solid rgba(94, 234, 212, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .ai-avatar-box.user-box {
+      border-color: rgba(45, 212, 191, 0.55);
+      background: rgba(15, 118, 110, 0.35);
+    }
+    .ai-avatar-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ai-avatar-box img.mascot-img {
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 2px;
+    }
+    .ai-avatar-name {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      max-width: 52px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .prof-avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 14px;
+    }
+    .prof-avatar-preview {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex: 0 0 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+      border: 1.5px solid #0f766e;
+    }
+    .prof-avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .prof-avatar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .prof-avatar-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .prof-avatar-btn {
+      border: 1px solid #0f766e;
+      background: #ffffff;
+      color: #0f766e;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .prof-avatar-btn.danger {
+      border-color: #cbd5e1;
+      color: #64748b;
+    }
+    .coach-picker-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10020;
+      background: radial-gradient(circle at top, rgba(15, 118, 110, 0.96), rgba(6, 20, 26, 0.98));
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .coach-picker-overlay.open {
+      display: flex;
+    }
+    .coach-picker-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(10, 28, 34, 0.88);
+      border: 1px solid rgba(94, 234, 212, 0.35);
+      border-radius: 24px;
+      padding: 24px 18px;
+      text-align: center;
+      color: #f8fafc;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+    .coach-picker-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+    }
+    .coach-picker-sub {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin: 0 0 18px;
+    }
+    .coach-picker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .coach-pick-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      border-radius: 18px;
+      padding: 12px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: #ffffff;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .coach-pick-btn.active,
+    .coach-pick-btn:active {
+      border-color: #2dd4bf;
+      background: rgba(45, 212, 191, 0.18);
+      transform: scale(0.98);
+    }
+    .coach-pick-btn img {
+      width: 100%;
+      max-width: 140px;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #ffffff;
+    }
+    .coach-pick-label {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -6448,6 +6635,18 @@
           <span>כבר יש לי חשבון — התחבר עם Google</span>
         </button>
         <div style="text-align:center;font-size:0.72rem;color:#64748b;margin-top:6px;">טוען אוטומטית את הפרופיל, הארוחות וכל ההיסטוריה מהענן</div>
+      </div>
+      <div class="prof-avatar-row">
+        <div class="prof-avatar-preview" id="profAvatarPreview"></div>
+        <div class="prof-avatar-actions">
+          <div style="font-size:0.84rem;font-weight:700;color:#0f172a;">תמונת פרופיל לצ'אט (אופציונלי)</div>
+          <div class="prof-avatar-btns">
+            <button type="button" class="prof-avatar-btn" id="profAvatarPickBtn">בחר תמונה</button>
+            <button type="button" class="prof-avatar-btn danger" id="profAvatarClearBtn" style="display:none;">הסר</button>
+            <button type="button" class="prof-avatar-btn" id="profOpenCoachPickerBtn">בחר ג'ימי / ג'ימה</button>
+          </div>
+          <input type="file" id="profAvatarInput" accept="image/*" style="display:none;" />
+        </div>
       </div>
       <div class="profile-field">
         <label for="profNameInput">שם פרטי</label>
@@ -6589,6 +6788,23 @@
       </button>
     </form>
   </div>
+  <div class="coach-picker-overlay" id="coachPickerOverlay" role="dialog" aria-modal="true" aria-label="בחירת דמות לצ'אט">
+    <div class="coach-picker-card">
+      <h2 class="coach-picker-title">עם מי תרצה להתאמן?</h2>
+      <p class="coach-picker-sub">הדמות תופיע ברקע וליד כל הודעה בצ'אט (אפשר לשנות בכל רגע)</p>
+      <div class="coach-picker-grid">
+        <button type="button" class="coach-pick-btn" data-coach-pick="male">
+          <img src="mascot-male.png" alt="ג'ימי" />
+          <span class="coach-pick-label">ג'ימי</span>
+        </button>
+        <button type="button" class="coach-pick-btn" data-coach-pick="female">
+          <img src="mascot-female.png" alt="ג'ימה" />
+          <span class="coach-pick-label">ג'ימה</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <main class="app">
     <header class="topbar">
       <div class="topbar-row" style="flex-direction:column; align-items:center; gap:8px;">
@@ -10916,6 +11132,7 @@
       try {
         localStorage.setItem(AI_PERSONA_STORAGE, p);
       } catch (e) {}
+      if (typeof window._applyChatChannelBg === 'function') window._applyChatChannelBg(typeof activeAiChannel !== 'undefined' ? activeAiChannel : 'nutrition');
       renderAiMessages();
     }
     function getPersonaLabel(p) {
@@ -11283,6 +11500,144 @@
       return s;
     }
 
+    
+    const USER_AVATAR_KEY = 'jimmy_user_avatar_v1';
+    function getUserAvatarUrl() {
+      try {
+        const p = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+        if (p && p.avatarDataUrl) return p.avatarDataUrl;
+        return localStorage.getItem(USER_AVATAR_KEY) || '';
+      } catch (e) { return ''; }
+    }
+    function setUserAvatarUrl(dataUrl) {
+      try {
+        if (dataUrl) localStorage.setItem(USER_AVATAR_KEY, dataUrl);
+        else localStorage.removeItem(USER_AVATAR_KEY);
+      } catch (e) {}
+      try {
+        const p = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+        if (p && typeof saveUserProfile === 'function') {
+          p.avatarDataUrl = dataUrl || '';
+          saveUserProfile(p);
+        }
+      } catch (e) {}
+    }
+    function getUserSilhouetteSvg(sex) {
+      if (sex === 'female') {
+        return '<svg viewBox="0 0 64 64" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="21" r="11" fill="#94a3b8"/><path d="M18 22c0-9 6-15 14-15s14 6 14 15v5c-3-4-7-6-14-6s-11 2-14 6v-5z" fill="#64748b"/><path d="M14 56c1-12 9-19 18-19s17 7 18 19H14z" fill="#94a3b8"/></svg>';
+      }
+      return '<svg viewBox="0 0 64 64" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="21" r="11.5" fill="#94a3b8"/><path d="M14 56c1.5-12.5 9.5-19 18-19s16.5 6.5 18 19H14z" fill="#94a3b8"/></svg>';
+    }
+    function buildChatAvatarCol(role, ch, persona) {
+      const col = document.createElement('div');
+      col.className = 'ai-avatar-col';
+      const boxEl = document.createElement('div');
+      boxEl.className = 'ai-avatar-box' + (role === 'user' ? ' user-box' : '');
+      const lbl = document.createElement('span');
+      lbl.className = 'ai-avatar-name';
+      if (role === 'model') {
+        const im = document.createElement('img');
+        im.className = 'mascot-img';
+        const src = (typeof window._getChatMascotImg === 'function')
+          ? window._getChatMascotImg(ch, persona)
+          : (persona === 'female' ? 'chat-f-nutrition.png' : 'chat-nutrition.png');
+        im.src = src;
+        im.alt = persona === 'female' ? "ג'ימה" : "ג'ימי";
+        boxEl.appendChild(im);
+        lbl.textContent = persona === 'female' ? "ג'ימה" : "ג'ימי";
+      } else {
+        const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+        const avUrl = getUserAvatarUrl();
+        if (avUrl) {
+          const im = document.createElement('img');
+          im.src = avUrl;
+          im.alt = (prof && prof.name) ? prof.name : 'אני';
+          boxEl.appendChild(im);
+        } else {
+          boxEl.innerHTML = getUserSilhouetteSvg(prof && prof.sex ? prof.sex : 'male');
+        }
+        const firstName = (prof && prof.name) ? String(prof.name).trim().split(/\s+/)[0] : 'אני';
+        lbl.textContent = firstName || 'אני';
+      }
+      col.appendChild(boxEl);
+      col.appendChild(lbl);
+      return col;
+    }
+    function renderProfAvatarPreview() {
+      const prev = document.getElementById('profAvatarPreview');
+      const clrBtn = document.getElementById('profAvatarClearBtn');
+      if (!prev) return;
+      const avUrl = getUserAvatarUrl();
+      if (avUrl) {
+        prev.innerHTML = '';
+        const im = document.createElement('img');
+        im.src = avUrl;
+        prev.appendChild(im);
+        if (clrBtn) clrBtn.style.display = '';
+      } else {
+        const sx = (typeof profDraftSex !== 'undefined' && profDraftSex) ? profDraftSex : 'male';
+        prev.innerHTML = getUserSilhouetteSvg(sx);
+        if (clrBtn) clrBtn.style.display = 'none';
+      }
+    }
+    function openCoachPickerModal() {
+      const ov = document.getElementById('coachPickerOverlay');
+      if (!ov) return;
+      const cur = (typeof getAiPersona === 'function') ? getAiPersona() : '';
+      ov.querySelectorAll('.coach-pick-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.coachPick === cur);
+      });
+      ov.classList.add('open');
+    }
+    document.querySelectorAll('#coachPickerOverlay .coach-pick-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        const pick = b.dataset.coachPick;
+        if (typeof setAiPersona === 'function') setAiPersona(pick);
+        if (typeof window._applyChatChannelBg === 'function') window._applyChatChannelBg(typeof activeAiChannel !== 'undefined' ? activeAiChannel : 'nutrition');
+        document.getElementById('coachPickerOverlay')?.classList.remove('open');
+        if (typeof showToast === 'function') showToast(`נבחר ${pick === 'female' ? "ג'ימה" : "ג'ימי"} לצ'אט!`);
+      });
+    });
+    document.getElementById('profOpenCoachPickerBtn')?.addEventListener('click', () => openCoachPickerModal());
+    document.getElementById('profAvatarPickBtn')?.addEventListener('click', () => {
+      document.getElementById('profAvatarInput')?.click();
+    });
+    document.getElementById('profAvatarClearBtn')?.addEventListener('click', () => {
+      setUserAvatarUrl('');
+      renderProfAvatarPreview();
+      if (typeof showToast === 'function') showToast('תמונת הפרופיל הוסרה');
+    });
+    document.getElementById('profAvatarInput')?.addEventListener('change', (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const cv = document.createElement('canvas');
+          const sz = 160;
+          cv.width = sz; cv.height = sz;
+          const ctx = cv.getContext('2d');
+          const side = Math.min(img.width, img.height);
+          const sx = (img.width - side) / 2;
+          const sy = (img.height - side) / 2;
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, sz, sz);
+          const dUrl = cv.toDataURL('image/jpeg', 0.80);
+          setUserAvatarUrl(dUrl);
+          renderProfAvatarPreview();
+          if (typeof showToast === 'function') showToast('תמונת הפרופיל עודכנה ✓');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    // Refresh preview whenever sex toggle changes
+    document.querySelectorAll('.sex-btn[data-sex]').forEach((b) => {
+      b.addEventListener('click', () => setTimeout(renderProfAvatarPreview, 30));
+    });
+    // Initial preview
+    setTimeout(renderProfAvatarPreview, 100);
+
     function renderAiMessages() {
       const cfg = AI_CHANNELS[activeAiChannel];
       const box = document.getElementById('aiMessages');
@@ -11333,13 +11688,19 @@
         const intro = persona === 'female'
           ? "היי! אני ג'ימה, המאמנת והחברה הווירטואלית שלך. "
           : "היי! אני ג'ימי, המאמן והחבר הווירטואלי שלך. ";
+        if (typeof window._applyChatChannelBg === 'function') window._applyChatChannelBg(activeAiChannel);
+        const wRow = document.createElement('div');
+        wRow.className = 'ai-msg-row model';
         const welcome = document.createElement('div');
         welcome.className = 'ai-bubble model';
         welcome.textContent = intro + '\n\n' + cfg.welcome;
-        box.appendChild(welcome);
+        wRow.appendChild(welcome);
+        wRow.appendChild(buildChatAvatarCol('model', activeAiChannel, persona));
+        box.appendChild(wRow);
         return;
       }
 
+      if (typeof window._applyChatChannelBg === 'function') window._applyChatChannelBg(activeAiChannel);
       history.forEach((msg) => {
         const div = document.createElement('div');
         div.className = 'ai-bubble ' + msg.role;
@@ -11443,7 +11804,16 @@
           div.appendChild(actRow);
         }
 
-        box.appendChild(div);
+        const row = document.createElement('div');
+        row.className = 'ai-msg-row ' + msg.role;
+        if (msg.role === 'user') {
+          row.appendChild(buildChatAvatarCol('user', activeAiChannel, persona));
+          row.appendChild(div);
+        } else {
+          row.appendChild(div);
+          row.appendChild(buildChatAvatarCol('model', activeAiChannel, persona));
+        }
+        box.appendChild(row);
       });
 
       if (aiBusy) {
@@ -12061,6 +12431,7 @@
 
     function openProfileModal(isFirstTime) {
       populateProfAgeSelect();
+      setTimeout(renderProfAvatarPreview, 20);
       const p = getUserProfile();
       document.getElementById('profNameInput').value = p?.name || '';
       const ageSel = document.getElementById('profAgeInput');
@@ -12140,7 +12511,7 @@
         showToast('השימוש באפליקציה מותר מגיל 18 ומעלה בלבד');
         return;
       }
-      const profile = { name, sex: profDraftSex, age, weight, height, goal: profDraftGoal, dailyTarget: profDraftDaily, proteinPerKg: profDraftProtPerKg };
+      const profile = { name, sex: profDraftSex, age, weight, height, goal: profDraftGoal, dailyTarget: profDraftDaily, proteinPerKg: profDraftProtPerKg, avatarDataUrl: getUserAvatarUrl() };
       saveUserProfile(profile);
       if (days[currentIndex]) {
         if (Number.isFinite(weight) && weight > 0) {
@@ -12158,6 +12529,9 @@
       document.getElementById('profileOverlay').classList.remove('open');
       render();
       showToast(`פרופיל נשמר! בהצלחה, ${name} 💪`);
+      if (!getAiPersona()) {
+        setTimeout(() => openCoachPickerModal(), 250);
+      }
     });
 
     document.getElementById('profApplyWeekBtn')?.addEventListener('click', () => {
@@ -19271,21 +19645,33 @@ actions.appendChild(delBtn);
 
   <script>
     (function () {
-      // A. Chat Channel Custom Penguin Backgrounds
-      const CH_BG_MAP = {
+      // A. Chat Channel Custom Penguin Backgrounds (ג'ימי / ג'ימה)
+      const CH_BG_MAP_MALE = {
         insights: 'chat-insights.png',
         cardio: 'chat-cardio.png',
         nutrition: 'chat-nutrition.png',
         strength: 'chat-strength.png'
       };
-      function applyChatChannelBg(ch) {
-        const img = CH_BG_MAP[ch] || CH_BG_MAP.nutrition;
+      const CH_BG_MAP_FEMALE = {
+        insights: 'chat-f-insights.png',
+        cardio: 'chat-f-cardio.png',
+        nutrition: 'chat-f-nutrition.png',
+        strength: 'chat-f-strength.png'
+      };
+      window._getChatMascotImg = function(ch, persona) {
+        const p = persona || (typeof getAiPersona === 'function' ? getAiPersona() : 'male');
+        const map = p === 'female' ? CH_BG_MAP_FEMALE : CH_BG_MAP_MALE;
+        return map[ch] || map.nutrition;
+      };
+      window._applyChatChannelBg = function(ch) {
+        const img = window._getChatMascotImg(ch);
         const el = document.getElementById('aiMascotBg');
         if (!el) return;
         el.style.backgroundImage = `url('${img}')`;
-      }
+      };
+      function applyChatChannelBg(ch) { window._applyChatChannelBg(ch); }
       document.querySelectorAll('.ai-ch-btn[data-channel]').forEach((btn) => {
-        btn.addEventListener('click', () => applyChatChannelBg(btn.dataset.channel));
+        btn.addEventListener('click', () => window._applyChatChannelBg(btn.dataset.channel));
       });
       setInterval(() => {
         const active = document.querySelector('.ai-ch-btn.active');
