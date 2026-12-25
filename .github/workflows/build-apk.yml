@@ -1,5 +1,4 @@
 name: build-apk
-
 on:
   push:
     branches: [ main ]
@@ -13,120 +12,187 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 21
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Prepare www and Capacitor Android
         run: |
+          rm -rf www android
           mkdir -p www
-          cp index.html manifest.json sw.js icon-*.png www/ 2>/dev/null || true
-          cp chat-*.png www/ 2>/dev/null || true
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npm install @capacitor/local-notifications@6
-          npm install @capacitor-community/bluetooth-le@6
-          npm install @capacitor-firebase/authentication@6
-          npx cap init Gymy com.gymy.app --web-dir www || true
-          npx cap add android || true
+          cp index.html www/
+          cp manifest.json www/ || true
+          cp sw.js www/ || true
+          cp icon-*.png www/ || true
+          cp chat-*.png www/ || true
+          npm install --no-audit --no-fund
+          npx cap add android
           npx cap sync android
 
-      - name: Add Plugin, Health Connect, Signing & Google Sign-In
+      - name: Configure Plugin, Health, Signing & Auth
         run: |
-          mkdir -p android/app/src/main/java/com/gymy/app
-          cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
-          if [ -f google-services.json ]; then
-            cp google-services.json android/app/google-services.json
-          fi
-          python3 - << 'EOF'
-          import os
+          DEST=android/app/src/main/java/com/gymy/app
+          mkdir -p "$DEST"
+          cp GymyHealthPlugin.java "$DEST/"
+          cp gymy-debug.keystore android/app/
+          python3 - << 'PY'
+          import os, re
 
-          # 1. variables.gradle (minSdk 26, compileSdk/targetSdk 35)
-          vp = "android/variables.gradle"
-          with open(vp, "r", encoding="utf-8") as f:
-              v = f.read()
-          v = v.replace("minSdkVersion = 22", "minSdkVersion = 26")
-          v = v.replace("minSdkVersion = 23", "minSdkVersion = 26")
-          v = v.replace("minSdkVersion = 24", "minSdkVersion = 26")
-          v = v.replace("compileSdkVersion = 34", "compileSdkVersion = 35")
-          v = v.replace("targetSdkVersion = 34", "targetSdkVersion = 35")
-          with open(vp, "w", encoding="utf-8") as f:
-              f.write(v)
-
-          # 2. AndroidManifest.xml permissions (incl. READ_HEART_RATE)
-          mp = "android/app/src/main/AndroidManifest.xml"
-          with open(mp, "r", encoding="utf-8") as f:
-              m = f.read()
-          perms = [
-              'android.permission.POST_NOTIFICATIONS',
-              'android.permission.SCHEDULE_EXACT_ALARM',
-              'android.permission.BLUETOOTH_SCAN',
-              'android.permission.BLUETOOTH_CONNECT',
-              'android.permission.health.READ_STEPS',
-              'android.permission.health.READ_HEART_RATE',
-          ]
-          ins = ""
-          for perm in perms:
-              if perm not in m:
-                  ins += f'    <uses-permission android:name="{perm}"/>\n'
-          m = m.replace("<application", ins + "    <application", 1)
-          with open(mp, "w", encoding="utf-8") as f:
-              f.write(m)
-
-          # 3. MainActivity.java register GymyHealthPlugin
-          ma = "android/app/src/main/java/com/gymy/app/MainActivity.java"
-          with open(ma, "r", encoding="utf-8") as f:
-              jc = f.read()
-          if "GymyHealthPlugin" not in jc:
-              if "onCreate(" not in jc:
-                  jc = jc.replace(
-                      "public class MainActivity extends BridgeActivity {}",
-                      "import android.os.Bundle;\n"
-                      "public class MainActivity extends BridgeActivity {\n"
-                      "  @Override\n"
-                      "  public void onCreate(Bundle savedInstanceState) {\n"
-                      "    registerPlugin(GymyHealthPlugin.class);\n"
-                      "    super.onCreate(savedInstanceState);\n"
-                      "  }\n"
-                      "}"
-                  )
-              else:
-                  jc = jc.replace(
-                      "super.onCreate(savedInstanceState);",
-                      "registerPlugin(GymyHealthPlugin.class);\n"
-                      "    super.onCreate(savedInstanceState);"
-                  )
-          with open(ma, "w", encoding="utf-8") as f:
-              f.write(jc)
-
-          # 4. strings.xml default_web_client_id
-          sp = "android/app/src/main/res/values/strings.xml"
-          with open(sp, "r", encoding="utf-8") as f:
-              st = f.read()
-          wid = "469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com"
-          if "default_web_client_id" not in st:
-              tag = f'    <string name="default_web_client_id">{wid}</string>\n'
-              st = st.replace("</resources>", tag + "</resources>", 1)
-          with open(sp, "w", encoding="utf-8") as f:
-              f.write(st)
-
-          # 5. build.gradle fixed keystore + Health Connect + Play Auth
-          gp = "android/app/build.gradle"
-          with open(gp, "r", encoding="utf-8") as f:
-              bg = f.read()
-          sig = (
-              '    signingConfigs {\n'
-              '        debug {\n'
-              '            storeFile file("../../gymy-debug.keystore")\n'
-              '            storePassword "android"\n'
-              '            keyAlias "androiddebugkey"\n'
-              '            keyPassword "android"\n'
-              '        }\n'
-              '    }\n'
+          dest = "android/app/src/main/java/com/gymy/app"
+          ma = dest + "/MainActivity.java"
+          main_java = (
+              "package com.gymy.app;\n"
+              "import android.os.Bundle;\n"
+              "import com.getcapacitor.BridgeActivity;\n"
+              "public class MainActivity"
+              " extends BridgeActivity {\n"
+              "  @Override\n"
+              "  public void onCreate(Bundle s) {\n"
+              "    registerPlugin(GymyHealthPlugin.class);\n"
+              "    super.onCreate(s);\n"
+              "  }\n"
+              "}\n"
           )
-          if "gymy-debug.keystore" not in bg:
-              bg = bg.replace("android {", "android {\n" + sig, 1)
-          deps = (
-              "    implementation 'androidx.health.connect:connect
+          open(ma, "w").write(main_java)
+
+          vp = "android/variables.gradle"
+          if os.path.exists(vp):
+              v = open(vp).read()
+              v = re.sub(
+                  r"minSdkVersion\s*=\s*\d+",
+                  "minSdkVersion = 26", v)
+              v = re.sub(
+                  r"compileSdkVersion\s*=\s*\d+",
+                  "compileSdkVersion = 35", v)
+              v = re.sub(
+                  r"targetSdkVersion\s*=\s*\d+",
+                  "targetSdkVersion = 35", v)
+              open(vp, "w").write(v)
+
+          mp = "android/app/src/main/AndroidManifest.xml"
+          m = open(mp).read()
+          hp = "android.permission.health."
+          perms = [
+              hp + "READ_STEPS",
+              hp + "READ_HEART_RATE",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
+              "android.permission.BLUETOOTH",
+              "android.permission.BLUETOOTH_ADMIN",
+              "android.permission.BLUETOOTH_SCAN",
+              "android.permission.BLUETOOTH_CONNECT",
+              "android.permission.ACCESS_FINE_LOCATION",
+          ]
+          lines = []
+          for p in perms:
+              if p not in m:
+                  lines.append(
+                      '    <uses-permission'
+                      ' android:name="' + p + '"/>'
+                  )
+          hc_pkg = "com.google.android.apps.healthdata"
+          if hc_pkg not in m:
+              lines.append(
+                  "    <queries>\n"
+                  '      <package android:name="'
+                  + hc_pkg + '"/>\n'
+                  "    </queries>"
+              )
+          if lines:
+              m = m.replace(
+                  "<application",
+                  "\n".join(lines) + "\n    <application",
+                  1)
+          hc_act = "ACTION_SHOW_PERMISSIONS_RATIONALE"
+          if hc_act not in m:
+              flt = (
+                  "            <intent-filter>\n"
+                  '                <action android:name="'
+                  "androidx.health.ACTION_SHOW_"
+                  'PERMISSIONS_RATIONALE"/>\n'
+                  "            </intent-filter>\n"
+                  "        </activity>"
+              )
+              m = m.replace("        </activity>", flt, 1)
+          open(mp, "w").write(m)
+
+          gp = "android/app/build.gradle"
+          g = open(gp).read()
+          hc_dep = (
+              "androidx.health.connect:"
+              "connect-client:1.1.0-alpha07"
+          )
+          gs_dep = (
+              "com.google.android.gms:"
+              "play-services-auth:21.2.0"
+          )
+          add_deps = ""
+          if hc_dep not in g:
+              add_deps += (
+                  "\n    implementation '"
+                  + hc_dep + "'"
+              )
+          if gs_dep not in g:
+              add_deps += (
+                  "\n    implementation '"
+                  + gs_dep + "'"
+              )
+          if add_deps:
+              g = g.replace(
+                  "dependencies {",
+                  "dependencies {" + add_deps,
+                  1)
+          if "gymy-debug.keystore" not in g:
+              sig = (
+                  "    signingConfigs {\n"
+                  "        debug {\n"
+                  "            storeFile file("
+                  "'gymy-debug.keystore')\n"
+                  "            storePassword 'android'\n"
+                  "            keyAlias 'androiddebugkey'\n"
+                  "            keyPassword 'android'\n"
+                  "        }\n"
+                  "    }\n"
+                  "    buildTypes {"
+              )
+              g = g.replace("    buildTypes {", sig, 1)
+          open(gp, "w").write(g)
+
+          sp = "android/app/src/main/res/values/strings.xml"
+          s = open(sp).read()
+          cid = (
+              "469014808149-"
+              "ehj9g7d69n2imae21rju23r09bh1ed41"
+              ".apps.googleusercontent.com"
+          )
+          if "default_web_client_id" not in s:
+              tag = (
+                  '    <string name="'
+                  'default_web_client_id">'
+                  + cid + "</string>\n"
+                  "</resources>"
+              )
+              s = s.replace("</resources>", tag, 1)
+              open(sp, "w").write(s)
+          PY
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Print Real APK SHA-1
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -n 1)
+          "$BT/apksigner" verify --print-certs "$APK" | grep SHA-1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gymy-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
