@@ -84,6 +84,8 @@ jobs:
           perms = [
               hp + "READ_STEPS",
               hp + "READ_HEART_RATE",
+              hp + "READ_RESTING_HEART_RATE",
+              hp + "READ_SLEEP",
               hp + "READ_EXERCISE",
               "android.permission.VIBRATE",
               "android.permission.POST_NOTIFICATIONS",
