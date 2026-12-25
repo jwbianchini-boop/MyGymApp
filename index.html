@@ -6205,20 +6205,20 @@
     /* v20: Sticky Date Bar in Side Metrics */
     .sm-sticky-date-bar {
       position: sticky;
-      top: 52px;
-      z-index: 30;
+      top: 0;
+      z-index: 35;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
-      margin: 0 0 12px;
-      border-radius: 16px;
-      background: rgba(5, 22, 28, 0.88);
-      border: 1px solid rgba(45, 212, 191, 0.30);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      padding: 7px 12px;
+      margin: 0 -14px 12px;
+      border-radius: 0 0 16px 16px;
+      background: rgba(4, 18, 23, 0.96);
+      border-bottom: 1px solid rgba(45, 212, 191, 0.28);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
     }
     .sm-date-btn {
       width: 34px; height: 34px; border-radius: 11px;
@@ -6293,6 +6293,34 @@
       margin: 8px 0 10px; padding: 9px 12px; border-radius: 12px;
       background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.38);
       color: #fde68a; font-size: 0.8rem; font-weight: 600; line-height: 1.45;
+    }
+
+  
+    /* v22: Subtle per-channel Gymy penguin background watermark (never blocks text!) */
+    #aiOverlay .ai-messages,
+    .ai-chat-body,
+    #aiMessages {
+      position: relative;
+      background-repeat: no-repeat !important;
+      background-position: center 62% !important;
+      background-size: min(76%, 320px) auto !important;
+      transition: background-image 0.25s ease;
+    }
+    .ai-bg-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.14;
+      background-repeat: no-repeat;
+      background-position: center 60%;
+      background-size: min(78%, 310px) auto;
+      filter: drop-shadow(0 6px 24px rgba(45, 212, 191, 0.22));
+      transition: background-image 0.28s ease;
+    }
+    #aiOverlay .ai-messages > *:not(.ai-bg-layer) {
+      position: relative;
+      z-index: 1;
     }
 
   </style>
@@ -7947,7 +7975,7 @@
         <!-- Cube 3: Latest Strength Workout -->
         <div class="sm-qcube strength" id="smStrengthCube">
           <div class="sm-qhead">
-            <span class="sm-qlbl">💪 כוח אחרון</span>
+            <span class="sm-qlbl">💪 אימון כוח אחרון</span>
             <span class="sm-qdate" id="smStrengthDate">—</span>
           </div>
           <div class="sm-qbody" id="smStrengthBody">אין עדיין אימון כוח מתועד</div>
@@ -13299,10 +13327,28 @@
     function loadSuppSchedules() {
       try { const a = JSON.parse(localStorage.getItem(SUPPS_SCHED_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
     }
+    window._ensureSuppNotifChannel = async function(ln) {
+      try {
+        if (ln && typeof ln.createChannel === 'function') {
+          await ln.createChannel({
+            id: 'gymy_supp_urgent_v2',
+            name: 'תזכורות תוספי תזונה (צליל ובאנר)',
+            description: 'באנר קופץ בראש המסך עם צליל ברירת המחדל של הטלפון ורטט',
+            importance: 5,
+            visibility: 1,
+            sound: 'default',
+            vibration: true,
+            lights: true
+          });
+        }
+      } catch (e) {}
+    };
+
     window._syncNativeSuppAlarms = async function() {
       try {
         const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
         if (!ln || typeof ln.schedule !== 'function') return;
+        await window._ensureSuppNotifChannel(ln);
         // Clear old supplement alarms (dedicated ID range 40000..40999)
         try {
           if (typeof ln.getPending === 'function') {
@@ -13327,8 +13373,10 @@
           const dose = String(item.dose || '').trim();
           notifs.push({
             id: 40000 + (idx % 999),
+            channelId: 'gymy_supp_urgent_v2',
             title: '💊 תזכורת תוסף תזונה — ג׳ימי',
             body: dose ? `${name} (${dose})` : name,
+            extra: { suppId: item.id || '', suppName: name, suppDose: dose },
             schedule: {
               on: { hour: hh, minute: mm },
               repeats: true,
@@ -17179,9 +17227,10 @@ actions.appendChild(delBtn);
         const stats = (typeof computeDayStats === 'function' && cur && cur.date) ? computeDayStats(cur) : {};
         populateQuadCubes(safeDays, cur);
 
-        // Find latest recorded body metrics across history
+        // Find latest recorded body metrics UP TO the selected day (currentIndex)
         let latestW = null, prevW = null, latestWaistR = null, latestWaistF = null, latestArm = null, latestBmi = null;
-        for (let i = safeDays.length - 1; i >= 0; i--) {
+        const _maxHistIdx = Math.min(safeDays.length - 1, Math.max(0, Number(currentIndex) || 0));
+        for (let i = _maxHistIdx; i >= 0; i--) {
           const m = safeDays[i]?.measurements || safeDays[i]?.metrics || {};
           if (Number(m.weight) > 0) {
             if (latestW === null) { latestW = Number(m.weight); if (Number(m.bmi) > 0) latestBmi = Number(m.bmi); }
@@ -17639,7 +17688,7 @@ actions.appendChild(delBtn);
             const _src = (window._jimmyGetStepsSource ? window._jimmyGetStepsSource() : 'phone');
             const res = await hc.getTodaySteps({ source: _src });
             if (res && typeof res.steps === 'number' && res.steps > 0) {
-              applyNativeSteps(res.steps);
+              if (!window._jimmyGetStepsOverride || !window._jimmyGetStepsOverride((days[currentIndex] && days[currentIndex].date) || '')) { applyNativeSteps(res.steps); }
               const _srcHeb = _src === 'phone' ? 'טלפון' : (_src === 'band' ? 'צמיד' : 'משולב');
               if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${res.steps.toLocaleString('he-IL')} צעדים (${_srcHeb})`;
               if (showFeedback && typeof showToast === 'function') showToast(`✓ נמשכו ${res.steps.toLocaleString('he-IL')} צעדים`);
@@ -19023,9 +19072,11 @@ actions.appendChild(delBtn);
         try {
           const ln = window.Capacitor?.Plugins?.LocalNotifications;
           if (ln && typeof ln.schedule === 'function') {
+            if (typeof window._ensureSuppNotifChannel === 'function') await window._ensureSuppNotifChannel(ln);
             await ln.schedule({
               notifications: [{
                 id: 42000 + Math.floor(Math.random() * 800),
+                channelId: 'gymy_supp_urgent_v2',
                 title: `💊 תזכורת חוזרת — ${item.name}`,
                 body: snoozeCount >= 1
                   ? 'זה עניין של שנייה אחת וזה ממש ממש חשוב לך 😉'
@@ -19037,13 +19088,17 @@ actions.appendChild(delBtn);
           }
         } catch (e) {}
         // In-app backup timer
-        setTimeout(() => {
+        const _tid = setTimeout(() => {
           try {
             const logs = (typeof loadSuppLogs === 'function') ? loadSuppLogs() : {};
             if (logs[today] && logs[today][item.id]) return;
+            if (typeof getSkippedMap === 'function' && getSkippedMap()[`${today}_${item.id}`]) return;
             window._openSuppActionPopup(item);
           } catch (e) {}
         }, delayMs);
+        window._suppSnoozeTimers = window._suppSnoozeTimers || {};
+        if (!window._suppSnoozeTimers[item.id]) window._suppSnoozeTimers[item.id] = [];
+        window._suppSnoozeTimers[item.id].push(_tid);
       }
 
       document.getElementById('suppSnoozeMinus')?.addEventListener('click', () => {
@@ -19137,6 +19192,192 @@ actions.appendChild(delBtn);
           }
         } catch (e) {}
       }, 5000);
+    })();
+  </script>
+
+
+  <!-- v22: Manual Steps Edit Modal -->
+  <div class="v20-modal-bg" id="manualStepsModal" role="dialog" aria-modal="true" aria-label="עדכון צעדים ידני">
+    <div class="v20-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-size:1.02rem;font-weight:800;">👟 עדכון צעדים ידני</div>
+        <button type="button" id="manualStepsCloseBtn" style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;cursor:pointer;">✕</button>
+      </div>
+      <div id="manualStepsDateLbl" style="font-size:0.78rem;color:#5eead4;font-weight:700;margin-bottom:6px;">תאריך נבחר</div>
+      <div id="manualStepsOrigLbl" style="font-size:0.75rem;color:#94a3b8;background:rgba(0,0,0,0.28);padding:7px 10px;border-radius:10px;margin-bottom:10px;">
+        מקור מטלפון/צמיד: --
+      </div>
+      <label style="display:block;font-size:0.76rem;color:#cbd5e1;margin-bottom:4px;">מספר צעדים מעודכן</label>
+      <input type="number" id="manualStepsValInput" min="0" max="200000" style="width:100%;background:rgba(0,0,0,0.38);border:1px solid rgba(45,212,191,0.35);border-radius:12px;padding:10px 12px;color:#fff;font-family:inherit;font-size:1rem;font-weight:800;margin-bottom:10px;" />
+      <label style="display:block;font-size:0.76rem;color:#cbd5e1;margin-bottom:4px;">סיבה לעדכון הידני (אופציונלי)</label>
+      <input type="text" id="manualStepsReasonInput" placeholder="למשל: שומר שבת / סוללה נגמרה / בלי טלפון" style="width:100%;background:rgba(0,0,0,0.38);border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:9px 12px;color:#fff;font-family:inherit;font-size:0.84rem;margin-bottom:12px;" />
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="manualStepsSaveBtn" style="flex:1;padding:11px;border:none;border-radius:12px;background:linear-gradient(135deg,#10b981,#06b6d4);color:#031014;font-family:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;">שמור עדכון ידני</button>
+        <button type="button" id="manualStepsResetBtn" style="padding:11px 12px;border:1px solid rgba(255,255,255,0.16);border-radius:12px;background:rgba(255,255,255,0.06);color:#cbd5e1;font-family:inherit;font-weight:700;font-size:0.78rem;cursor:pointer;">חזור לחיישן</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // A. Chat Channel Custom Penguin Backgrounds
+      const CH_BG_MAP = {
+        insights: 'chat-insights.png',
+        cardio: 'chat-cardio.png',
+        nutrition: 'chat-nutrition.png',
+        strength: 'chat-strength.png'
+      };
+      function applyChatChannelBg(ch) {
+        const img = CH_BG_MAP[ch] || CH_BG_MAP.insights;
+        const msgBox = document.querySelector('#aiOverlay .ai-messages, #aiMessages, .ai-chat-body');
+        if (!msgBox) return;
+        let bg = msgBox.querySelector('.ai-bg-layer');
+        if (!bg) {
+          bg = document.createElement('div');
+          bg.className = 'ai-bg-layer';
+          msgBox.insertBefore(bg, msgBox.firstChild);
+        }
+        bg.style.backgroundImage = `url('${img}')`;
+      }
+      document.querySelectorAll('.ai-ch-btn[data-channel]').forEach((btn) => {
+        btn.addEventListener('click', () => applyChatChannelBg(btn.dataset.channel));
+      });
+      setInterval(() => {
+        const active = document.querySelector('.ai-ch-btn.active');
+        if (active && active.dataset.channel) applyChatChannelBg(active.dataset.channel);
+      }, 900);
+
+      // B. Cancel ALL pending snooze timers + native alarms for a supplement when marked Taken / Skipped!
+      window._suppSnoozeTimers = window._suppSnoozeTimers || {};
+      window._cancelSuppSnoozes = async function(suppId) {
+        if (!suppId) return;
+        // 1. Clear in-app JS timers
+        if (window._suppSnoozeTimers[suppId]) {
+          window._suppSnoozeTimers[suppId].forEach(tid => clearTimeout(tid));
+          window._suppSnoozeTimers[suppId] = [];
+        }
+        // 2. Cancel pending native Android snooze alarms for this supplement
+        try {
+          const ln = window.Capacitor?.Plugins?.LocalNotifications;
+          if (ln && typeof ln.getPending === 'function' && typeof ln.cancel === 'function') {
+            const pend = await ln.getPending();
+            const toCancel = ((pend && pend.notifications) || [])
+              .filter(n => n && n.id >= 42000 && (!n.extra || !n.extra.suppId || n.extra.suppId === suppId))
+              .map(n => ({ id: n.id }));
+            if (toCancel.length > 0) {
+              await ln.cancel({ notifications: toCancel });
+            }
+          }
+        } catch (e) {}
+      };
+
+      // Wire cancel to popup Taken & Skip buttons
+      document.getElementById('suppActTakenBtn')?.addEventListener('click', () => {
+        try {
+          const title = document.getElementById('suppActTitle')?.textContent || '';
+          const sched = (typeof loadSuppSchedules === 'function') ? loadSuppSchedules() : [];
+          sched.forEach(it => { if (it && it.name && title.includes(it.name)) window._cancelSuppSnoozes(it.id); });
+        } catch (e) {}
+      });
+      document.getElementById('suppActSkipBtn')?.addEventListener('click', () => {
+        try {
+          const title = document.getElementById('suppActTitle')?.textContent || '';
+          const sched = (typeof loadSuppSchedules === 'function') ? loadSuppSchedules() : [];
+          sched.forEach(it => { if (it && it.name && title.includes(it.name)) window._cancelSuppSnoozes(it.id); });
+        } catch (e) {}
+      });
+
+      // C. Manual Steps Override (preserves original sensor count + reason + blocks auto-overwrite!)
+      const STEPS_OVR_KEY = 'jimmy_steps_manual_overrides_v1';
+      function loadStepsOvr() { try { return JSON.parse(localStorage.getItem(STEPS_OVR_KEY) || '{}'); } catch (e) { return {}; } }
+      function saveStepsOvr(o) { try { localStorage.setItem(STEPS_OVR_KEY, JSON.stringify(o)); } catch (e) {} }
+      window._jimmyGetStepsOverride = (dateIso) => loadStepsOvr()[dateIso] || null;
+
+      function openManualStepsModal() {
+        if (typeof days === 'undefined' || !days[currentIndex]) return;
+        const d = days[currentIndex];
+        const ovr = loadStepsOvr()[d.date];
+        const curSteps = Number((d.workouts && d.workouts.steps && d.workouts.steps.count) || d.steps || (d.activity && d.activity.steps) || 0);
+        const origSteps = ovr ? Number(ovr.original || 0) : curSteps;
+        document.getElementById('manualStepsDateLbl').textContent = `תאריך: ${d.date.split('-').reverse().join('/')}`;
+        document.getElementById('manualStepsOrigLbl').textContent = ovr
+          ? `עודכן ידנית • מקור מטלפון/צמיד: ${origSteps.toLocaleString('he-IL')}${ovr.reason ? ' • ' + ovr.reason : ''}`
+          : `מקור נוכחי מטלפון/צמיד: ${origSteps.toLocaleString('he-IL')}`;
+        document.getElementById('manualStepsValInput').value = String(curSteps);
+        document.getElementById('manualStepsReasonInput').value = ovr ? (ovr.reason || '') : '';
+        document.getElementById('manualStepsModal')?.classList.add('open');
+      }
+
+      document.getElementById('manualStepsCloseBtn')?.addEventListener('click', () => document.getElementById('manualStepsModal')?.classList.remove('open'));
+      document.getElementById('manualStepsModal')?.addEventListener('click', (e) => { if (e.target.id === 'manualStepsModal') e.target.classList.remove('open'); });
+
+      document.getElementById('manualStepsSaveBtn')?.addEventListener('click', () => {
+        if (typeof days === 'undefined' || !days[currentIndex]) return;
+        const d = days[currentIndex];
+        const newVal = Math.max(0, Math.round(Number(document.getElementById('manualStepsValInput').value) || 0));
+        const reason = (document.getElementById('manualStepsReasonInput').value || '').trim();
+        const all = loadStepsOvr();
+        const curOrig = all[d.date] ? Number(all[d.date].original || 0) : Number(d.steps || (d.activity && d.activity.steps) || 0);
+        all[d.date] = { value: newVal, original: curOrig, reason, updatedAt: Date.now() };
+        saveStepsOvr(all);
+        d.steps = newVal;
+        if (!d.activity) d.activity = {};
+        d.activity.steps = newVal;
+        if (!d.workouts) d.workouts = {};
+        if (!d.workouts.steps) d.workouts.steps = {};
+        d.workouts.steps.count = newVal;
+        const _wForSteps = Number((d.measurements && d.measurements.weight) || (d.metrics && d.metrics.weight) || 75);
+        d.workouts.steps.calories = Math.round(newVal * 0.04 * (_wForSteps / 75));
+        d.stepsManual = true;
+        d.stepsOriginal = curOrig;
+        d.stepsReason = reason;
+        try {
+          if (typeof saveDays === 'function') saveDays();
+          else localStorage.setItem(STORAGE_KEY, JSON.stringify(days));
+          if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+          if (typeof render === 'function') render();
+          if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) window._jimmySideMetrics.renderCubes();
+        } catch (e) {}
+        document.getElementById('manualStepsModal')?.classList.remove('open');
+        if (typeof showToast === 'function') showToast(`✓ צעדים עודכנו ידנית ל-${newVal.toLocaleString('he-IL')} (מקורי: ${curOrig.toLocaleString('he-IL')})`);
+      });
+
+      document.getElementById('manualStepsResetBtn')?.addEventListener('click', () => {
+        if (typeof days === 'undefined' || !days[currentIndex]) return;
+        const d = days[currentIndex];
+        const all = loadStepsOvr();
+        const ovr = all[d.date];
+        if (ovr) {
+          d.steps = Number(ovr.original || 0);
+          if (d.activity) d.activity.steps = d.steps;
+          delete d.stepsManual; delete d.stepsReason;
+          delete all[d.date];
+          saveStepsOvr(all);
+          try { if (typeof render === 'function') render(); } catch (e) {}
+          try { if (window._jimmySideMetrics?.renderCubes) window._jimmySideMetrics.renderCubes(); } catch (e) {}
+        }
+        document.getElementById('manualStepsModal')?.classList.remove('open');
+        if (typeof showToast === 'function') showToast('הוחזר למספר המקורי מהחיישן');
+      });
+
+      // Add a sleek "ערוך צעדים ידנית" button directly inside the Steps drill-down when open
+      const drillObs = new MutationObserver(() => {
+        const ov = document.getElementById('kpiDrillOverlay');
+        if (!ov || !ov.classList.contains('open')) return;
+        const title = (ov.textContent || '');
+        if (!title.includes('צעדים וקלוריות')) return;
+        if (document.getElementById('drillManualStepsBtn')) return;
+        const btn = document.createElement('button');
+        btn.id = 'drillManualStepsBtn';
+        btn.type = 'button';
+        btn.textContent = '✏️ עדכון צעדים ידני (שמירת מקור)';
+        btn.style.cssText = 'display:block;width:calc(100% - 32px);margin:8px auto 12px;padding:10px;border-radius:12px;border:1px solid rgba(45,212,191,0.45);background:rgba(45,212,191,0.16);color:#5eead4;font-family:inherit;font-weight:800;font-size:0.84rem;cursor:pointer;';
+        btn.onclick = openManualStepsModal;
+        const footer = ov.querySelector('button:last-of-type');
+        if (footer && footer.parentNode) footer.parentNode.insertBefore(btn, footer);
+      });
+      const _do = document.getElementById('kpiDrillOverlay');
+      if (_do) drillObs.observe(_do, { attributes: true, attributeFilter: ['class'] });
     })();
   </script>
 
