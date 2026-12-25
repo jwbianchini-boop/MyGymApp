@@ -5,6 +5,8 @@ import androidx.health.connect.client.HealthConnectClient;
 import androidx.health.connect.client.aggregate.AggregationResult;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
+import androidx.health.connect.client.records.RestingHeartRateRecord;
+import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.StepsRecord;
 import androidx.health.connect.client.records.metadata.DataOrigin;
 import androidx.health.connect.client.request.AggregateRequest;
@@ -21,9 +23,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import org.json.JSONObject;
@@ -391,6 +396,20 @@ public class GymyHealthPlugin extends Plugin {
             || type == ExerciseSessionRecord.EXERCISE_TYPE_WHEELCHAIR;
     }
 
+    private String getExerciseTypeLabel(int type) {
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL) return "אליפטי";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_BIKING) return "אופניים";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY) return "אופני כושר";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE) return "חתירה";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL || type == ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER) return "שחייה";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING || type == ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING) return "אימון כוח";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_YOGA) return "יוגה";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_PILATES) return "פילאטיס";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE) return "מדרגות";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING) return "HIIT";
+        return "אימון";
+    }
+
     private void computeStepsExcludingWindows(
             final HealthConnectClient client,
             final Instant start,
@@ -400,6 +419,7 @@ public class GymyHealthPlugin extends Plugin {
             final List<long[]> excl,
             final boolean exercisePermMissing,
             final int autoSessionCount,
+            final JSArray excludedSessions,
             final PluginCall call) {
         ReadRecordsRequest<StepsRecord> req = new ReadRecordsRequest<>(
             JvmClassMappingKt.getKotlinClass(StepsRecord.class),
@@ -476,6 +496,7 @@ public class GymyHealthPlugin extends Plugin {
                 ret.put("netSteps", netSteps);
                 ret.put("autoSessionCount", autoSessionCount);
                 ret.put("exercisePermMissing", exercisePermMissing);
+                ret.put("excludedSessions", excludedSessions);
                 call.resolve(ret);
             }
         });
@@ -503,6 +524,8 @@ public class GymyHealthPlugin extends Plugin {
             final Instant end = endFull.isAfter(now) ? now : endFull;
 
             final List<long[]> excl = new ArrayList<>();
+            final JSArray excludedSessions = new JSArray();
+            final DateTimeFormatter hmFmt = DateTimeFormatter.ofPattern("HH:mm");
             JSArray ranges = call.getArray("excludeRanges");
             if (ranges != null) {
                 for (int i = 0; i < ranges.length(); i++) {
@@ -514,7 +537,10 @@ public class GymyHealthPlugin extends Plugin {
                         try {
                             long wS = ld.atTime(LocalTime.parse(st.substring(0, 5))).atZone(zone).toInstant().toEpochMilli();
                             long wE = ld.atTime(LocalTime.parse(en.substring(0, 5))).atZone(zone).toInstant().toEpochMilli();
-                            if (wE > wS) excl.add(new long[]{wS, wE});
+                            if (wE > wS) {
+                                excl.add(new long[]{wS, wE});
+                                excludedSessions.put("אימון באפליקציה " + st.substring(0, 5) + "–" + en.substring(0, 5));
+                            }
                         } catch (Exception ignored) {}
                     }
                 }
@@ -522,7 +548,7 @@ public class GymyHealthPlugin extends Plugin {
 
             final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
             if (!includeSessions) {
-                computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, false, 0, call);
+                computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, false, 0, excludedSessions, call);
                 return;
             }
 
@@ -559,12 +585,15 @@ public class GymyHealthPlugin extends Plugin {
                                     if (sE > sS) {
                                         excl.add(new long[]{sS, sE});
                                         autoCount++;
+                                        String t1 = s.getStartTime().atZone(zone).toLocalTime().format(hmFmt);
+                                        String t2 = s.getEndTime().atZone(zone).toLocalTime().format(hmFmt);
+                                        excludedSessions.put(getExerciseTypeLabel(s.getExerciseType()) + " " + t1 + "–" + t2);
                                     }
                                 }
                             }
                         }
                     }
-                    computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, permMissing, autoCount, call);
+                    computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, permMissing, autoCount, excludedSessions, call);
                 }
             });
         } catch (Exception e) {
@@ -669,6 +698,240 @@ public class GymyHealthPlugin extends Plugin {
             ret.put("available", false);
             ret.put("status", "error");
             ret.put("count", 0);
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
+    private void finishHrHistory(
+            final LocalDate today,
+            final int numDays,
+            final ZoneId zone,
+            final List<long[]> hrSamples,
+            final List<ExerciseSessionRecord> exSessions,
+            final Map<String, Long> restingByDate,
+            final List<long[]> sleepRanges,
+            final boolean permMissingResting,
+            final boolean permMissingSleep,
+            final PluginCall call) {
+        final DateTimeFormatter hmFmt = DateTimeFormatter.ofPattern("HH:mm");
+        JSObject daysObj = new JSObject();
+        for (int i = 0; i < numDays; i++) {
+            LocalDate ld = today.minusDays(i);
+            String iso = ld.toString();
+            long dS = ld.atStartOfDay(zone).toInstant().toEpochMilli();
+            long dE = ld.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+
+            long sumAll = 0, cntAll = 0, minAll = 999, maxAll = 0;
+            long sumSlp = 0, cntSlp = 0, minSlp = 999;
+            for (long[] s : hrSamples) {
+                long t = s[0];
+                long bpm = s[1];
+                if (t >= dS && t < dE) {
+                    sumAll += bpm; cntAll++;
+                    if (bpm < minAll) minAll = bpm;
+                    if (bpm > maxAll) maxAll = bpm;
+                    for (long[] sl : sleepRanges) {
+                        if (t >= sl[0] && t <= sl[1]) {
+                            sumSlp += bpm; cntSlp++;
+                            if (bpm < minSlp) minSlp = bpm;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            JSArray wkArr = new JSArray();
+            for (ExerciseSessionRecord ex : exSessions) {
+                long wS = ex.getStartTime().toEpochMilli();
+                long wE = ex.getEndTime().toEpochMilli();
+                if (wS >= dS && wS < dE && wE > wS) {
+                    long wSum = 0, wCnt = 0, wMax = 0;
+                    for (long[] s : hrSamples) {
+                        if (s[0] >= wS && s[0] <= wE) {
+                            wSum += s[1]; wCnt++;
+                            if (s[1] > wMax) wMax = s[1];
+                        }
+                    }
+                    JSObject wo = new JSObject();
+                    wo.put("label", getExerciseTypeLabel(ex.getExerciseType()));
+                    wo.put("start", ex.getStartTime().atZone(zone).toLocalTime().format(hmFmt));
+                    wo.put("end", ex.getEndTime().atZone(zone).toLocalTime().format(hmFmt));
+                    wo.put("avgBpm", wCnt > 0 ? Math.round((double) wSum / wCnt) : 0);
+                    wo.put("maxBpm", wMax);
+                    wo.put("samples", wCnt);
+                    wkArr.put(wo);
+                }
+            }
+
+            Long rhr = restingByDate.get(iso);
+            if (cntAll > 0 || rhr != null || cntSlp > 0 || wkArr.length() > 0) {
+                JSObject doObj = new JSObject();
+                doObj.put("date", iso);
+                doObj.put("avgBpm", cntAll > 0 ? Math.round((double) sumAll / cntAll) : 0);
+                doObj.put("minBpm", cntAll > 0 ? minAll : 0);
+                doObj.put("maxBpm", cntAll > 0 ? maxAll : 0);
+                doObj.put("samples", cntAll);
+                doObj.put("restingBpm", rhr != null ? rhr.longValue() : 0);
+                doObj.put("sleepAvgBpm", cntSlp > 0 ? Math.round((double) sumSlp / cntSlp) : 0);
+                doObj.put("sleepMinBpm", cntSlp > 0 ? minSlp : 0);
+                doObj.put("workouts", wkArr);
+                daysObj.put(iso, doObj);
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("available", true);
+        ret.put("status", "ok");
+        ret.put("days", daysObj);
+        ret.put("permMissingResting", permMissingResting);
+        ret.put("permMissingSleep", permMissingSleep);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getHeartRateHistory(PluginCall call) {
+        try {
+            int status = HealthConnectClient.getSdkStatus(getContext());
+            if (status != HealthConnectClient.SDK_AVAILABLE) {
+                JSObject ret = new JSObject();
+                ret.put("available", false);
+                ret.put("status", "unavailable");
+                call.resolve(ret);
+                return;
+            }
+            final int numDays = Math.min(30, Math.max(1, call.getInt("days", 14)));
+            final ZoneId zone = ZoneId.systemDefault();
+            final LocalDate today = LocalDate.now(zone);
+            final Instant start = today.minusDays(numDays).atStartOfDay(zone).toInstant();
+            final Instant now = Instant.now();
+            final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
+
+            ReadRecordsRequest<HeartRateRecord> hrReq = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(HeartRateRecord.class),
+                TimeRangeFilter.between(start, now),
+                Collections.emptySet(),
+                true,
+                2000,
+                null
+            );
+            client.readRecords(hrReq, new Continuation<ReadRecordsResponse<HeartRateRecord>>() {
+                @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                @Override
+                @SuppressWarnings("unchecked")
+                public void resumeWith(Object res1) {
+                    final List<long[]> hrSamples = new ArrayList<>();
+                    if (res1 instanceof kotlin.Result.Failure) {
+                        Throwable err = ((kotlin.Result.Failure) res1).exception;
+                        String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
+                        JSObject ret = new JSObject();
+                        ret.put("available", true);
+                        ret.put("status", msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission") ? "permission_missing" : "error");
+                        ret.put("error", msg);
+                        call.resolve(ret);
+                        return;
+                    }
+                    ReadRecordsResponse<HeartRateRecord> hrResp = (ReadRecordsResponse<HeartRateRecord>) res1;
+                    if (hrResp != null && hrResp.getRecords() != null) {
+                        for (HeartRateRecord r : hrResp.getRecords()) {
+                            if (r.getSamples() == null) continue;
+                            for (HeartRateRecord.Sample s : r.getSamples()) {
+                                long bpm = s.getBeatsPerMinute();
+                                if (bpm > 25 && bpm < 250) {
+                                    hrSamples.add(new long[]{s.getTime().toEpochMilli(), bpm});
+                                }
+                            }
+                        }
+                    }
+
+                    ReadRecordsRequest<ExerciseSessionRecord> exReq = new ReadRecordsRequest<>(
+                        JvmClassMappingKt.getKotlinClass(ExerciseSessionRecord.class),
+                        TimeRangeFilter.between(start, now),
+                        Collections.emptySet(),
+                        true,
+                        500,
+                        null
+                    );
+                    client.readRecords(exReq, new Continuation<ReadRecordsResponse<ExerciseSessionRecord>>() {
+                        @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                        @Override
+                        @SuppressWarnings("unchecked")
+                        public void resumeWith(Object res2) {
+                            final List<ExerciseSessionRecord> exList = new ArrayList<>();
+                            if (!(res2 instanceof kotlin.Result.Failure)) {
+                                ReadRecordsResponse<ExerciseSessionRecord> er = (ReadRecordsResponse<ExerciseSessionRecord>) res2;
+                                if (er != null && er.getRecords() != null) exList.addAll(er.getRecords());
+                            }
+
+                            ReadRecordsRequest<RestingHeartRateRecord> rhrReq = new ReadRecordsRequest<>(
+                                JvmClassMappingKt.getKotlinClass(RestingHeartRateRecord.class),
+                                TimeRangeFilter.between(start, now),
+                                Collections.emptySet(),
+                                true,
+                                200,
+                                null
+                            );
+                            client.readRecords(rhrReq, new Continuation<ReadRecordsResponse<RestingHeartRateRecord>>() {
+                                @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                                @Override
+                                @SuppressWarnings("unchecked")
+                                public void resumeWith(Object res3) {
+                                    boolean missingR = false;
+                                    final Map<String, Long> restingByDate = new HashMap<>();
+                                    if (res3 instanceof kotlin.Result.Failure) {
+                                        Throwable err = ((kotlin.Result.Failure) res3).exception;
+                                        String m = err != null ? String.valueOf(err.getMessage()).toLowerCase() : "";
+                                        if (m.contains("security") || m.contains("permission")) missingR = true;
+                                    } else {
+                                        ReadRecordsResponse<RestingHeartRateRecord> rr = (ReadRecordsResponse<RestingHeartRateRecord>) res3;
+                                        if (rr != null && rr.getRecords() != null) {
+                                            for (RestingHeartRateRecord r : rr.getRecords()) {
+                                                String iso = r.getTime().atZone(zone).toLocalDate().toString();
+                                                restingByDate.put(iso, r.getBeatsPerMinute());
+                                            }
+                                        }
+                                    }
+                                    final boolean permMissingResting = missingR;
+
+                                    ReadRecordsRequest<SleepSessionRecord> slpReq = new ReadRecordsRequest<>(
+                                        JvmClassMappingKt.getKotlinClass(SleepSessionRecord.class),
+                                        TimeRangeFilter.between(start, now),
+                                        Collections.emptySet(),
+                                        true,
+                                        200,
+                                        null
+                                    );
+                                    client.readRecords(slpReq, new Continuation<ReadRecordsResponse<SleepSessionRecord>>() {
+                                        @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                                        @Override
+                                        @SuppressWarnings("unchecked")
+                                        public void resumeWith(Object res4) {
+                                            boolean missingS = false;
+                                            final List<long[]> sleepRanges = new ArrayList<>();
+                                            if (res4 instanceof kotlin.Result.Failure) {
+                                                Throwable err = ((kotlin.Result.Failure) res4).exception;
+                                                String m = err != null ? String.valueOf(err.getMessage()).toLowerCase() : "";
+                                                if (m.contains("security") || m.contains("permission")) missingS = true;
+                                            } else {
+                                                ReadRecordsResponse<SleepSessionRecord> sr = (ReadRecordsResponse<SleepSessionRecord>) res4;
+                                                if (sr != null && sr.getRecords() != null) {
+                                                    for (SleepSessionRecord sl : sr.getRecords()) {
+                                                        sleepRanges.add(new long[]{sl.getStartTime().toEpochMilli(), sl.getEndTime().toEpochMilli()});
+                                                    }
+                                                }
+                                            }
+                                            finishHrHistory(today, numDays, zone, hrSamples, exList, restingByDate, sleepRanges, permMissingResting, missingS, call);
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("available", false);
+            ret.put("status", "error");
             ret.put("error", String.valueOf(e.getMessage()));
             call.resolve(ret);
         }
