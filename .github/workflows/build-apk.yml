@@ -162,3 +162,93 @@ jobs:
                   "    }\n"
                   "    buildTypes {"
               )
+              g = g.replace("    buildTypes {", sig, 1)
+          open(gp, "w").write(g)
+
+          cid = (
+              "469014808149-"
+              "ehj9g7d69n2imae21rju23r09bh1ed41"
+              ".apps.googleusercontent.com"
+          )
+          akey = (
+              "AIzaSyAVPQ1uKI59iVaKPzR_"
+              "Sb71BShz9e24YPw"
+          )
+          mid = (
+              "1:469014808149:android:"
+              "05c08e4f2b82a16ec376dc"
+          )
+          gs_json = {
+              "project_info": {
+                  "project_number": "469014808149",
+                  "project_id": "gymy-app-9f407",
+                  "storage_bucket": (
+                      "gymy-app-9f407"
+                      ".firebasestorage.app"
+                  ),
+              },
+              "client": [{
+                  "client_info": {
+                      "mobilesdk_app_id": mid,
+                      "android_client_info": {
+                          "package_name": "com.gymy.app"
+                      },
+                  },
+                  "oauth_client": [{
+                      "client_id": cid,
+                      "client_type": 3,
+                  }],
+                  "api_key": [{"current_key": akey}],
+                  "services": {
+                      "appinvite_service": {
+                          "other_platform_oauth_client": [{
+                              "client_id": cid,
+                              "client_type": 3,
+                          }]
+                      }
+                  },
+              }],
+              "configuration_version": "1",
+          }
+          with open("android/app/google-services.json", "w") as f:
+              json.dump(gs_json, f, indent=2)
+
+          res = "android/app/src/main/res"
+          anydpi = res + "/mipmap-anydpi-v26"
+          if os.path.exists("icon-512.png"):
+              from PIL import Image
+              im = Image.open("icon-512.png").convert("RGBA")
+              if os.path.exists(anydpi):
+                  shutil.rmtree(anydpi)
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
+              for folder, sz in sizes.items():
+                  d = res + "/" + folder
+                  os.makedirs(d, exist_ok=True)
+                  r = im.resize((sz, sz), Image.LANCZOS)
+                  r.save(d + "/ic_launcher.png")
+                  r.save(d + "/ic_launcher_round.png")
+                  r.save(d + "/ic_launcher_foreground.png")
+          PY
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Print Real APK SHA-1
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -n 1)
+          "$BT/apksigner" verify --print-certs "$APK" | grep SHA-1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gymy-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
