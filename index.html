@@ -6201,7 +6201,101 @@
       color: #022c22;
     }
     .gymy-cal-btn:active { transform: scale(0.97); }
-</style>
+
+    /* v20: Sticky Date Bar in Side Metrics */
+    .sm-sticky-date-bar {
+      position: sticky;
+      top: 52px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin: 0 0 12px;
+      border-radius: 16px;
+      background: rgba(5, 22, 28, 0.88);
+      border: 1px solid rgba(45, 212, 191, 0.30);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .sm-date-btn {
+      width: 34px; height: 34px; border-radius: 11px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: #f0f9f8; font-size: 1.15rem; font-weight: 800;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .sm-date-btn:disabled { opacity: 0.3; cursor: default; }
+    .sm-date-label { font-size: 0.86rem; font-weight: 800; color: #f0f9f8; text-align: center; }
+    .sm-date-today {
+      padding: 5px 10px; border-radius: 999px;
+      border: 1px solid rgba(45,212,191,0.45);
+      background: rgba(45,212,191,0.16); color: #5eead4;
+      font-family: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .sm-hr-hist-btn {
+      margin-top: 6px; width: 100%; padding: 6px 8px; border-radius: 10px;
+      border: 1px solid rgba(45,212,191,0.32);
+      background: rgba(45,212,191,0.12); color: #99f6e4;
+      font-family: inherit; font-size: 0.7rem; font-weight: 700; cursor: pointer;
+    }
+    /* v20: Dark Glass Modals (HR History & 4-Option Supp Popup) */
+    .v20-modal-bg {
+      position: fixed; inset: 0; z-index: 99990;
+      background: rgba(2, 8, 12, 0.80);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .v20-modal-bg.open { display: flex; }
+    .v20-modal-card {
+      width: 100%; max-width: 400px;
+      background: linear-gradient(160deg, #092026, #041116);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      border-radius: 24px; padding: 18px;
+      color: #f0f9f8; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      direction: rtl; font-family: 'Heebo', sans-serif;
+    }
+    .v20-tabs {
+      display: flex; gap: 6px; background: rgba(0,0,0,0.32);
+      padding: 4px; border-radius: 12px; margin: 12px 0;
+    }
+    .v20-tab {
+      flex: 1; border: none; background: transparent; color: #94a3b8;
+      padding: 7px; border-radius: 9px; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .v20-tab.active { background: rgba(45,212,191,0.22); color: #5eead4; }
+    .v20-supp-opt {
+      width: 100%; padding: 11px 13px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05); color: #f0f9f8;
+      font-family: inherit; font-size: 0.86rem; font-weight: 700;
+      cursor: pointer; text-align: right; display: flex; align-items: center; justify-content: space-between;
+    }
+    .v20-supp-opt.primary {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #031014; border: none;
+    }
+    .v20-supp-opt.danger {
+      background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.38); color: #fca5a5;
+    }
+    .v20-snooze-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 8px 10px;
+    }
+    .v20-step-btn {
+      width: 32px; height: 32px; border-radius: 10px; border: none;
+      background: rgba(255,255,255,0.12); color: #f0f9f8; font-size: 1.1rem; font-weight: 800; cursor: pointer;
+    }
+    .v20-cute-msg {
+      margin: 8px 0 10px; padding: 9px 12px; border-radius: 12px;
+      background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.38);
+      color: #fde68a; font-size: 0.8rem; font-weight: 600; line-height: 1.45;
+    }
+
+  </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -6879,7 +6973,7 @@
           <button type="button" class="pill-btn" id="suppNotifPermBtn" style="font-size:0.74rem;">🔔 הפעל התראות</button>
         </div>
         <div style="font-size:0.74rem; color:var(--muted); line-height:1.45;">
-          התראות הדפדפן קופצות עם צליל כשהאפליקציה פתוחה או ברקע. כדי לקבל שעון מעורר גם כשהאפליקציה סגורה לגמרי — לחצו על סמל היומן 📅 ליד כל תוסף להוספת התראה יומית בטלפון.
+          התראות הדפדפן קופצות עם צליל כשהאפליקציה פתוחה או ברקע. באפליקציית האנדרואיד כל התזכורות מתוזמנות אוטומטית ברמת המכשיר — קופצות בזמן גם כשהאפליקציה סגורה לגמרי!
         </div>
       </div>
 
@@ -7808,6 +7902,14 @@
         <button type="button" class="sm-back-btn" id="smBackHomeBtn">← לראשי</button>
       </div>
 
+      <div class="sm-sticky-date-bar" id="smStickyDateBar">
+        <button type="button" class="sm-date-btn" id="smDatePrevBtn" aria-label="יום קודם">›</button>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+          <div class="sm-date-label" id="smDateLabel">היום</div>
+          <button type="button" class="sm-date-today" id="smDateTodayBtn" style="display:none;">חזור להיום</button>
+        </div>
+        <button type="button" class="sm-date-btn" id="smDateNextBtn" aria-label="יום הבא">‹</button>
+      </div>
       <div class="sm-quad-grid" id="smQuadGrid">
         <!-- Cube 1: Live Heart Rate -->
         <div class="sm-qcube hr" id="smHrCard">
@@ -7827,6 +7929,7 @@
           <div style="display:flex;flex-direction:column;gap:4px;">
             <button type="button" class="sm-qbtn" id="smHrConnectBtn">🔗 חבר שעון</button>
             <button type="button" class="sm-qlink" id="smHrScanAllBtn">סרוק את כל המכשירים</button>
+          <button type="button" class="sm-hr-hist-btn" id="smHrHistBtn">📊 גרף דופק 24 ש' / שבועי</button>
           </div>
           <div id="smHrStatus" style="display:none;"></div>
         </div>
@@ -11275,6 +11378,7 @@
         loading.innerHTML = `<div class="ai-quote-thinking"><span class="ai-pulse-orb" aria-hidden="true"><span class="ai-hourglass-spin" style="font-size:0.95rem; line-height:1;">⏳</span></span><span class="ai-quote-text" id="aiHypeWord">${_quotes[_qi]}</span></div>`;
         box.appendChild(loading);
         if (window._aiHypeTimer) clearInterval(window._aiHypeTimer);
+        if (typeof window._gymyAiReplyHaptic === 'function') window._gymyAiReplyHaptic();
         window._aiHypeTimer = setInterval(() => {
           const el = document.getElementById('aiHypeWord');
           if (!el || !aiBusy) { clearInterval(window._aiHypeTimer); window._aiHypeTimer = null; return; }
@@ -12932,6 +13036,7 @@
           }
 
           if (typeof renderSupps === 'function') renderSupps();
+          if (typeof window._syncNativeSuppAlarms === 'function') window._syncNativeSuppAlarms();
           currentIndex = findDefaultIndex(days);
           if (typeof render === 'function') render();
           if (typeof renderLiftsTab === 'function') renderLiftsTab();
@@ -13194,8 +13299,52 @@
     function loadSuppSchedules() {
       try { const a = JSON.parse(localStorage.getItem(SUPPS_SCHED_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
     }
+    window._syncNativeSuppAlarms = async function() {
+      try {
+        const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (!ln || typeof ln.schedule !== 'function') return;
+        // Clear old supplement alarms (dedicated ID range 40000..40999)
+        try {
+          if (typeof ln.getPending === 'function') {
+            const pend = await ln.getPending();
+            const toCancel = ((pend && pend.notifications) || [])
+              .filter(n => n && typeof n.id === 'number' && n.id >= 40000 && n.id < 41000)
+              .map(n => ({ id: n.id }));
+            if (toCancel.length > 0 && typeof ln.cancel === 'function') {
+              await ln.cancel({ notifications: toCancel });
+            }
+          }
+        } catch (e) {}
+        const sched = loadSuppSchedules();
+        const notifs = [];
+        sched.forEach((item, idx) => {
+          const tStr = String((item && item.time) || '');
+          const m = tStr.match(/^(\d{1,2}):(\d{2})$/);
+          if (!m) return;
+          const hh = Number(m[1]), mm = Number(m[2]);
+          if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return;
+          const name = String(item.name || 'תוסף תזונה').trim();
+          const dose = String(item.dose || '').trim();
+          notifs.push({
+            id: 40000 + (idx % 999),
+            title: '💊 תזכורת תוסף תזונה — ג׳ימי',
+            body: dose ? `${name} (${dose})` : name,
+            schedule: {
+              on: { hour: hh, minute: mm },
+              repeats: true,
+              allowWhileIdle: true
+            }
+          });
+        });
+        if (notifs.length > 0) {
+          await ln.schedule({ notifications: notifs });
+        }
+      } catch (e) {}
+    };
+
     function saveSuppSchedules(arr) {
       try { localStorage.setItem(SUPPS_SCHED_KEY, JSON.stringify(arr)); } catch (e) {}
+      if (typeof window._syncNativeSuppAlarms === 'function') window._syncNativeSuppAlarms();
       if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     }
     function loadSuppLogs() {
@@ -13383,14 +13532,7 @@
               renderSupps();
             });
 
-            const calBtn = document.createElement('button');
-            calBtn.type = 'button';
-            calBtn.className = 'icon-btn';
-            calBtn.title = 'הוסף שעון מעורר יומי ליומן הטלפון';
-            calBtn.textContent = '📅';
-            calBtn.addEventListener('click', () => downloadSuppIcs(item));
-
-            const delBtn = document.createElement('button');
+const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'icon-btn del';
             delBtn.title = 'מחק תזכורת';
@@ -13402,8 +13544,7 @@
             });
 
             actions.appendChild(toggleBtn);
-            actions.appendChild(calBtn);
-            actions.appendChild(delBtn);
+actions.appendChild(delBtn);
             row.appendChild(info);
             row.appendChild(actions);
             listEl.appendChild(row);
@@ -17748,6 +17889,7 @@
           if (pl.GymyHealth) {
             syncNativeSteps(false);
             syncNativeHeartRate24h();
+            if (typeof window._syncNativeSuppAlarms === 'function') window._syncNativeSuppAlarms();
             setInterval(() => {
               syncNativeSteps(false);
               syncNativeHeartRate24h();
@@ -18608,5 +18750,395 @@
       syncTriggerLabel();
     })();
   </script>
+
+  <!-- v20: HR History 24h / Weekly Modal -->
+  <div class="v20-modal-bg" id="gymyHrHistModal" role="dialog" aria-modal="true" aria-label="היסטוריית דופק">
+    <div class="v20-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:1.02rem;font-weight:800;">💓 היסטוריית דופק</div>
+        <button type="button" id="hrHistCloseBtn" style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;cursor:pointer;">✕</button>
+      </div>
+      <div class="v20-tabs">
+        <button type="button" class="v20-tab active" data-hrtab="24h">24 שעות</button>
+        <button type="button" class="v20-tab" data-hrtab="week">שבועי</button>
+      </div>
+      <div id="hrHistTooltip" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:11px;background:rgba(0,0,0,0.34);font-size:0.78rem;margin-bottom:8px;">
+        <span id="hrHistTtTime">--:--</span>
+        <strong id="hrHistTtBpm" style="color:#5eead4;">-- BPM</strong>
+      </div>
+      <div id="hrHistChartWrap" style="width:100%;height:190px;background:rgba(0,0,0,0.28);border-radius:14px;padding:8px;touch-action:none;">
+        <svg id="hrHistSvg" viewBox="0 0 360 165" width="100%" height="100%"></svg>
+      </div>
+      <div id="hrHistEmptyMsg" style="display:none;text-align:center;font-size:0.8rem;color:#94a3b8;padding:12px 6px;">
+        עוד לא נאספו מדידות דופק מהמכשיר. אשר הרשאת <strong>Heart rate</strong> ל-ג'ימי ב-Health Connect והן יופיעו כאן אוטומטית.
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center;">
+        <div style="background:rgba(0,0,0,0.25);padding:8px 4px;border-radius:11px;"><div id="hrHistMin" style="font-weight:800;font-size:0.98rem;color:#818cf8;">--</div><div style="font-size:0.66rem;color:#94a3b8;">מינימום</div></div>
+        <div style="background:rgba(0,0,0,0.25);padding:8px 4px;border-radius:11px;"><div id="hrHistAvg" style="font-weight:800;font-size:0.98rem;color:#2dd4bf;">--</div><div style="font-size:0.66rem;color:#94a3b8;">ממוצע</div></div>
+        <div style="background:rgba(0,0,0,0.25);padding:8px 4px;border-radius:11px;"><div id="hrHistMax" style="font-weight:800;font-size:0.98rem;color:#f59e0b;">--</div><div style="font-size:0.66rem;color:#94a3b8;">מקסימום</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v20: Center-Screen 4-Option Supplement Reminder Popup -->
+  <div class="v20-modal-bg" id="suppActionModal" role="dialog" aria-modal="true" aria-label="תזכורת תוסף תזונה">
+    <div class="v20-modal-card">
+      <div style="font-size:0.75rem;color:#5eead4;font-weight:700;margin-bottom:4px;">💊 תזכורת תוסף תזונה</div>
+      <div id="suppActTitle" style="font-size:1.15rem;font-weight:800;">זמן לקחת תוסף</div>
+      <div id="suppActSub" style="font-size:0.8rem;color:#94a3b8;margin-top:2px;"></div>
+      <div id="suppActCuteMsg" class="v20-cute-msg" style="display:none;">
+        זה עניין של שנייה אחת וזה ממש ממש חשוב לך אחרת לא היית מבקש תזכורת 😉
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:14px;">
+        <button type="button" class="v20-supp-opt primary" id="suppActTakenBtn">
+          <span>✅ לקחתי!</span><span style="font-size:0.74rem;opacity:0.85;">סמן ביומן</span>
+        </button>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:7px;">
+          <div style="font-size:0.8rem;font-weight:700;">⏰ לא בהישג יד — תזכיר לי שוב ב:</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="time" id="suppActCustomTime" style="flex:1;background:rgba(0,0,0,0.38);border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:8px;color:#fff;font-family:inherit;font-size:0.88rem;" />
+            <button type="button" id="suppActCustomBtn" style="padding:8px 14px;border-radius:10px;border:none;background:#0ea5e9;color:#031014;font-family:inherit;font-weight:800;font-size:0.8rem;cursor:pointer;">קבע</button>
+          </div>
+        </div>
+        <div class="v20-snooze-row">
+          <button type="button" class="v20-step-btn" id="suppSnoozeMinus">−</button>
+          <button type="button" id="suppActSnoozeBtn" style="flex:1;border:none;background:transparent;color:#f0f9f8;font-family:inherit;font-weight:700;font-size:0.84rem;cursor:pointer;">
+            😴 תזכיר לי עוד <span id="suppSnoozeMinVal">10</span> דקות
+          </button>
+          <button type="button" class="v20-step-btn" id="suppSnoozePlus">+</button>
+        </div>
+        <button type="button" class="v20-supp-opt danger" id="suppActSkipBtn">
+          <span>🚫 לא צריך היום</span><span style="font-size:0.72rem;opacity:0.8;">בטל להיום</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Gentle haptic pulse when AI reply begins
+      window._gymyAiReplyHaptic = () => {
+        try {
+          if (window.Capacitor?.Plugins?.Haptics?.impact) {
+            window.Capacitor.Plugins.Haptics.impact({ style: 'LIGHT' });
+            return;
+          }
+        } catch (e) {}
+        try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
+      };
+
+      // Persist daily HR min/avg/max for Weekly HR chart
+      const HR_DAILY_KEY = 'jimmy_hr_daily_stats_v1';
+      function saveDailyHrStat(payload) {
+        if (!payload || !payload.avg) return;
+        try {
+          const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
+          const all = JSON.parse(localStorage.getItem(HR_DAILY_KEY) || '{}');
+          all[todayIso] = { min: payload.min, avg: payload.avg, max: payload.max, count: payload.count };
+          localStorage.setItem(HR_DAILY_KEY, JSON.stringify(all));
+        } catch (e) {}
+      }
+
+      // Hook into syncNativeHeartRate24h updates via polling light check
+      setInterval(() => {
+        if (window._jimmyRetroHr24 && window._jimmyRetroHr24.avg) saveDailyHrStat(window._jimmyRetroHr24);
+      }, 15000);
+
+      // 1. Sticky Date Bar in #sideMetricsPage
+      function updateSmDateBar() {
+        const lbl = document.getElementById('smDateLabel');
+        const todayBtn = document.getElementById('smDateTodayBtn');
+        const nextBtn = document.getElementById('smDateNextBtn');
+        if (!lbl || typeof days === 'undefined' || !Array.isArray(days) || !days[currentIndex]) return;
+        const d = days[currentIndex];
+        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : '';
+        const isToday = d.date === todayIso;
+        lbl.textContent = isToday ? `היום • ${d.date.split('-').reverse().slice(0, 2).join('/')}` : `${d.dayName || ''} • ${d.date.split('-').reverse().join('/')}`;
+        if (todayBtn) todayBtn.style.display = isToday ? 'none' : 'inline-block';
+        if (nextBtn) nextBtn.disabled = currentIndex >= days.length - 1;
+        const prevBtn = document.getElementById('smDatePrevBtn');
+        if (prevBtn) prevBtn.disabled = currentIndex <= 0;
+      }
+      function shiftSmDay(delta) {
+        if (typeof days === 'undefined' || !Array.isArray(days)) return;
+        const next = Math.max(0, Math.min(days.length - 1, currentIndex + delta));
+        if (next === currentIndex) return;
+        currentIndex = next;
+        try { if (typeof render === 'function') render(); } catch (e) {}
+        try { if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) window._jimmySideMetrics.renderCubes(); } catch (e) {}
+        updateSmDateBar();
+      }
+      document.getElementById('smDatePrevBtn')?.addEventListener('click', () => shiftSmDay(-1));
+      document.getElementById('smDateNextBtn')?.addEventListener('click', () => shiftSmDay(1));
+      document.getElementById('smDateTodayBtn')?.addEventListener('click', () => {
+        if (typeof findDefaultIndex === 'function' && Array.isArray(days)) {
+          currentIndex = findDefaultIndex(days);
+          try { if (typeof render === 'function') render(); } catch (e) {}
+          try { if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) window._jimmySideMetrics.renderCubes(); } catch (e) {}
+          updateSmDateBar();
+        }
+      });
+      setInterval(updateSmDateBar, 800);
+
+      // 2. Tap-to-Dive 24h Retro HR / Weekly Chart Modal
+      const hrModal = document.getElementById('gymyHrHistModal');
+      let hrHistTab = '24h';
+      function getHrData24() {
+        if (window._jimmyRetroHr24 && Array.isArray(window._jimmyRetroHr24.samples) && window._jimmyRetroHr24.samples.length > 0) {
+          return window._jimmyRetroHr24;
+        }
+        try {
+          const raw = localStorage.getItem('jimmy_retro_hr_24_v1');
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+      function renderHrHistModal() {
+        const svg = document.getElementById('hrHistSvg');
+        const empty = document.getElementById('hrHistEmptyMsg');
+        const wrap = document.getElementById('hrHistChartWrap');
+        const tt = document.getElementById('hrHistTooltip');
+        if (!svg) return;
+        document.querySelectorAll('#gymyHrHistModal .v20-tab').forEach(b => b.classList.toggle('active', b.dataset.hrtab === hrHistTab));
+
+        if (hrHistTab === '24h') {
+          const data = getHrData24();
+          const pts = (data && Array.isArray(data.samples)) ? data.samples : [];
+          if (!pts.length) {
+            wrap.style.display = 'none'; tt.style.display = 'none'; empty.style.display = 'block';
+            document.getElementById('hrHistMin').textContent = '--';
+            document.getElementById('hrHistAvg').textContent = '--';
+            document.getElementById('hrHistMax').textContent = '--';
+            return;
+          }
+          wrap.style.display = 'block'; tt.style.display = 'flex'; empty.style.display = 'none';
+          document.getElementById('hrHistMin').textContent = data.min || '--';
+          document.getElementById('hrHistAvg').textContent = data.avg || '--';
+          document.getElementById('hrHistMax').textContent = data.max || '--';
+          const W = 360, H = 165, padL = 26, padR = 10, padT = 12, padB = 22;
+          const cw = W - padL - padR, ch = H - padT - padB;
+          const minB = Math.max(35, (data.min || 50) - 8);
+          const maxB = Math.min(220, (data.max || 140) + 10);
+          const xOf = (i) => padL + (i / Math.max(1, pts.length - 1)) * cw;
+          const yOf = (b) => padT + ch - ((b - minB) / Math.max(1, maxB - minB)) * ch;
+          const poly = pts.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.b).toFixed(1)}`).join(' ');
+          const last = pts[pts.length - 1];
+          const dt = new Date(last.t);
+          document.getElementById('hrHistTtTime').textContent = `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+          document.getElementById('hrHistTtBpm').textContent = `${last.b} BPM`;
+          svg.innerHTML = `<defs><linearGradient id="v20HrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="55%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
+            <line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
+            <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="rgba(255,255,255,0.08)"/>
+            <polyline points="${poly}" fill="none" stroke="url(#v20HrG)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+            <text x="2" y="${padT+4}" fill="#64748b" font-size="8.5">${maxB}</text>
+            <text x="2" y="${H-padB}" fill="#64748b" font-size="8.5">${minB}</text>`;
+          wrap.onpointermove = wrap.onpointerdown = (e) => {
+            const r = wrap.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            const idx = Math.round(ratio * (pts.length - 1));
+            const p = pts[idx];
+            if (!p) return;
+            const d2 = new Date(p.t);
+            document.getElementById('hrHistTtTime').textContent = `${String(d2.getHours()).padStart(2,'0')}:${String(d2.getMinutes()).padStart(2,'0')}`;
+            document.getElementById('hrHistTtBpm').textContent = `${p.b} BPM`;
+          };
+        } else {
+          let all = {};
+          try { all = JSON.parse(localStorage.getItem(HR_DAILY_KEY) || '{}'); } catch (e) {}
+          const keys = Object.keys(all).sort().slice(-7);
+          if (!keys.length) {
+            wrap.style.display = 'none'; tt.style.display = 'none'; empty.style.display = 'block';
+            return;
+          }
+          wrap.style.display = 'block'; tt.style.display = 'flex'; empty.style.display = 'none';
+          const vals = keys.map(k => all[k]);
+          document.getElementById('hrHistTtTime').textContent = `סיכום ${keys.length} ימים`;
+          document.getElementById('hrHistTtBpm').textContent = `ממוצע ${Math.round(vals.reduce((a,v)=>a+v.avg,0)/vals.length)} BPM`;
+          const W = 360, H = 165, padL = 28, padR = 10, padT = 14, padB = 26;
+          const cw = W - padL - padR, ch = H - padT - padB;
+          const maxV = Math.max(...vals.map(v => v.max), 120) + 10;
+          const slot = cw / keys.length, bw = slot * 0.52;
+          let bars = '';
+          keys.forEach((k, i) => {
+            const v = all[k];
+            const x = padL + i * slot + (slot - bw) / 2;
+            const yTop = padT + ch - (v.avg / maxV) * ch;
+            bars += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${(padT+ch-yTop).toFixed(1)}" rx="6" fill="#2dd4bf" opacity="0.88"/>`;
+            bars += `<text x="${(x+bw/2).toFixed(1)}" y="${(yTop-4).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.5">${v.avg}</text>`;
+            bars += `<text x="${(x+bw/2).toFixed(1)}" y="${H-7}" text-anchor="middle" fill="#94a3b8" font-size="8">${k.slice(5)}</text>`;
+          });
+          svg.innerHTML = bars;
+        }
+      }
+      document.getElementById('smHrHistBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation(); hrModal?.classList.add('open'); renderHrHistModal();
+      });
+      document.getElementById('hrHistCloseBtn')?.addEventListener('click', () => hrModal?.classList.remove('open'));
+      hrModal?.addEventListener('click', (e) => { if (e.target === hrModal) hrModal.classList.remove('open'); });
+      document.querySelectorAll('#gymyHrHistModal .v20-tab').forEach(b => {
+        b.addEventListener('click', () => { hrHistTab = b.dataset.hrtab; renderHrHistModal(); });
+      });
+
+      // 3. Center-Screen 4-Option Supplement Reminder Popup + Persistent Snooze Loop
+      const suppModal = document.getElementById('suppActionModal');
+      let activeSupp = null;
+      let snoozeMins = 10;
+      const SNOOZE_COUNT_KEY = 'jimmy_supp_snooze_counts_v1';
+      const SKIPPED_KEY = 'jimmy_supp_skipped_today_v1';
+
+      function getTodayIso() { return (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0,10); }
+      function getSnoozeMap() { try { return JSON.parse(localStorage.getItem(SNOOZE_COUNT_KEY) || '{}'); } catch (e) { return {}; } }
+      function setSnoozeMap(m) { try { localStorage.setItem(SNOOZE_COUNT_KEY, JSON.stringify(m)); } catch (e) {} }
+      function getSkippedMap() { try { return JSON.parse(localStorage.getItem(SKIPPED_KEY) || '{}'); } catch (e) { return {}; } }
+      function setSkippedMap(m) { try { localStorage.setItem(SKIPPED_KEY, JSON.stringify(m)); } catch (e) {} }
+
+      window._openSuppActionPopup = function(item) {
+        if (!item || !item.id) return;
+        const today = getTodayIso();
+        const skipped = getSkippedMap();
+        if (skipped[`${today}_${item.id}`]) return;
+        activeSupp = item;
+        snoozeMins = 10;
+        const sc = getSnoozeMap()[`${today}_${item.id}`] || 0;
+        document.getElementById('suppActTitle').textContent = `זמן לקחת ${item.name || 'תוסף'}`;
+        document.getElementById('suppActSub').textContent = item.dose ? `מינון: ${item.dose}` : '';
+        document.getElementById('suppSnoozeMinVal').textContent = String(snoozeMins);
+        const cute = document.getElementById('suppActCuteMsg');
+        if (cute) cute.style.display = sc >= 1 ? 'block' : 'none';
+        const now = new Date();
+        now.setMinutes(now.getMinutes() + 60);
+        const ct = document.getElementById('suppActCustomTime');
+        if (ct) ct.value = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        suppModal?.classList.add('open');
+        try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+      };
+
+      async function scheduleOneOffSuppSnooze(item, targetDateObj, snoozeCount) {
+        const today = getTodayIso();
+        const sm = getSnoozeMap();
+        sm[`${today}_${item.id}`] = snoozeCount;
+        setSnoozeMap(sm);
+        const delayMs = Math.max(5000, targetDateObj.getTime() - Date.now());
+        // Native Android alarm even if app is closed
+        try {
+          const ln = window.Capacitor?.Plugins?.LocalNotifications;
+          if (ln && typeof ln.schedule === 'function') {
+            await ln.schedule({
+              notifications: [{
+                id: 42000 + Math.floor(Math.random() * 800),
+                title: `💊 תזכורת חוזרת — ${item.name}`,
+                body: snoozeCount >= 1
+                  ? 'זה עניין של שנייה אחת וזה ממש ממש חשוב לך 😉'
+                  : (item.dose ? `${item.name} (${item.dose})` : item.name),
+                extra: { suppId: item.id, suppName: item.name, suppDose: item.dose || '' },
+                schedule: { at: targetDateObj, allowWhileIdle: true }
+              }]
+            });
+          }
+        } catch (e) {}
+        // In-app backup timer
+        setTimeout(() => {
+          try {
+            const logs = (typeof loadSuppLogs === 'function') ? loadSuppLogs() : {};
+            if (logs[today] && logs[today][item.id]) return;
+            window._openSuppActionPopup(item);
+          } catch (e) {}
+        }, delayMs);
+      }
+
+      document.getElementById('suppSnoozeMinus')?.addEventListener('click', () => {
+        snoozeMins = Math.max(5, snoozeMins - 5);
+        document.getElementById('suppSnoozeMinVal').textContent = String(snoozeMins);
+      });
+      document.getElementById('suppSnoozePlus')?.addEventListener('click', () => {
+        snoozeMins = Math.min(60, snoozeMins + 5);
+        document.getElementById('suppSnoozeMinVal').textContent = String(snoozeMins);
+      });
+      document.getElementById('suppActTakenBtn')?.addEventListener('click', () => {
+        if (!activeSupp) return;
+        const today = getTodayIso();
+        try {
+          const logs = loadSuppLogs();
+          if (!logs[today]) logs[today] = {};
+          logs[today][activeSupp.id] = true;
+          saveSuppLogs(logs);
+          if (typeof renderSupps === 'function') renderSupps();
+          if (typeof showToast === 'function') showToast(`✅ סומן שנלקח: ${activeSupp.name}`);
+        } catch (e) {}
+        suppModal?.classList.remove('open');
+      });
+      document.getElementById('suppActSnoozeBtn')?.addEventListener('click', () => {
+        if (!activeSupp) return;
+        const today = getTodayIso();
+        const prev = getSnoozeMap()[`${today}_${activeSupp.id}`] || 0;
+        const target = new Date(Date.now() + snoozeMins * 60000);
+        scheduleOneOffSuppSnooze(activeSupp, target, prev + 1);
+        if (typeof showToast === 'function') showToast(`😴 נזכיר לך שוב בעוד ${snoozeMins} דקות`);
+        suppModal?.classList.remove('open');
+      });
+      document.getElementById('suppActCustomBtn')?.addEventListener('click', () => {
+        if (!activeSupp) return;
+        const tv = document.getElementById('suppActCustomTime')?.value || '';
+        const m = tv.match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return;
+        const target = new Date();
+        target.setHours(Number(m[1]), Number(m[2]), 0, 0);
+        if (target.getTime() <= Date.now()) target.setMinutes(target.getMinutes() + 5);
+        const today = getTodayIso();
+        const prev = getSnoozeMap()[`${today}_${activeSupp.id}`] || 0;
+        scheduleOneOffSuppSnooze(activeSupp, target, prev + 1);
+        if (typeof showToast === 'function') showToast(`⏰ תזכורת נקבעה ל-${tv}`);
+        suppModal?.classList.remove('open');
+      });
+      document.getElementById('suppActSkipBtn')?.addEventListener('click', () => {
+        if (!activeSupp) return;
+        const today = getTodayIso();
+        const sk = getSkippedMap();
+        sk[`${today}_${activeSupp.id}`] = true;
+        setSkippedMap(sk);
+        if (typeof showToast === 'function') showToast(`🚫 בוטלה התזכורת להיום: ${activeSupp.name}`);
+        suppModal?.classList.remove('open');
+      });
+
+      // Open popup automatically when user taps a native Android Heads-Up supplement notification
+      try {
+        const ln = window.Capacitor?.Plugins?.LocalNotifications;
+        if (ln && typeof ln.addListener === 'function') {
+          ln.addListener('localNotificationActionPerformed', (act) => {
+            const extra = act?.notification?.extra;
+            if (extra && extra.suppId) {
+              window._openSuppActionPopup({ id: extra.suppId, name: extra.suppName, dose: extra.suppDose });
+            }
+          });
+        }
+      } catch (e) {}
+
+      // Hook in-app checkSuppReminders so it pops our 4-option center modal instead of just a bottom toast!
+      setInterval(() => {
+        try {
+          if (suppModal && suppModal.classList.contains('open')) return;
+          if (typeof loadSuppSchedules !== 'function') return;
+          const now = new Date();
+          const curHHMM = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+          const today = getTodayIso();
+          const logs = loadSuppLogs();
+          const dayLog = logs[today] || {};
+          const skipped = getSkippedMap();
+          const sched = loadSuppSchedules();
+          for (const item of sched) {
+            if (item.time === curHHMM && !dayLog[item.id] && !skipped[`${today}_${item.id}`]) {
+              const flagKey = `v20_popup_${today}_${item.id}`;
+              if (!sessionStorage.getItem(flagKey)) {
+                sessionStorage.setItem(flagKey, '1');
+                window._openSuppActionPopup(item);
+                break;
+              }
+            }
+          }
+        } catch (e) {}
+      }, 5000);
+    })();
+  </script>
+
 </body>
 </html>
