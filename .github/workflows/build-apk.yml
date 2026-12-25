@@ -40,6 +40,7 @@ jobs:
           DEST=android/app/src/main/java/com/gymy/app
           mkdir -p "$DEST"
           cp GymyHealthPlugin.java "$DEST/"
+          cp GymyHrService.java "$DEST/"
           cp gymy-debug.keystore android/app/
           python3 -m pip install -q pillow || true
           python3 - << 'PY'
@@ -79,6 +80,7 @@ jobs:
           mp = "android/app/src/main/AndroidManifest.xml"
           m = open(mp).read()
           hp = "android.permission.health."
+          fg = "android.permission.FOREGROUND_SERVICE"
           perms = [
               hp + "READ_STEPS",
               hp + "READ_HEART_RATE",
@@ -90,6 +92,8 @@ jobs:
               "android.permission.BLUETOOTH_SCAN",
               "android.permission.BLUETOOTH_CONNECT",
               "android.permission.ACCESS_FINE_LOCATION",
+              fg,
+              fg + "_CONNECTED_DEVICE",
           ]
           lines = []
           for p in perms:
@@ -146,6 +150,17 @@ jobs:
                   '    </application>'
               )
               m = m.replace("    </application>", a_tag, 1)
+          if "GymyHrService" not in m:
+              s_tag = (
+                  '        <service\n'
+                  '            android:name=".GymyHrService"\n'
+                  '            android:exported="false"\n'
+                  '            android:stopWithTask="false"\n'
+                  '            android:foregroundServiceType='
+                  '"connectedDevice"/>\n'
+                  '    </application>'
+              )
+              m = m.replace("    </application>", s_tag, 1)
           open(mp, "w").write(m)
 
           gp = "android/app/build.gradle"
