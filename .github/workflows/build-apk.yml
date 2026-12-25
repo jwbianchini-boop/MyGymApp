@@ -59,6 +59,20 @@ jobs:
               "    registerPlugin(GymyHealthPlugin.class);\n"
               "    super.onCreate(s);\n"
               "  }\n"
+              "  @Override\n"
+              "  public void onBackPressed() {\n"
+              "    if (getBridge() != null"
+              " && getBridge().getWebView() != null) {\n"
+              "      getBridge().getWebView()"
+              ".evaluateJavascript(\n"
+              '        "window._gymyHandleBack'
+              ' && window._gymyHandleBack()",\n'
+              "        null\n"
+              "      );\n"
+              "      return;\n"
+              "    }\n"
+              "    super.onBackPressed();\n"
+              "  }\n"
               "}\n"
           )
           open(ma, "w").write(main_java)
@@ -81,12 +95,14 @@ jobs:
           m = open(mp).read()
           hp = "android.permission.health."
           fg = "android.permission.FOREGROUND_SERVICE"
+          bi = "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
           perms = [
               hp + "READ_STEPS",
               hp + "READ_HEART_RATE",
               hp + "READ_RESTING_HEART_RATE",
               hp + "READ_SLEEP",
               hp + "READ_EXERCISE",
+              "android.permission." + bi,
               "android.permission.VIBRATE",
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.SCHEDULE_EXACT_ALARM",
@@ -158,6 +174,7 @@ jobs:
               s_tag = (
                   '        <service\n'
                   '            android:name=".GymyHrService"\n'
+                  '            android:process=":hrsvc"\n'
                   '            android:exported="false"\n'
                   '            android:stopWithTask="false"\n'
                   '            android:foregroundServiceType='
