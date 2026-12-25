@@ -33,7 +33,7 @@ jobs:
           npx cap add android || true
           npx cap sync android
 
-      - name: Add Plugin, Permissions & Fixed Signing Key
+      - name: Add Plugin, Health Connect, Signing & Google Sign-In
         run: |
           mkdir -p android/app/src/main/java/com/gymy/app
           cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
@@ -41,8 +41,23 @@ jobs:
             cp google-services.json android/app/google-services.json
           fi
           python3 - << 'EOF'
-          p = "android/app/src/main/AndroidManifest.xml"
-          with open(p, "r", encoding="utf-8") as f:
+          import os
+
+          # 1. variables.gradle (minSdk 26, compileSdk/targetSdk 35)
+          vp = "android/variables.gradle"
+          with open(vp, "r", encoding="utf-8") as f:
+              v = f.read()
+          v = v.replace("minSdkVersion = 22", "minSdkVersion = 26")
+          v = v.replace("minSdkVersion = 23", "minSdkVersion = 26")
+          v = v.replace("minSdkVersion = 24", "minSdkVersion = 26")
+          v = v.replace("compileSdkVersion = 34", "compileSdkVersion = 35")
+          v = v.replace("targetSdkVersion = 34", "targetSdkVersion = 35")
+          with open(vp, "w", encoding="utf-8") as f:
+              f.write(v)
+
+          # 2. AndroidManifest.xml permissions (incl. READ_HEART_RATE)
+          mp = "android/app/src/main/AndroidManifest.xml"
+          with open(mp, "r", encoding="utf-8") as f:
               m = f.read()
           perms = [
               'android.permission.POST_NOTIFICATIONS',
@@ -54,14 +69,52 @@ jobs:
           ]
           ins = ""
           for perm in perms:
-              tag = f'<uses-permission android:name="{perm}"/>'
               if perm not in m:
-                  ins += f'    {tag}\n'
+                  ins += f'    <uses-permission android:name="{perm}"/>\n'
           m = m.replace("<application", ins + "    <application", 1)
-          with open(p, "w", encoding="utf-8") as f:
+          with open(mp, "w", encoding="utf-8") as f:
               f.write(m)
-          g = "android/app/build.gradle"
-          with open(g, "r", encoding="utf-8") as f:
+
+          # 3. MainActivity.java register GymyHealthPlugin
+          ma = "android/app/src/main/java/com/gymy/app/MainActivity.java"
+          with open(ma, "r", encoding="utf-8") as f:
+              jc = f.read()
+          if "GymyHealthPlugin" not in jc:
+              if "onCreate(" not in jc:
+                  jc = jc.replace(
+                      "public class MainActivity extends BridgeActivity {}",
+                      "import android.os.Bundle;\n"
+                      "public class MainActivity extends BridgeActivity {\n"
+                      "  @Override\n"
+                      "  public void onCreate(Bundle savedInstanceState) {\n"
+                      "    registerPlugin(GymyHealthPlugin.class);\n"
+                      "    super.onCreate(savedInstanceState);\n"
+                      "  }\n"
+                      "}"
+                  )
+              else:
+                  jc = jc.replace(
+                      "super.onCreate(savedInstanceState);",
+                      "registerPlugin(GymyHealthPlugin.class);\n"
+                      "    super.onCreate(savedInstanceState);"
+                  )
+          with open(ma, "w", encoding="utf-8") as f:
+              f.write(jc)
+
+          # 4. strings.xml default_web_client_id
+          sp = "android/app/src/main/res/values/strings.xml"
+          with open(sp, "r", encoding="utf-8") as f:
+              st = f.read()
+          wid = "469014808149-ehj9g7d69n2imae21rju23r09bh1ed41.apps.googleusercontent.com"
+          if "default_web_client_id" not in st:
+              tag = f'    <string name="default_web_client_id">{wid}</string>\n'
+              st = st.replace("</resources>", tag + "</resources>", 1)
+          with open(sp, "w", encoding="utf-8") as f:
+              f.write(st)
+
+          # 5. build.gradle fixed keystore + Health Connect + Play Auth
+          gp = "android/app/build.gradle"
+          with open(gp, "r", encoding="utf-8") as f:
               bg = f.read()
           sig = (
               '    signingConfigs {\n'
@@ -75,24 +128,5 @@ jobs:
           )
           if "gymy-debug.keystore" not in bg:
               bg = bg.replace("android {", "android {\n" + sig, 1)
-          if "play-services-auth" not in bg:
-              dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n"
-              bg = bg.replace("dependencies {", "dependencies {\n" + dep, 1)
-          with open(g, "w", encoding="utf-8") as f:
-              f.write(bg)
-          EOF
-
-      - name: Build APK
-        working-directory: android
-        run: ./gradlew assembleDebug
-
-      - name: Print Real APK SHA-1
-        run: |
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | head -n 1)
-          "$APKSIGNER" verify --print-certs "$APK" | grep SHA-1
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Gymy-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          deps = (
+              "    implementation 'androidx.health.connect:connect
