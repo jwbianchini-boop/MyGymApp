@@ -28,6 +28,7 @@ jobs:
           cp sw.js www/ || true
           cp icon-*.png www/ || true
           cp chat-*.png www/ || true
+          cp mascot-*.png www/ || true
           npm install --no-audit --no-fund
           npm install --no-audit --no-fund \
             @capacitor-firebase/authentication@^6.0.0
