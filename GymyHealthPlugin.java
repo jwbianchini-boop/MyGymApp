@@ -439,6 +439,19 @@ public class GymyHealthPlugin extends Plugin {
             || type == ExerciseSessionRecord.EXERCISE_TYPE_WHEELCHAIR;
     }
 
+    private boolean isTreadmillOrInclineSession(ExerciseSessionRecord s) {
+        if (s == null) return false;
+        if (s.getExerciseType() == ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL) return true;
+        String title = s.getTitle();
+        if (title != null) {
+            String tl = title.toLowerCase();
+            if (tl.contains("treadmill") || tl.contains("incline") || tl.contains("הליכון") || tl.contains("שיפוע")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private String getExerciseTypeLabel(int type) {
         if (type == ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL) return "אליפטי";
         if (type == ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL) return "הליכון";
@@ -648,11 +661,12 @@ public class GymyHealthPlugin extends Plugin {
                                     cs.put("endMs", sE);
                                     cs.put("durationMin", Math.max(1, (int) Math.round((sE - sS) / 60000.0)));
                                     treadmillSessions.put(cs);
-                                } else if (exType == ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL) {
+                                } else if (isTreadmillOrInclineSession(s)) {
                                     JSObject tm = new JSObject();
                                     tm.put("id", ld.toString() + "_" + sS + "_" + sE);
                                     tm.put("kind", "treadmill");
-                                    tm.put("label", "הליכון");
+                                    String tmTitle = (s.getTitle() != null && !s.getTitle().trim().isEmpty()) ? s.getTitle().trim() : "הליכון";
+                                    tm.put("label", tmTitle.toLowerCase().contains("incline") ? "הליכת שיפוע (הליכון)" : "הליכון");
                                     tm.put("dateIso", ld.toString());
                                     tm.put("start", t1);
                                     tm.put("end", t2);
@@ -1127,7 +1141,8 @@ public class GymyHealthPlugin extends Plugin {
                     call.resolve(ret);
                     return;
                 } catch (Exception e1) {
-                    Intent fb = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                    Intent fb = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    fb.setData(Uri.parse("package:" + pkg));
                     if (getActivity() != null) {
                         getActivity().startActivity(fb);
                     } else {
@@ -1150,6 +1165,27 @@ public class GymyHealthPlugin extends Plugin {
             ret.put("error", String.valueOf(e.getMessage()));
             call.resolve(ret);
         }
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            String pkg = getContext().getPackageName();
+            Intent it = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            it.setData(Uri.parse("package:" + pkg));
+            if (getActivity() != null) {
+                getActivity().startActivity(it);
+            } else {
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(it);
+            }
+            ret.put("opened", true);
+        } catch (Exception e) {
+            ret.put("opened", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+        }
+        call.resolve(ret);
     }
 
     @PluginMethod

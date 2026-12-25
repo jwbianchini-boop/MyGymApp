@@ -8316,6 +8316,20 @@
         </div>
         <span class="perm-badge off" id="permModalBleBadge">בבדיקה</span>
       </div>
+      <div class="perm-row">
+        <div>
+          <div class="perm-row-title">❤️ Health Connect</div>
+          <div class="perm-row-sub">צעדים, דופק, שינה ואימונים מהשעון</div>
+        </div>
+        <button type="button" class="perm-badge off" id="permModalHcBadge" style="cursor:pointer;border:none;font-family:inherit;">אשר (לחץ)</button>
+      </div>
+      <div class="perm-row">
+        <div>
+          <div class="perm-row-title">🔋 סוללה (דופק חי ברקע)</div>
+          <div class="perm-row-sub">סמן "ללא הגבלה" כדי שהדופק לא יתנתק</div>
+        </div>
+        <button type="button" class="perm-badge off" id="permModalBattBadge" style="cursor:pointer;border:none;font-family:inherit;">הגדר (לחץ)</button>
+      </div>
       <button type="button" class="ls-cta-btn teal" id="permApproveAllBtn" style="width:100%;margin-top:8px;min-height:48px;font-size:0.95rem;">✅ אשר הכל והמשך</button>
       <button type="button" id="permLaterBtn" style="width:100%;margin-top:8px;background:none;border:none;color:rgba(204,251,241,0.7);font-family:inherit;font-size:0.8rem;font-weight:700;cursor:pointer;padding:6px;">אחר כך (זמין תמיד בהגדרות)</button>
     </div>
@@ -8379,6 +8393,7 @@
             <div style="display:flex;justify-content:space-between;background:rgba(148,163,184,0.12);padding:3px 7px;border-radius:7px;"><span>📊 ממוצע</span><b id="smHrAvgChip" style="color:#f8fafc;">--</b></div>
           </div>
           <button type="button" class="sm-hr-hist-btn" id="smHrHistBtn">📊 היסטוריית דופק (14 יום)</button>
+          <button type="button" id="smOpenPermCenterBtn" style="margin-top:6px;width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(45,212,191,0.28);background:rgba(15,23,42,0.55);color:#99f6e4;font-family:inherit;font-size:0.74rem;font-weight:700;cursor:pointer;">⚙️ הרשאות וסוללה (רקע)</button>
           <div id="smHrStatus" style="display:none;"></div>
         </div>
 
@@ -20380,17 +20395,18 @@ actions.appendChild(delBtn);
     (function initGymyHardwareBack() {
       let _lastBackTs = 0;
       const tryCloseOverlay = () => {
-        const isShown = (el) => {
-          if (!el) return false;
-          const cs = getComputedStyle(el);
-          if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
-          const r = el.getBoundingClientRect();
-          return r.width > 10 && r.height > 10;
-        };
+        // 1. Inline-display modals first
+        const tmEl = document.getElementById('gymyTreadmillModal');
+        if (tmEl && tmEl.style && tmEl.style.display === 'flex') {
+          const b = document.getElementById('gymyTmKeepBtn');
+          if (b) { try { b.click(); return true; } catch (e) {} }
+          tmEl.style.display = 'none';
+          return true;
+        }
+        // 2. Class-based overlays/sheets ONLY when explicitly open/show/active (never off-screen CSS sheets)
         const closeOrder = [
-          { ov: 'gymyTreadmillModal', btn: 'gymyTmKeepBtn' },
-          { ov: 'lwCountdownOverlay', btn: '' },
           { ov: 'lwCancelModalBg', btn: 'lwCancelNoBtn' },
+          { ov: 'permModalBg', btn: 'permLaterBtn' },
           { ov: 'gymyBleModalBg', btn: 'gymyBleCloseBtn' },
           { ov: 'manualStepsModal', btn: 'manualStepsCloseBtn' },
           { ov: 'liftAiModalBg', btn: 'liftAiCloseBtn' },
@@ -20410,8 +20426,8 @@ actions.appendChild(delBtn);
         for (const item of closeOrder) {
           const el = document.getElementById(item.ov);
           if (!el) continue;
-          const openCls = el.classList.contains('open') || el.classList.contains('show') || el.classList.contains('active');
-          if (openCls || isShown(el)) {
+          const isOpen = el.classList.contains('open') || el.classList.contains('show') || el.classList.contains('active');
+          if (isOpen) {
             if (item.btn) {
               const b = document.getElementById(item.btn);
               if (b) { try { b.click(); return true; } catch (e) {} }
@@ -20419,27 +20435,21 @@ actions.appendChild(delBtn);
             const fb = el.querySelector('[id*="Close"], [id*="close"], [id*="Cancel"], [id*="Min"], .close-btn');
             if (fb && fb !== el) { try { fb.click(); return true; } catch (e) {} }
             el.classList.remove('open', 'show', 'active');
-            if (el.style && item.ov !== 'lsLiveOverlay') el.style.display = 'none';
             return true;
           }
         }
-        // Check if on Side Metrics view (by class, body class, or visible position)
+        // 3. Side Metrics page (.open class)
         const smPage = document.getElementById('sideMetricsPage');
-        if (smPage) {
-          const r = smPage.getBoundingClientRect();
-          const onSm = smPage.classList.contains('active')
-            || document.body.classList.contains('in-side-metrics')
-            || document.body.classList.contains('view-side')
-            || (isShown(smPage) && r.left >= -20 && r.left < window.innerWidth * 0.45);
-          if (onSm) {
-            const backBtn = document.getElementById('smBackHomeBtn') || document.querySelector('[data-view="main"], .sm-back-btn');
-            if (backBtn) { try { backBtn.click(); return true; } catch (e) {} }
-          }
+        if (smPage && (smPage.classList.contains('open') || smPage.classList.contains('active'))) {
+          const backBtn = document.getElementById('smBackHomeBtn') || document.getElementById('hpBtnHome');
+          if (backBtn) { try { backBtn.click(); return true; } catch (e) {} }
+          smPage.classList.remove('open', 'active');
+          return true;
         }
-        // Check any active open backdrop/sheet
-        const openAny = document.querySelector('.v20-modal-bg.open, .modal-backdrop.open, .overlay.open, .ai-overlay.open, .sheet.open');
+        // 4. Generic fallback for any other .open modal backdrop
+        const openAny = document.querySelector('.v20-modal-bg.open, .perm-modal-bg.open, .modal-backdrop.open, .overlay.open, .ai-overlay.open, .sheet.open');
         if (openAny) {
-          const cb = openAny.querySelector('[id*="Close"], [id*="close"], [id*="Cancel"], .close-btn');
+          const cb = openAny.querySelector('[id*="Close"], [id*="close"], [id*="Cancel"], [id*="Later"], .close-btn');
           if (cb) { try { cb.click(); return true; } catch (e) {} }
           openAny.classList.remove('open', 'show');
           return true;
@@ -20593,9 +20603,10 @@ actions.appendChild(delBtn);
           panel.innerHTML = '<div style="opacity:0.7;text-align:center;">היסטוריית דופק מלאה זמינה באפליקציית האנדרואיד</div>';
           return;
         }
-        panel.innerHTML = '<div style="opacity:0.75;text-align:center;">טוען היסטוריית דופק (14 ימים אחרונים)...</div>';
+        const daysRange = Number(panel.dataset.rangeDays || '14');
+        panel.innerHTML = `<div style="opacity:0.75;text-align:center;">טוען היסטוריית דופק (${daysRange} ימים אחרונים)...</div>`;
         try {
-          const res = await hc.getHeartRateHistory({ days: 14 });
+          const res = await hc.getHeartRateHistory({ days: daysRange });
           if (res && res.status === 'ok' && res.days) {
             try {
               const dailyStore = JSON.parse(localStorage.getItem('jimmy_hr_daily_v1') || '{}');
@@ -20614,18 +20625,42 @@ actions.appendChild(delBtn);
           }
           const keys = Object.keys(res.days).sort((a, b) => (a > b ? -1 : 1));
           if (!keys.length) {
-            panel.innerHTML = '<div style="opacity:0.7;text-align:center;">לא נמצאו רשומות דופק ב-14 הימים האחרונים</div>';
+            panel.innerHTML = '<div style="opacity:0.7;text-align:center;">לא נמצאו רשומות דופק בטווח שנבחר</div>';
             return;
           }
-          // Refresh top weekly chart immediately so all fetched days appear
           try {
             const wkTab = document.querySelector('#gymyHrHistModal .v20-tab[data-hrtab="week"]');
-            if (wkTab && wkTab.classList.contains('active')) {
-              wkTab.click();
-            }
+            if (wkTab && wkTab.classList.contains('active')) wkTab.click();
           } catch (e) {}
 
-          const ascKeys = keys.slice().reverse().slice(-14);
+          const ascKeys = keys.slice().reverse();
+          const minDateIso = ascKeys[0] || '';
+          const maxDateIso = ascKeys[ascKeys.length - 1] || '';
+          let selIso = panel.dataset.selectedIso && res.days[panel.dataset.selectedIso] ? panel.dataset.selectedIso : maxDateIso;
+
+          const buildDayDetail = (iso) => {
+            const d = res.days[iso];
+            if (!d) return `<div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.5);text-align:center;color:#94a3b8;font-size:0.78rem;">אין נתוני דופק לתאריך ${iso}</div>`;
+            const dHeb = iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+            const wkHtml = (Array.isArray(d.workouts) && d.workouts.length)
+              ? d.workouts.map((w) => `<div style="margin-top:5px;padding:6px 8px;border-radius:8px;background:rgba(56,189,248,0.12);color:#bae6fd;font-size:0.75rem;display:flex;justify-content:space-between;"><span>🏃 <b>${w.label}</b> (${w.start}–${w.end})</span><span>ממוצע <b>${w.avgBpm || '--'}</b> • שיא <b>${w.maxBpm || '--'}</b></span></div>`).join('')
+              : '';
+            return `
+              <div style="padding:9px 10px;border-radius:11px;background:rgba(15,23,42,0.68);border:1px solid rgba(45,212,191,0.28);margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span style="font-weight:800;color:#5eead4;font-size:0.84rem;">📅 ${dHeb}</span>
+                  <span style="font-size:0.76rem;color:#cbd5e1;">ממוצע יומי: <b>${d.avgBpm || '--'}</b> BPM</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:0.74rem;">
+                  <div style="padding:5px;border-radius:8px;background:rgba(16,185,129,0.14);color:#6ee7b7;"><div>מנוחה</div><b style="font-size:0.9rem;">${d.restingBpm || '--'}</b></div>
+                  <div style="padding:5px;border-radius:8px;background:rgba(99,102,241,0.18);color:#c7d2fe;"><div>שינה</div><b style="font-size:0.9rem;">${d.sleepAvgBpm || '--'}</b></div>
+                  <div style="padding:5px;border-radius:8px;background:rgba(245,158,11,0.14);color:#fde68a;"><div>טווח</div><b style="font-size:0.84rem;">${d.minBpm || '--'}–${d.maxBpm || '--'}</b></div>
+                </div>
+                ${wkHtml}
+              </div>
+            `;
+          };
+
           const restVals = ascKeys.map((k) => Number(res.days[k]?.restingBpm || 0)).filter((v) => v > 0);
           const sleepVals = ascKeys.map((k) => Number(res.days[k]?.sleepAvgBpm || 0)).filter((v) => v > 0);
           const restAvg = restVals.length ? Math.round(restVals.reduce((a, b) => a + b, 0) / restVals.length) : 0;
@@ -20635,13 +20670,25 @@ actions.appendChild(delBtn);
           const gMax = allVals.length ? Math.max.apply(null, allVals) + 6 : 90;
           const gSpan = Math.max(10, gMax - gMin);
 
-          let htmlOut = '';
+          let htmlOut = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:9px;flex-wrap:wrap;">
+              <div style="display:flex;gap:4px;">
+                ${[7, 14, 30].map((r) => `<button type="button" class="gymy-hr-rng-btn" data-days="${r}" style="padding:5px 9px;border-radius:8px;border:1px solid ${r === daysRange ? '#2dd4bf' : 'rgba(148,163,184,0.24)'};background:${r === daysRange ? 'rgba(45,212,191,0.22)' : 'rgba(15,23,42,0.5)'};color:${r === daysRange ? '#5eead4' : '#cbd5e1'};font-size:0.72rem;font-weight:700;cursor:pointer;">${r} יום</button>`).join('')}
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button type="button" id="gymyHrDayPrev" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.6);color:#e2e8f0;cursor:pointer;">›</button>
+                <input type="date" id="gymyHrDatePick" value="${selIso}" min="${minDateIso}" max="${maxDateIso}" style="background:rgba(15,23,42,0.85);color:#5eead4;border:1px solid rgba(45,212,191,0.35);border-radius:8px;padding:4px 7px;font-size:0.76rem;font-weight:700;font-family:inherit;" />
+                <button type="button" id="gymyHrDayNext" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.6);color:#e2e8f0;cursor:pointer;">‹</button>
+              </div>
+            </div>
+            <div id="gymyHrSelectedDayBox">${buildDayDetail(selIso)}</div>
+          `;
+
           if (res.permMissingResting || res.permMissingSleep) {
             const miss = [res.permMissingResting ? 'דופק מנוחה' : '', res.permMissingSleep ? 'שינה' : ''].filter(Boolean).join(' ו');
             htmlOut += `<div style="margin-bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.14);color:#fde68a;font-size:0.75rem;">כדי לראות גם ${miss}, אשר את ההרשאה ב-Health Connect ← Gymy</div>`;
           }
 
-          // Graph 1: Resting & Sleep HR bars (14 days)
           const barsHtml = ascKeys.map((iso) => {
             const d = res.days[iso] || {};
             const rB = Number(d.restingBpm || 0);
@@ -20650,11 +20697,12 @@ actions.appendChild(delBtn);
             const sH = sB > 0 ? Math.max(10, Math.round(((sB - gMin) / gSpan) * 76)) : 0;
             const lbl = iso.slice(8, 10) + '/' + iso.slice(5, 7);
             if (!rH && !sH) return '';
+            const activeBg = iso === selIso ? 'background:rgba(45,212,191,0.14);border-radius:8px;padding:2px;' : 'padding:2px;';
             return `
-              <div style="flex:1;min-width:30px;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div class="gymy-hr-bar-day" data-iso="${iso}" style="flex:1;min-width:30px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;${activeBg}">
                 <div style="height:82px;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center;">
-                  ${rH ? `<div title="מנוחה ${rB}" style="width:9px;height:${rH}px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#2dd4bf,#0d9488);position:relative;"><span style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:0.58rem;color:#5eead4;font-weight:700;">${rB}</span></div>` : ''}
-                  ${sH ? `<div title="שינה ${sB}" style="width:9px;height:${sH}px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#a78bfa,#6366f1);position:relative;"><span style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:0.58rem;color:#c4b5fd;font-weight:700;">${sB}</span></div>` : ''}
+                  ${rH ? `<div style="width:9px;height:${rH}px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#2dd4bf,#0d9488);position:relative;"><span style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:0.58rem;color:#5eead4;font-weight:700;">${rB}</span></div>` : ''}
+                  ${sH ? `<div style="width:9px;height:${sH}px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#a78bfa,#6366f1);position:relative;"><span style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:0.58rem;color:#c4b5fd;font-weight:700;">${sB}</span></div>` : ''}
                 </div>
                 <span style="font-size:0.62rem;color:#94a3b8;white-space:nowrap;">${lbl}</span>
               </div>
@@ -20664,7 +20712,7 @@ actions.appendChild(delBtn);
           htmlOut += `
             <div style="margin-bottom:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-weight:800;color:#e2e8f0;font-size:0.84rem;">מנוחה ושינה (${ascKeys.length} ימים)</span>
+                <span style="font-weight:800;color:#e2e8f0;font-size:0.84rem;">מנוחה ושינה (לחץ על יום)</span>
                 <div style="display:flex;gap:8px;font-size:0.68rem;">
                   <span style="color:#5eead4;">● מנוחה ${restAvg || '--'}</span>
                   <span style="color:#c4b5fd;">● שינה ${sleepAvg || '--'}</span>
@@ -20676,7 +20724,6 @@ actions.appendChild(delBtn);
             </div>
           `;
 
-          // Graph 2 / clean cards: Workouts only
           const allWorkouts = [];
           keys.forEach((iso) => {
             const d = res.days[iso] || {};
@@ -20686,7 +20733,7 @@ actions.appendChild(delBtn);
             });
           });
           if (allWorkouts.length) {
-            const wkCards = allWorkouts.slice(0, 10).map((w) => {
+            const wkCards = allWorkouts.slice(0, 12).map((w) => {
               const barPct = w.avgBpm > 0 ? Math.min(100, Math.max(15, Math.round(((w.avgBpm - 60) / 130) * 100))) : 0;
               return `
                 <div style="padding:7px 9px;border-radius:9px;background:rgba(15,23,42,0.62);border:1px solid rgba(56,189,248,0.18);margin-bottom:6px;">
@@ -20694,7 +20741,7 @@ actions.appendChild(delBtn);
                     <span style="font-weight:700;color:#bae6fd;">🏃 ${w.label} • ${w.dateHeb} (${w.start}–${w.end})</span>
                     <span style="white-space:nowrap;color:#e2e8f0;font-weight:800;">${w.avgBpm || '--'} / ${w.maxBpm || '--'}</span>
                   </div>
-                  ${barPct ? `<div style="height:5px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;"><div style="width:${barPct}%;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#f97316);"></div></div>` : `<div style="font-size:0.68rem;color:#94a3b8;">ממתין לדגימות דופק מהשעון לטווח שעות זה</div>`}
+                  ${barPct ? `<div style="height:5px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;"><div style="width:${barPct}%;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#f97316);"></div></div>` : `<div style="font-size:0.68rem;color:#94a3b8;">ללא דגימות דופק לטווח זה</div>`}
                 </div>
               `;
             }).join('');
@@ -20709,6 +20756,39 @@ actions.appendChild(delBtn);
             `;
           }
           panel.innerHTML = htmlOut;
+
+          const selectDate = (iso) => {
+            if (!iso) return;
+            selIso = iso;
+            panel.dataset.selectedIso = iso;
+            const box = document.getElementById('gymyHrSelectedDayBox');
+            if (box) box.innerHTML = buildDayDetail(iso);
+            const inp = document.getElementById('gymyHrDatePick');
+            if (inp && inp.value !== iso) inp.value = iso;
+            panel.querySelectorAll('.gymy-hr-bar-day').forEach((b) => {
+              b.style.background = b.dataset.iso === iso ? 'rgba(45,212,191,0.14)' : '';
+              b.style.borderRadius = b.dataset.iso === iso ? '8px' : '';
+            });
+          };
+          const dp = document.getElementById('gymyHrDatePick');
+          if (dp) dp.addEventListener('change', () => selectDate(dp.value));
+          document.getElementById('gymyHrDayPrev')?.addEventListener('click', () => {
+            const idx = ascKeys.indexOf(selIso);
+            if (idx > 0) selectDate(ascKeys[idx - 1]);
+          });
+          document.getElementById('gymyHrDayNext')?.addEventListener('click', () => {
+            const idx = ascKeys.indexOf(selIso);
+            if (idx >= 0 && idx < ascKeys.length - 1) selectDate(ascKeys[idx + 1]);
+          });
+          panel.querySelectorAll('.gymy-hr-bar-day').forEach((b) => {
+            b.addEventListener('click', () => selectDate(b.dataset.iso));
+          });
+          panel.querySelectorAll('.gymy-hr-rng-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              panel.dataset.rangeDays = btn.dataset.days;
+              loadAndRender();
+            });
+          });
         } catch (e) {
           panel.innerHTML = '<div style="color:#fda4af;text-align:center;">שגיאה בטעינת היסטוריית דופק</div>';
         }
@@ -20854,6 +20934,135 @@ actions.appendChild(delBtn);
           } catch (e) {}
         }
       });
+    })();
+  </script>
+
+
+  <!-- v46: Permissions Center (Health Connect + Battery) & Pull-to-Refresh -->
+  <div id="gymyPtrPill" style="position:fixed;top:-54px;left:50%;transform:translateX(-50%);z-index:10090;padding:8px 16px;border-radius:99px;background:rgba(7,28,34,0.95);border:1px solid rgba(45,212,191,0.45);color:#5eead4;font-size:0.8rem;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:top 0.18s ease;pointer-events:none;white-space:nowrap;">↓ משוך לרענון</div>
+  <script>
+    (function initV46PermAndPtr() {
+      const getHc = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth;
+
+      // 1. Live refresh of Health Connect & Battery badges in #permModalBg
+      const refreshPermBadges = async () => {
+        const hc = getHc();
+        const battBtn = document.getElementById('permModalBattBadge');
+        if (battBtn && hc && typeof hc.getBatteryStatus === 'function') {
+          try {
+            const bs = await hc.getBatteryStatus();
+            if (bs && bs.ignored) {
+              battBtn.textContent = 'ללא הגבלה ✓';
+              battBtn.classList.remove('off');
+              battBtn.classList.add('on');
+            } else {
+              battBtn.textContent = 'הגדר (לחץ)';
+              battBtn.classList.remove('on');
+              battBtn.classList.add('off');
+            }
+          } catch (e) {}
+        }
+      };
+
+      document.getElementById('smOpenPermCenterBtn')?.addEventListener('click', () => {
+        const bg = document.getElementById('permModalBg');
+        if (bg) {
+          bg.classList.add('open');
+          refreshPermBadges();
+        }
+      });
+
+      document.getElementById('permModalHcBadge')?.addEventListener('click', async () => {
+        const hc = getHc();
+        if (hc && typeof hc.requestPermissions === 'function') {
+          try { await hc.requestPermissions(); } catch (e) {}
+        }
+      });
+
+      document.getElementById('permModalBattBadge')?.addEventListener('click', async () => {
+        const hc = getHc();
+        if (!hc) return;
+        try {
+          if (typeof hc.requestBatteryExemption === 'function') {
+            const r = await hc.requestBatteryExemption();
+            if (r && r.ignored) {
+              if (typeof showToast === 'function') showToast('✓ הסוללה כבר מוגדרת ללא הגבלה');
+              refreshPermBadges();
+              return;
+            }
+            if (!r || !r.opened) {
+              if (typeof hc.openAppSettings === 'function') await hc.openAppSettings();
+            }
+          } else if (typeof hc.openAppSettings === 'function') {
+            await hc.openAppSettings();
+          }
+          setTimeout(refreshPermBadges, 1500);
+        } catch (e) {}
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshPermBadges();
+      });
+
+      // 2. Smooth Pull-to-Refresh when at top of page
+      let startY = 0, startX = 0, pulling = false, refreshing = false;
+      const pill = document.getElementById('gymyPtrPill');
+      const hasOpenOverlay = () => Boolean(
+        document.querySelector('.v20-modal-bg.open, .perm-modal-bg.open, .overlay.open, .ai-overlay.open, .kpi-drill-overlay.open, .sm-drill-overlay.open, .lw-chooser.open, .ls-screen.open, .cf-sheet-overlay.open')
+        || (document.getElementById('gymyTreadmillModal')?.style?.display === 'flex')
+      );
+      const getScrollTop = () => {
+        const sm = document.getElementById('sideMetricsPage');
+        if (sm && sm.classList.contains('open')) return sm.scrollTop || 0;
+        return window.scrollY || document.documentElement.scrollTop || 0;
+      };
+
+      document.addEventListener('touchstart', (e) => {
+        if (refreshing || hasOpenOverlay() || e.touches.length !== 1) { pulling = false; return; }
+        if (getScrollTop() <= 2) {
+          startY = e.touches[0].clientY;
+          startX = e.touches[0].clientX;
+          pulling = true;
+        } else {
+          pulling = false;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!pulling || refreshing || !pill) return;
+        const dy = e.touches[0].clientY - startY;
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        if (dy < 12 || dx > dy * 0.8) {
+          pill.style.top = '-54px';
+          return;
+        }
+        const pullPx = Math.min(82, Math.round(dy * 0.55));
+        pill.style.top = (pullPx - 40) + 'px';
+        pill.textContent = dy >= 75 ? '↻ שחרר לרענון נתונים' : '↓ משוך לרענון';
+      }, { passive: true });
+
+      document.addEventListener('touchend', async (e) => {
+        if (!pulling || refreshing || !pill) return;
+        pulling = false;
+        const dy = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : startY) - startY;
+        if (dy >= 75) {
+          refreshing = true;
+          pill.style.top = '16px';
+          pill.textContent = '↻ מרענן נתונים...';
+          try {
+            if (typeof window._jimmyHealthConnect === 'function') await window._jimmyHealthConnect(true);
+            else if (typeof syncStepsFromHealthConnect === 'function') await syncStepsFromHealthConnect(true);
+          } catch (err) {}
+          try { if (typeof render === 'function') render(); } catch (err) {}
+          pill.textContent = '✓ רוענן בהצלחה';
+          setTimeout(() => {
+            pill.style.top = '-54px';
+            refreshing = false;
+          }, 750);
+        } else {
+          pill.style.top = '-54px';
+        }
+      }, { passive: true });
     })();
   </script>
 
