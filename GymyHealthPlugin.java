@@ -395,6 +395,23 @@ public class GymyHealthPlugin extends Plugin {
     @PluginMethod
     public void vibrate(PluginCall call) {
         try {
+            // 1. Hardware haptic bypassing silent/global setting on Android/Samsung
+            if (getBridge() != null && getBridge().getActivity() != null) {
+                getBridge().getActivity().runOnUiThread(() -> {
+                    try {
+                        android.view.View v = getBridge().getWebView();
+                        if (v != null) {
+                            v.setHapticFeedbackEnabled(true);
+                            v.performHapticFeedback(
+                                android.view.HapticFeedbackConstants.LONG_PRESS,
+                                android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING |
+                                android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                            );
+                        }
+                    } catch (Exception ignored) {}
+                });
+            }
+            // 2. Direct Vibrator service waveform (double pulse)
             android.content.Context ctx = getContext();
             android.os.Vibrator vib = null;
             if (android.os.Build.VERSION.SDK_INT >= 31) {
@@ -404,15 +421,15 @@ public class GymyHealthPlugin extends Plugin {
                 vib = (android.os.Vibrator) ctx.getSystemService(android.content.Context.VIBRATOR_SERVICE);
             }
             if (vib != null && vib.hasVibrator()) {
-                long[] pattern = new long[]{0, 55, 55, 80};
+                long[] pattern = new long[]{0, 70, 55, 110};
                 if (android.os.Build.VERSION.SDK_INT >= 33) {
                     android.os.VibrationAttributes attrs = new android.os.VibrationAttributes.Builder()
-                        .setUsage(android.os.VibrationAttributes.USAGE_TOUCH)
+                        .setUsage(android.os.VibrationAttributes.USAGE_ALARM)
                         .build();
                     vib.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1), attrs);
                 } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                     android.media.AudioAttributes aa = new android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
                         .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build();
                     vib.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1), aa);

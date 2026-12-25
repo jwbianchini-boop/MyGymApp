@@ -15285,7 +15285,7 @@ actions.appendChild(delBtn);
           if (localStorage.getItem(dismissKey) === '1') { banner.style.display = 'none'; return; }
         } catch (e) {}
         const todayDay = days.find(d => d.date === todayIso) || days[currentIndex];
-        const hasTodayWeight = Number(todayDay?.measurements?.weight) > 0;
+        const hasTodayWeight = (Number(todayDay?.measurements?.weight) > 0) || (Number(todayDay?.weight) > 0);
         if (hasTodayWeight) {
           banner.style.display = 'none';
           return;
@@ -15310,6 +15310,9 @@ actions.appendChild(delBtn);
         if (b) b.style.display = 'none';
       });
 
+      
+    const _origRenderForWeigh = render;
+    render = function() { const _res = _origRenderForWeigh.apply(this, arguments); try { if (typeof window.checkDailyWeighBanner === 'function') window.checkDailyWeighBanner(); } catch (e) {} return _res; };
       setTimeout(() => window.checkDailyWeighBanner(), 450);
     })();
 

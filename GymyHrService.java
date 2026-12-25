@@ -97,7 +97,7 @@ public class GymyHrService extends Service {
             : "חיבור רציף ברקע פעיל";
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(title)
             .setContentText(sub)
             .setOngoing(true)
