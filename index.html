@@ -6560,6 +6560,53 @@
       font-weight: 800;
       letter-spacing: 0.01em;
     }
+  
+    /* v26: Inline prominent Gymy / Gymma selector cards inside profile screen */
+    .prof-coach-inline {
+      margin-bottom: 14px;
+    }
+    .prof-coach-inline-lbl {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+    .prof-coach-inline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .prof-coach-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 16px;
+      border: 2px solid rgba(15, 23, 42, 0.14);
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+    }
+    .prof-coach-card img {
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .prof-coach-card span {
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+    .prof-coach-card.active {
+      border-color: #0f766e;
+      background: #f0fdfa;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
+      color: #0f766e;
+    }
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -6643,9 +6690,22 @@
           <div class="prof-avatar-btns">
             <button type="button" class="prof-avatar-btn" id="profAvatarPickBtn">בחר תמונה</button>
             <button type="button" class="prof-avatar-btn danger" id="profAvatarClearBtn" style="display:none;">הסר</button>
-            <button type="button" class="prof-avatar-btn" id="profOpenCoachPickerBtn">בחר ג'ימי / ג'ימה</button>
+            
           </div>
           <input type="file" id="profAvatarInput" accept="image/*" style="display:none;" />
+        </div>
+      </div>
+            <div class="prof-coach-inline">
+        <span class="prof-coach-inline-lbl">בחר את הדמות שלך לצ'אט</span>
+        <div class="prof-coach-inline-grid">
+          <button type="button" class="prof-coach-card" data-inline-coach="male">
+            <img src="mascot-male.png" alt="ג'ימי" />
+            <span>ג'ימי</span>
+          </button>
+          <button type="button" class="prof-coach-card" data-inline-coach="female">
+            <img src="mascot-female.png" alt="ג'ימה" />
+            <span>ג'ימה</span>
+          </button>
         </div>
       </div>
       <div class="profile-field">
@@ -11637,6 +11697,22 @@
     });
     // Initial preview
     setTimeout(renderProfAvatarPreview, 100);
+    function syncInlineCoachCards() {
+      const cur = (typeof getAiPersona === 'function' ? getAiPersona() : '') || 'male';
+      document.querySelectorAll('.prof-coach-card[data-inline-coach]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.inlineCoach === cur);
+      });
+    }
+    document.querySelectorAll('.prof-coach-card[data-inline-coach]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const pick = b.dataset.inlineCoach;
+        if (typeof setAiPersona === 'function') setAiPersona(pick);
+        syncInlineCoachCards();
+        if (typeof showToast === 'function') showToast(`נבחר ${pick === 'female' ? "ג'ימה" : "ג'ימי"} ✓`);
+      });
+    });
+    setTimeout(syncInlineCoachCards, 120);
+
 
     function renderAiMessages() {
       const cfg = AI_CHANNELS[activeAiChannel];
@@ -12431,7 +12507,7 @@
 
     function openProfileModal(isFirstTime) {
       populateProfAgeSelect();
-      setTimeout(renderProfAvatarPreview, 20);
+      setTimeout(() => { renderProfAvatarPreview(); if (typeof syncInlineCoachCards === 'function') syncInlineCoachCards(); }, 20);
       const p = getUserProfile();
       document.getElementById('profNameInput').value = p?.name || '';
       const ageSel = document.getElementById('profAgeInput');
@@ -12529,9 +12605,7 @@
       document.getElementById('profileOverlay').classList.remove('open');
       render();
       showToast(`פרופיל נשמר! בהצלחה, ${name} 💪`);
-      if (!getAiPersona()) {
-        setTimeout(() => openCoachPickerModal(), 250);
-      }
+      if (!getAiPersona()) { setAiPersona('male'); }
     });
 
     document.getElementById('profApplyWeekBtn')?.addEventListener('click', () => {
