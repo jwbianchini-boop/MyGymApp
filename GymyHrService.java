@@ -1,11 +1,10 @@
 package com.gymy.app;
 
 import android.annotation.SuppressLint;
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
-import android.app.AlarmManager;
 import android.app.NotificationManager;
-import android.os.SystemClock;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.bluetooth.BluetoothAdapter;
@@ -22,7 +21,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
 import androidx.core.app.NotificationCompat;
 import java.util.UUID;
 
@@ -52,6 +54,22 @@ public class GymyHrService extends Service {
 
     private BluetoothGatt gatt = null;
     private long lastNotifMs = 0L;
+    private boolean shouldStayConnected = false;
+    private int reconnectAttempts = 0;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable reconnectRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!shouldStayConnected) return;
+            SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+            String addr = (latestDeviceAddress != null && !latestDeviceAddress.isEmpty())
+                ? latestDeviceAddress
+                : prefs.getString(KEY_ADDR, "");
+            if (addr != null && !addr.trim().isEmpty()) {
+                connectGattTo(addr.trim(), true);
+            }
+        }
+    };
 
     private void ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -90,10 +108,10 @@ public class GymyHrService extends Service {
         } else if (conn) {
             title = "ג'ימי • מחובר לדופק חי";
         } else {
-            title = "ג'ימי • מתחבר לשעון דופק...";
+            title = "ג'ימי • מתחבר מחדש לשעון...";
         }
         String sub = (devName != null && !devName.trim().isEmpty())
-            ? ("מחובר ל-" + devName.trim())
+            ? ("מכשיר: " + devName.trim())
             : "חיבור רציף ברקע פעיל";
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -118,25 +136,45 @@ public class GymyHrService extends Service {
         }
     }
 
+    private void scheduleReconnect() {
+        handler.removeCallbacks(reconnectRunnable);
+        if (!shouldStayConnected) return;
+        long delayMs;
+        if (reconnectAttempts == 0) delayMs = 2000L;
+        else if (reconnectAttempts == 1) delayMs = 4000L;
+        else if (reconnectAttempts == 2) delayMs = 8000L;
+        else delayMs = 15000L;
+        reconnectAttempts++;
+        handler.postDelayed(reconnectRunnable, delayMs);
+    }
+
     private final BluetoothGattCallback gattCb = new BluetoothGattCallback() {
         @SuppressLint("MissingPermission")
         @Override
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 isConnected = true;
+                reconnectAttempts = 0;
+                handler.removeCallbacks(reconnectRunnable);
                 refreshNotif(true);
                 try { g.discoverServices(); } catch (Exception ignored) {}
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 isConnected = false;
                 latestBpm = 0;
                 refreshNotif(true);
+                if (shouldStayConnected) {
+                    scheduleReconnect();
+                }
             }
         }
 
         @SuppressLint("MissingPermission")
         @Override
         public void onServicesDiscovered(BluetoothGatt g, int status) {
-            if (status != BluetoothGatt.GATT_SUCCESS) return;
+            if (status != BluetoothGatt.GATT_SUCCESS) {
+                if (shouldStayConnected) scheduleReconnect();
+                return;
+            }
             try {
                 BluetoothGattService svc = g.getService(HR_SVC_UUID);
                 if (svc == null) return;
@@ -168,6 +206,7 @@ public class GymyHrService extends Service {
             }
             if (bpm > 25 && bpm < 250) {
                 isConnected = true;
+                reconnectAttempts = 0;
                 latestBpm = bpm;
                 lastUpdateMs = System.currentTimeMillis();
                 refreshNotif(false);
@@ -190,11 +229,11 @@ public class GymyHrService extends Service {
     };
 
     @SuppressLint("MissingPermission")
-    private void connectGattTo(String addr) {
+    private void connectGattTo(String addr, boolean autoConnect) {
         if (addr == null || addr.trim().isEmpty()) return;
         String clean = addr.trim();
-        if (gatt != null && clean.equalsIgnoreCase(latestDeviceAddress)) {
-            try { gatt.connect(); } catch (Exception ignored) {}
+        shouldStayConnected = true;
+        if (gatt != null && clean.equalsIgnoreCase(latestDeviceAddress) && isConnected) {
             return;
         }
         closeGatt();
@@ -202,14 +241,19 @@ public class GymyHrService extends Service {
         try {
             BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
             BluetoothAdapter adapter = bm != null ? bm.getAdapter() : BluetoothAdapter.getDefaultAdapter();
-            if (adapter == null) return;
+            if (adapter == null || !adapter.isEnabled()) {
+                scheduleReconnect();
+                return;
+            }
             BluetoothDevice dev = adapter.getRemoteDevice(clean);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                gatt = dev.connectGatt(this, true, gattCb, BluetoothDevice.TRANSPORT_LE);
+                gatt = dev.connectGatt(this, autoConnect, gattCb, BluetoothDevice.TRANSPORT_LE);
             } else {
-                gatt = dev.connectGatt(this, true, gattCb);
+                gatt = dev.connectGatt(this, autoConnect, gattCb);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            scheduleReconnect();
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -227,6 +271,8 @@ public class GymyHrService extends Service {
         String action = (intent != null && intent.getAction() != null) ? intent.getAction() : ACTION_START;
 
         if (ACTION_STOP.equals(action)) {
+            shouldStayConnected = false;
+            handler.removeCallbacks(reconnectRunnable);
             closeGatt();
             isConnected = false;
             latestBpm = 0;
@@ -238,6 +284,7 @@ public class GymyHrService extends Service {
         }
 
         ensureChannel();
+        shouldStayConnected = true;
         if (intent != null) {
             int b = intent.getIntExtra(EXTRA_BPM, 0);
             if (b > 0) latestBpm = b;
@@ -249,13 +296,16 @@ public class GymyHrService extends Service {
             String a = intent.getStringExtra(EXTRA_ADDR);
             if (a != null && !a.trim().isEmpty()) {
                 prefs.edit().putString(KEY_ADDR, a.trim()).apply();
-                connectGattTo(a.trim());
+                connectGattTo(a.trim(), false);
+            } else if (!isConnected) {
+                String savedAddr = prefs.getString(KEY_ADDR, "");
+                if (!savedAddr.isEmpty()) connectGattTo(savedAddr, true);
             }
         } else {
             String savedAddr = prefs.getString(KEY_ADDR, "");
             String savedName = prefs.getString(KEY_NAME, "");
             if (!savedName.isEmpty()) latestDeviceName = savedName;
-            if (!savedAddr.isEmpty()) connectGattTo(savedAddr);
+            if (!savedAddr.isEmpty()) connectGattTo(savedAddr, true);
         }
 
         Notification notif = buildNotif(latestBpm, latestDeviceName, isConnected);
@@ -274,11 +324,10 @@ public class GymyHrService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // Schedule an immediate restart on Samsung/OneUI devices that kill services on swipe-away
         try {
             SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
             String savedAddr = prefs.getString(KEY_ADDR, "");
-            if (savedAddr != null && !savedAddr.isEmpty()) {
+            if (shouldStayConnected && savedAddr != null && !savedAddr.isEmpty()) {
                 Intent restart = new Intent(getApplicationContext(), GymyHrService.class);
                 restart.setAction(ACTION_START);
                 restart.putExtra(EXTRA_ADDR, savedAddr);
@@ -288,7 +337,12 @@ public class GymyHrService extends Service {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     flags |= PendingIntent.FLAG_IMMUTABLE;
                 }
-                PendingIntent pi = PendingIntent.getService(getApplicationContext(), 49101, restart, flags);
+                PendingIntent pi;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    pi = PendingIntent.getForegroundService(getApplicationContext(), 49101, restart, flags);
+                } else {
+                    pi = PendingIntent.getService(getApplicationContext(), 49101, restart, flags);
+                }
                 AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
                 if (am != null) {
                     am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 800L, pi);
@@ -300,10 +354,11 @@ public class GymyHrService extends Service {
 
     @Override
     public void onDestroy() {
-        super.onDestroy();
+        handler.removeCallbacks(reconnectRunnable);
         if (!isConnected) {
             closeGatt();
         }
+        super.onDestroy();
     }
 
     @Override

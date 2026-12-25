@@ -10065,7 +10065,7 @@
         items.push({ slot: 'cardio2', icon: '🏃', title: w.cardio2.desc || 'אירובי ערב', sub: w.cardio2.minutes ? `${w.cardio2.minutes} דק׳` : '', cal: Number(w.cardio2.calories) || 0 });
       }
       if (w.steps && Number(w.steps.count) > 0) {
-        items.push({ slot: 'steps', icon: '👟', title: `${fmtNum(w.steps.count)} צעדים`, sub: 'הליכה יומית', cal: Number(w.steps.calories) || 0 });
+        items.push({ slot: 'steps', icon: '👟', title: `${fmtNum(w.steps.count)} צעדים`, sub: (Number(w.steps.ghostDeducted) > 0 ? `הליכה בלבד (נוכו ${fmtNum(w.steps.ghostDeducted)} צעדים בזמן אימון)` : 'הליכה יומית'), cal: Number(w.steps.calories) || 0 });
       }
 
       if (items.length === 0) {
@@ -11316,9 +11316,10 @@
       const activePersona = getAiPersona() || 'male';
       const prof = getUserProfile();
       const profLine = prof ? `\n[פרטי משתמש: שם=${prof.name || ''}, מין=${prof.sex === 'female' ? 'נקבה' : 'זכר'}, גובה=${prof.height || ''} ס"מ, מטרה=${prof.goal || ''}, יעד יומי=${prof.dailyTarget} קלוריות]` : '';
-      const styledPrompt = getPersonaPromptRule(activePersona) + profLine + '\n\n' + basePrompt + GLOBAL_STYLE_RULE;
+      const ANTI_SYCOPHANCY_RULE = '\n[חוק מקצוענות ואמינות — חובה]: לעולם אל "תתקפל" ואל תשנה אוטומטית הערכת קלוריות או נתון מדעי רק בגלל שהמשתמש אומר "בדרך כלל יוצא לי X" או זורק מספר. במיוחד באימוני כוח (הוצאה אקטיבית נטו היא לרוב ~120–260 קלוריות לשעה ללא BMR; 500–600 קלוריות נטו לשעה של כוח לא מציאותי ונובע לרוב משעון שסופר ברוטו/מנוחות). אם המשתמש מציע מספר שחורג מהטווח המציאותי, עצור, הסבר ישירות וברגוע למה ההערכה שלך היא כזו (נטו מול ברוטו/דופק), אל תחזיר action JSON שמשנה את הנתון ואל תעדכן את היום, ושאל רק אם הוא רוצה דריסה ידנית מודעת אחרי שהבין את ההבדל.';
+      const styledPrompt = getPersonaPromptRule(activePersona) + profLine + '\n\n' + basePrompt + GLOBAL_STYLE_RULE + ANTI_SYCOPHANCY_RULE;
       if (channel === 'insights') {
-        const recent = days.slice(-40);
+        const recent = days.slice(-14);
         const wdNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
         const digest = recent.map((d) => {
           const st = computeDayStats(d);
@@ -12047,12 +12048,13 @@
       if (overrideText === null) inputEl.value = '';
       aiPendingImages = [];
       renderAiPendingPhotos();
+      try { localStorage.setItem('gymy_pending_ai_msg_v1', JSON.stringify({ ch: channel, text: userText, ts: Date.now() })); } catch (e) {}
       aiBusy = true;
       document.getElementById('aiSendBtn').disabled = true;
       renderAiMessages();
 
       try {
-        const _recentHist = history.slice(-10);
+        const _recentHist = history.slice(-6);
         const contents = _recentHist.map((m, idx) => {
           const parts = [];
           const isLatestMsg = idx === _recentHist.length - 1;
@@ -12137,11 +12139,16 @@
           }
         }
         if (!data) {
-          throw lastErr || new Error('לא הצלחתי להתחבר כרגע');
+          const _em = String((lastErr && lastErr.message) || '');
+          if (/unable to resolve host|failed to connect|network|524|timeout|abort/i.test(_em)) {
+            throw new Error('החיבור נקטע לרגע או שהשרת התעכב — חזור לאינטרנט ולחץ שוב');
+          }
+          throw lastErr || new Error('לא הצלחתי להגיע לשרת כרגע');
         }
 
         const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'לא התקבלה תשובה.';
         const { cleanText, actionData } = parseActionJson(rawText);
+        try { localStorage.removeItem('gymy_pending_ai_msg_v1'); } catch (e) {}
         history.push({ role: 'model', text: cleanText || 'הנה החישוב:', rawModelText: rawText, actionData });
         if (typeof window._gymyAiReplyDone === 'function') window._gymyAiReplyDone();
       } catch (err) {
@@ -17099,6 +17106,9 @@ actions.appendChild(delBtn);
         clearInterval(restTick); restTick = null;
         if (window._jimmyLiveNotif) window._jimmyLiveNotif.clear();
         if (window._jimmyBleHr && window._jimmyBleHr.resetSessionStats) window._jimmyBleHr.resetSessionStats();
+        if (window._jimmyBleHr && !window._jimmyBleHr.isConnected() && typeof window._jimmyBleAutoReconnect === 'function') {
+          window._jimmyBleAutoReconnect(true);
+        }
         lsLastAvgHr = 0; lsLastMaxHr = 0;
         lsState = null;
         linkingSourceId = null;
@@ -18328,25 +18338,52 @@ actions.appendChild(delBtn);
       const isNative = () => Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 
       // A. Native Health Connect raw steps -> our formula (steps * 0.04 * wKg / 75)
-      const applyNativeSteps = (stepsCount) => {
-        const sc = Math.max(0, Math.round(Number(stepsCount) || 0));
-        if (sc <= 0 || !Array.isArray(days) || days.length === 0) return;
-        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
-        const idx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(todayIso) : currentIndex;
+      const getEllipticalGhostInfo = (day) => {
+        const excludeRanges = [];
+        let fallbackStrides = 0;
+        if (!day || !day.workouts) return { excludeRanges, fallbackStrides };
+        ['cardio1', 'cardio2'].forEach((k) => {
+          const c = day.workouts[k];
+          if (!c) return;
+          const desc = String(c.desc || '');
+          const st = Number(c.strides) || 0;
+          const isEllip = st > 0 || desc.includes('אליפטי');
+          if (!isEllip) return;
+          const sTime = String(c.startTime || '').trim();
+          const eTime = String(c.endTime || '').trim();
+          if (/^\d{2}:\d{2}/.test(sTime) && /^\d{2}:\d{2}/.test(eTime)) {
+            excludeRanges.push({ start: sTime.slice(0, 5), end: eTime.slice(0, 5) });
+          } else if (st > 0) {
+            fallbackStrides += st;
+          }
+        });
+        return { excludeRanges, fallbackStrides };
+      };
+
+      const applyNativeSteps = (stepsCount, dateIso, forceReplace = false, ghostDeducted = 0, sourceUsed = '') => {
+        if (!Array.isArray(days) || days.length === 0) return false;
+        const raw = Math.max(0, Math.round(Number(stepsCount) || 0));
+        const ghost = Math.max(0, Math.round(Number(ghostDeducted) || 0));
+        const net = Math.max(0, raw - ghost);
+        const targetIso = dateIso || ((typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10));
+        const idx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(targetIso) : currentIndex;
         const day = days[idx];
-        if (!day) return;
+        if (!day) return false;
+        if (window._jimmyGetStepsOverride && window._jimmyGetStepsOverride(targetIso)) return false;
         if (!day.workouts) day.workouts = {};
         if (!day.workouts.steps) day.workouts.steps = { count: 0, calories: 0 };
         const prev = Number(day.workouts.steps.count) || 0;
-        if (sc <= prev && prev > 0) return;
+        const prevSrc = day.workouts.steps.source || '';
+        const srcChanged = sourceUsed && prevSrc && sourceUsed !== prevSrc;
+        if (!forceReplace && !srcChanged && net <= prev && prev > 0) return false;
+        if (raw <= 0 && !forceReplace && !srcChanged) return false;
         const wKg = (typeof getLatestWeightKg === 'function') ? getLatestWeightKg() : 75;
-        day.workouts.steps.count = sc;
-        day.workouts.steps.calories = Math.round(sc * 0.04 * (wKg / 75));
-        if (typeof saveDays === 'function') saveDays();
-        if (typeof render === 'function') render();
-        if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) {
-          try { window._jimmySideMetrics.renderCubes(); } catch (e) {}
-        }
+        day.workouts.steps.rawCount = raw;
+        day.workouts.steps.ghostDeducted = ghost;
+        day.workouts.steps.source = sourceUsed || prevSrc || 'phone';
+        day.workouts.steps.count = net;
+        day.workouts.steps.calories = Math.round(net * 0.04 * (wKg / 75));
+        return true;
       };
 
       const syncNativeSteps = async (askPerm = false, showFeedback = false) => {
@@ -18359,7 +18396,23 @@ actions.appendChild(delBtn);
             const _src = (window._jimmyGetStepsSource ? window._jimmyGetStepsSource() : 'phone');
             const res = await hc.getTodaySteps({ source: _src });
             if (res && typeof res.steps === 'number' && res.steps > 0) {
-              if (!window._jimmyGetStepsOverride || !window._jimmyGetStepsOverride((days[currentIndex] && days[currentIndex].date) || '')) { applyNativeSteps(res.steps); }
+              const _todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
+              const _tdIdx = (days || []).findIndex((d) => d && d.date === _todayIso);
+              const _tdObj = _tdIdx >= 0 ? days[_tdIdx] : null;
+              const _deduct = (_src === 'band' || _src === 'all');
+              const _gInfo = _deduct ? getEllipticalGhostInfo(_tdObj) : { excludeRanges: [], fallbackStrides: 0 };
+              let _raw = res.steps, _ghost = 0;
+              if (_deduct && typeof hc.getStepsExcludingRanges === 'function') {
+                try {
+                  const exR = await hc.getStepsExcludingRanges({ source: _src, date: _todayIso, excludeRanges: _gInfo.excludeRanges, includeExerciseSessions: true });
+                  if (exR && exR.status === 'ok' && typeof exR.rawSteps === 'number') { _raw = exR.rawSteps; _ghost = Number(exR.ghostSteps) || 0; }
+                } catch (e) {}
+              }
+              if (applyNativeSteps(_raw, _todayIso, false, _ghost, _src)) {
+                if (typeof saveDays === 'function') saveDays();
+                if (typeof render === 'function') render();
+                if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) { try { window._jimmySideMetrics.renderCubes(); } catch (e) {} }
+              }
               const _srcHeb = _src === 'phone' ? 'טלפון' : (_src === 'band' ? 'צמיד' : 'משולב');
               if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${res.steps.toLocaleString('he-IL')} צעדים (${_srcHeb})`;
               if (showFeedback && typeof showToast === 'function') showToast(`✓ נמשכו ${res.steps.toLocaleString('he-IL')} צעדים`);
@@ -18388,6 +18441,87 @@ actions.appendChild(delBtn);
           if (showFeedback && typeof showToast === 'function') showToast(`שגיאת סנכרון צעדים: ${(e && e.message) || e}`);
         }
         return false;
+      };
+
+      const syncAllDatesSteps = async (forceReplace = true, showFeedback = false) => {
+        const hc = getPlugins().GymyHealth;
+        const hcHintEl = document.getElementById('permSetHcHint');
+        if (!hc) return false;
+        const _src = (window._jimmyGetStepsSource ? window._jimmyGetStepsSource() : 'phone');
+        const _srcHeb = _src === 'phone' ? 'טלפון' : (_src === 'band' ? 'צמיד' : 'משולב');
+        const shouldDeductGhost = (_src === 'band' || _src === 'all');
+        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
+        const dateList = [];
+        try {
+          const seen = new Set();
+          (days || []).forEach((d) => {
+            if (d && d.date && d.date <= todayIso && !seen.has(d.date)) {
+              seen.add(d.date);
+              dateList.push(d.date);
+            }
+          });
+          dateList.sort((a, b) => (a > b ? -1 : 1));
+        } catch (e) {}
+        const targetDates = dateList.slice(0, 14);
+        if (!targetDates.includes(todayIso)) targetDates.unshift(todayIso);
+        try {
+          if (typeof hc.getStepsForDates === 'function') {
+            const res = await hc.getStepsForDates({ source: _src, dates: targetDates });
+            if (res && res.status === 'ok' && res.stepsByDate) {
+              let changedAny = false;
+              let updatedCount = 0;
+              for (const iso of targetDates) {
+                const rawVal = Number(res.stepsByDate[iso]);
+                if (isNaN(rawVal)) continue;
+                const dIdx = (days || []).findIndex((d) => d && d.date === iso);
+                const dayObj = dIdx >= 0 ? days[dIdx] : null;
+                const gInfo = shouldDeductGhost ? getEllipticalGhostInfo(dayObj) : { excludeRanges: [], fallbackStrides: 0 };
+                let finalRaw = rawVal;
+                let ghost = 0;
+                if (shouldDeductGhost && typeof hc.getStepsExcludingRanges === 'function') {
+                  try {
+                    const exRes = await hc.getStepsExcludingRanges({ source: _src, date: iso, excludeRanges: gInfo.excludeRanges, includeExerciseSessions: true });
+                    if (exRes && exRes.status === 'ok' && typeof exRes.rawSteps === 'number') {
+                      finalRaw = exRes.rawSteps;
+                      ghost = Number(exRes.ghostSteps) || 0;
+                    }
+                  } catch (e) {}
+                }
+                if (applyNativeSteps(finalRaw, iso, forceReplace, ghost, _src)) {
+                  changedAny = true;
+                  updatedCount += 1;
+                }
+              }
+              if (changedAny) {
+                if (typeof saveDays === 'function') saveDays();
+                if (typeof render === 'function') render();
+                if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) {
+                  try { window._jimmySideMetrics.renderCubes(); } catch (e) {}
+                }
+              }
+              const todayNet = (() => {
+                const td = (days || []).find((d) => d && d.date === todayIso);
+                return td && td.workouts && td.workouts.steps ? (Number(td.workouts.steps.count) || 0) : (Number(res.stepsByDate[todayIso]) || 0);
+              })();
+              if (hcHintEl) hcHintEl.textContent = `✓ סונכרנו ${todayNet.toLocaleString('he-IL')} צעדים (${_srcHeb}) • ${updatedCount} ימים עודכנו`;
+              if (showFeedback && typeof showToast === 'function') {
+                showToast(`✓ עודכנו ${updatedCount} ימים לפי מקור ${_srcHeb} (כולל ניכוי אליפטי)`);
+              }
+              return true;
+            }
+          }
+        } catch (e) {
+          if (showFeedback && typeof showToast === 'function') showToast(`שגיאה בסנכרון היסטוריה: ${(e && e.message) || e}`);
+        }
+        return syncNativeSteps(false, showFeedback);
+      };
+
+      window._jimmyHealthConnect = {
+        syncNow: (askPerm = false, showFeedback = false, forceReplace = false) => {
+          if (forceReplace) return syncAllDatesSteps(true, showFeedback);
+          return syncNativeSteps(askPerm, showFeedback);
+        },
+        syncAllDates: (forceReplace = true, showFeedback = false) => syncAllDatesSteps(forceReplace, showFeedback)
       };
 
       // B. Native Bluetooth LE Heart Rate (@capacitor-community/bluetooth-le)
@@ -18462,7 +18596,7 @@ actions.appendChild(delBtn);
           if (hc && typeof hc.startHrService === 'function') {
             const sr = await hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '', deviceAddress: nativeDeviceId || '' });
             if (sr && sr.started) {
-              if (typeof showToast === 'function') showToast('✓ שירות דופק ברקע הופעל');
+              if (typeof showToast === 'function') showToast('✓ דופק חי מחובר');
             } else if (sr && sr.error && typeof showToast === 'function') {
               showToast('שגיאת שירות רקע: ' + sr.error);
             }
@@ -18473,10 +18607,10 @@ actions.appendChild(delBtn);
         emitNativeHr();
       };
 
-      const nativeBleAutoReconnect = async () => {
+      const nativeBleAutoReconnect = async (forceNow = false) => {
         if (nativeConnected || _bleReconnecting) return false;
         const nowTs = Date.now();
-        if (nowTs - _bleLastReconnectAt < 15000) return false;
+        if (!forceNow && nowTs - _bleLastReconnectAt < 15000) return false;
         let savedId = '';
         let savedName = '';
         try {
@@ -18571,6 +18705,7 @@ actions.appendChild(delBtn);
       if (isNative()) {
         setTimeout(() => {
           const pl = getPlugins();
+          window._jimmyBleAutoReconnect = (forceNow = true) => nativeBleAutoReconnect(forceNow);
           if (pl.BluetoothLe) {
             const origHr = window._jimmyBleHr;
             window._jimmyBleHr = {
@@ -18637,7 +18772,7 @@ actions.appendChild(delBtn);
             });
           }
           if (pl.GymyHealth) {
-            syncNativeSteps(false);
+            setTimeout(() => { try { syncAllDatesSteps(false, false); } catch (e) {} }, 2500);
             syncNativeHeartRate24h();
             // v30: Sync live BPM & connected state directly from native GymyHrService (survives swipe-away)
             const pollNativeHrSvc = async () => {
@@ -18743,8 +18878,8 @@ actions.appendChild(delBtn);
           try { localStorage.setItem(STEPS_SRC_KEY, src); } catch (e) {}
           paintStepsSource();
           if (typeof showToast === 'function') showToast(`מקור צעדים עודכן: ${SRC_LABELS[src]}`);
-          if (window._jimmyHealthConnect && window._jimmyHealthConnect.syncNow) {
-            window._jimmyHealthConnect.syncNow(false, true);
+          if (window._jimmyHealthConnect && window._jimmyHealthConnect.syncAllDates) {
+            window._jimmyHealthConnect.syncAllDates(true, true);
           }
         });
       });

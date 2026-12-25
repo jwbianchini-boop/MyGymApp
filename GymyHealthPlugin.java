@@ -3,6 +3,7 @@ package com.gymy.app;
 import android.content.Intent;
 import androidx.health.connect.client.HealthConnectClient;
 import androidx.health.connect.client.aggregate.AggregationResult;
+import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.StepsRecord;
 import androidx.health.connect.client.records.metadata.DataOrigin;
@@ -18,12 +19,14 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.json.JSONObject;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
@@ -213,6 +216,359 @@ public class GymyHealthPlugin extends Plugin {
         } catch (Exception e) {
             JSObject ret = new JSObject();
             ret.put("steps", 0);
+            ret.put("available", false);
+            ret.put("status", "error");
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
+    private void fetchStepsForDateRecursive(
+            final HealthConnectClient client,
+            final List<String> dates,
+            final int idx,
+            final String source,
+            final JSObject stepsByDate,
+            final PluginCall call) {
+        if (idx >= dates.size()) {
+            JSObject ret = new JSObject();
+            ret.put("available", true);
+            ret.put("status", "ok");
+            ret.put("source", source);
+            ret.put("stepsByDate", stepsByDate);
+            call.resolve(ret);
+            return;
+        }
+        final String iso = dates.get(idx);
+        final LocalDate ld;
+        try {
+            ld = LocalDate.parse(iso);
+        } catch (Exception e) {
+            fetchStepsForDateRecursive(client, dates, idx + 1, source, stepsByDate, call);
+            return;
+        }
+        final ZoneId zone = ZoneId.systemDefault();
+        final Instant start = ld.atStartOfDay(zone).toInstant();
+        final Instant endFull = ld.plusDays(1).atStartOfDay(zone).toInstant();
+        final Instant now = Instant.now();
+        final Instant end = endFull.isAfter(now) ? now : endFull;
+        if (!end.isAfter(start)) {
+            stepsByDate.put(iso, 0L);
+            fetchStepsForDateRecursive(client, dates, idx + 1, source, stepsByDate, call);
+            return;
+        }
+        AggregateRequest discoverReq = new AggregateRequest(
+            Collections.singleton(StepsRecord.COUNT_TOTAL),
+            TimeRangeFilter.between(start, end),
+            new HashSet<>()
+        );
+        client.aggregate(discoverReq, new Continuation<AggregationResult>() {
+            @Override
+            public CoroutineContext getContext() {
+                return EmptyCoroutineContext.INSTANCE;
+            }
+            @Override
+            public void resumeWith(Object result) {
+                if (result instanceof kotlin.Result.Failure) {
+                    Throwable err = ((kotlin.Result.Failure) result).exception;
+                    String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
+                    if (msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission")) {
+                        JSObject ret = new JSObject();
+                        ret.put("available", true);
+                        ret.put("status", "permission_missing");
+                        ret.put("source", source);
+                        ret.put("error", msg);
+                        call.resolve(ret);
+                        return;
+                    }
+                    stepsByDate.put(iso, 0L);
+                    fetchStepsForDateRecursive(client, dates, idx + 1, source, stepsByDate, call);
+                    return;
+                }
+                AggregationResult agg = (AggregationResult) result;
+                if ("all".equalsIgnoreCase(source)) {
+                    Long total = agg.get(StepsRecord.COUNT_TOTAL);
+                    stepsByDate.put(iso, total != null ? total.longValue() : 0L);
+                    fetchStepsForDateRecursive(client, dates, idx + 1, source, stepsByDate, call);
+                    return;
+                }
+                Set<DataOrigin> allOrigins = agg.getDataOrigins();
+                Set<DataOrigin> filtered = new HashSet<>();
+                if (allOrigins != null) {
+                    for (DataOrigin d : allOrigins) {
+                        String pkg = d.getPackageName();
+                        if ("phone".equalsIgnoreCase(source) && isPhoneOrigin(pkg)) {
+                            filtered.add(d);
+                        } else if ("band".equalsIgnoreCase(source) && isBandOrigin(pkg)) {
+                            filtered.add(d);
+                        }
+                    }
+                }
+                if (filtered.isEmpty()) {
+                    stepsByDate.put(iso, 0L);
+                    fetchStepsForDateRecursive(client, dates, idx + 1, source, stepsByDate, call);
+                    return;
+                }
+                AggregateRequest fReq = new AggregateRequest(
+                    Collections.singleton(StepsRecord.COUNT_TOTAL),
+                    TimeRangeFilter.between(start, end),
+                    filtered
+                );
+                client.aggregate(fReq, new Continuation<AggregationResult>() {
+                    @Override
+                    public CoroutineContext getContext() {
+                        return EmptyCoroutineContext.INSTANCE;
+                    }
+                    @Override
+                    public void resumeWith(Object res2) {
+                        if (res2 instanceof kotlin.Result.Failure) {
+                            stepsByDate.put(iso, 0L);
+                        } else {
+                            AggregationResult agg2 = (AggregationResult) res2;
+                            Long tot2 = agg2.get(StepsRecord.COUNT_TOTAL);
+                            stepsByDate.put(iso, tot2 != null ? tot2.longValue() : 0L);
+                        }
+                        fetchStepsForDateRecursive(client, dates, idx + 1, source, stepsByDate, call);
+                    }
+                });
+            }
+        });
+    }
+
+    @PluginMethod
+    public void getStepsForDates(PluginCall call) {
+        try {
+            int status = HealthConnectClient.getSdkStatus(getContext());
+            if (status != HealthConnectClient.SDK_AVAILABLE) {
+                JSObject ret = new JSObject();
+                ret.put("available", false);
+                ret.put("status", "unavailable");
+                call.resolve(ret);
+                return;
+            }
+            final String source = call.getString("source", "all");
+            final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
+            List<String> dates = new ArrayList<>();
+            JSArray arr = call.getArray("dates");
+            if (arr != null && arr.length() > 0) {
+                for (int i = 0; i < arr.length(); i++) {
+                    String s = arr.optString(i, "");
+                    if (s != null && s.length() == 10) dates.add(s);
+                }
+            }
+            if (dates.isEmpty()) {
+                ZoneId zone = ZoneId.systemDefault();
+                LocalDate today = LocalDate.now(zone);
+                for (int d = 0; d < 14; d++) {
+                    dates.add(today.minusDays(d).toString());
+                }
+            }
+            fetchStepsForDateRecursive(client, dates, 0, source, new JSObject(), call);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("available", false);
+            ret.put("status", "error");
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
+    private boolean isNonStepExerciseType(int type) {
+        return type == ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_BIKING
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_YOGA
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_PILATES
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_STRETCHING
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING
+            || type == ExerciseSessionRecord.EXERCISE_TYPE_WHEELCHAIR;
+    }
+
+    private void computeStepsExcludingWindows(
+            final HealthConnectClient client,
+            final Instant start,
+            final Instant end,
+            final String source,
+            final String dateStr,
+            final List<long[]> excl,
+            final boolean exercisePermMissing,
+            final int autoSessionCount,
+            final PluginCall call) {
+        ReadRecordsRequest<StepsRecord> req = new ReadRecordsRequest<>(
+            JvmClassMappingKt.getKotlinClass(StepsRecord.class),
+            TimeRangeFilter.between(start, end),
+            Collections.emptySet(),
+            true,
+            1000,
+            null
+        );
+        client.readRecords(req, new Continuation<ReadRecordsResponse<StepsRecord>>() {
+            @Override
+            public CoroutineContext getContext() {
+                return EmptyCoroutineContext.INSTANCE;
+            }
+            @Override
+            public void resumeWith(Object result) {
+                if (result instanceof kotlin.Result.Failure) {
+                    Throwable err = ((kotlin.Result.Failure) result).exception;
+                    String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
+                    JSObject ret = new JSObject();
+                    ret.put("available", true);
+                    ret.put("status", msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission") ? "permission_missing" : "error");
+                    ret.put("error", msg);
+                    call.resolve(ret);
+                    return;
+                }
+                ReadRecordsResponse<StepsRecord> resp = (ReadRecordsResponse<StepsRecord>) result;
+                long rawSteps = 0L;
+                long ghostSteps = 0L;
+                if (resp != null && resp.getRecords() != null) {
+                    for (StepsRecord r : resp.getRecords()) {
+                        String pkg = r.getMetadata() != null && r.getMetadata().getDataOrigin() != null
+                            ? r.getMetadata().getDataOrigin().getPackageName() : "";
+                        boolean ok = "all".equalsIgnoreCase(source)
+                            || ("phone".equalsIgnoreCase(source) && isPhoneOrigin(pkg))
+                            || ("band".equalsIgnoreCase(source) && isBandOrigin(pkg));
+                        if (!ok) continue;
+                        long cnt = r.getCount();
+                        rawSteps += cnt;
+                        long rS = r.getStartTime().toEpochMilli();
+                        long rE = r.getEndTime().toEpochMilli();
+                        long dur = rE - rS;
+                        long overlapMs = 0L;
+                        for (long[] ex : excl) {
+                            if (dur <= 0) {
+                                if (rS >= ex[0] && rS <= ex[1]) {
+                                    overlapMs = 1L;
+                                    break;
+                                }
+                            } else {
+                                long oS = Math.max(rS, ex[0]);
+                                long oE = Math.min(rE, ex[1]);
+                                if (oE > oS) overlapMs += (oE - oS);
+                            }
+                        }
+                        if (overlapMs > 0L) {
+                            if (dur <= 0) {
+                                ghostSteps += cnt;
+                            } else {
+                                long ov = Math.min(overlapMs, dur);
+                                ghostSteps += Math.round((double) cnt * ov / dur);
+                            }
+                        }
+                    }
+                }
+                long netSteps = Math.max(0L, rawSteps - ghostSteps);
+                JSObject ret = new JSObject();
+                ret.put("available", true);
+                ret.put("status", "ok");
+                ret.put("source", source);
+                ret.put("date", dateStr);
+                ret.put("rawSteps", rawSteps);
+                ret.put("ghostSteps", ghostSteps);
+                ret.put("netSteps", netSteps);
+                ret.put("autoSessionCount", autoSessionCount);
+                ret.put("exercisePermMissing", exercisePermMissing);
+                call.resolve(ret);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void getStepsExcludingRanges(PluginCall call) {
+        try {
+            int status = HealthConnectClient.getSdkStatus(getContext());
+            if (status != HealthConnectClient.SDK_AVAILABLE) {
+                JSObject ret = new JSObject();
+                ret.put("available", false);
+                ret.put("status", "unavailable");
+                call.resolve(ret);
+                return;
+            }
+            final String source = call.getString("source", "all");
+            final String dateIso = call.getString("date", "");
+            final boolean includeSessions = call.getBoolean("includeExerciseSessions", true);
+            final ZoneId zone = ZoneId.systemDefault();
+            final LocalDate ld = (dateIso != null && dateIso.length() == 10) ? LocalDate.parse(dateIso) : LocalDate.now(zone);
+            final Instant start = ld.atStartOfDay(zone).toInstant();
+            final Instant endFull = ld.plusDays(1).atStartOfDay(zone).toInstant();
+            final Instant now = Instant.now();
+            final Instant end = endFull.isAfter(now) ? now : endFull;
+
+            final List<long[]> excl = new ArrayList<>();
+            JSArray ranges = call.getArray("excludeRanges");
+            if (ranges != null) {
+                for (int i = 0; i < ranges.length(); i++) {
+                    JSONObject ro = ranges.optJSONObject(i);
+                    if (ro == null) continue;
+                    String st = ro.optString("start", "");
+                    String en = ro.optString("end", "");
+                    if (st.length() >= 5 && en.length() >= 5) {
+                        try {
+                            long wS = ld.atTime(LocalTime.parse(st.substring(0, 5))).atZone(zone).toInstant().toEpochMilli();
+                            long wE = ld.atTime(LocalTime.parse(en.substring(0, 5))).atZone(zone).toInstant().toEpochMilli();
+                            if (wE > wS) excl.add(new long[]{wS, wE});
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }
+
+            final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
+            if (!includeSessions) {
+                computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, false, 0, call);
+                return;
+            }
+
+            ReadRecordsRequest<ExerciseSessionRecord> exReq = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(ExerciseSessionRecord.class),
+                TimeRangeFilter.between(start, end),
+                Collections.emptySet(),
+                true,
+                200,
+                null
+            );
+            client.readRecords(exReq, new Continuation<ReadRecordsResponse<ExerciseSessionRecord>>() {
+                @Override
+                public CoroutineContext getContext() {
+                    return EmptyCoroutineContext.INSTANCE;
+                }
+                @Override
+                public void resumeWith(Object res) {
+                    boolean permMissing = false;
+                    int autoCount = 0;
+                    if (res instanceof kotlin.Result.Failure) {
+                        Throwable err = ((kotlin.Result.Failure) res).exception;
+                        String msg = err != null ? String.valueOf(err.getMessage()) : "";
+                        if (msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission")) {
+                            permMissing = true;
+                        }
+                    } else {
+                        ReadRecordsResponse<ExerciseSessionRecord> er = (ReadRecordsResponse<ExerciseSessionRecord>) res;
+                        if (er != null && er.getRecords() != null) {
+                            for (ExerciseSessionRecord s : er.getRecords()) {
+                                if (isNonStepExerciseType(s.getExerciseType())) {
+                                    long sS = s.getStartTime().toEpochMilli();
+                                    long sE = s.getEndTime().toEpochMilli();
+                                    if (sE > sS) {
+                                        excl.add(new long[]{sS, sE});
+                                        autoCount++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, permMissing, autoCount, call);
+                }
+            });
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
             ret.put("available", false);
             ret.put("status", "error");
             ret.put("error", String.valueOf(e.getMessage()));
