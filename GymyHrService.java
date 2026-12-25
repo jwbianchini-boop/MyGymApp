@@ -59,9 +59,6 @@ public class GymyHrService extends Service {
     public static volatile int latestBpm = 0;
     public static volatile String latestDeviceName = "";
     public static volatile String latestDeviceAddress = "";
-            workoutTitle = "";
-            workoutStartMs = 0L;
-            workoutKcal = 0;
     public static volatile long lastUpdateMs = 0L;
 
     private BluetoothGatt gatt = null;
@@ -342,6 +339,9 @@ public class GymyHrService extends Service {
             isConnected = false;
             latestBpm = 0;
             latestDeviceAddress = "";
+            workoutTitle = "";
+            workoutStartMs = 0L;
+            workoutKcal = 0;
             prefs.edit().remove(KEY_ADDR).remove(KEY_NAME).apply();
             publishLiveState();
             stopForeground(true);
