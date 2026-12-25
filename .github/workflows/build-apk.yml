@@ -1,121 +1,70 @@
-name: Build Gymy Android APK
+name: build-apk
+
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
+
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
+
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: 21
+
       - name: Prepare www and Capacitor Android
         run: |
           mkdir -p www
-          cp index.html sw.js manifest.json icon-192.png icon-512.png www/
-          npm install
-          npx cap add android
+          cp index.html manifest.json sw.js icon-*.png www/ 2>/dev/null || true
+          cp chat-*.png www/ 2>/dev/null || true
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/local-notifications@6
+          npm install @capacitor-community/bluetooth-le@6
+          npm install @capacitor-firebase/authentication@6
+          npx cap init Gymy com.gymy.app --web-dir www || true
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Add Plugin, Permissions & Fixed Signing Key
+        run: |
+          mkdir -p android/app/src/main/java/com/gymy/app
+          cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
           if [ -f google-services.json ]; then
             cp google-services.json android/app/google-services.json
           fi
-          npx cap sync android
-      - name: Add Gymy Logo, Health Connect & Forced Signing
-        run: |
-          python3 -m pip install --quiet Pillow
-          mkdir -p android/app/src/main/java/com/gymy/app
-          cp GymyHealthPlugin.java android/app/src/main/java/com/gymy/app/
-          python3 - << 'PY'
-          import os, re, shutil
-          from PIL import Image
-          src = Image.open('icon-512.png').convert('RGBA')
-          res = 'android/app/src/main/res'
-          szs = {
-            'mipmap-mdpi': 48,
-            'mipmap-hdpi': 72,
-            'mipmap-xhdpi': 96,
-            'mipmap-xxhdpi': 144,
-            'mipmap-xxxhdpi': 192
-          }
-          for d, sz in szs.items():
-              out = os.path.join(res, d)
-              os.makedirs(out, exist_ok=True)
-              im = src.resize((sz, sz), Image.LANCZOS)
-              im.save(os.path.join(out, 'ic_launcher.png'))
-              im.save(os.path.join(out, 'ic_launcher_round.png'))
-              fg = int(sz * 1.5)
-              bg = Image.new('RGBA', (fg, fg), (255, 255, 255, 255))
-              pad = int(fg * 0.16)
-              inn = src.resize((fg - pad*2, fg - pad*2), Image.LANCZOS)
-              bg.paste(inn, (pad, pad), inn)
-              bg.save(os.path.join(out, 'ic_launcher_foreground.png'))
-          anydpi = os.path.join(res, 'mipmap-anydpi-v26')
-          if os.path.isdir(anydpi):
-              shutil.rmtree(anydpi)
-          vp = 'android/variables.gradle'
-          v = open(vp).read()
-          v = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', v)
-          v = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 35', v)
-          v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v)
-          open(vp, 'w').write(v)
-          mp_java = 'android/app/src/main/java/com/gymy/app/MainActivity.java'
-          t = open(mp_java).read()
-          if 'GymyHealthPlugin' not in t:
-              rep = (
-                  'import android.os.Bundle;\n'
-                  'public class MainActivity extends BridgeActivity {\n'
-                  '  @Override public void onCreate(Bundle s) {\n'
-                  '    registerPlugin(GymyHealthPlugin.class);\n'
-                  '    super.onCreate(s);\n'
-                  '  }\n'
-                  '}'
-              )
-              t = t.replace('public class MainActivity extends BridgeActivity {}', rep)
-          open(mp_java, 'w').write(t)
-          mp = 'android/app/src/main/AndroidManifest.xml'
-          m = open(mp).read()
-          if 'VIEW_PERMISSION_USAGE' not in m:
-              perms = (
-                  '\n<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
-                  '\n<uses-permission android:name="android.permission.VIBRATE" />'
-                  '\n<uses-permission android:name="android.permission.BLUETOOTH" />'
-                  '\n<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />'
-                  '\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'
-                  '\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />'
-                  '\n<uses-permission android:name="android.permission.BLUETOOTH_SCAN" />'
-                  '\n<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />'
-                  '\n<uses-permission android:name="android.permission.health.READ_STEPS" />'
-                  '\n<queries><package android:name="com.google.android.apps.healthdata" /></queries>\n'
-              )
-              m = m.replace('<application', perms + '<application', 1)
-              rat = '\n<intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" /></intent-filter>\n'
-              m = m.replace('</activity>', rat + '</activity>', 1)
-              alias = (
-                  '\n<activity-alias android:name="ViewPermissionUsageActivity"'
-                  ' android:exported="true" android:targetActivity=".MainActivity"'
-                  ' android:permission="android.permission.START_VIEW_PERMISSION_USAGE">'
-                  '<intent-filter>'
-                  '<action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />'
-                  '<category android:name="android.intent.category.HEALTH_PERMISSIONS" />'
-                  '</intent-filter></activity-alias>\n'
-              )
-              m = m.replace('</application>', alias + '</application>', 1)
-          open(mp, 'w').write(m)
-          gp = 'android/app/build.gradle'
-          g = open(gp).read()
-          d1 = 'implementation "androidx.health.connect:connect-client:1.1.0-alpha11"'
-          d2 = 'implementation "com.google.android.gms:play-services-auth:21.2.0"'
-          if 'connect-client' not in g:
-              g = g.replace('dependencies {', 'dependencies {\n    ' + d1, 1)
-          if 'play-services-auth' not in g:
-              g = g.replace('dependencies {', 'dependencies {\n    ' + d2, 1)
+          python3 - << 'EOF'
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r", encoding="utf-8") as f:
+              m = f.read()
+          perms = [
+              'android.permission.POST_NOTIFICATIONS',
+              'android.permission.SCHEDULE_EXACT_ALARM',
+              'android.permission.BLUETOOTH_SCAN',
+              'android.permission.BLUETOOTH_CONNECT',
+              'android.permission.health.READ_STEPS',
+              'android.permission.health.READ_HEART_RATE',
+          ]
+          ins = ""
+          for perm in perms:
+              tag = f'<uses-permission android:name="{perm}"/>'
+              if perm not in m:
+                  ins += f'    {tag}\n'
+          m = m.replace("<application", ins + "    <application", 1)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(m)
+          g = "android/app/build.gradle"
+          with open(g, "r", encoding="utf-8") as f:
+              bg = f.read()
           sig = (
-              '\n    signingConfigs {\n'
+              '    signingConfigs {\n'
               '        debug {\n'
               '            storeFile file("../../gymy-debug.keystore")\n'
               '            storePassword "android"\n'
@@ -124,33 +73,25 @@ jobs:
               '        }\n'
               '    }\n'
           )
-          if 'gymy-debug.keystore' not in g:
-              g = g.replace('buildTypes {', sig + '    buildTypes {', 1)
-              g = g.replace(
-                  'buildTypes {',
-                  'buildTypes {\n        debug { signingConfig signingConfigs.debug }',
-                  1
-              )
-          open(gp, 'w').write(g)
-          cid = '469014808149-ehj9g7d69n2imae21rju23r09bh1ed41'
-          cid += '.apps.googleusercontent.com'
-          sp = 'android/app/src/main/res/values/strings.xml'
-          sx = open(sp).read()
-          if 'default_web_client_id' not in sx:
-              t1 = '<string name="default_web_client_id">' + cid + '</string>'
-              sx = sx.replace('</resources>', '  ' + t1 + '\n</resources>')
-              open(sp, 'w').write(sx)
-          PY
+          if "gymy-debug.keystore" not in bg:
+              bg = bg.replace("android {", "android {\n" + sig, 1)
+          if "play-services-auth" not in bg:
+              dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n"
+              bg = bg.replace("dependencies {", "dependencies {\n" + dep, 1)
+          with open(g, "w", encoding="utf-8") as f:
+              f.write(bg)
+          EOF
+
       - name: Build APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+        working-directory: android
+        run: ./gradlew assembleDebug
+
       - name: Print Real APK SHA-1
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          S=$(find "$ANDROID_HOME/build-tools" -name apksigner | tail -1)
-          "$S" verify --print-certs "$APK" | grep -i "SHA-1"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | head -n 1)
+          "$APKSIGNER" verify --print-certs "$APK" | grep SHA-1
+
       - uses: actions/upload-artifact@v4
         with:
           name: Gymy-APK
