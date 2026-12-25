@@ -624,7 +624,7 @@
       opacity: 0;
       transition: transform 0.2s ease, opacity 0.2s ease;
       pointer-events: none;
-      z-index: 200;
+      z-index: 10050;
     }
 
     .toast.show {
@@ -6323,6 +6323,56 @@
       z-index: 1;
     }
 
+  
+    #aiMascotBg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.80;
+      background-repeat: no-repeat;
+      background-position: center 56%;
+      background-size: min(88vw, 370px) auto;
+      background-image: url('chat-nutrition.png');
+      filter: drop-shadow(0 10px 30px rgba(45, 212, 191, 0.22));
+      transition: background-image 0.28s ease;
+    }
+    #aiOverlay > *:not(.ai-aurora-bg):not(#aiMascotBg) {
+      position: relative;
+      z-index: 1;
+    }
+    #aiOverlay .ai-bubble.ai,
+    #aiOverlay .msg.ai,
+    #aiOverlay .ai-msg-bot {
+      background: rgba(8, 28, 34, 0.78) !important;
+      backdrop-filter: blur(8px) !important;
+      -webkit-backdrop-filter: blur(8px) !important;
+    }
+
+  
+    /* v24: Bright crisp mascot visibility behind translucent glass chat bubbles */
+    #aiOverlay .ai-bubble.model {
+      background: rgba(7, 21, 27, 0.56) !important;
+      backdrop-filter: blur(5px) !important;
+      -webkit-backdrop-filter: blur(5px) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(94, 234, 212, 0.34) !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+    }
+    #aiOverlay .ai-bubble.user {
+      background: rgba(15, 118, 110, 0.78) !important;
+      backdrop-filter: blur(5px) !important;
+      -webkit-backdrop-filter: blur(5px) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(94, 234, 212, 0.38) !important;
+    }
+    #aiOverlay .ai-bubble.ai,
+    #aiOverlay .msg.ai,
+    #aiOverlay .ai-msg-bot {
+      background: rgba(7, 21, 27, 0.56) !important;
+      backdrop-filter: blur(5px) !important;
+      -webkit-backdrop-filter: blur(5px) !important;
+    }
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -7125,6 +7175,7 @@
 
   <div class="ai-overlay ai-hud-mode" id="aiOverlay" role="dialog" aria-modal="true" aria-label="צ'אט תזונה AI">
     <div class="ai-aurora-bg" aria-hidden="true"></div>
+    <div id="aiMascotBg" aria-hidden="true"></div>
     <div class="ai-header">
       <div class="ai-hud-brand">
         <div class="ai-hud-orb" aria-hidden="true">
@@ -19228,16 +19279,10 @@ actions.appendChild(delBtn);
         strength: 'chat-strength.png'
       };
       function applyChatChannelBg(ch) {
-        const img = CH_BG_MAP[ch] || CH_BG_MAP.insights;
-        const msgBox = document.querySelector('#aiOverlay .ai-messages, #aiMessages, .ai-chat-body');
-        if (!msgBox) return;
-        let bg = msgBox.querySelector('.ai-bg-layer');
-        if (!bg) {
-          bg = document.createElement('div');
-          bg.className = 'ai-bg-layer';
-          msgBox.insertBefore(bg, msgBox.firstChild);
-        }
-        bg.style.backgroundImage = `url('${img}')`;
+        const img = CH_BG_MAP[ch] || CH_BG_MAP.nutrition;
+        const el = document.getElementById('aiMascotBg');
+        if (!el) return;
+        el.style.backgroundImage = `url('${img}')`;
       }
       document.querySelectorAll('.ai-ch-btn[data-channel]').forEach((btn) => {
         btn.addEventListener('click', () => applyChatChannelBg(btn.dataset.channel));
