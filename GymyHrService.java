@@ -18,6 +18,8 @@ import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.content.Intent;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
@@ -35,6 +37,7 @@ public class GymyHrService extends Service {
     public static final String ACTION_UPDATE = "com.gymy.app.HR_UPDATE";
     public static final String ACTION_STOP = "com.gymy.app.HR_STOP";
     public static final String ACTION_LIVE_UPDATE = "com.gymy.app.HR_LIVE_UPDATE";
+    public static final String ACTION_PING = "com.gymy.app.HR_PING";
     public static final String EXTRA_CONN = "connected";
     public static final String EXTRA_TS = "ts";
     public static final String EXTRA_BPM = "bpm";
@@ -131,6 +134,17 @@ public class GymyHrService extends Service {
 
     private void publishLiveState() {
         long now = System.currentTimeMillis();
+        try {
+            String safeName = (latestDeviceName != null ? latestDeviceName : "").replace("\"", "").replace("\\", "");
+            String safeAddr = (latestDeviceAddress != null ? latestDeviceAddress : "").replace("\"", "").replace("\\", "");
+            String json = "{\"connected\":" + isConnected + ",\"bpm\":" + latestBpm
+                + ",\"name\":\"" + safeName + "\",\"addr\":\"" + safeAddr + "\",\"ts\":" + now + "}";
+            File f = new File(getFilesDir(), "hr_live_state.json");
+            FileOutputStream fos = new FileOutputStream(f, false);
+            fos.write(json.getBytes("UTF-8"));
+            fos.flush();
+            fos.close();
+        } catch (Exception ignored) {}
         try {
             SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             prefs.edit()
@@ -306,9 +320,14 @@ public class GymyHrService extends Service {
             latestBpm = 0;
             latestDeviceAddress = "";
             prefs.edit().remove(KEY_ADDR).remove(KEY_NAME).apply();
+            publishLiveState();
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
+        }
+        if (ACTION_PING.equals(action)) {
+            publishLiveState();
+            return START_STICKY;
         }
 
         ensureChannel();
@@ -324,7 +343,7 @@ public class GymyHrService extends Service {
             String a = intent.getStringExtra(EXTRA_ADDR);
             if (a != null && !a.trim().isEmpty()) {
                 prefs.edit().putString(KEY_ADDR, a.trim()).apply();
-                connectGattTo(a.trim(), false);
+                connectGattTo(a.trim(), true);
             } else if (!isConnected) {
                 String savedAddr = prefs.getString(KEY_ADDR, "");
                 if (!savedAddr.isEmpty()) connectGattTo(savedAddr, true);

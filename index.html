@@ -8319,7 +8319,7 @@
       <div class="perm-row">
         <div>
           <div class="perm-row-title">❤️ Health Connect</div>
-          <div class="perm-row-sub">צעדים, דופק, שינה ואימונים מהשעון</div>
+          <div class="perm-row-sub">נפתח מסך הרשאות המערכת ← הרשאות ← בריאות ← אשר הכל וחזור</div>
         </div>
         <button type="button" class="perm-badge off" id="permModalHcBadge" style="cursor:pointer;border:none;font-family:inherit;">אשר (לחץ)</button>
       </div>
@@ -8963,6 +8963,7 @@
         document.getElementById('saveMealBtn').textContent = 'שמור ארוחה';
       }
       form.style.display = 'flex';
+        if (typeof window._gymyLogNotif === 'function') window._gymyLogNotif({ type: active.kind || 'workout', title: 'זיהוי אימון: ' + lbl, body: `${dHeb} • ${active.start}–${active.end} (${active.durationMin || '--'} דק׳)`, meta: active });
     }
 
     function renderWorkouts(day, st) {
@@ -19971,14 +19972,22 @@ actions.appendChild(delBtn);
           const poly = pts.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.b).toFixed(1)}`).join(' ');
           const last = pts[pts.length - 1];
           const dt = new Date(last.t);
-          document.getElementById('hrHistTtTime').textContent = `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+          document.getElementById('hrHistTtTime').textContent = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')} • ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
           document.getElementById('hrHistTtBpm').textContent = `${last.b} BPM`;
           svg.innerHTML = `<defs><linearGradient id="v20HrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="55%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
             <line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
             <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="rgba(255,255,255,0.08)"/>
             <polyline points="${poly}" fill="none" stroke="url(#v20HrG)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
             <text x="2" y="${padT+4}" fill="#64748b" font-size="8.5">${maxB}</text>
-            <text x="2" y="${H-padB}" fill="#64748b" font-size="8.5">${minB}</text>`;
+            <text x="2" y="${H-padB}" fill="#64748b" font-size="8.5">${minB}</text>
+            ${[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+              const idx = Math.min(pts.length - 1, Math.round(frac * (pts.length - 1)));
+              const d = new Date(pts[idx].t);
+              const lbl = String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+              const tx = (padL + frac * cw).toFixed(1);
+              const anc = frac === 0 ? 'start' : (frac === 1 ? 'end' : 'middle');
+              return `<text x="${tx}" y="${H-5}" fill="#94a3b8" font-size="7.2" text-anchor="${anc}">${lbl}</text>`;
+            }).join('')}`;
           wrap.onpointermove = wrap.onpointerdown = (e) => {
             const r = wrap.getBoundingClientRect();
             const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
@@ -20405,6 +20414,7 @@ actions.appendChild(delBtn);
         }
         // 2. Class-based overlays/sheets ONLY when explicitly open/show/active (never off-screen CSS sheets)
         const closeOrder = [
+          { ov: 'gymyNotifDrawer', btn: 'gymyNotifCloseBtn' },
           { ov: 'lwCancelModalBg', btn: 'lwCancelNoBtn' },
           { ov: 'permModalBg', btn: 'permLaterBtn' },
           { ov: 'gymyBleModalBg', btn: 'gymyBleCloseBtn' },
@@ -20633,10 +20643,16 @@ actions.appendChild(delBtn);
             if (wkTab && wkTab.classList.contains('active')) wkTab.click();
           } catch (e) {}
 
-          const ascKeys = keys.slice().reverse();
-          const minDateIso = ascKeys[0] || '';
-          const maxDateIso = ascKeys[ascKeys.length - 1] || '';
-          let selIso = panel.dataset.selectedIso && res.days[panel.dataset.selectedIso] ? panel.dataset.selectedIso : maxDateIso;
+          const allAsc = keys.slice().reverse();
+          const minAvail = allAsc[0] || '';
+          const maxAvail = allAsc[allAsc.length - 1] || '';
+          let fromIso = (panel.dataset.fromIso && panel.dataset.fromIso >= minAvail && panel.dataset.fromIso <= maxAvail) ? panel.dataset.fromIso : minAvail;
+          let toIso = (panel.dataset.toIso && panel.dataset.toIso >= minAvail && panel.dataset.toIso <= maxAvail) ? panel.dataset.toIso : maxAvail;
+          if (fromIso > toIso) { const t = fromIso; fromIso = toIso; toIso = t; }
+          const ascKeys = allAsc.filter((k) => k >= fromIso && k <= toIso);
+          const filteredDesc = ascKeys.slice().reverse();
+          let selIso = (panel.dataset.selectedIso && res.days[panel.dataset.selectedIso] && panel.dataset.selectedIso >= fromIso && panel.dataset.selectedIso <= toIso)
+            ? panel.dataset.selectedIso : (ascKeys[ascKeys.length - 1] || maxAvail);
 
           const buildDayDetail = (iso) => {
             const d = res.days[iso];
@@ -20671,15 +20687,19 @@ actions.appendChild(delBtn);
           const gSpan = Math.max(10, gMax - gMin);
 
           let htmlOut = `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:9px;flex-wrap:wrap;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap;">
               <div style="display:flex;gap:4px;">
                 ${[7, 14, 30].map((r) => `<button type="button" class="gymy-hr-rng-btn" data-days="${r}" style="padding:5px 9px;border-radius:8px;border:1px solid ${r === daysRange ? '#2dd4bf' : 'rgba(148,163,184,0.24)'};background:${r === daysRange ? 'rgba(45,212,191,0.22)' : 'rgba(15,23,42,0.5)'};color:${r === daysRange ? '#5eead4' : '#cbd5e1'};font-size:0.72rem;font-weight:700;cursor:pointer;">${r} יום</button>`).join('')}
               </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <button type="button" id="gymyHrDayPrev" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.6);color:#e2e8f0;cursor:pointer;">›</button>
-                <input type="date" id="gymyHrDatePick" value="${selIso}" min="${minDateIso}" max="${maxDateIso}" style="background:rgba(15,23,42,0.85);color:#5eead4;border:1px solid rgba(45,212,191,0.35);border-radius:8px;padding:4px 7px;font-size:0.76rem;font-weight:700;font-family:inherit;" />
-                <button type="button" id="gymyHrDayNext" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.6);color:#e2e8f0;cursor:pointer;">‹</button>
-              </div>
+              <span style="font-size:0.7rem;color:#94a3b8;">טווח: ${ascKeys.length} ימים</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px;">
+              <label style="display:flex;flex-direction:column;gap:2px;font-size:0.68rem;color:#94a3b8;">מתאריך:
+                <input type="date" id="gymyHrFromPick" value="${fromIso}" min="${minAvail}" max="${maxAvail}" style="background:rgba(15,23,42,0.85);color:#5eead4;border:1px solid rgba(45,212,191,0.35);border-radius:8px;padding:5px 6px;font-size:0.74rem;font-weight:700;font-family:inherit;width:100%;" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:2px;font-size:0.68rem;color:#94a3b8;">עד תאריך:
+                <input type="date" id="gymyHrToPick" value="${toIso}" min="${minAvail}" max="${maxAvail}" style="background:rgba(15,23,42,0.85);color:#5eead4;border:1px solid rgba(45,212,191,0.35);border-radius:8px;padding:5px 6px;font-size:0.74rem;font-weight:700;font-family:inherit;width:100%;" />
+              </label>
             </div>
             <div id="gymyHrSelectedDayBox">${buildDayDetail(selIso)}</div>
           `;
@@ -20719,13 +20739,13 @@ actions.appendChild(delBtn);
                 </div>
               </div>
               <div style="display:flex;align-items:flex-end;gap:6px;overflow-x:auto;padding:18px 6px 4px;border-radius:10px;background:rgba(2,10,14,0.55);border:1px solid rgba(148,163,184,0.12);">
-                ${barsHtml || '<div style="width:100%;text-align:center;color:#94a3b8;padding:16px 0;">אין עדיין נתוני מנוחה/שינה</div>'}
+                ${barsHtml || '<div style="width:100%;text-align:center;color:#94a3b8;padding:16px 0;">אין נתוני מנוחה/שינה בטווח</div>'}
               </div>
             </div>
           `;
 
           const allWorkouts = [];
-          keys.forEach((iso) => {
+          filteredDesc.forEach((iso) => {
             const d = res.days[iso] || {};
             const dateHeb = iso.slice(8, 10) + '/' + iso.slice(5, 7);
             (Array.isArray(d.workouts) ? d.workouts : []).forEach((w) => {
@@ -20733,7 +20753,7 @@ actions.appendChild(delBtn);
             });
           });
           if (allWorkouts.length) {
-            const wkCards = allWorkouts.slice(0, 12).map((w) => {
+            const wkCards = allWorkouts.slice(0, 15).map((w) => {
               const barPct = w.avgBpm > 0 ? Math.min(100, Math.max(15, Math.round(((w.avgBpm - 60) / 130) * 100))) : 0;
               return `
                 <div style="padding:7px 9px;border-radius:9px;background:rgba(15,23,42,0.62);border:1px solid rgba(56,189,248,0.18);margin-bottom:6px;">
@@ -20748,7 +20768,7 @@ actions.appendChild(delBtn);
             htmlOut += `
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span style="font-weight:800;color:#e2e8f0;font-size:0.84rem;">דופק באימונים</span>
+                  <span style="font-weight:800;color:#e2e8f0;font-size:0.84rem;">דופק באימונים (${allWorkouts.length})</span>
                   <span style="font-size:0.68rem;color:#94a3b8;">ממוצע / שיא BPM</span>
                 </div>
                 ${wkCards}
@@ -20763,22 +20783,18 @@ actions.appendChild(delBtn);
             panel.dataset.selectedIso = iso;
             const box = document.getElementById('gymyHrSelectedDayBox');
             if (box) box.innerHTML = buildDayDetail(iso);
-            const inp = document.getElementById('gymyHrDatePick');
-            if (inp && inp.value !== iso) inp.value = iso;
             panel.querySelectorAll('.gymy-hr-bar-day').forEach((b) => {
               b.style.background = b.dataset.iso === iso ? 'rgba(45,212,191,0.14)' : '';
               b.style.borderRadius = b.dataset.iso === iso ? '8px' : '';
             });
           };
-          const dp = document.getElementById('gymyHrDatePick');
-          if (dp) dp.addEventListener('change', () => selectDate(dp.value));
-          document.getElementById('gymyHrDayPrev')?.addEventListener('click', () => {
-            const idx = ascKeys.indexOf(selIso);
-            if (idx > 0) selectDate(ascKeys[idx - 1]);
+          document.getElementById('gymyHrFromPick')?.addEventListener('change', (ev) => {
+            panel.dataset.fromIso = ev.target.value;
+            loadAndRender();
           });
-          document.getElementById('gymyHrDayNext')?.addEventListener('click', () => {
-            const idx = ascKeys.indexOf(selIso);
-            if (idx >= 0 && idx < ascKeys.length - 1) selectDate(ascKeys[idx + 1]);
+          document.getElementById('gymyHrToPick')?.addEventListener('change', (ev) => {
+            panel.dataset.toIso = ev.target.value;
+            loadAndRender();
           });
           panel.querySelectorAll('.gymy-hr-bar-day').forEach((b) => {
             b.addEventListener('click', () => selectDate(b.dataset.iso));
@@ -20786,6 +20802,8 @@ actions.appendChild(delBtn);
           panel.querySelectorAll('.gymy-hr-rng-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
               panel.dataset.rangeDays = btn.dataset.days;
+              delete panel.dataset.fromIso;
+              delete panel.dataset.toIso;
               loadAndRender();
             });
           });
@@ -20914,6 +20932,7 @@ actions.appendChild(delBtn);
         if (ev.target && ev.target.id === 'gymyTmKeepBtn') {
           const choices = load();
           choices[active.id] = { action: 'keep', dateIso: active.dateIso, start: active.start, end: active.end };
+          if (typeof window._gymyLogNotif === 'function') window._gymyLogNotif({ type: 'choice', title: active.kind === 'cardio' ? 'תיעוד נדחה: ' + (active.label || 'אימון') : 'הליכון נשאר בצעדים', body: `${active.start}–${active.end} • הושאר בספירת הצעדים`, meta: Object.assign({}, active, { action: 'keep' }) });
           save(choices);
           if (typeof showToast === 'function') showToast(active.kind === 'cardio' ? 'נשמר — תמיד אפשר לתעד מאוחר יותר' : 'נשמר: צעדי ההליכון נשארים בספירה היומית');
           showNext();
@@ -20921,10 +20940,11 @@ actions.appendChild(delBtn);
           const cur = active;
           const choices = load();
           choices[cur.id] = { action: 'exclude', dateIso: cur.dateIso, start: cur.start, end: cur.end };
+          if (typeof window._gymyLogNotif === 'function') window._gymyLogNotif({ type: 'choice', title: 'צעדים נגרעו: ' + (cur.label || 'הליכון'), body: `${cur.start}–${cur.end} • נגרע למניעת כפילות ונפתח תיעוד`, meta: Object.assign({}, cur, { action: 'exclude' }) });
           save(choices);
           showNext();
           try {
-            if (typeof window._jimmyHealthConnect === 'function') window._jimmyHealthConnect(true);
+            if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') window._jimmyHealthConnect.syncNow(false, true, true);
             else if (typeof syncStepsFromHealthConnect === 'function') syncStepsFromHealthConnect(true);
           } catch (e) {}
           try {
@@ -20947,6 +20967,21 @@ actions.appendChild(delBtn);
       // 1. Live refresh of Health Connect & Battery badges in #permModalBg
       const refreshPermBadges = async () => {
         const hc = getHc();
+        const hcBtn = document.getElementById('permModalHcBadge');
+        if (hcBtn && hc && typeof hc.getTodaySteps === 'function') {
+          try {
+            const sr = await hc.getTodaySteps({ source: 'all' });
+            if (sr && sr.status === 'ok') {
+              hcBtn.textContent = 'מאושר ✓';
+              hcBtn.classList.remove('off');
+              hcBtn.classList.add('on');
+            } else {
+              hcBtn.textContent = 'אשר (לחץ)';
+              hcBtn.classList.remove('on');
+              hcBtn.classList.add('off');
+            }
+          } catch (e) {}
+        }
         const battBtn = document.getElementById('permModalBattBadge');
         if (battBtn && hc && typeof hc.getBatteryStatus === 'function') {
           try {
@@ -21050,11 +21085,19 @@ actions.appendChild(delBtn);
           pill.style.top = '16px';
           pill.textContent = '↻ מרענן נתונים...';
           try {
-            if (typeof window._jimmyHealthConnect === 'function') await window._jimmyHealthConnect(true);
+            if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') await window._jimmyHealthConnect.syncNow(false, true, true);
             else if (typeof syncStepsFromHealthConnect === 'function') await syncStepsFromHealthConnect(true);
           } catch (err) {}
           try { if (typeof render === 'function') render(); } catch (err) {}
-          pill.textContent = '✓ רוענן בהצלחה';
+          const _nowT = new Date();
+          const _hm = String(_nowT.getHours()).padStart(2,'0') + ':' + String(_nowT.getMinutes()).padStart(2,'0');
+          let _stLbl = '';
+          try {
+            const _d = (typeof getDayData === 'function' && typeof currentDateIso !== 'undefined') ? getDayData(currentDateIso) : null;
+            const _sc = Number(_d?.workouts?.steps?.count || 0);
+            if (_sc > 0) _stLbl = ' • ' + _sc.toLocaleString() + ' צעדים';
+          } catch (e2) {}
+          pill.textContent = '✓ עודכן (' + _hm + ')' + _stLbl;
           setTimeout(() => {
             pill.style.top = '-54px';
             refreshing = false;
@@ -21063,6 +21106,203 @@ actions.appendChild(delBtn);
           pill.style.top = '-54px';
         }
       }, { passive: true });
+    })();
+  </script>
+
+
+  <!-- v47: Facebook-style Notification Bell + Permanent Unlimited History Log -->
+  <style>
+    #gymyNotifBellBtn {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 12px;
+      z-index: 9500;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(45,212,191,0.38);
+      background: rgba(7,24,30,0.86);
+      backdrop-filter: blur(8px);
+      color: #e2e8f0;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.38);
+    }
+    #gymyNotifBadge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 99px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.64rem;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #07181e;
+    }
+    #gymyNotifDrawer {
+      position: fixed;
+      inset: 0;
+      z-index: 10120;
+      background: rgba(0,0,0,0.68);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    #gymyNotifDrawer.open { display: flex; }
+  </style>
+  <button type="button" id="gymyNotifBellBtn" aria-label="יומן התראות ותזכורות">
+    🔔<span id="gymyNotifBadge">0</span>
+  </button>
+  <div id="gymyNotifDrawer" role="dialog" aria-modal="true" aria-label="יומן התראות ותזכורות">
+    <div style="width:100%;max-width:460px;max-height:84vh;background:linear-gradient(170deg,#0b2229,#061318);border-top:1px solid rgba(45,212,191,0.4);border-radius:20px 20px 0 0;padding:16px;color:#e2e8f0;display:flex;flex-direction:column;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <div style="font-size:1.02rem;font-weight:800;color:#5eead4;">🔔 יומן התראות ותזכורות</div>
+          <div id="gymyNotifCountSub" style="font-size:0.72rem;color:#94a3b8;">היסטוריה מלאה ללא הגבלת זמן</div>
+        </div>
+        <button type="button" id="gymyNotifCloseBtn" style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;cursor:pointer;">✕</button>
+      </div>
+      <div id="gymyNotifList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:12px;"></div>
+    </div>
+  </div>
+  <script>
+    (function initGymyNotificationLog() {
+      const LOG_KEY = 'gymy_notif_log_v1';
+      const UNREAD_KEY = 'gymy_notif_unread_v1';
+      const loadLog = () => { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; } };
+      const saveLog = (arr) => { try { localStorage.setItem(LOG_KEY, JSON.stringify(arr)); } catch (e) {} };
+      const updateBadge = () => {
+        const badge = document.getElementById('gymyNotifBadge');
+        if (!badge) return;
+        const n = Number(localStorage.getItem(UNREAD_KEY) || '0');
+        if (n > 0) {
+          badge.textContent = n > 99 ? '99+' : String(n);
+          badge.style.display = 'flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      };
+
+      window._gymyLogNotif = (entry) => {
+        if (!entry || !entry.title) return;
+        const now = new Date();
+        const pad = (v) => String(v).padStart(2, '0');
+        const tsLabel = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} • ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const list = loadLog();
+        list.unshift({
+          id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          ts: Date.now(),
+          tsLabel,
+          type: entry.type || 'info',
+          title: String(entry.title),
+          body: String(entry.body || ''),
+          meta: entry.meta || null
+        });
+        saveLog(list);
+        try { localStorage.setItem(UNREAD_KEY, String(Number(localStorage.getItem(UNREAD_KEY) || '0') + 1)); } catch (e) {}
+        updateBadge();
+      };
+
+      const renderDrawer = () => {
+        const listEl = document.getElementById('gymyNotifList');
+        const subEl = document.getElementById('gymyNotifCountSub');
+        if (!listEl) return;
+        const list = loadLog();
+        if (subEl) subEl.textContent = `${list.length} התראות שמורות בהיסטוריה`;
+        if (!list.length) {
+          listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:28px 10px;font-size:0.84rem;">עוד לא התקבלו התראות. כל זיהוי אימון, החלטה ותזכורת יישמרו כאן אוטומטית עם תאריך ושעה.</div>';
+          return;
+        }
+        listEl.innerHTML = list.map((item) => {
+          const icon = item.type === 'treadmill' || item.type === 'cardio' ? '🏃' : (item.type === 'choice' ? '✅' : (item.type === 'supp' ? '💊' : '🔔'));
+          let actionsHtml = '';
+          if (item.meta && item.meta.id && item.meta.dateIso && item.meta.start && item.meta.end) {
+            actionsHtml = `
+              <div style="display:flex;gap:6px;margin-top:6px;">
+                <button type="button" class="gymy-nlog-act" data-act="exclude" data-nid="${item.id}" style="flex:1;padding:6px 8px;border-radius:8px;border:none;background:rgba(20,184,166,0.22);color:#5eead4;font-size:0.72rem;font-weight:700;cursor:pointer;">גרע מצעדים + תעד</button>
+                <button type="button" class="gymy-nlog-act" data-act="keep" data-nid="${item.id}" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:0.72rem;font-weight:700;cursor:pointer;">השאר בצעדים</button>
+              </div>
+            `;
+          }
+          return `
+            <div style="padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.68);border:1px solid rgba(148,163,184,0.18);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
+                <span style="font-weight:800;font-size:0.84rem;color:#f1f5f9;">${icon} ${item.title}</span>
+                <span style="font-size:0.68rem;color:#94a3b8;white-space:nowrap;">${item.tsLabel}</span>
+              </div>
+              ${item.body ? `<div style="font-size:0.76rem;color:#cbd5e1;line-height:1.4;">${item.body}</div>` : ''}
+              ${actionsHtml}
+            </div>
+          `;
+        }).join('');
+      };
+
+      // Also hook supplement reminder modal opens so every reminder is logged!
+      const suppModal = document.getElementById('suppActionModal');
+      if (suppModal) {
+        new MutationObserver(() => {
+          if (suppModal.classList.contains('open')) {
+            const t = document.getElementById('suppActTitle')?.textContent || 'תזכורת תוסף תזונה';
+            const s = document.getElementById('suppActSub')?.textContent || '';
+            window._gymyLogNotif({ type: 'supp', title: t, body: s });
+          }
+        }).observe(suppModal, { attributes: true, attributeFilter: ['class'] });
+      }
+
+      document.getElementById('gymyNotifBellBtn')?.addEventListener('click', () => {
+        const dr = document.getElementById('gymyNotifDrawer');
+        if (!dr) return;
+        localStorage.setItem(UNREAD_KEY, '0');
+        updateBadge();
+        renderDrawer();
+        dr.classList.add('open');
+      });
+
+      document.getElementById('gymyNotifCloseBtn')?.addEventListener('click', () => {
+        document.getElementById('gymyNotifDrawer')?.classList.remove('open');
+      });
+
+      document.getElementById('gymyNotifDrawer')?.addEventListener('click', (ev) => {
+        if (ev.target && ev.target.id === 'gymyNotifDrawer') {
+          ev.target.classList.remove('open');
+          return;
+        }
+        const btn = ev.target && ev.target.closest ? ev.target.closest('.gymy-nlog-act') : null;
+        if (!btn) return;
+        const nid = btn.dataset.nid;
+        const act = btn.dataset.act;
+        const list = loadLog();
+        const found = list.find((x) => x.id === nid);
+        if (!found || !found.meta) return;
+        try {
+          const choices = JSON.parse(localStorage.getItem('gymy_treadmill_choices_v1') || '{}');
+          choices[found.meta.id] = { action: act, dateIso: found.meta.dateIso, start: found.meta.start, end: found.meta.end };
+          localStorage.setItem('gymy_treadmill_choices_v1', JSON.stringify(choices));
+          if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') {
+            window._jimmyHealthConnect.syncNow(false, true, true);
+          }
+          if (typeof showToast === 'function') {
+            showToast(act === 'exclude' ? 'עודכן: צעדי האימון נגרעו' : 'עודכן: צעדי האימון הוחזרו לספירה');
+          }
+          if (act === 'exclude') {
+            document.getElementById('gymyNotifDrawer')?.classList.remove('open');
+            const cardioBtn = document.getElementById('openAiCardioBtn') || document.querySelector('[data-open-cardio]');
+            if (cardioBtn) cardioBtn.click();
+          }
+        } catch (e) {}
+      });
+
+      updateBadge();
     })();
   </script>
 

@@ -27,6 +27,8 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileInputStream;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -117,7 +119,7 @@ public class GymyHealthPlugin extends Plugin {
                 specific.putExtra(Intent.EXTRA_PACKAGE_NAME, getContext().getPackageName());
                 specific.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY);
                 specific.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(specific);
+                if (getActivity() != null) { specific.removeFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getActivity().startActivity(specific); } else { getContext().startActivity(specific); }
                 opened = true;
             } catch (Exception ignored) {}
             if (!opened) {
@@ -1080,6 +1082,33 @@ public class GymyHealthPlugin extends Plugin {
         String name = ipcName;
         String addr = ipcAddr;
         long ts = ipcTs;
+        try {
+            File f = new File(getContext().getFilesDir(), "hr_live_state.json");
+            if (f.exists() && f.length() > 2 && f.length() < 4096) {
+                FileInputStream fis = new FileInputStream(f);
+                byte[] buf = new byte[(int) f.length()];
+                int n = fis.read(buf);
+                fis.close();
+                if (n > 0) {
+                    JSONObject obj = new JSONObject(new String(buf, 0, n, "UTF-8"));
+                    long fTs = obj.optLong("ts", 0L);
+                    if (fTs >= ts) {
+                        conn = obj.optBoolean("connected", conn);
+                        bpm = obj.optInt("bpm", bpm);
+                        name = obj.optString("name", name);
+                        addr = obj.optString("addr", addr);
+                        ts = fTs;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        if (ipcTs == 0L) {
+            try {
+                Intent ping = new Intent(getContext(), GymyHrService.class);
+                ping.setAction(GymyHrService.ACTION_PING);
+                getContext().startService(ping);
+            } catch (Exception ignored) {}
+        }
         try {
             SharedPreferences prefs = getContext().getSharedPreferences("gymy_hr_fg_prefs", Context.MODE_PRIVATE);
             long pTs = prefs.getLong("live_ts", 0L);
