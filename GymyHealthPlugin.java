@@ -464,6 +464,7 @@ public class GymyHealthPlugin extends Plugin {
             final boolean exercisePermMissing,
             final int autoSessionCount,
             final JSArray excludedSessions,
+            final JSArray treadmillSessions,
             final PluginCall call) {
         ReadRecordsRequest<StepsRecord> req = new ReadRecordsRequest<>(
             JvmClassMappingKt.getKotlinClass(StepsRecord.class),
