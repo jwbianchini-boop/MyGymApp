@@ -435,19 +435,13 @@ public class GymyHealthPlugin extends Plugin {
             || type == ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE
             || type == ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL
             || type == ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER
-            || type == ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
-            || type == ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING
-            || type == ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS
-            || type == ExerciseSessionRecord.EXERCISE_TYPE_YOGA
-            || type == ExerciseSessionRecord.EXERCISE_TYPE_PILATES
             || type == ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE
-            || type == ExerciseSessionRecord.EXERCISE_TYPE_STRETCHING
-            || type == ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING
             || type == ExerciseSessionRecord.EXERCISE_TYPE_WHEELCHAIR;
     }
 
     private String getExerciseTypeLabel(int type) {
         if (type == ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL) return "אליפטי";
+        if (type == ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL) return "הליכון";
         if (type == ExerciseSessionRecord.EXERCISE_TYPE_BIKING) return "אופניים";
         if (type == ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY) return "אופני כושר";
         if (type == ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE) return "חתירה";
@@ -547,6 +541,7 @@ public class GymyHealthPlugin extends Plugin {
                 ret.put("autoSessionCount", autoSessionCount);
                 ret.put("exercisePermMissing", exercisePermMissing);
                 ret.put("excludedSessions", excludedSessions);
+                ret.put("treadmillSessions", treadmillSessions);
                 call.resolve(ret);
             }
         });
@@ -575,6 +570,7 @@ public class GymyHealthPlugin extends Plugin {
 
             final List<long[]> excl = new ArrayList<>();
             final JSArray excludedSessions = new JSArray();
+            final JSArray treadmillSessions = new JSArray();
             final DateTimeFormatter hmFmt = DateTimeFormatter.ofPattern("HH:mm");
             JSArray ranges = call.getArray("excludeRanges");
             if (ranges != null) {
@@ -598,7 +594,7 @@ public class GymyHealthPlugin extends Plugin {
 
             final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
             if (!includeSessions) {
-                computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, false, 0, excludedSessions, call);
+                computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, false, 0, excludedSessions, new JSArray(), call);
                 return;
             }
 
@@ -629,21 +625,45 @@ public class GymyHealthPlugin extends Plugin {
                         ReadRecordsResponse<ExerciseSessionRecord> er = (ReadRecordsResponse<ExerciseSessionRecord>) res;
                         if (er != null && er.getRecords() != null) {
                             for (ExerciseSessionRecord s : er.getRecords()) {
-                                if (isNonStepExerciseType(s.getExerciseType())) {
-                                    long sS = s.getStartTime().toEpochMilli();
-                                    long sE = s.getEndTime().toEpochMilli();
-                                    if (sE > sS) {
-                                        excl.add(new long[]{sS, sE});
-                                        autoCount++;
-                                        String t1 = s.getStartTime().atZone(zone).toLocalTime().format(hmFmt);
-                                        String t2 = s.getEndTime().atZone(zone).toLocalTime().format(hmFmt);
-                                        excludedSessions.put(getExerciseTypeLabel(s.getExerciseType()) + " " + t1 + "–" + t2);
-                                    }
+                                int exType = s.getExerciseType();
+                                long sS = s.getStartTime().toEpochMilli();
+                                long sE = s.getEndTime().toEpochMilli();
+                                if (sE <= sS) continue;
+                                String t1 = s.getStartTime().atZone(zone).toLocalTime().format(hmFmt);
+                                String t2 = s.getEndTime().atZone(zone).toLocalTime().format(hmFmt);
+                                if (isNonStepExerciseType(exType)) {
+                                    excl.add(new long[]{sS, sE});
+                                    autoCount++;
+                                    String lbl = getExerciseTypeLabel(exType);
+                                    excludedSessions.put(lbl + " " + t1 + "–" + t2);
+                                    JSObject cs = new JSObject();
+                                    cs.put("id", ld.toString() + "_" + sS + "_" + sE);
+                                    cs.put("kind", "cardio");
+                                    cs.put("label", lbl);
+                                    cs.put("dateIso", ld.toString());
+                                    cs.put("start", t1);
+                                    cs.put("end", t2);
+                                    cs.put("startMs", sS);
+                                    cs.put("endMs", sE);
+                                    cs.put("durationMin", Math.max(1, (int) Math.round((sE - sS) / 60000.0)));
+                                    treadmillSessions.put(cs);
+                                } else if (exType == ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL) {
+                                    JSObject tm = new JSObject();
+                                    tm.put("id", ld.toString() + "_" + sS + "_" + sE);
+                                    tm.put("kind", "treadmill");
+                                    tm.put("label", "הליכון");
+                                    tm.put("dateIso", ld.toString());
+                                    tm.put("start", t1);
+                                    tm.put("end", t2);
+                                    tm.put("startMs", sS);
+                                    tm.put("endMs", sE);
+                                    tm.put("durationMin", Math.max(1, (int) Math.round((sE - sS) / 60000.0)));
+                                    treadmillSessions.put(tm);
                                 }
                             }
                         }
                     }
-                    computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, permMissing, autoCount, excludedSessions, call);
+                    computeStepsExcludingWindows(client, start, end, source, ld.toString(), excl, permMissing, autoCount, excludedSessions, treadmillSessions, call);
                 }
             });
         } catch (Exception e) {
@@ -856,43 +876,9 @@ public class GymyHealthPlugin extends Plugin {
             final Instant now = Instant.now();
             final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
 
-            ReadRecordsRequest<HeartRateRecord> hrReq = new ReadRecordsRequest<>(
-                JvmClassMappingKt.getKotlinClass(HeartRateRecord.class),
-                TimeRangeFilter.between(start, now),
-                Collections.emptySet(),
-                false,
-                1000,
-                null
-            );
-            client.readRecords(hrReq, new Continuation<ReadRecordsResponse<HeartRateRecord>>() {
-                @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
-                @Override
-                @SuppressWarnings("unchecked")
-                public void resumeWith(Object res1) {
-                    final List<long[]> hrSamples = new ArrayList<>();
-                    if (res1 instanceof kotlin.Result.Failure) {
-                        Throwable err = ((kotlin.Result.Failure) res1).exception;
-                        String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
-                        JSObject ret = new JSObject();
-                        ret.put("available", true);
-                        ret.put("status", msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission") ? "permission_missing" : "error");
-                        ret.put("error", msg);
-                        call.resolve(ret);
-                        return;
-                    }
-                    ReadRecordsResponse<HeartRateRecord> hrResp = (ReadRecordsResponse<HeartRateRecord>) res1;
-                    if (hrResp != null && hrResp.getRecords() != null) {
-                        for (HeartRateRecord r : hrResp.getRecords()) {
-                            if (r.getSamples() == null) continue;
-                            for (HeartRateRecord.Sample s : r.getSamples()) {
-                                long bpm = s.getBeatsPerMinute();
-                                if (bpm > 25 && bpm < 250) {
-                                    hrSamples.add(new long[]{s.getTime().toEpochMilli(), bpm});
-                                }
-                            }
-                        }
-                    }
-
+            final List<long[]> hrSamples = new ArrayList<>();
+            fetchHrHistoryPage(client, start, now, null, 0, hrSamples, new Runnable() {
+                @Override public void run() {
                     ReadRecordsRequest<ExerciseSessionRecord> exReq = new ReadRecordsRequest<>(
                         JvmClassMappingKt.getKotlinClass(ExerciseSessionRecord.class),
                         TimeRangeFilter.between(start, now),
@@ -977,7 +963,7 @@ public class GymyHealthPlugin extends Plugin {
                         }
                     });
                 }
-            });
+            }, call);
         } catch (Exception e) {
             JSObject ret = new JSObject();
             ret.put("available", false);
@@ -985,6 +971,64 @@ public class GymyHealthPlugin extends Plugin {
             ret.put("error", String.valueOf(e.getMessage()));
             call.resolve(ret);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void fetchHrHistoryPage(
+            final HealthConnectClient client,
+            final Instant start,
+            final Instant now,
+            final String pageToken,
+            final int pageNum,
+            final List<long[]> hrSamples,
+            final Runnable onDone,
+            final PluginCall call) {
+        ReadRecordsRequest<HeartRateRecord> hrReq = new ReadRecordsRequest<>(
+            JvmClassMappingKt.getKotlinClass(HeartRateRecord.class),
+            TimeRangeFilter.between(start, now),
+            Collections.emptySet(),
+            false,
+            1000,
+            pageToken
+        );
+        client.readRecords(hrReq, new Continuation<ReadRecordsResponse<HeartRateRecord>>() {
+            @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+            @Override
+            public void resumeWith(Object res1) {
+                if (res1 instanceof kotlin.Result.Failure) {
+                    if (pageNum == 0) {
+                        Throwable err = ((kotlin.Result.Failure) res1).exception;
+                        String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
+                        JSObject ret = new JSObject();
+                        ret.put("available", true);
+                        ret.put("status", msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission") ? "permission_missing" : "error");
+                        ret.put("error", msg);
+                        call.resolve(ret);
+                        return;
+                    }
+                    onDone.run();
+                    return;
+                }
+                ReadRecordsResponse<HeartRateRecord> hrResp = (ReadRecordsResponse<HeartRateRecord>) res1;
+                if (hrResp != null && hrResp.getRecords() != null) {
+                    for (HeartRateRecord r : hrResp.getRecords()) {
+                        if (r.getSamples() == null) continue;
+                        for (HeartRateRecord.Sample s : r.getSamples()) {
+                            long bpm = s.getBeatsPerMinute();
+                            if (bpm > 25 && bpm < 250) {
+                                hrSamples.add(new long[]{s.getTime().toEpochMilli(), bpm});
+                            }
+                        }
+                    }
+                }
+                String nextTok = hrResp != null ? hrResp.getPageToken() : null;
+                if (nextTok != null && !nextTok.isEmpty() && pageNum < 14 && hrSamples.size() < 45000) {
+                    fetchHrHistoryPage(client, start, now, nextTok, pageNum + 1, hrSamples, onDone, call);
+                } else {
+                    onDone.run();
+                }
+            }
+        });
     }
 
     @PluginMethod
@@ -1042,9 +1086,23 @@ public class GymyHealthPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void requestBatteryExemption(PluginCall call) {
+    public void getBatteryStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        boolean ignored = true;
         try {
-            JSObject ret = new JSObject();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+                ignored = (pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName()));
+            }
+        } catch (Exception ignoredEx) {}
+        ret.put("ignored", ignored);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestBatteryExemption(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
                 String pkg = getContext().getPackageName();
@@ -1056,18 +1114,36 @@ public class GymyHealthPlugin extends Plugin {
                 }
                 Intent it = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
                 it.setData(Uri.parse("package:" + pkg));
-                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(it);
-                ret.put("ignored", false);
-                ret.put("opened", true);
-                call.resolve(ret);
-                return;
+                try {
+                    if (getActivity() != null) {
+                        getActivity().startActivity(it);
+                    } else {
+                        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        getContext().startActivity(it);
+                    }
+                    ret.put("ignored", false);
+                    ret.put("opened", true);
+                    call.resolve(ret);
+                    return;
+                } catch (Exception e1) {
+                    Intent fb = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                    if (getActivity() != null) {
+                        getActivity().startActivity(fb);
+                    } else {
+                        fb.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        getContext().startActivity(fb);
+                    }
+                    ret.put("ignored", false);
+                    ret.put("opened", true);
+                    ret.put("fallback", true);
+                    call.resolve(ret);
+                    return;
+                }
             }
             ret.put("ignored", true);
             ret.put("opened", false);
             call.resolve(ret);
         } catch (Exception e) {
-            JSObject ret = new JSObject();
             ret.put("ignored", false);
             ret.put("opened", false);
             ret.put("error", String.valueOf(e.getMessage()));
