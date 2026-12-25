@@ -1057,6 +1057,12 @@ public class GymyHealthPlugin extends Plugin {
             Intent it = new Intent(getContext(), GymyHrService.class);
             it.setAction(GymyHrService.ACTION_START);
             it.putExtra(GymyHrService.EXTRA_BPM, bpm);
+            String wTitle = call.getString("workoutTitle", "");
+            if (wTitle != null && !wTitle.isEmpty()) it.putExtra(GymyHrService.EXTRA_WORKOUT_TITLE, wTitle);
+            Long startMs = call.getLong("startEpochMs", 0L);
+            if (startMs != null && startMs > 0L) it.putExtra(GymyHrService.EXTRA_START_MS, startMs.longValue());
+            int wKcal = call.getInt("kcal", -1);
+            if (wKcal >= 0) it.putExtra(GymyHrService.EXTRA_KCAL, wKcal);
             it.putExtra(GymyHrService.EXTRA_NAME, devName != null ? devName : "");
             it.putExtra(GymyHrService.EXTRA_ADDR, devAddr != null ? devAddr : "");
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -1225,6 +1231,12 @@ public class GymyHealthPlugin extends Plugin {
             Intent it = new Intent(getContext(), GymyHrService.class);
             it.setAction(GymyHrService.ACTION_UPDATE);
             it.putExtra(GymyHrService.EXTRA_BPM, bpm);
+            String wTitle = call.getString("workoutTitle", "");
+            if (wTitle != null && !wTitle.isEmpty()) it.putExtra(GymyHrService.EXTRA_WORKOUT_TITLE, wTitle);
+            Long startMs = call.getLong("startEpochMs", 0L);
+            if (startMs != null && startMs > 0L) it.putExtra(GymyHrService.EXTRA_START_MS, startMs.longValue());
+            int wKcal = call.getInt("kcal", -1);
+            if (wKcal >= 0) it.putExtra(GymyHrService.EXTRA_KCAL, wKcal);
             it.putExtra(GymyHrService.EXTRA_NAME, devName != null ? devName : "");
             getContext().startService(it);
             JSObject ret = new JSObject();

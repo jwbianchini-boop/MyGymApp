@@ -43,6 +43,9 @@ public class GymyHrService extends Service {
     public static final String EXTRA_BPM = "bpm";
     public static final String EXTRA_NAME = "deviceName";
     public static final String EXTRA_ADDR = "deviceAddress";
+    public static final String EXTRA_WORKOUT_TITLE = "workoutTitle";
+    public static final String EXTRA_START_MS = "startEpochMs";
+    public static final String EXTRA_KCAL = "kcal";
 
     private static final String PREFS = "gymy_hr_fg_prefs";
     private static final String KEY_ADDR = "last_addr";
@@ -56,11 +59,17 @@ public class GymyHrService extends Service {
     public static volatile int latestBpm = 0;
     public static volatile String latestDeviceName = "";
     public static volatile String latestDeviceAddress = "";
+            workoutTitle = "";
+            workoutStartMs = 0L;
+            workoutKcal = 0;
     public static volatile long lastUpdateMs = 0L;
 
     private BluetoothGatt gatt = null;
     private long lastNotifMs = 0L;
     private boolean shouldStayConnected = false;
+    private volatile String workoutTitle = "";
+    private volatile long workoutStartMs = 0L;
+    private volatile int workoutKcal = 0;
     private int reconnectAttempts = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable reconnectRunnable = new Runnable() {
@@ -108,28 +117,42 @@ public class GymyHrService extends Service {
         }
         PendingIntent pi = PendingIntent.getActivity(this, 0, launch, flags);
 
+        String wLabel = (workoutTitle != null && !workoutTitle.trim().isEmpty()) ? workoutTitle.trim() : "אימון חי";
         String title;
         if (bpm > 0) {
-            title = "ג'ימי • " + bpm + " BPM";
+            title = "🔥 " + wLabel + " • ❤️ " + bpm + " BPM";
         } else if (conn) {
-            title = "ג'ימי • מחובר לדופק חי";
+            title = "🔥 " + wLabel + " • דופק חי מחובר";
+        } else if (latestDeviceAddress != null && !latestDeviceAddress.isEmpty()) {
+            title = "🔥 " + wLabel + " • מתחבר לשעון...";
         } else {
-            title = "ג'ימי • מתחבר מחדש לשעון...";
+            title = "🔥 " + wLabel;
         }
-        String sub = (devName != null && !devName.trim().isEmpty())
-            ? ("מכשיר: " + devName.trim())
-            : "חיבור רציף ברקע פעיל";
+        StringBuilder sub = new StringBuilder();
+        if (workoutKcal > 0) sub.append("~").append(workoutKcal).append(" קלוריות");
+        if (devName != null && !devName.trim().isEmpty()) {
+            if (sub.length() > 0) sub.append(" • ");
+            sub.append(devName.trim());
+        }
+        if (sub.length() == 0) sub.append("ג'ימי פועל ברקע");
 
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(title)
-            .setContentText(sub)
+            .setContentText(sub.toString())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setContentIntent(pi)
-            .build();
+            .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+            .setContentIntent(pi);
+
+        if (workoutStartMs > 0L) {
+            b.setWhen(workoutStartMs);
+            b.setShowWhen(true);
+            b.setUsesChronometer(true);
+        }
+        return b.build();
     }
 
     private void publishLiveState() {
@@ -334,6 +357,12 @@ public class GymyHrService extends Service {
         shouldStayConnected = true;
         if (intent != null) {
             int b = intent.getIntExtra(EXTRA_BPM, 0);
+            String wt = intent.getStringExtra(EXTRA_WORKOUT_TITLE);
+            if (wt != null && !wt.trim().isEmpty()) workoutTitle = wt.trim();
+            long sms = intent.getLongExtra(EXTRA_START_MS, 0L);
+            if (sms > 0L) workoutStartMs = sms;
+            int wk = intent.getIntExtra(EXTRA_KCAL, -1);
+            if (wk >= 0) workoutKcal = wk;
             if (b > 0) latestBpm = b;
             String n = intent.getStringExtra(EXTRA_NAME);
             if (n != null && !n.trim().isEmpty()) {
@@ -362,7 +391,13 @@ public class GymyHrService extends Service {
         }
 
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+            try {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+            } catch (Throwable t) {
+                try {
+                    startForeground(NOTIF_ID, notif);
+                } catch (Throwable ignored) {}
+            }
         } else {
             startForeground(NOTIF_ID, notif);
         }
