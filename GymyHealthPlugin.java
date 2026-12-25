@@ -1,6 +1,14 @@
 package com.gymy.app;
 
 import android.content.Intent;
+import android.provider.Settings;
+import android.os.PowerManager;
+import android.os.Build;
+import android.net.Uri;
+import android.content.SharedPreferences;
+import android.content.IntentFilter;
+import android.content.Context;
+import android.content.BroadcastReceiver;
 import androidx.health.connect.client.HealthConnectClient;
 import androidx.health.connect.client.aggregate.AggregationResult;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
@@ -39,6 +47,48 @@ import kotlin.jvm.JvmClassMappingKt;
 
 @CapacitorPlugin(name = "GymyHealth")
 public class GymyHealthPlugin extends Plugin {
+    private volatile boolean ipcConn = false;
+    private volatile int ipcBpm = 0;
+    private volatile String ipcName = "";
+    private volatile String ipcAddr = "";
+    private volatile long ipcTs = 0L;
+    private BroadcastReceiver hrReceiver = null;
+
+    @Override
+    public void load() {
+        super.load();
+        try {
+            hrReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context ctx, Intent it) {
+                    if (it == null) return;
+                    ipcConn = it.getBooleanExtra(GymyHrService.EXTRA_CONN, false);
+                    ipcBpm = it.getIntExtra(GymyHrService.EXTRA_BPM, 0);
+                    String n = it.getStringExtra(GymyHrService.EXTRA_NAME);
+                    String a = it.getStringExtra(GymyHrService.EXTRA_ADDR);
+                    if (n != null) ipcName = n;
+                    if (a != null) ipcAddr = a;
+                    ipcTs = it.getLongExtra(GymyHrService.EXTRA_TS, System.currentTimeMillis());
+                }
+            };
+            IntentFilter flt = new IntentFilter(GymyHrService.ACTION_LIVE_UPDATE);
+            if (Build.VERSION.SDK_INT >= 33) {
+                getContext().registerReceiver(hrReceiver, flt, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                getContext().registerReceiver(hrReceiver, flt);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (hrReceiver != null) {
+            try { getContext().unregisterReceiver(hrReceiver); } catch (Exception ignored) {}
+            hrReceiver = null;
+        }
+        super.handleOnDestroy();
+    }
+
 
     private boolean isPhoneOrigin(String pkg) {
         if (pkg == null || pkg.isEmpty()) return false;
@@ -810,8 +860,8 @@ public class GymyHealthPlugin extends Plugin {
                 JvmClassMappingKt.getKotlinClass(HeartRateRecord.class),
                 TimeRangeFilter.between(start, now),
                 Collections.emptySet(),
-                true,
-                2000,
+                false,
+                1000,
                 null
             );
             client.readRecords(hrReq, new Continuation<ReadRecordsResponse<HeartRateRecord>>() {
@@ -847,7 +897,7 @@ public class GymyHealthPlugin extends Plugin {
                         JvmClassMappingKt.getKotlinClass(ExerciseSessionRecord.class),
                         TimeRangeFilter.between(start, now),
                         Collections.emptySet(),
-                        true,
+                        false,
                         500,
                         null
                     );
@@ -866,7 +916,7 @@ public class GymyHealthPlugin extends Plugin {
                                 JvmClassMappingKt.getKotlinClass(RestingHeartRateRecord.class),
                                 TimeRangeFilter.between(start, now),
                                 Collections.emptySet(),
-                                true,
+                                false,
                                 200,
                                 null
                             );
@@ -896,7 +946,7 @@ public class GymyHealthPlugin extends Plugin {
                                         JvmClassMappingKt.getKotlinClass(SleepSessionRecord.class),
                                         TimeRangeFilter.between(start, now),
                                         Collections.emptySet(),
-                                        true,
+                                        false,
                                         200,
                                         null
                                     );
@@ -966,13 +1016,63 @@ public class GymyHealthPlugin extends Plugin {
 
     @PluginMethod
     public void getLiveHrState(PluginCall call) {
+        boolean conn = ipcConn;
+        int bpm = ipcBpm;
+        String name = ipcName;
+        String addr = ipcAddr;
+        long ts = ipcTs;
+        try {
+            SharedPreferences prefs = getContext().getSharedPreferences("gymy_hr_fg_prefs", Context.MODE_PRIVATE);
+            long pTs = prefs.getLong("live_ts", 0L);
+            if (pTs >= ts) {
+                conn = prefs.getBoolean("live_conn", conn);
+                bpm = prefs.getInt("live_bpm", bpm);
+                name = prefs.getString("live_name", name);
+                addr = prefs.getString("live_addr", addr);
+                ts = pTs;
+            }
+        } catch (Exception ignored) {}
         JSObject ret = new JSObject();
-        ret.put("connected", GymyHrService.isConnected);
-        ret.put("bpm", GymyHrService.latestBpm);
-        ret.put("deviceName", GymyHrService.latestDeviceName != null ? GymyHrService.latestDeviceName : "");
-        ret.put("deviceAddress", GymyHrService.latestDeviceAddress != null ? GymyHrService.latestDeviceAddress : "");
-        ret.put("lastUpdateMs", GymyHrService.lastUpdateMs);
+        ret.put("connected", conn);
+        ret.put("bpm", bpm);
+        ret.put("deviceName", name != null ? name : "");
+        ret.put("deviceAddress", addr != null ? addr : "");
+        ret.put("lastUpdateMs", ts);
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestBatteryExemption(PluginCall call) {
+        try {
+            JSObject ret = new JSObject();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+                String pkg = getContext().getPackageName();
+                if (pm != null && pm.isIgnoringBatteryOptimizations(pkg)) {
+                    ret.put("ignored", true);
+                    ret.put("opened", false);
+                    call.resolve(ret);
+                    return;
+                }
+                Intent it = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                it.setData(Uri.parse("package:" + pkg));
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(it);
+                ret.put("ignored", false);
+                ret.put("opened", true);
+                call.resolve(ret);
+                return;
+            }
+            ret.put("ignored", true);
+            ret.put("opened", false);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("ignored", false);
+            ret.put("opened", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
     }
 
     @PluginMethod
@@ -1067,6 +1167,24 @@ public class GymyHealthPlugin extends Plugin {
             JSObject ret = new JSObject();
             ret.put("vibrated", false);
             ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        try {
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    try { getActivity().finish(); } catch (Exception ignored) {}
+                });
+            }
+            JSObject ret = new JSObject();
+            ret.put("ok", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("ok", false);
             call.resolve(ret);
         }
     }

@@ -8433,7 +8433,7 @@
     <div class="sm-drill-body" id="smDrillBody">
       <div class="sm-drill-hero">
         <div class="sm-drill-big" id="smDrillBig">—</div>
-        <div class="sm-drill-sub" id="smDrillSub">—</div>
+        <div class="sm-drill-sub" id="smDrillSub" style="white-space:pre-line;line-height:1.55;">—</div>
         <div class="sm-drill-delta" id="smDrillDelta" style="display:none;"></div>
       </div>
       <div class="sm-drill-bars-card">
@@ -18116,8 +18116,10 @@ actions.appendChild(delBtn);
             const k = Math.round(Number(stObj.calories) || 0);
             let sub = `~${fmtNum(k)} קלוריות שנשרפו`;
             if (gh > 0 && raw > 0) {
-              const sTxt = sess.length ? ` (${sess.join(', ')})` : '';
-              sub += ` • ${fmtNum(raw)} גולמי − ${fmtNum(gh)} באימון${sTxt} = ${fmtNum(c)} נטו`;
+              sub += `\n${fmtNum(raw)} סה״כ מהשעון − ${fmtNum(gh)} באימון = ${fmtNum(c)} הליכה`;
+              if (sess.length) {
+                sub += `\nנוכו: ${sess.join(', ')}`;
+              }
             }
             return { val: c, txt: fmtNum(c), sub };
           }
@@ -18397,7 +18399,15 @@ actions.appendChild(delBtn);
         const prev = Number(day.workouts.steps.count) || 0;
         const prevSrc = day.workouts.steps.source || '';
         const srcChanged = sourceUsed && prevSrc && sourceUsed !== prevSrc;
-        if (!forceReplace && !srcChanged && net <= prev && prev > 0) return false;
+        if (!forceReplace && !srcChanged && net <= prev && prev > 0) {
+          if (Array.isArray(excludedSessions) && excludedSessions.length > 0) {
+            day.workouts.steps.excludedSessions = excludedSessions;
+            if (raw > 0) day.workouts.steps.rawCount = raw;
+            if (ghost > 0) day.workouts.steps.ghostDeducted = ghost;
+            return true;
+          }
+          return false;
+        }
         if (raw <= 0 && !forceReplace && !srcChanged) return false;
         const wKg = (typeof getLatestWeightKg === 'function') ? getLatestWeightKg() : 75;
         day.workouts.steps.rawCount = raw;
@@ -18625,6 +18635,12 @@ actions.appendChild(delBtn);
             const sr = await hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '', deviceAddress: nativeDeviceId || '' });
             if (sr && sr.started) {
               if (typeof showToast === 'function') showToast('✓ דופק חי מחובר');
+              try {
+                if (!localStorage.getItem('gymy_batt_prompted_v1') && typeof hc.requestBatteryExemption === 'function') {
+                  localStorage.setItem('gymy_batt_prompted_v1', '1');
+                  await hc.requestBatteryExemption();
+                }
+              } catch (e) {}
             } else if (sr && sr.error && typeof showToast === 'function') {
               showToast('שגיאת שירות רקע: ' + sr.error);
             }
@@ -20392,6 +20408,8 @@ actions.appendChild(delBtn);
         const now = Date.now();
         if (now - _lastBackTs < 2000) {
           try {
+            const hc = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth;
+            if (hc && typeof hc.exitApp === 'function') { hc.exitApp(); return; }
             const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
             if (app && typeof app.exitApp === 'function') app.exitApp();
           } catch (e) {}
@@ -20400,6 +20418,7 @@ actions.appendChild(delBtn);
         _lastBackTs = now;
         if (typeof showToast === 'function') showToast('לחץ שוב ליציאה');
       };
+      window._gymyHandleBack = handleBack;
 
       // Capacitor Native backButton event
       const attachCapBack = () => {
@@ -20533,6 +20552,18 @@ actions.appendChild(delBtn);
         panel.innerHTML = '<div style="opacity:0.75;text-align:center;">טוען היסטוריית דופק (14 ימים אחרונים)...</div>';
         try {
           const res = await hc.getHeartRateHistory({ days: 14 });
+          if (res && res.status === 'ok' && res.days) {
+            try {
+              const dailyStore = JSON.parse(localStorage.getItem('jimmy_hr_daily_v1') || '{}');
+              Object.keys(res.days).forEach((iso) => {
+                const dd = res.days[iso];
+                if (dd && dd.avgBpm > 0) {
+                  dailyStore[iso] = { avg: dd.avgBpm, min: dd.minBpm || dd.avgBpm, max: dd.maxBpm || dd.avgBpm, n: dd.samples || 1 };
+                }
+              });
+              localStorage.setItem('jimmy_hr_daily_v1', JSON.stringify(dailyStore));
+            } catch (e) {}
+          }
           if (!res || res.status !== 'ok' || !res.days) {
             panel.innerHTML = '<div style="color:#fda4af;text-align:center;">אין עדיין גישת דופק ב-Health Connect או שאין נתונים</div>';
             return;

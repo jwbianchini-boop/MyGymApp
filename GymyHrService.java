@@ -34,6 +34,9 @@ public class GymyHrService extends Service {
     public static final String ACTION_START = "com.gymy.app.HR_START";
     public static final String ACTION_UPDATE = "com.gymy.app.HR_UPDATE";
     public static final String ACTION_STOP = "com.gymy.app.HR_STOP";
+    public static final String ACTION_LIVE_UPDATE = "com.gymy.app.HR_LIVE_UPDATE";
+    public static final String EXTRA_CONN = "connected";
+    public static final String EXTRA_TS = "ts";
     public static final String EXTRA_BPM = "bpm";
     public static final String EXTRA_NAME = "deviceName";
     public static final String EXTRA_ADDR = "deviceAddress";
@@ -126,7 +129,32 @@ public class GymyHrService extends Service {
             .build();
     }
 
+    private void publishLiveState() {
+        long now = System.currentTimeMillis();
+        try {
+            SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            prefs.edit()
+                .putBoolean("live_conn", isConnected)
+                .putInt("live_bpm", latestBpm)
+                .putString("live_name", latestDeviceName != null ? latestDeviceName : "")
+                .putString("live_addr", latestDeviceAddress != null ? latestDeviceAddress : "")
+                .putLong("live_ts", now)
+                .commit();
+        } catch (Exception ignored) {}
+        try {
+            Intent bi = new Intent(ACTION_LIVE_UPDATE);
+            bi.setPackage(getPackageName());
+            bi.putExtra(EXTRA_CONN, isConnected);
+            bi.putExtra(EXTRA_BPM, latestBpm);
+            bi.putExtra(EXTRA_NAME, latestDeviceName != null ? latestDeviceName : "");
+            bi.putExtra(EXTRA_ADDR, latestDeviceAddress != null ? latestDeviceAddress : "");
+            bi.putExtra(EXTRA_TS, now);
+            sendBroadcast(bi);
+        } catch (Exception ignored) {}
+    }
+
     private void refreshNotif(boolean force) {
+        publishLiveState();
         long now = System.currentTimeMillis();
         if (!force && (now - lastNotifMs) < 1200L) return;
         lastNotifMs = now;
