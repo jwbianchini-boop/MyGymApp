@@ -317,4 +317,65 @@ public class GymyHealthPlugin extends Plugin {
             call.resolve(ret);
         }
     }
+
+    @PluginMethod
+    public void startHrService(PluginCall call) {
+        try {
+            int bpm = call.getInt("bpm", 0);
+            String devName = call.getString("deviceName", "");
+            Intent it = new Intent(getContext(), GymyHrService.class);
+            it.setAction(GymyHrService.ACTION_START);
+            it.putExtra(GymyHrService.EXTRA_BPM, bpm);
+            it.putExtra(GymyHrService.EXTRA_NAME, devName != null ? devName : "");
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                getContext().startForegroundService(it);
+            } else {
+                getContext().startService(it);
+            }
+            JSObject ret = new JSObject();
+            ret.put("started", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("started", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void updateHrService(PluginCall call) {
+        try {
+            int bpm = call.getInt("bpm", 0);
+            String devName = call.getString("deviceName", "");
+            Intent it = new Intent(getContext(), GymyHrService.class);
+            it.setAction(GymyHrService.ACTION_UPDATE);
+            it.putExtra(GymyHrService.EXTRA_BPM, bpm);
+            it.putExtra(GymyHrService.EXTRA_NAME, devName != null ? devName : "");
+            getContext().startService(it);
+            JSObject ret = new JSObject();
+            ret.put("updated", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("updated", false);
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void stopHrService(PluginCall call) {
+        try {
+            Intent it = new Intent(getContext(), GymyHrService.class);
+            it.setAction(GymyHrService.ACTION_STOP);
+            getContext().startService(it);
+            JSObject ret = new JSObject();
+            ret.put("stopped", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("stopped", false);
+            call.resolve(ret);
+        }
+    }
 }

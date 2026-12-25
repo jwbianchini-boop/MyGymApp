@@ -6607,6 +6607,30 @@
       box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
       color: #0f766e;
     }
+  
+    /* v28: Larger, crisp side avatar boxes next to chat messages */
+    .ai-msg-row .ai-bubble {
+      max-width: calc(100% - 76px) !important;
+    }
+    .ai-avatar-col {
+      flex: 0 0 68px !important;
+      width: 68px !important;
+      gap: 4px !important;
+    }
+    .ai-avatar-box {
+      width: 64px !important;
+      height: 64px !important;
+      border-radius: 16px !important;
+      border-width: 2px !important;
+    }
+    .ai-avatar-box img.mascot-img {
+      object-fit: cover !important;
+      padding: 0 !important;
+    }
+    .ai-avatar-name {
+      font-size: 0.76rem !important;
+      max-width: 72px !important;
+    }
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -12051,6 +12075,7 @@
         const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'לא התקבלה תשובה.';
         const { cleanText, actionData } = parseActionJson(rawText);
         history.push({ role: 'model', text: cleanText || 'הנה החישוב:', rawModelText: rawText, actionData });
+        if (typeof window._gymyAiReplyDone === 'function') window._gymyAiReplyDone();
       } catch (err) {
         const em = err?.message || '';
         const friendly = (/failed to fetch|networkerror/i.test(em) && window.__IS_PRIVATE_PREVIEW__)
@@ -17657,9 +17682,15 @@ actions.appendChild(delBtn);
         const stCnt = document.getElementById('smStepsCount');
         const stKcal = document.getElementById('smStepsKcal');
 
-        // Latest cardio
+        // Anchor cardio & strength lookups to the currently viewed day (<= cur)
+        let _qMaxIdx = safeDays.length - 1;
+        if (cur && cur.date) {
+          const _ci = safeDays.findIndex((d) => d && d.date === cur.date);
+          if (_ci >= 0) _qMaxIdx = _ci;
+        }
+        // Latest cardio up to viewed day
         let foundCardio = null;
-        for (let i = safeDays.length - 1; i >= 0; i--) {
+        for (let i = _qMaxIdx; i >= 0; i--) {
           const d = safeDays[i];
           const c2 = d?.workouts?.cardio2;
           const c1 = d?.workouts?.cardio1;
@@ -17684,7 +17715,7 @@ actions.appendChild(delBtn);
 
         // Latest strength
         let foundStr = null;
-        for (let i = safeDays.length - 1; i >= 0; i--) {
+        for (let i = _qMaxIdx; i >= 0; i--) {
           const d = safeDays[i];
           const st = d?.workouts?.strength;
           if (st && ((Number(st.calories) || 0) > 0 || (st.desc || '').trim())) { foundStr = { date: d.date, w: st }; break; }
@@ -18228,7 +18259,20 @@ actions.appendChild(delBtn);
       let nativeSum = 0, nativeCount = 0, nativeMax = 0;
       const nativeSubs = new Set();
 
+      let _lastFgUpdAt = 0;
       const emitNativeHr = () => {
+        if (nativeConnected && nativeBpm > 0) {
+          const _nowFg = Date.now();
+          if (_nowFg - _lastFgUpdAt > 3000) {
+            _lastFgUpdAt = _nowFg;
+            try {
+              const hc = getPlugins().GymyHealth;
+              if (hc && typeof hc.updateHrService === 'function') {
+                hc.updateHrService({ bpm: nativeBpm, deviceName: nativeDeviceName || '' });
+              }
+            } catch (e) {}
+          }
+        }
         const info = { connected: nativeConnected, bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName };
         nativeSubs.forEach((fn) => { try { fn(info); } catch (e) {} });
         const bpmEls = ['smHrBpm', 'lwHrBpm', 'lsHrBpm'];
@@ -18272,6 +18316,12 @@ actions.appendChild(delBtn);
           }
         );
         nativeConnected = true;
+        try {
+          const hc = getPlugins().GymyHealth;
+          if (hc && typeof hc.startHrService === 'function') {
+            hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '' });
+          }
+        } catch (e) {}
         emitNativeHr();
       };
 
@@ -18316,6 +18366,10 @@ actions.appendChild(delBtn);
           try { await ble.disconnect({ deviceId: nativeDeviceId }); } catch (e) {}
           nativeConnected = false; nativeDeviceId = ''; nativeBpm = 0;
           try { localStorage.removeItem('jimmy_ble_hr_device_id_v1'); } catch (e) {}
+          try {
+            const hc = getPlugins().GymyHealth;
+            if (hc && typeof hc.stopHrService === 'function') hc.stopHrService();
+          } catch (e) {}
           emitNativeHr();
           if (typeof showToast === 'function') showToast('שעון הדופק נותק');
           return;
@@ -19364,16 +19418,64 @@ actions.appendChild(delBtn);
 
   <script>
     (function () {
-      // Gentle haptic pulse when AI reply begins
-      window._gymyAiReplyHaptic = () => {
+      // v28: Unlock Web Audio context on user send so Android WebView plays the bell chime
+      window._gymyAudioCtx = null;
+      window._gymyUnlockBell = () => {
         try {
-          if (window.Capacitor?.Plugins?.Haptics?.impact) {
-            window.Capacitor.Plugins.Haptics.impact({ style: 'LIGHT' });
-            return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!window._gymyAudioCtx) window._gymyAudioCtx = new AC();
+          if (window._gymyAudioCtx.state === 'suspended') {
+            window._gymyAudioCtx.resume().catch(() => {});
           }
         } catch (e) {}
-        try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
       };
+      window._gymyPlayBellChime = () => {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!window._gymyAudioCtx) window._gymyAudioCtx = new AC();
+          const ctx = window._gymyAudioCtx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const now = ctx.currentTime;
+          // Bright harmonic two-note crystal bell chime (D6 -> A6)
+          const notes = [
+            { f: 1174.66, t: 0.0, d: 0.55, g: 0.16, type: 'sine' },
+            { f: 2349.32, t: 0.0, d: 0.35, g: 0.06, type: 'triangle' },
+            { f: 1760.00, t: 0.11, d: 0.65, g: 0.14, type: 'sine' },
+            { f: 3520.00, t: 0.11, d: 0.38, g: 0.04, type: 'triangle' }
+          ];
+          notes.forEach((n) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = n.type;
+            osc.frequency.setValueAtTime(n.f, now + n.t);
+            gain.gain.setValueAtTime(0.0001, now + n.t);
+            gain.gain.exponentialRampToValueAtTime(n.g, now + n.t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.t);
+            osc.stop(now + n.t + n.d + 0.02);
+          });
+        } catch (e) {}
+      };
+      // Real double-pulse vibration + bell chime when AI reply is ready
+      window._gymyAiReplyDone = () => {
+        try {
+          if (navigator.vibrate) navigator.vibrate([50, 60, 80]);
+        } catch (e) {}
+        try {
+          if (window.Capacitor?.Plugins?.Haptics?.notification) {
+            window.Capacitor.Plugins.Haptics.notification({ type: 'SUCCESS' });
+          } else if (window.Capacitor?.Plugins?.Haptics?.impact) {
+            window.Capacitor.Plugins.Haptics.impact({ style: 'MEDIUM' });
+          }
+        } catch (e) {}
+        window._gymyPlayBellChime();
+      };
+      // Keep alias safe; unlock audio when sending begins
+      window._gymyAiReplyHaptic = () => { window._gymyUnlockBell(); };
 
       // Persist daily HR min/avg/max for Weekly HR chart
       const HR_DAILY_KEY = 'jimmy_hr_daily_stats_v1';
