@@ -29,8 +29,12 @@ jobs:
           cp icon-*.png www/ || true
           cp chat-*.png www/ || true
           npm install --no-audit --no-fund
+          npm install --no-audit --no-fund \
+            @capacitor-firebase/authentication@^6.0.0
           npx cap add android
           npx cap sync android
+          echo "--- REGISTERED PLUGINS ---"
+          cat android/app/src/main/assets/capacitor.plugins.json
 
       - name: Configure Plugin, Health, Signing & Auth
         run: |
