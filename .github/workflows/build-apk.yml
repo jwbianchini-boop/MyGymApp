@@ -36,14 +36,15 @@ jobs:
           echo "--- REGISTERED PLUGINS ---"
           cat android/app/src/main/assets/capacitor.plugins.json
 
-      - name: Configure Plugin, Health, Signing & Auth
+      - name: Configure Plugin, Health, Icons & Auth
         run: |
           DEST=android/app/src/main/java/com/gymy/app
           mkdir -p "$DEST"
           cp GymyHealthPlugin.java "$DEST/"
           cp gymy-debug.keystore android/app/
+          python3 -m pip install -q pillow || true
           python3 - << 'PY'
-          import os, re
+          import os, re, shutil
 
           dest = "android/app/src/main/java/com/gymy/app"
           ma = dest + "/MainActivity.java"
@@ -182,6 +183,28 @@ jobs:
               )
               s = s.replace("</resources>", tag, 1)
               open(sp, "w").write(s)
+
+          res = "android/app/src/main/res"
+          anydpi = res + "/mipmap-anydpi-v26"
+          if os.path.exists("icon-512.png"):
+              from PIL import Image
+              im = Image.open("icon-512.png").convert("RGBA")
+              if os.path.exists(anydpi):
+                  shutil.rmtree(anydpi)
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
+              for folder, sz in sizes.items():
+                  d = res + "/" + folder
+                  os.makedirs(d, exist_ok=True)
+                  r = im.resize((sz, sz), Image.LANCZOS)
+                  r.save(d + "/ic_launcher.png")
+                  r.save(d + "/ic_launcher_round.png")
+                  r.save(d + "/ic_launcher_foreground.png")
           PY
 
       - name: Build APK
