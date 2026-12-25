@@ -17429,6 +17429,59 @@
         return 0;
       };
 
+      let _bleReconnecting = false;
+      let _bleLastReconnectAt = 0;
+
+      const _attachNativeHrNotifications = async (ble, devId) => {
+        await ble.connect({ deviceId: devId }, () => {
+          nativeConnected = false; nativeBpm = 0; emitNativeHr();
+        });
+        await ble.startNotifications(
+          { deviceId: devId, service: HR_SVC, characteristic: HR_CHR },
+          (value) => {
+            const bpm = parseNativeHrData(value);
+            if (bpm >= 30 && bpm <= 240) {
+              nativeBpm = bpm;
+              nativeSum += bpm; nativeCount += 1;
+              if (bpm > nativeMax) nativeMax = bpm;
+              emitNativeHr();
+            }
+          }
+        );
+        nativeConnected = true;
+        emitNativeHr();
+      };
+
+      const nativeBleAutoReconnect = async () => {
+        if (nativeConnected || _bleReconnecting) return false;
+        const nowTs = Date.now();
+        if (nowTs - _bleLastReconnectAt < 15000) return false;
+        let savedId = '';
+        let savedName = '';
+        try {
+          savedId = localStorage.getItem('jimmy_ble_hr_device_id_v1') || '';
+          savedName = localStorage.getItem('jimmy_ble_hr_device_name_v1') || '';
+        } catch (e) {}
+        if (!savedId) return false;
+        const ble = getPlugins().BluetoothLe;
+        if (!ble) return false;
+        _bleReconnecting = true;
+        _bleLastReconnectAt = nowTs;
+        try {
+          await ble.initialize({ androidNeverForLocation: true });
+          nativeDeviceId = savedId;
+          nativeDeviceName = savedName || 'שעון דופק';
+          await _attachNativeHrNotifications(ble, savedId);
+          return true;
+        } catch (e) {
+          nativeConnected = false;
+          emitNativeHr();
+          return false;
+        } finally {
+          _bleReconnecting = false;
+        }
+      };
+
       const nativeBleConnect = async (scanAll = false) => {
         const ble = getPlugins().BluetoothLe;
         if (!ble) {
@@ -17439,6 +17492,7 @@
           try { await ble.stopNotifications({ deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR }); } catch (e) {}
           try { await ble.disconnect({ deviceId: nativeDeviceId }); } catch (e) {}
           nativeConnected = false; nativeDeviceId = ''; nativeBpm = 0;
+          try { localStorage.removeItem('jimmy_ble_hr_device_id_v1'); } catch (e) {}
           emitNativeHr();
           if (typeof showToast === 'function') showToast('שעון הדופק נותק');
           return;
@@ -17450,29 +17504,42 @@
           if (!dev || !dev.deviceId) return;
           nativeDeviceId = dev.deviceId;
           nativeDeviceName = dev.name || 'שעון דופק';
-          try { localStorage.setItem('jimmy_ble_hr_device_name_v1', nativeDeviceName); } catch (e) {}
-          await ble.connect({ deviceId: nativeDeviceId }, () => {
-            nativeConnected = false; nativeBpm = 0; emitNativeHr();
-          });
-          await ble.startNotifications(
-            { deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR },
-            (value) => {
-              const bpm = parseNativeHrData(value);
-              if (bpm >= 30 && bpm <= 240) {
-                nativeBpm = bpm;
-                nativeSum += bpm; nativeCount += 1;
-                if (bpm > nativeMax) nativeMax = bpm;
-                emitNativeHr();
-              }
-            }
-          );
-          nativeConnected = true;
-          emitNativeHr();
+          try {
+            localStorage.setItem('jimmy_ble_hr_device_id_v1', nativeDeviceId);
+            localStorage.setItem('jimmy_ble_hr_device_name_v1', nativeDeviceName);
+          } catch (e) {}
+          await _attachNativeHrNotifications(ble, nativeDeviceId);
           if (typeof showToast === 'function') showToast(`❤️ מחובר חי (נייטיבי) ל-${nativeDeviceName}`);
         } catch (e) {
           nativeConnected = false; emitNativeHr();
           if (typeof showToast === 'function') showToast('לא התחבר — ודא ש-Share heart rate פעיל בשעון ושהרשאת Bluetooth מאושרת');
         }
+      };
+
+      const syncNativeHeartRate24h = async () => {
+        const hc = getPlugins().GymyHealth;
+        if (!hc || !hc.getHeartRate24h) return false;
+        try {
+          const res = await hc.getHeartRate24h({ hours: 24 });
+          if (res && res.status === 'ok' && res.count > 0) {
+            const payload = {
+              ts: Date.now(),
+              count: res.count,
+              min: res.min,
+              max: res.max,
+              avg: res.avg,
+              samples: Array.isArray(res.samples) ? res.samples : []
+            };
+            window._jimmyRetroHr24 = payload;
+            try { localStorage.setItem('jimmy_retro_hr_24_v1', JSON.stringify(payload)); } catch (e) {}
+            const stEl = document.getElementById('smHrStatus');
+            if (stEl && !nativeConnected) {
+              stEl.textContent = `רטרו 24ש': ${res.min}–${res.max} (ממוצע ${res.avg})`;
+            }
+            return true;
+          }
+        } catch (e) {}
+        return false;
       };
 
       // C. Override window._jimmyBleHr & window._jimmyLiveNotif ONLY inside Native APK
@@ -17538,11 +17605,24 @@
               }
             };
           }
+          if (pl.BluetoothLe) {
+            setTimeout(() => nativeBleAutoReconnect(), 2200);
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible') nativeBleAutoReconnect();
+            });
+          }
           if (pl.GymyHealth) {
             syncNativeSteps(false);
-            setInterval(() => syncNativeSteps(false), 60000);
+            syncNativeHeartRate24h();
+            setInterval(() => {
+              syncNativeSteps(false);
+              syncNativeHeartRate24h();
+            }, 60000);
             document.addEventListener('visibilitychange', () => {
-              if (document.visibilityState === 'visible') syncNativeSteps(false);
+              if (document.visibilityState === 'visible') {
+                syncNativeSteps(false);
+                syncNativeHeartRate24h();
+              }
             });
           }
           // Update Settings Permissions badges cleanly in Native APK

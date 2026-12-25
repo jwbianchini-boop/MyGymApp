@@ -2,10 +2,13 @@ package com.gymy.app;
 
 import android.content.Intent;
 import androidx.health.connect.client.HealthConnectClient;
+import androidx.health.connect.client.aggregate.AggregationResult;
+import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.StepsRecord;
 import androidx.health.connect.client.records.metadata.DataOrigin;
 import androidx.health.connect.client.request.AggregateRequest;
-import androidx.health.connect.client.aggregate.AggregationResult;
+import androidx.health.connect.client.request.ReadRecordsRequest;
+import androidx.health.connect.client.response.ReadRecordsResponse;
 import androidx.health.connect.client.time.TimeRangeFilter;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -16,20 +19,21 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
+import kotlin.jvm.JvmClassMappingKt;
 
 @CapacitorPlugin(name = "GymyHealth")
 public class GymyHealthPlugin extends Plugin {
 
     private boolean isPhoneOrigin(String pkg) {
         if (pkg == null || pkg.isEmpty()) return false;
-        // On Android 14-16 Health Connect, the phone's built-in step counter (e.g. Zz1)
-        // often uses an anonymized ID hash rather than com.sec.android.app.shealth.
         return !isBandOrigin(pkg);
     }
 
@@ -143,7 +147,6 @@ public class GymyHealthPlugin extends Plugin {
             final Instant startOfDay = LocalDate.now(zone).atStartOfDay(zone).toInstant();
             final Instant now = Instant.now();
 
-            // Always inspect real contributing DataOrigins first
             AggregateRequest discoverReq = new AggregateRequest(
                 Collections.singleton(StepsRecord.COUNT_TOTAL),
                 TimeRangeFilter.between(startOfDay, now),
@@ -212,6 +215,104 @@ public class GymyHealthPlugin extends Plugin {
             ret.put("steps", 0);
             ret.put("available", false);
             ret.put("status", "error");
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void getHeartRate24h(PluginCall call) {
+        try {
+            int status = HealthConnectClient.getSdkStatus(getContext());
+            if (status != HealthConnectClient.SDK_AVAILABLE) {
+                JSObject ret = new JSObject();
+                ret.put("available", false);
+                ret.put("status", "unavailable");
+                ret.put("count", 0);
+                call.resolve(ret);
+                return;
+            }
+            final int hours = call.getInt("hours", 24);
+            final Instant now = Instant.now();
+            final Instant start = now.minusSeconds(Math.max(1, hours) * 3600L);
+            final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
+
+            ReadRecordsRequest<HeartRateRecord> req = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(HeartRateRecord.class),
+                TimeRangeFilter.between(start, now),
+                new HashSet<>(),
+                true,
+                1000,
+                null
+            );
+
+            client.readRecords(req, new Continuation<ReadRecordsResponse<HeartRateRecord>>() {
+                @Override
+                public CoroutineContext getContext() {
+                    return EmptyCoroutineContext.INSTANCE;
+                }
+                @Override
+                @SuppressWarnings("unchecked")
+                public void resumeWith(Object result) {
+                    if (result instanceof kotlin.Result.Failure) {
+                        Throwable err = ((kotlin.Result.Failure) result).exception;
+                        String msg = err != null ? String.valueOf(err.getMessage()) : "unknown";
+                        JSObject ret = new JSObject();
+                        ret.put("available", true);
+                        ret.put("count", 0);
+                        ret.put("status", msg.toLowerCase().contains("security") || msg.toLowerCase().contains("permission") ? "permission_missing" : "error");
+                        ret.put("error", msg);
+                        call.resolve(ret);
+                        return;
+                    }
+                    ReadRecordsResponse<HeartRateRecord> resp = (ReadRecordsResponse<HeartRateRecord>) result;
+                    List<HeartRateRecord> records = resp.getRecords();
+                    List<long[]> raw = new ArrayList<>();
+                    long sum = 0;
+                    long min = Long.MAX_VALUE;
+                    long max = Long.MIN_VALUE;
+                    if (records != null) {
+                        for (HeartRateRecord r : records) {
+                            List<HeartRateRecord.Sample> samples = r.getSamples();
+                            if (samples == null) continue;
+                            for (HeartRateRecord.Sample s : samples) {
+                                long bpm = s.getBeatsPerMinute();
+                                if (bpm < 30 || bpm > 240) continue;
+                                long tMs = s.getTime().toEpochMilli();
+                                raw.add(new long[]{tMs, bpm});
+                                sum += bpm;
+                                if (bpm < min) min = bpm;
+                                if (bpm > max) max = bpm;
+                            }
+                        }
+                    }
+                    int count = raw.size();
+                    JSArray outSamples = new JSArray();
+                    // Keep payload compact (max ~360 evenly spaced points) while stats stay exact
+                    int step = count > 360 ? Math.max(1, count / 360) : 1;
+                    for (int i = 0; i < count; i += step) {
+                        long[] p = raw.get(i);
+                        JSObject o = new JSObject();
+                        o.put("t", p[0]);
+                        o.put("b", p[1]);
+                        outSamples.put(o);
+                    }
+                    JSObject ret = new JSObject();
+                    ret.put("available", true);
+                    ret.put("status", "ok");
+                    ret.put("count", count);
+                    ret.put("min", count > 0 ? min : 0);
+                    ret.put("max", count > 0 ? max : 0);
+                    ret.put("avg", count > 0 ? Math.round((double) sum / count) : 0);
+                    ret.put("samples", outSamples);
+                    call.resolve(ret);
+                }
+            });
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("available", false);
+            ret.put("status", "error");
+            ret.put("count", 0);
             ret.put("error", String.valueOf(e.getMessage()));
             call.resolve(ret);
         }
