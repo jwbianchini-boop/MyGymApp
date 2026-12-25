@@ -18319,7 +18319,7 @@ actions.appendChild(delBtn);
         try {
           const hc = getPlugins().GymyHealth;
           if (hc && typeof hc.startHrService === 'function') {
-            hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '' });
+            hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '', deviceAddress: nativeDeviceId || '' });
           }
         } catch (e) {}
         emitNativeHr();
@@ -18491,6 +18491,33 @@ actions.appendChild(delBtn);
           if (pl.GymyHealth) {
             syncNativeSteps(false);
             syncNativeHeartRate24h();
+            // v30: Sync live BPM & connected state directly from native GymyHrService (survives swipe-away)
+            const pollNativeHrSvc = async () => {
+              try {
+                if (!pl.GymyHealth || typeof pl.GymyHealth.getLiveHrState !== 'function') return;
+                const st = await pl.GymyHealth.getLiveHrState();
+                if (!st) return;
+                if (st.connected || (st.bpm && st.bpm > 0)) {
+                  const changed = (!nativeConnected) || (st.bpm && st.bpm !== nativeBpm);
+                  if (st.deviceAddress && !nativeDeviceId) nativeDeviceId = st.deviceAddress;
+                  if (st.deviceName && !nativeDeviceName) nativeDeviceName = st.deviceName;
+                  if (st.connected) nativeConnected = true;
+                  if (st.bpm > 0) {
+                    nativeBpm = st.bpm;
+                    nativeSum += st.bpm;
+                    nativeCount += 1;
+                    if (st.bpm > nativeMax) nativeMax = st.bpm;
+                  }
+                  if (changed) emitNativeHr();
+                }
+              } catch (e) {}
+            };
+            pollNativeHrSvc();
+            setInterval(pollNativeHrSvc, 1000);
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible') pollNativeHrSvc();
+            });
+
             if (typeof window._syncNativeSuppAlarms === 'function') window._syncNativeSuppAlarms();
             setInterval(() => {
               syncNativeSteps(false);

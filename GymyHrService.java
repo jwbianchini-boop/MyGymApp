@@ -1,15 +1,28 @@
 package com.gymy.app;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattDescriptor;
+import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 import androidx.core.app.NotificationCompat;
+import java.util.UUID;
 
 public class GymyHrService extends Service {
     public static final String CHANNEL_ID = "gymy_hr_fg_v1";
@@ -19,6 +32,24 @@ public class GymyHrService extends Service {
     public static final String ACTION_STOP = "com.gymy.app.HR_STOP";
     public static final String EXTRA_BPM = "bpm";
     public static final String EXTRA_NAME = "deviceName";
+    public static final String EXTRA_ADDR = "deviceAddress";
+
+    private static final String PREFS = "gymy_hr_fg_prefs";
+    private static final String KEY_ADDR = "last_addr";
+    private static final String KEY_NAME = "last_name";
+
+    private static final UUID HR_SVC_UUID = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb");
+    private static final UUID HR_CHR_UUID = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb");
+    private static final UUID CCCD_UUID   = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+
+    public static volatile boolean isConnected = false;
+    public static volatile int latestBpm = 0;
+    public static volatile String latestDeviceName = "";
+    public static volatile String latestDeviceAddress = "";
+    public static volatile long lastUpdateMs = 0L;
+
+    private BluetoothGatt gatt = null;
+    private long lastNotifMs = 0L;
 
     private void ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -39,7 +70,7 @@ public class GymyHrService extends Service {
         }
     }
 
-    private Notification buildNotif(int bpm, String devName) {
+    private Notification buildNotif(int bpm, String devName, boolean conn) {
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) {
             launch = new Intent(this, MainActivity.class);
@@ -51,10 +82,17 @@ public class GymyHrService extends Service {
         }
         PendingIntent pi = PendingIntent.getActivity(this, 0, launch, flags);
 
-        String title = (bpm > 0) ? ("ג'ימי • " + bpm + " BPM") : "ג'ימי • דופק חי פעיל";
+        String title;
+        if (bpm > 0) {
+            title = "ג'ימי • " + bpm + " BPM";
+        } else if (conn) {
+            title = "ג'ימי • מחובר לדופק חי";
+        } else {
+            title = "ג'ימי • מתחבר לשעון דופק...";
+        }
         String sub = (devName != null && !devName.trim().isEmpty())
             ? ("מחובר ל-" + devName.trim())
-            : "מחובר לשעון דופק ברקע";
+            : "חיבור רציף ברקע פעיל";
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
@@ -68,36 +106,181 @@ public class GymyHrService extends Service {
             .build();
     }
 
+    private void refreshNotif(boolean force) {
+        long now = System.currentTimeMillis();
+        if (!force && (now - lastNotifMs) < 1200L) return;
+        lastNotifMs = now;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) {
+            nm.notify(NOTIF_ID, buildNotif(latestBpm, latestDeviceName, isConnected));
+        }
+    }
+
+    private final BluetoothGattCallback gattCb = new BluetoothGattCallback() {
+        @SuppressLint("MissingPermission")
+        @Override
+        public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
+            if (newState == BluetoothProfile.STATE_CONNECTED) {
+                isConnected = true;
+                refreshNotif(true);
+                try { g.discoverServices(); } catch (Exception ignored) {}
+            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                isConnected = false;
+                latestBpm = 0;
+                refreshNotif(true);
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @Override
+        public void onServicesDiscovered(BluetoothGatt g, int status) {
+            if (status != BluetoothGatt.GATT_SUCCESS) return;
+            try {
+                BluetoothGattService svc = g.getService(HR_SVC_UUID);
+                if (svc == null) return;
+                BluetoothGattCharacteristic chr = svc.getCharacteristic(HR_CHR_UUID);
+                if (chr == null) return;
+                g.setCharacteristicNotification(chr, true);
+                BluetoothGattDescriptor d = chr.getDescriptor(CCCD_UUID);
+                if (d != null) {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                    } else {
+                        d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                        g.writeDescriptor(d);
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
+        private void parseHrBytes(byte[] data) {
+            if (data == null || data.length < 2) return;
+            int flags = data[0] & 0xFF;
+            int bpm;
+            if ((flags & 0x01) == 0) {
+                bpm = data[1] & 0xFF;
+            } else if (data.length >= 3) {
+                bpm = ((data[2] & 0xFF) << 8) | (data[1] & 0xFF);
+            } else {
+                return;
+            }
+            if (bpm > 25 && bpm < 250) {
+                isConnected = true;
+                latestBpm = bpm;
+                lastUpdateMs = System.currentTimeMillis();
+                refreshNotif(false);
+            }
+        }
+
+        @Override
+        public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic chr) {
+            if (HR_CHR_UUID.equals(chr.getUuid())) {
+                parseHrBytes(chr.getValue());
+            }
+        }
+
+        @Override
+        public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic chr, byte[] value) {
+            if (HR_CHR_UUID.equals(chr.getUuid())) {
+                parseHrBytes(value);
+            }
+        }
+    };
+
+    @SuppressLint("MissingPermission")
+    private void connectGattTo(String addr) {
+        if (addr == null || addr.trim().isEmpty()) return;
+        String clean = addr.trim();
+        if (gatt != null && clean.equalsIgnoreCase(latestDeviceAddress)) {
+            try { gatt.connect(); } catch (Exception ignored) {}
+            return;
+        }
+        closeGatt();
+        latestDeviceAddress = clean;
+        try {
+            BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter adapter = bm != null ? bm.getAdapter() : BluetoothAdapter.getDefaultAdapter();
+            if (adapter == null) return;
+            BluetoothDevice dev = adapter.getRemoteDevice(clean);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                gatt = dev.connectGatt(this, true, gattCb, BluetoothDevice.TRANSPORT_LE);
+            } else {
+                gatt = dev.connectGatt(this, true, gattCb);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @SuppressLint("MissingPermission")
+    private void closeGatt() {
+        if (gatt != null) {
+            try { gatt.disconnect(); } catch (Exception ignored) {}
+            try { gatt.close(); } catch (Exception ignored) {}
+            gatt = null;
+        }
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = intent != null ? intent.getAction() : ACTION_START;
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String action = (intent != null && intent.getAction() != null) ? intent.getAction() : ACTION_START;
+
         if (ACTION_STOP.equals(action)) {
+            closeGatt();
+            isConnected = false;
+            latestBpm = 0;
+            latestDeviceAddress = "";
+            prefs.edit().remove(KEY_ADDR).remove(KEY_NAME).apply();
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
         }
-        ensureChannel();
-        int bpm = intent != null ? intent.getIntExtra(EXTRA_BPM, 0) : 0;
-        String devName = intent != null ? intent.getStringExtra(EXTRA_NAME) : "";
-        Notification n = buildNotif(bpm, devName);
 
+        ensureChannel();
+        if (intent != null) {
+            int b = intent.getIntExtra(EXTRA_BPM, 0);
+            if (b > 0) latestBpm = b;
+            String n = intent.getStringExtra(EXTRA_NAME);
+            if (n != null && !n.trim().isEmpty()) {
+                latestDeviceName = n.trim();
+                prefs.edit().putString(KEY_NAME, latestDeviceName).apply();
+            }
+            String a = intent.getStringExtra(EXTRA_ADDR);
+            if (a != null && !a.trim().isEmpty()) {
+                prefs.edit().putString(KEY_ADDR, a.trim()).apply();
+                connectGattTo(a.trim());
+            }
+        } else {
+            String savedAddr = prefs.getString(KEY_ADDR, "");
+            String savedName = prefs.getString(KEY_NAME, "");
+            if (!savedName.isEmpty()) latestDeviceName = savedName;
+            if (!savedAddr.isEmpty()) connectGattTo(savedAddr);
+        }
+
+        Notification notif = buildNotif(latestBpm, latestDeviceName, isConnected);
         if (ACTION_UPDATE.equals(action)) {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) nm.notify(NOTIF_ID, n);
+            refreshNotif(false);
             return START_STICKY;
         }
 
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+            startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
         } else {
-            startForeground(NOTIF_ID, n);
+            startForeground(NOTIF_ID, notif);
         }
         return START_STICKY;
     }
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // Keep service alive even when app is swiped away from recents
+        // Keep Foreground Service and BluetoothGatt alive when app is swiped away from recents
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (!isConnected) {
+            closeGatt();
+        }
     }
 
     @Override

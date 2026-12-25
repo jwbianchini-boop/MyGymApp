@@ -323,10 +323,12 @@ public class GymyHealthPlugin extends Plugin {
         try {
             int bpm = call.getInt("bpm", 0);
             String devName = call.getString("deviceName", "");
+            String devAddr = call.getString("deviceAddress", call.getString("deviceId", ""));
             Intent it = new Intent(getContext(), GymyHrService.class);
             it.setAction(GymyHrService.ACTION_START);
             it.putExtra(GymyHrService.EXTRA_BPM, bpm);
             it.putExtra(GymyHrService.EXTRA_NAME, devName != null ? devName : "");
+            it.putExtra(GymyHrService.EXTRA_ADDR, devAddr != null ? devAddr : "");
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 getContext().startForegroundService(it);
             } else {
@@ -341,6 +343,17 @@ public class GymyHealthPlugin extends Plugin {
             ret.put("error", String.valueOf(e.getMessage()));
             call.resolve(ret);
         }
+    }
+
+    @PluginMethod
+    public void getLiveHrState(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("connected", GymyHrService.isConnected);
+        ret.put("bpm", GymyHrService.latestBpm);
+        ret.put("deviceName", GymyHrService.latestDeviceName != null ? GymyHrService.latestDeviceName : "");
+        ret.put("deviceAddress", GymyHrService.latestDeviceAddress != null ? GymyHrService.latestDeviceAddress : "");
+        ret.put("lastUpdateMs", GymyHrService.lastUpdateMs);
+        call.resolve(ret);
     }
 
     @PluginMethod
