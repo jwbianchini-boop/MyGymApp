@@ -33,8 +33,6 @@ jobs:
             @capacitor-firebase/authentication@^6.0.0
           npx cap add android
           npx cap sync android
-          echo "--- REGISTERED PLUGINS ---"
-          cat android/app/src/main/assets/capacitor.plugins.json
 
       - name: Configure Plugin, Health, Icons & Auth
         run: |
@@ -44,7 +42,7 @@ jobs:
           cp gymy-debug.keystore android/app/
           python3 -m pip install -q pillow || true
           python3 - << 'PY'
-          import os, re, shutil
+          import os, re, shutil, json
 
           dest = "android/app/src/main/java/com/gymy/app"
           ma = dest + "/MainActivity.java"
@@ -164,62 +162,3 @@ jobs:
                   "    }\n"
                   "    buildTypes {"
               )
-              g = g.replace("    buildTypes {", sig, 1)
-          open(gp, "w").write(g)
-
-          sp = "android/app/src/main/res/values/strings.xml"
-          s = open(sp).read()
-          cid = (
-              "469014808149-"
-              "ehj9g7d69n2imae21rju23r09bh1ed41"
-              ".apps.googleusercontent.com"
-          )
-          if "default_web_client_id" not in s:
-              tag = (
-                  '    <string name="'
-                  'default_web_client_id">'
-                  + cid + "</string>\n"
-                  "</resources>"
-              )
-              s = s.replace("</resources>", tag, 1)
-              open(sp, "w").write(s)
-
-          res = "android/app/src/main/res"
-          anydpi = res + "/mipmap-anydpi-v26"
-          if os.path.exists("icon-512.png"):
-              from PIL import Image
-              im = Image.open("icon-512.png").convert("RGBA")
-              if os.path.exists(anydpi):
-                  shutil.rmtree(anydpi)
-              sizes = {
-                  "mipmap-mdpi": 48,
-                  "mipmap-hdpi": 72,
-                  "mipmap-xhdpi": 96,
-                  "mipmap-xxhdpi": 144,
-                  "mipmap-xxxhdpi": 192,
-              }
-              for folder, sz in sizes.items():
-                  d = res + "/" + folder
-                  os.makedirs(d, exist_ok=True)
-                  r = im.resize((sz, sz), Image.LANCZOS)
-                  r.save(d + "/ic_launcher.png")
-                  r.save(d + "/ic_launcher_round.png")
-                  r.save(d + "/ic_launcher_foreground.png")
-          PY
-
-      - name: Build APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Print Real APK SHA-1
-        run: |
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -n 1)
-          "$BT/apksigner" verify --print-certs "$APK" | grep SHA-1
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Gymy-Debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
