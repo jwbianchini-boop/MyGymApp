@@ -16499,8 +16499,10 @@ actions.appendChild(delBtn);
         lwTick = null;
         if (window._jimmyLiveNotif) window._jimmyLiveNotif.clear();
         try {
-          const _hcStop = window.Capacitor?.Plugins?.GymyHealth;
-          if (_hcStop && typeof _hcStop.stopHrService === 'function') _hcStop.stopHrService();
+          const _hcIdle = window.Capacitor?.Plugins?.GymyHealth;
+          if (_hcIdle && typeof _hcIdle.updateHrService === 'function') {
+            _hcIdle.updateHrService({ workoutTitle: '__IDLE__', startEpochMs: 0, kcal: 0 });
+          }
         } catch (e) {}
         // Remembered watch remains saved in gymy_saved_watch_v1 for instant auto-connect next workout!
         hrSum = 0; hrCount = 0; hrMax = 0;
@@ -17418,8 +17420,10 @@ actions.appendChild(delBtn);
         clearInterval(restTick); restTick = null;
         if (window._jimmyLiveNotif) window._jimmyLiveNotif.clear();
         try {
-          const _hcStopS = window.Capacitor?.Plugins?.GymyHealth;
-          if (_hcStopS && typeof _hcStopS.stopHrService === 'function') _hcStopS.stopHrService();
+          const _hcIdleS = window.Capacitor?.Plugins?.GymyHealth;
+          if (_hcIdleS && typeof _hcIdleS.updateHrService === 'function') {
+            _hcIdleS.updateHrService({ workoutTitle: '__IDLE__', startEpochMs: 0, kcal: 0 });
+          }
         } catch (e) {}
         if (window._jimmyBleHr && window._jimmyBleHr.resetSessionStats) window._jimmyBleHr.resetSessionStats();
         if (window._jimmyBleHr && !window._jimmyBleHr.isConnected() && typeof window._jimmyBleAutoReconnect === 'function') {

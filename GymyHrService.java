@@ -183,16 +183,23 @@ public class GymyHrService extends Service {
         }
         PendingIntent pi = PendingIntent.getActivity(this, 0, launch, flags);
 
-        String wLabel = (workoutTitle != null && !workoutTitle.trim().isEmpty()) ? workoutTitle.trim() : "אימון חי";
+        String wLabel = (workoutTitle != null) ? workoutTitle.trim() : "";
+        boolean hasWorkout = !wLabel.isEmpty();
+        boolean isPausedW = hasWorkout && wLabel.contains("מושהה");
         String title;
-        if (bpm > 0) {
-            title = "🔥 " + wLabel + " • ❤️ " + bpm + " BPM";
-        } else if (conn) {
-            title = "🔥 " + wLabel + " • דופק חי מחובר";
-        } else if (latestDeviceAddress != null && !latestDeviceAddress.isEmpty()) {
-            title = "🔥 " + wLabel + " • מתחבר לשעון...";
+        if (!hasWorkout) {
+            if (bpm > 0) {
+                title = "🐧 ג'ימי איתך תמיד • ❤️ " + bpm + " BPM";
+            } else {
+                title = "🐧 ג'ימי איתך תמיד";
+            }
         } else {
-            title = "🔥 " + wLabel;
+            String prefix = isPausedW ? "⏸️ " : "🔥 ";
+            if (bpm > 0) {
+                title = prefix + wLabel + " • ❤️ " + bpm + " BPM";
+            } else {
+                title = prefix + wLabel;
+            }
         }
         StringBuilder sub = new StringBuilder();
         if (workoutKcal > 0) sub.append("~").append(workoutKcal).append(" קלוריות");
@@ -219,8 +226,7 @@ public class GymyHrService extends Service {
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setContentIntent(pi);
 
-        boolean isPausedTitle = (workoutTitle != null && workoutTitle.contains("מושהה"));
-        if (workoutStartMs > 0L && !isPausedTitle) {
+        if (hasWorkout && workoutStartMs > 0L && !isPausedW) {
             b.setWhen(workoutStartMs);
             b.setShowWhen(true);
             b.setUsesChronometer(true);
@@ -439,7 +445,13 @@ public class GymyHrService extends Service {
         if (intent != null) {
             int b = intent.getIntExtra(EXTRA_BPM, 0);
             String wt = intent.getStringExtra(EXTRA_WORKOUT_TITLE);
-            if (wt != null && !wt.trim().isEmpty()) workoutTitle = wt.trim();
+            if ("__IDLE__".equals(wt)) {
+                workoutTitle = "";
+                workoutStartMs = 0L;
+                workoutKcal = 0;
+            } else if (wt != null && !wt.trim().isEmpty()) {
+                workoutTitle = wt.trim();
+            }
             long sms = intent.getLongExtra(EXTRA_START_MS, 0L);
             if (sms > 0L) workoutStartMs = sms;
             int wk = intent.getIntExtra(EXTRA_KCAL, -1);
