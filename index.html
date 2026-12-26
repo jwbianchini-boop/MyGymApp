@@ -19739,11 +19739,15 @@ actions.appendChild(delBtn);
               const el = document.getElementById(id);
               if (el) el.textContent = String(bpm);
             });
-            // Keep average BPM input updated live during workout!
-            if (avg > 0) {
+            // Keep average BPM input updated live during workout (and trigger preview/zone refresh)!
+            const effAvg = avg > 0 ? avg : bpm;
+            if (effAvg >= 30 && effAvg <= 240) {
               ['lwElHr', 'lwTmHr'].forEach((id) => {
                 const inp = document.getElementById(id);
-                if (inp && document.activeElement !== inp) inp.value = String(avg);
+                if (inp && document.activeElement !== inp && inp.value !== String(effAvg)) {
+                  inp.value = String(effAvg);
+                  inp.dispatchEvent(new Event('input', { bubbles: true }));
+                }
               });
             }
           } else if (!connected) {
@@ -19848,8 +19852,8 @@ actions.appendChild(delBtn);
               if (st.deviceName) activeNativeName = st.deviceName;
               if (st.bpm >= 30 && st.bpm <= 240) {
                 nativeLiveBpm = st.bpm;
-                if (stTs > _v147LastTs) {
-                  _v147LastTs = stTs;
+                if (stTs > _v147LastTs || nativeHrCount === 0) {
+                  if (stTs > _v147LastTs) _v147LastTs = stTs;
                   nativeHrSum += st.bpm;
                   nativeHrCount += 1;
                   if (st.bpm > nativeHrMax) nativeHrMax = st.bpm;

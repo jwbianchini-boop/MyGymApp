@@ -27,7 +27,11 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import androidx.core.app.NotificationCompat;
+import androidx.core.graphics.drawable.IconCompat;
 import java.util.UUID;
 
 public class GymyHrService extends Service {
@@ -60,6 +64,70 @@ public class GymyHrService extends Service {
     public static volatile String latestDeviceName = "";
     public static volatile String latestDeviceAddress = "";
     public static volatile long lastUpdateMs = 0L;
+
+    private static IconCompat cachedPenguinIcon = null;
+    private static final String PENGUIN_STAT_B64 =
+        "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" +
+        "TkSuQmCC";
+
+    private IconCompat getPenguinSmallIcon() {
+        if (cachedPenguinIcon != null) return cachedPenguinIcon;
+        try {
+            byte[] raw = Base64.decode(PENGUIN_STAT_B64, Base64.DEFAULT);
+            Bitmap bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+            if (bmp != null) {
+                cachedPenguinIcon = IconCompat.createWithBitmap(bmp);
+                return cachedPenguinIcon;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
 
     private BluetoothGatt gatt = null;
     private long lastNotifMs = 0L;
@@ -134,8 +202,14 @@ public class GymyHrService extends Service {
         }
         if (sub.length() == 0) sub.append("ג'ימי פועל ברקע");
 
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.stat_sys_data_bluetooth)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID);
+        IconCompat pIcon = getPenguinSmallIcon();
+        if (pIcon != null) {
+            b.setSmallIcon(pIcon);
+        } else {
+            b.setSmallIcon(getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.stat_sys_data_bluetooth);
+        }
+        b
             .setContentTitle(title)
             .setContentText(sub.toString())
             .setOngoing(true)
