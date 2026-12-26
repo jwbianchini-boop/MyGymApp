@@ -183,13 +183,13 @@ public class GymyHrService extends Service {
         try {
             int avg = sessCount > 0 ? Math.round((float) sessSum / (float) sessCount) : 0;
             StringBuilder sb = new StringBuilder(1024);
-            sb.append("{"startMs":").append(sessStartMs)
-              .append(","sum":").append(sessSum)
-              .append(","count":").append(sessCount)
-              .append(","avg":").append(avg)
-              .append(","min":").append(sessMin)
-              .append(","max":").append(sessMax)
-              .append(","samples":[");
+            sb.append("{\"startMs\":").append(sessStartMs)
+              .append(",\"sum\":").append(sessSum)
+              .append(",\"count\":").append(sessCount)
+              .append(",\"avg\":").append(avg)
+              .append(",\"min\":").append(sessMin)
+              .append(",\"max\":").append(sessMax)
+              .append(",\"samples\":[");
             for (int i = 0; i < sessSamples.size(); i++) {
                 long[] pt = sessSamples.get(i);
                 if (i > 0) sb.append(',');
