@@ -19301,16 +19301,14 @@ actions.appendChild(delBtn);
             const _reopenActiveLiveWorkout = () => {
               try {
                 const rawLw = localStorage.getItem('jimmy_live_workout_v1');
-                if (rawLw) {
-                  const lw = JSON.parse(rawLw);
-                  if (lw && lw.active) {
-                    const ov = document.getElementById('liveWorkoutOverlay');
-                    const pill = document.getElementById('lwMinPill');
-                    if (ov && !ov.classList.contains('open')) {
-                      if (pill && pill.style.display !== 'none') pill.click();
-                      else ov.classList.add('open');
-                    }
-                  }
+                if (!rawLw) return;
+                const lw = JSON.parse(rawLw);
+                if (!lw || !lw.startedAt) return;
+                const ov = document.getElementById('liveWorkoutOverlay');
+                const pill = document.getElementById('lwActivePill');
+                if (ov && !ov.classList.contains('open')) {
+                  if (pill) pill.click();
+                  else ov.classList.add('open');
                 }
               } catch (e) {}
             };
@@ -19728,6 +19726,9 @@ actions.appendChild(delBtn);
           }
         };
 
+        let _v147LastTs = 0;
+        let _v147GotFirst = false;
+
         const disconnectNativeHr = async () => {
           try {
             if (activeNativeListener && activeNativeListener.remove) await activeNativeListener.remove();
@@ -19737,9 +19738,16 @@ actions.appendChild(delBtn);
             try { await ble.stopNotifications({ deviceId: activeNativeDevId, service: HR_SVC, characteristic: HR_CHR }); } catch (e) {}
             try { await ble.disconnect({ deviceId: activeNativeDevId }); } catch (e) {}
           }
+          try {
+            const hc = window.Capacitor?.Plugins?.GymyHealth;
+            if (hc && typeof hc.stopHrService === 'function') await hc.stopHrService();
+          } catch (e) {}
+          try { localStorage.removeItem('jimmy_ble_hr_device_id_v1'); } catch (e) {}
           activeNativeDevId = '';
           activeNativeName = '';
           nativeLiveBpm = 0;
+          _v147LastTs = 0;
+          _v147GotFirst = false;
           paintNativeConnected(false, 0);
           if (typeof showToast === 'function') showToast('שעון הדופק נותק');
         };
@@ -19749,52 +19757,46 @@ actions.appendChild(delBtn);
             await disconnectNativeHr();
           }
           try {
+            const hc = window.Capacitor?.Plugins?.GymyHealth;
+            if (!hc || typeof hc.startHrService !== 'function') {
+              throw new Error('שירות הדופק ברקע לא זמין');
+            }
             if (typeof showToast === 'function') showToast(`מתחבר אל ${it.name}...`);
-            await ble.initialize();
-            await ble.connect({ deviceId: it.deviceId });
+            // Ensure Capacitor BLE does NOT hold a competing GATT socket — GymyHrService (:hrsvc) is the SOLE owner!
+            try { await ble.disconnect({ deviceId: it.deviceId }); } catch (e) {}
             activeNativeDevId = it.deviceId;
             activeNativeName = it.name || 'שעון דופק';
             nativeHrSum = 0;
             nativeHrCount = 0;
             nativeHrMax = 0;
-            let gotFirst = false;
+            _v147LastTs = 0;
+            _v147GotFirst = false;
+            try {
+              localStorage.setItem('jimmy_ble_hr_device_id_v1', it.deviceId);
+              localStorage.setItem('jimmy_ble_hr_device_name_v1', activeNativeName);
+            } catch (e) {}
 
-            const onHrPacket = (raw) => {
-              const bpm = parseBpmPayload(raw);
-              if (bpm >= 30 && bpm <= 240) {
-                nativeLiveBpm = bpm;
-                nativeHrSum += bpm;
-                nativeHrCount += 1;
-                if (bpm > nativeHrMax) nativeHrMax = bpm;
-                paintNativeConnected(true, bpm);
-                if (!gotFirst) {
-                  gotFirst = true;
-                  if (typeof showToast === 'function') showToast(`💓 דופק חי פעיל: ${bpm} BPM`);
+            // Pass current workout title/startMs if a live workout is running so notification stays synced
+            let wTitle = '', wStart = 0;
+            try {
+              const rawLw = localStorage.getItem('jimmy_live_workout_v1');
+              if (rawLw) {
+                const lw = JSON.parse(rawLw);
+                if (lw && lw.startedAt) {
+                  wTitle = lw.type === 'treadmill' ? 'הליכון' : 'אליפטי';
+                  wStart = Number(lw.startedAt) || 0;
                 }
               }
-            };
-
-            // Primary Capacitor v5/v6 Android event channel for characteristic notifications
-            if (typeof ble.addListener === 'function') {
-              const evtName = `notification|${it.deviceId}|${HR_SVC}|${HR_CHR}`;
-              try {
-                activeNativeListener = await ble.addListener(evtName, onHrPacket);
-              } catch (e) {}
-            }
-
-            // Start GATT notifications (pass callback too for plugin compatibility)
-            try {
-              await ble.startNotifications(
-                { deviceId: it.deviceId, service: HR_SVC, characteristic: HR_CHR },
-                onHrPacket
-              );
-            } catch (e) {
-              await ble.startNotifications({ deviceId: it.deviceId, service: HR_SVC, characteristic: HR_CHR });
-            }
-
+            } catch (e) {}
+            await hc.startHrService({
+              deviceAddress: it.deviceId,
+              deviceName: activeNativeName,
+              bpm: 0,
+              workoutTitle: wTitle,
+              startEpochMs: wStart
+            });
             paintNativeConnected(true, 0);
-            try { localStorage.setItem('jimmy_ble_hr_device_name_v1', it.name); } catch (e) {}
-            if (typeof showToast === 'function') showToast(`❤️ מחובר אל ${it.name} — ממתין לפעימה ראשונה`);
+            if (typeof showToast === 'function') showToast(`❤️ מתחבר ברקע אל ${activeNativeName}...`);
           } catch (e) {
             activeNativeDevId = '';
             paintNativeConnected(false, 0);
@@ -19802,6 +19804,47 @@ actions.appendChild(delBtn);
             if (typeof showToast === 'function') showToast(`שגיאת חיבור: ${msg || 'ודא ש-Share heart rate פעיל'}`);
           }
         };
+
+        // Single-source-of-truth live poller reading directly from GymyHrService (:hrsvc) every 500ms
+        const pollV147HrService = async () => {
+          try {
+            const hc = window.Capacitor?.Plugins?.GymyHealth;
+            if (!hc || typeof hc.getLiveHrState !== 'function') return;
+            const st = await hc.getLiveHrState();
+            if (!st) return;
+            const stTs = Number(st.ts) || 0;
+            const hasFreshPacket = st.bpm > 0 && stTs > 0 && (Date.now() - stTs) < 12000;
+            const isLiveNow = Boolean(st.connected) && (stTs === 0 || (Date.now() - stTs) < 15000);
+            if (isLiveNow || hasFreshPacket) {
+              if (st.deviceAddress) activeNativeDevId = st.deviceAddress;
+              if (st.deviceName) activeNativeName = st.deviceName;
+              if (st.bpm >= 30 && st.bpm <= 240) {
+                nativeLiveBpm = st.bpm;
+                if (stTs > _v147LastTs) {
+                  _v147LastTs = stTs;
+                  nativeHrSum += st.bpm;
+                  nativeHrCount += 1;
+                  if (st.bpm > nativeHrMax) nativeHrMax = st.bpm;
+                  if (!_v147GotFirst) {
+                    _v147GotFirst = true;
+                    if (typeof showToast === 'function') showToast(`💓 דופק חי פעיל: ${st.bpm} BPM`);
+                  }
+                }
+              }
+              paintNativeConnected(true, nativeLiveBpm);
+            } else if (activeNativeDevId) {
+              // Watch genuinely disconnected (or service stopped)
+              activeNativeDevId = '';
+              nativeLiveBpm = 0;
+              paintNativeConnected(false, 0);
+            }
+          } catch (e) {}
+        };
+        pollV147HrService();
+        setInterval(pollV147HrService, 500);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') pollV147HrService();
+        });
         window._lastGymyBlePick = connectById;
         const openNativePicker = async (scanAll = false) => {
           if (typeof window._openGymyDarkBleScanner === 'function') {
