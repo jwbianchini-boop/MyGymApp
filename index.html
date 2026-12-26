@@ -7027,7 +7027,12 @@
             <div class="v82-sched-title">📅 אימונים מתוכננים</div>
             <div class="v82-sched-sub" id="v82SchedSub">מתעדכן אוטומטית לפי האימונים שבוצעו בפועל</div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+            <div class="v84-home-wk-seg" id="v84HomeWkSeg">
+              <button type="button" class="v84-home-wk-btn" data-hwk="-1">שבוע קודם</button>
+              <button type="button" class="v84-home-wk-btn active" data-hwk="0">שבוע נוכחי</button>
+              <button type="button" class="v84-home-wk-btn" data-hwk="1">שבוע הבא</button>
+            </div>
             <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
             <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
           </div>
@@ -12613,65 +12618,124 @@
           ? [cached, ...AI_MODEL_LADDER.filter((m) => m !== cached)]
           : [...AI_MODEL_LADDER];
 
+        // v85: Fast thinkingBudget + Android WebView background-switch auto-recovery
         let data = null;
         let lastErr = null;
-        const _aiDeadlineAt = Date.now() + 40000;
         const _hasImgInReq = contents.some((c) => c.parts.some((p) => p.inline_data));
-        for (const model of candidates) {
-          const _remainingMs = _aiDeadlineAt - Date.now();
-          if (_remainingMs <= 1500) {
-            if (!lastErr) lastErr = new Error('השרת לא הגיב בזמן (timeout)');
-            break;
+        let _bgRetryCount = 0;
+        window._gymyAiWentBg = false;
+        window._gymyAiBgResumeAbort = false;
+
+        const _onVisBgRecover = () => {
+          if (!aiBusy) return;
+          if (document.visibilityState === 'hidden') {
+            window._gymyAiWentBg = true;
+          } else if (document.visibilityState === 'visible' && window._gymyAiWentBg) {
+            window._gymyAiWentBg = false;
+            window._gymyAiBgResumeAbort = true;
+            try { if (window._gymyActiveAiCtrl) window._gymyActiveAiCtrl.abort(); } catch (e) {}
           }
-          const payloadObj = {
-            system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) + buildRetroChatMemory(channel) }] },
-            contents,
-            generationConfig: { temperature: channel === 'insights' ? 0.35 : 0.15 }
-          };
-          const useProxy = Boolean(AI_PROXY_URL);
-          const url = useProxy
-            ? AI_PROXY_URL
-            : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-          const controller = new AbortController();
-          const perModelMs = Math.min(_hasImgInReq ? 18000 : 14000, _remainingMs);
-          const timeoutId = setTimeout(() => controller.abort(), perModelMs);
-          try {
-            const resp = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
-              body: JSON.stringify(useProxy ? { model, body: payloadObj } : payloadObj)
-            });
-            clearTimeout(timeoutId);
-            const json = await resp.json().catch(() => ({}));
-            if (resp.ok) {
-              data = json;
-              if (!model.includes('lite')) setCachedModel(model);
-              break;
+        };
+        document.addEventListener('visibilitychange', _onVisBgRecover);
+
+        try {
+          let _attemptPass = 0;
+          while (!data && _attemptPass < 2) {
+            _attemptPass++;
+            window._gymyAiBgResumeAbort = false;
+            const _aiDeadlineAt = Date.now() + (_hasImgInReq ? 32000 : 24000);
+            for (const model of candidates) {
+              const _remainingMs = _aiDeadlineAt - Date.now();
+              if (_remainingMs <= 1200) {
+                if (!lastErr) lastErr = new Error('השרת לא הגיב בזמן (timeout)');
+                break;
+              }
+              const _genCfg = {
+                temperature: channel === 'insights' ? 0.35 : 0.15,
+                thinkingConfig: { thinkingBudget: channel === 'insights' ? 256 : 0 }
+              };
+              let payloadObj = {
+                system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) + buildRetroChatMemory(channel) }] },
+                contents,
+                generationConfig: _genCfg
+              };
+              const useProxy = Boolean(AI_PROXY_URL);
+              const url = useProxy
+                ? AI_PROXY_URL
+                : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+
+              const _runFetch = async (pObj) => {
+                const controller = new AbortController();
+                window._gymyActiveAiCtrl = controller;
+                const perModelMs = Math.min(_hasImgInReq ? 15000 : 10000, Math.max(3000, _aiDeadlineAt - Date.now()));
+                const timeoutId = setTimeout(() => controller.abort(), perModelMs);
+                const bodyStr = JSON.stringify(useProxy ? { model, body: pObj } : pObj);
+                const fetchOpts = {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: controller.signal,
+                  body: bodyStr
+                };
+                if (!_hasImgInReq && bodyStr.length < 55000) fetchOpts.keepalive = true;
+                try {
+                  const resp = await fetch(url, fetchOpts);
+                  clearTimeout(timeoutId);
+                  return resp;
+                } catch (e) {
+                  clearTimeout(timeoutId);
+                  throw e;
+                } finally {
+                  if (window._gymyActiveAiCtrl === controller) window._gymyActiveAiCtrl = null;
+                }
+              };
+
+              try {
+                let resp = await _runFetch(payloadObj);
+                let json = await resp.json().catch(() => ({}));
+                // If this model rejects thinkingConfig (400), immediately retry without thinkingConfig
+                if (resp.status === 400 && /thinking|budget|unknown name/i.test(String(json?.error?.message || ''))) {
+                  delete payloadObj.generationConfig.thinkingConfig;
+                  resp = await _runFetch(payloadObj);
+                  json = await resp.json().catch(() => ({}));
+                }
+                if (resp.ok) {
+                  data = json;
+                  if (!model.includes('lite')) setCachedModel(model);
+                  break;
+                }
+                const status = resp.status;
+                const msg = json?.error?.message || `שגיאה ${status}`;
+                lastErr = new Error(msg);
+                if (status === 400 && /api key/i.test(msg)) {
+                  throw lastErr;
+                }
+                if (status === 503 || status === 429 || /high demand|overloaded|quota/i.test(msg)) {
+                  setCachedModel(null);
+                }
+              } catch (innerErr) {
+                if (window._gymyAiBgResumeAbort && _bgRetryCount < 1) {
+                  _bgRetryCount++;
+                  lastErr = null;
+                  break; // break model loop -> outer while retries cleanly on fresh foreground socket!
+                }
+                if (innerErr && innerErr.name === 'AbortError') {
+                  lastErr = new Error('השרת לא הגיב בזמן (timeout)');
+                  setCachedModel(null);
+                  continue;
+                }
+                if (/api key/i.test(innerErr?.message || '')) {
+                  throw innerErr;
+                }
+                lastErr = innerErr;
+              }
             }
-            const status = resp.status;
-            const msg = json?.error?.message || `שגיאה ${status}`;
-            lastErr = new Error(msg);
-            // If key itself is invalid (400 API key not valid), stop immediately
-            if (status === 400 && /api key/i.test(msg)) {
-              throw lastErr;
-            }
-            if (status === 503 || status === 429 || /high demand|overloaded|quota/i.test(msg)) {
-              setCachedModel(null);
-            }
-            // Otherwise (403/404/429/5xx), silently try next tier
-          } catch (innerErr) {
-            clearTimeout(timeoutId);
-            if (innerErr && innerErr.name === 'AbortError') {
-              lastErr = new Error('השרת לא הגיב בזמן (timeout)');
-              setCachedModel(null);
-              continue;
-            }
-            if (/api key/i.test(innerErr?.message || '')) {
-              throw innerErr;
-            }
-            lastErr = innerErr;
+            if (data || !window._gymyAiBgResumeAbort) break;
           }
+        } finally {
+          document.removeEventListener('visibilitychange', _onVisBgRecover);
+          window._gymyActiveAiCtrl = null;
+          window._gymyAiWentBg = false;
+          window._gymyAiBgResumeAbort = false;
         }
         if (!data) {
           const _em = String((lastErr && lastErr.message) || '');
@@ -18580,9 +18644,7 @@ actions.appendChild(delBtn);
           }
         } catch (e) {}
         if (window._jimmyBleHr && window._jimmyBleHr.resetSessionStats) window._jimmyBleHr.resetSessionStats();
-        if (window._jimmyBleHr && !window._jimmyBleHr.isConnected() && typeof window._jimmyBleAutoReconnect === 'function') {
-          window._jimmyBleAutoReconnect(true);
-        }
+        // v87: Workout-only HR — do NOT auto-reconnect after Strength workout ends
         lsLastAvgHr = 0; lsLastMaxHr = 0;
         lsState = null;
         linkingSourceId = null;
@@ -18649,8 +18711,17 @@ actions.appendChild(delBtn);
           renderExercises();
           try {
             const _hcS = window.Capacitor?.Plugins?.GymyHealth;
-            if (_hcS && typeof _hcS.updateHrService === 'function') {
-              _hcS.updateHrService({ workoutTitle: 'אימון כוח', startEpochMs: lsState.startTs, kcal: 0 });
+            if (_hcS && typeof _hcS.startHrService === 'function') {
+              let _sw = null;
+              try { _sw = JSON.parse(localStorage.getItem('gymy_saved_watch_v1') || 'null'); } catch (e) {}
+              _hcS.startHrService({
+                workoutTitle: 'אימון כוח',
+                startEpochMs: lsState.startTs,
+                resetSession: true,
+                kcal: 0,
+                deviceAddress: (_sw && _sw.deviceId) ? _sw.deviceId : '',
+                deviceName: (_sw && _sw.name) ? _sw.name : ''
+              });
             }
           } catch (e) {}
           saveLs();
@@ -20740,9 +20811,32 @@ actions.appendChild(delBtn);
             };
           }
           if (pl.BluetoothLe) {
-            setTimeout(() => nativeBleAutoReconnect(), 2200);
+            const _isWorkoutRunningNow = () => {
+              try {
+                if (document.getElementById('liveWorkoutOverlay')?.classList.contains('open')) return true;
+                if (document.getElementById('liveStrengthOverlay')?.classList.contains('open')) return true;
+                const lw = localStorage.getItem('gymy_live_workout_v1');
+                if (lw && lw !== 'null' && lw.length > 5) return true;
+                const ls = localStorage.getItem('gymy_live_strength_v1');
+                if (ls && ls !== 'null' && ls.length > 5) return true;
+              } catch (e) {}
+              return false;
+            };
+            setTimeout(() => {
+              if (_isWorkoutRunningNow()) {
+                nativeBleAutoReconnect();
+              } else {
+                // Ensure no stale idle HR notification remains running when no workout is active
+                try {
+                  const _hcStop0 = getPlugins().GymyHealth;
+                  if (_hcStop0 && typeof _hcStop0.stopHrService === 'function') _hcStop0.stopHrService();
+                } catch (e) {}
+              }
+            }, 2200);
             document.addEventListener('visibilitychange', () => {
-              if (document.visibilityState === 'visible') nativeBleAutoReconnect();
+              if (document.visibilityState === 'visible' && _isWorkoutRunningNow()) {
+                nativeBleAutoReconnect();
+              }
             });
           }
           if (pl.GymyHealth) {
@@ -24981,6 +25075,10 @@ actions.appendChild(delBtn);
       <button type="button" class="v73-close-btn" id="gymyPlannerCloseBtn">✕</button>
     </div>
     <div class="v80-planner-builder">
+      <div class="v84-week-seg" id="v84PlanWeekSeg" role="tablist" aria-label="בחירת שבוע לתכנון">
+        <button type="button" class="v84-week-btn active" data-wk-offset="0" id="v84PlanWkCurBtn">📅 שבוע נוכחי</button>
+        <button type="button" class="v84-week-btn" data-wk-offset="1" id="v84PlanWkNextBtn">⏭️ שבוע הבא</button>
+      </div>
       <div class="v80-pl-label">1. בחר יום בשבוע</div>
       <div class="v80-day-pills" id="v80PlanDayPills" role="tablist" aria-label="בחירת יום"></div>
 
@@ -26300,10 +26398,63 @@ actions.appendChild(delBtn);
   const planOv = document.getElementById('gymyPlannerOverlay');
   const HE_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
   let plSelectedDay = new Date().getDay();
+  let plWeekOffset = 0; // 0 = current week, 1 = next week
   let plKind = 'strength';
   let plCardioType = 'אליפטי';
   let plCardioMins = 45;
   let plTimeSlot = 'בוקר';
+
+  function v84GetSundayIso(offsetWeeks) {
+    const now = new Date();
+    const sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + (Number(offsetWeeks) || 0) * 7);
+    return `${sun.getFullYear()}-${String(sun.getMonth()+1).padStart(2,'0')}-${String(sun.getDate()).padStart(2,'0')}`;
+  }
+  function v84GetWeekRangeLabel(offsetWeeks) {
+    const sunIso = v84GetSundayIso(offsetWeeks);
+    const s = new Date(sunIso + 'T12:00:00');
+    const e = new Date(s); e.setDate(s.getDate() + 6);
+    const f = (d) => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+    return `${f(s)}–${f(e)}`;
+  }
+  function v84LoadAllPlans() {
+    let map = {};
+    try {
+      const raw = localStorage.getItem('gymy_week_plans_by_sun_v84');
+      if (raw) map = JSON.parse(raw) || {};
+    } catch (e) {}
+    const curSun = v84GetSundayIso(0);
+    if (!map[curSun]) {
+      // Seamless migration from legacy weekPlan
+      const base = {};
+      for (let i = 0; i < 7; i++) base[i] = Array.isArray(weekPlan[i]) ? weekPlan[i] : [];
+      map[curSun] = base;
+    }
+    return map;
+  }
+  function v84GetPlanForOffset(offsetWeeks) {
+    const map = v84LoadAllPlans();
+    const key = v84GetSundayIso(offsetWeeks);
+    if (!map[key]) {
+      map[key] = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    }
+    return map[key];
+  }
+  function v84SavePlanForOffset(offsetWeeks, planObj) {
+    const map = v84LoadAllPlans();
+    const key = v84GetSundayIso(offsetWeeks);
+    map[key] = planObj;
+    try { localStorage.setItem('gymy_week_plans_by_sun_v84', JSON.stringify(map)); } catch (e) {}
+    if (offsetWeeks === 0) {
+      weekPlan = planObj;
+      savePlan(planObj);
+    }
+  }
+  window._v84GetPlanForSunIso = (sunIso) => {
+    const map = v84LoadAllPlans();
+    if (map[sunIso]) return map[sunIso];
+    if (sunIso === v84GetSundayIso(0)) return v84GetPlanForOffset(0);
+    return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  };
   const plSelectedMuscles = new Set(['חזה', 'יד אחורית']);
 
   function buildMinWheel() {
@@ -26372,33 +26523,53 @@ actions.appendChild(delBtn);
     document.querySelectorAll('#v82TimeSlotChips .v80-sel-chip').forEach((x) => x.classList.toggle('active', x.dataset.timeslot === plTimeSlot));
   });
 
+  document.getElementById('v84PlanWeekSeg')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.v84-week-btn');
+    if (!b) return;
+    plWeekOffset = Number(b.dataset.wkOffset || 0);
+    renderPlannerOverlay();
+  });
+
   function renderPlannerOverlay() {
     buildMinWheel();
+    const curPlan = v84GetPlanForOffset(plWeekOffset);
+    const sunIso = v84GetSundayIso(plWeekOffset);
+    const sunDt = new Date(sunIso + 'T12:00:00');
+
+    const cBtn = document.getElementById('v84PlanWkCurBtn');
+    const nBtn = document.getElementById('v84PlanWkNextBtn');
+    if (cBtn) { cBtn.textContent = `📅 שבוע נוכחי (${v84GetWeekRangeLabel(0)})`; cBtn.classList.toggle('active', plWeekOffset === 0); }
+    if (nBtn) { nBtn.textContent = `⏭️ שבוע הבא (${v84GetWeekRangeLabel(1)})`; nBtn.classList.toggle('active', plWeekOffset === 1); }
+
     document.querySelectorAll('#v80MuscleChips .v80-sel-chip').forEach((x) => {
       x.classList.toggle('active', plSelectedMuscles.has(x.dataset.muscle));
     });
     const pills = document.getElementById('v80PlanDayPills');
     if (pills) {
       pills.innerHTML = HE_SHORT.map((lbl, i) => {
-        const has = (weekPlan[i] || []).length > 0;
-        return `<button type="button" class="v80-day-pill ${i === plSelectedDay ? 'active' : ''} ${has ? 'has-dot' : ''}" data-day="${i}">${lbl}</button>`;
+        const dt = new Date(sunDt); dt.setDate(sunDt.getDate() + i);
+        const dStr = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}`;
+        const has = (curPlan[i] || []).length > 0;
+        return `<button type="button" class="v80-day-pill ${i === plSelectedDay ? 'active' : ''} ${has ? 'has-dot' : ''}" data-day="${i}" style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;"><span>${lbl}</span><span style="font-size:0.58rem;opacity:0.75;font-weight:700;">${dStr}</span></button>`;
       }).join('');
     }
     const addBtn = document.getElementById('v73PlanAddBtn');
-    if (addBtn) addBtn.textContent = `+ הוסף אימון ליום ${HE_DAYS[plSelectedDay]}`;
+    if (addBtn) addBtn.textContent = `+ הוסף אימון ליום ${HE_DAYS[plSelectedDay]} (${plWeekOffset === 0 ? 'השבוע' : 'שבוע הבא'})`;
 
     let trDays = 0;
-    for (let i = 0; i < 7; i++) if ((weekPlan[i] || []).length > 0) trDays++;
+    for (let i = 0; i < 7; i++) if ((curPlan[i] || []).length > 0) trDays++;
     const rec = document.getElementById('v73WeekReconcile');
-    if (rec) rec.textContent = `${trDays} ימי אימון + ${7 - trDays} ימי מנוחה = 7 ימים`;
+    if (rec) rec.textContent = `${plWeekOffset === 0 ? 'שבוע נוכחי' : 'שבוע הבא'} (${v84GetWeekRangeLabel(plWeekOffset)}) • ${trDays} ימי אימון + ${7 - trDays} ימי מנוחה`;
     const grid = document.getElementById('v73WeekGrid');
     if (grid) {
       grid.innerHTML = HE_DAYS.map((n, i) => {
-        const arr = weekPlan[i] || [];
+        const dt = new Date(sunDt); dt.setDate(sunDt.getDate() + i);
+        const dStr = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}`;
+        const arr = curPlan[i] || [];
         return `
           <div class="v73-day-box" style="${i === plSelectedDay ? 'border-color:rgba(45,212,191,0.5);' : ''}">
             <div style="font-weight:800;font-size:0.86rem;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
-              <span>יום ${n}</span>
+              <span>יום ${n} <span style="font-size:0.7rem;opacity:0.68;font-weight:700;">(${dStr})</span></span>
               <span style="font-size:0.7rem;color:var(--v73-muted);">${arr.length ? arr.length + ' מתוכננים' : 'מנוחה'}</span>
             </div>
             ${arr.length === 0
@@ -26444,9 +26615,12 @@ actions.appendChild(delBtn);
       title = `${plCardioType} ${plCardioMins} דק׳`;
       icon = plCardioType === 'הליכה' ? '🚶' : (plCardioType === 'אופניים' ? '🚴' : '🏃');
     }
-    if (!Array.isArray(weekPlan[d])) weekPlan[d] = [];
-    weekPlan[d].push({ id: 'p' + Date.now(), kind: plKind, title, icon, timeSlot: plTimeSlot });
-    savePlan(weekPlan);
+    const curPlan = v84GetPlanForOffset(plWeekOffset);
+    if (!Array.isArray(curPlan[d])) curPlan[d] = [];
+    const newItem = { id: 'p' + Date.now(), kind: plKind, title, icon, timeSlot: plTimeSlot };
+    if (plKind === 'cardio') { newItem.mins = plCardioMins; newItem.cardioType = plCardioType; }
+    curPlan[d].push(newItem);
+    v84SavePlanForOffset(plWeekOffset, curPlan);
     renderPlannerOverlay();
     refreshMyDayHub();
     if (typeof window._renderV82WeeklySchedule === 'function') window._renderV82WeeklySchedule();
@@ -26456,8 +26630,9 @@ actions.appendChild(delBtn);
     const b = e.target.closest('button[data-del-id]');
     if (!b) return;
     const d = Number(b.dataset.delDay);
-    weekPlan[d] = (weekPlan[d] || []).filter((x) => x.id !== b.dataset.delId);
-    savePlan(weekPlan);
+    const curPlan = v84GetPlanForOffset(plWeekOffset);
+    curPlan[d] = (curPlan[d] || []).filter((x) => x.id !== b.dataset.delId);
+    v84SavePlanForOffset(plWeekOffset, curPlan);
     renderPlannerOverlay();
     refreshMyDayHub();
     if (typeof window._renderV82WeeklySchedule === 'function') window._renderV82WeeklySchedule();
@@ -27625,13 +27800,240 @@ actions.appendChild(delBtn);
   }
 </style>
 
+<style id="gymyV84Styles">
+  .v84-week-seg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .v84-week-btn {
+    border: 1.5px solid rgba(148, 185, 255, 0.28);
+    background: rgba(15, 23, 42, 0.72);
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 8px 6px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .v84-week-btn.active {
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    color: #ffffff;
+    border-color: transparent;
+  }
+  html[data-gymy-theme="light"] .v84-week-btn {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: #cbd5e1;
+  }
+  html[data-gymy-theme="light"] .v84-week-btn.active {
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    color: #ffffff;
+  }
+
+  .v84-home-wk-seg {
+    display: inline-flex;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 185, 255, 0.28);
+    border-radius: 10px;
+    padding: 2px;
+    gap: 2px;
+  }
+  html[data-gymy-theme="light"] .v84-home-wk-seg {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+  .v84-home-wk-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 4px 7px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .v84-home-wk-btn.active {
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    color: #ffffff;
+  }
+
+  /* v85: 4x7 RTL Cube Matrix Schedule Table */
+  .v85-matrix-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 5px;
+    direction: rtl;
+    table-layout: fixed;
+  }
+  .v85-matrix-table th,
+  .v85-matrix-table td {
+    vertical-align: middle;
+    text-align: center;
+    padding: 0;
+  }
+  .v85-corner-th {
+    width: 58px;
+    min-width: 58px;
+    position: sticky;
+    right: 0;
+    z-index: 4;
+    background: #0b1426;
+    border-radius: 10px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #94a3b8;
+    padding: 4px 2px !important;
+  }
+  html[data-gymy-theme="light"] .v85-corner-th {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .v85-day-th {
+    width: 78px;
+    min-width: 78px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1.5px solid rgba(148, 185, 255, 0.2);
+    border-radius: 11px;
+    padding: 5px 3px !important;
+    cursor: pointer;
+  }
+  .v85-day-th.is-today {
+    border-color: #2dd4bf !important;
+    background: rgba(13, 148, 136, 0.22);
+  }
+  .v85-day-th.is-selected {
+    border-color: #818cf8 !important;
+  }
+  html[data-gymy-theme="light"] .v85-day-th {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+  html[data-gymy-theme="light"] .v85-day-th.is-today {
+    background: #ccfbf1;
+    border-color: #0d9488 !important;
+  }
+  .v85-row-th {
+    width: 58px;
+    min-width: 58px;
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    background: #0c172b;
+    border: 1.5px solid rgba(148, 185, 255, 0.22);
+    border-radius: 11px;
+    padding: 6px 3px !important;
+    font-size: 0.66rem;
+    font-weight: 900;
+    color: #cbd5e1;
+    line-height: 1.2;
+  }
+  html[data-gymy-theme="light"] .v85-row-th {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #1e293b;
+  }
+  .v85-cube-cell {
+    width: 78px;
+    min-width: 78px;
+    height: 66px;
+    background: rgba(15, 23, 42, 0.56);
+    border: 1.5px solid rgba(148, 185, 255, 0.14);
+    border-radius: 12px;
+    padding: 4px !important;
+    cursor: pointer;
+    vertical-align: top !important;
+  }
+  .v85-cube-cell.is-today-col {
+    border-color: rgba(45, 212, 191, 0.36);
+    background: rgba(13, 148, 136, 0.08);
+  }
+  html[data-gymy-theme="light"] .v85-cube-cell {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+  }
+  html[data-gymy-theme="light"] .v85-cube-cell.is-today-col {
+    background: #f0fdfa;
+    border-color: #5eead4;
+  }
+  .v85-empty-dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 54px;
+    font-size: 0.78rem;
+    opacity: 0.22;
+  }
+  .v85-cube-pill {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 4px;
+    border-radius: 9px;
+    font-size: 0.64rem;
+    line-height: 1.22;
+    margin-bottom: 3px;
+    border: 1px solid transparent;
+    text-align: center;
+  }
+  .v85-cube-pill:last-child { margin-bottom: 0; }
+  .v85-cube-pill.done {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(52, 211, 153, 0.52);
+    color: #a7f3d0;
+  }
+  .v85-cube-pill.shortfall,
+  .v85-cube-pill.missed {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(248, 113, 113, 0.58);
+    color: #fecaca;
+  }
+  .v85-cube-pill.upcoming {
+    background: rgba(99, 102, 241, 0.2);
+    border-color: rgba(129, 140, 248, 0.42);
+    color: #e0e7ff;
+  }
+  html[data-gymy-theme="light"] .v85-cube-pill.done {
+    background: #d1fae5; border-color: #34d399; color: #065f46;
+  }
+  html[data-gymy-theme="light"] .v85-cube-pill.shortfall,
+  html[data-gymy-theme="light"] .v85-cube-pill.missed {
+    background: #fee2e2; border-color: #f87171; color: #991b1b;
+  }
+  html[data-gymy-theme="light"] .v85-cube-pill.upcoming {
+    background: #e0e7ff; border-color: #818cf8; color: #312e81;
+  }
+  .v85-cube-title {
+    font-weight: 900;
+    word-break: break-word;
+  }
+  .v85-cube-actual {
+    font-size: 0.59rem;
+    font-weight: 800;
+    opacity: 0.95;
+  }
+</style>
+
 <script id="gymyV82Engine">
-(function initGymyV82() {
+(function initGymyV85CubeMatrix() {
   'use strict';
   const HE_FULL = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
   const HE_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  const TIME_ROWS = [
+    { key: 'בוקר', ico: '🌅', lbl: 'בוקר' },
+    { key: 'צהריים', ico: '☀️', lbl: 'צהריים' },
+    { key: 'אחה״צ', ico: '🌇', lbl: 'אחה״צ' },
+    { key: 'ערב', ico: '🌙', lbl: 'ערב' }
+  ];
   let lastWeekContextForAi = '';
-  let lastAutoScrolledIso = '';
+  let lastAutoScrolledKey = '';
+  let homeWeekOffset = 0;
 
   function isoFromDate(dt) {
     const y = dt.getFullYear();
@@ -27640,38 +28042,95 @@ actions.appendChild(delBtn);
     return `${y}-${m}-${d}`;
   }
 
-  function shortTitle(title) {
+  function extractMins(obj, text) {
+    if (obj && Number(obj.mins || obj.minutes || obj.durationMin) > 0) {
+      return Math.round(Number(obj.mins || obj.minutes || obj.durationMin));
+    }
+    const s = String(text || obj?.title || obj?.desc || obj?.details || '');
+    const m = s.match(/(\d{1,3})\s*(?:דק|דקות|'|׳)/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  function inferTimeSlot(obj, fallback) {
+    const rawSlot = String(obj?.timeSlot || '').trim();
+    if (['בוקר', 'צהריים', 'אחה״צ', 'ערב'].includes(rawSlot)) return rawSlot;
+    const txt = String(obj?.startTime || obj?.endTime || obj?.time || obj?.desc || obj?.details || '');
+    const m = txt.match(/(\d{1,2}):(\d{2})/);
+    if (m) {
+      const hr = Number(m[1]);
+      if (hr < 12) return 'בוקר';
+      if (hr < 15) return 'צהריים';
+      if (hr < 19) return 'אחה״צ';
+      return 'ערב';
+    }
+    return fallback || 'בוקר';
+  }
+
+  function cleanShortCardio(w, fallback) {
+    const raw = String(w?.desc || w?.details || fallback || 'אירובי');
+    let name = 'אירובי';
+    if (raw.includes('אליפטי')) name = 'אליפטי';
+    else if (raw.includes('הליכון') && raw.includes('שיפוע')) name = 'הליכון שיפוע';
+    else if (raw.includes('הליכון')) name = 'הליכון';
+    else if (raw.includes('הליכה')) name = 'הליכה';
+    else if (raw.includes('ריצה')) name = 'ריצה';
+    else if (raw.includes('אופניים')) name = 'אופניים';
+    const mins = extractMins(w, raw);
+    return { name, mins, label: mins > 0 ? `${name} ${mins}׳` : name, timeSlot: inferTimeSlot(w, 'בוקר') };
+  }
+
+  function cleanShortStrength(w, fallback) {
+    const raw = String(w?.desc || w?.details || fallback || 'כוח')
+      .replace(/\s*\([^)]*\)/g, '')
+      .replace(/^אימון כוח\s*[—\-:]\s*/i, '')
+      .replace(/\|.*/g, '')
+      .replace(/,.*/g, '')
+      .trim();
+    const short = raw.length > 16 ? raw.slice(0, 16).trim() : (raw || 'כוח');
+    return { name: short, label: short, timeSlot: inferTimeSlot(w, 'אחה״צ') };
+  }
+
+  function shortPlannedTitle(title) {
     return String(title || '')
       .replace(/^אימון כוח\s*[—\-:]\s*/i, '')
       .replace(/\s*דק׳/g, '׳')
       .trim() || 'אימון';
   }
 
-  function loadWeekPlanSafe() {
+  function getPlanForSundayIso(sunIso) {
+    if (typeof window._v84GetPlanForSunIso === 'function') {
+      return window._v84GetPlanForSunIso(sunIso);
+    }
     try {
       const raw = localStorage.getItem('gymy_week_plan_v78');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
+      if (raw) return JSON.parse(raw) || {};
     } catch (e) {}
     return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
   }
 
-  function detectDayLogged(dayObj) {
+  function detectDayLoggedLists(dayObj) {
     const w = dayObj?.workouts || {};
-    const hasStrength = Number(w.strength?.calories) > 0 || Number(w.abs?.calories) > 0;
-    const cardioCount =
-      (Number(w.cardio1?.calories) > 0 ? 1 : 0) +
-      (Number(w.cardio2?.calories) > 0 ? 1 : 0);
-    const strDesc = String(w.strength?.desc || w.strength?.details || '');
-    const c1Desc = String(w.cardio1?.desc || w.cardio1?.details || '');
-    const c2Desc = String(w.cardio2?.desc || w.cardio2?.details || '');
-    return { hasStrength, cardioCount, strDesc, c1Desc, c2Desc };
+    const strengths = [];
+    const cardios = [];
+    if (w.strength && (Number(w.strength.calories) > 0 || (w.strength.desc || '').trim())) {
+      strengths.push(cleanShortStrength(w.strength, 'כוח'));
+    } else if (w.abs && Number(w.abs.calories) > 0) {
+      strengths.push({ name: 'בטן', label: 'בטן', timeSlot: 'אחה״צ' });
+    }
+    if (w.cardio1 && (Number(w.cardio1.calories) > 0 || (w.cardio1.desc || '').trim())) {
+      cardios.push(cleanShortCardio(w.cardio1, 'אירובי'));
+    }
+    if (w.cardio2 && (Number(w.cardio2.calories) > 0 || (w.cardio2.desc || '').trim())) {
+      const c2 = cleanShortCardio(w.cardio2, 'אירובי');
+      if (!w.cardio2.startTime && !w.cardio2.endTime && c2.timeSlot === 'בוקר') c2.timeSlot = 'ערב';
+      cardios.push(c2);
+    }
+    return { strengths, cardios };
   }
 
   function buildAiAdaptationAdvice(weekDaysInfo, todayIso) {
     const missed = [];
+    const shortfalls = [];
     const upcoming = [];
     let totalPlanned = 0;
     let totalDone = 0;
@@ -27680,80 +28139,64 @@ actions.appendChild(delBtn);
       info.items.forEach((it) => {
         totalPlanned++;
         if (it.status === 'done') totalDone++;
-        else if (it.status === 'missed') missed.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
-        else if (it.status === 'upcoming') upcoming.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
+        else if (it.status === 'shortfall') {
+          totalDone++;
+          shortfalls.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx] });
+        } else if (it.status === 'missed') {
+          missed.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
+        } else if (it.status === 'upcoming') {
+          upcoming.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
+        }
       });
     });
 
-    // Save structured summary for 1-tap AI Coach button
     lastWeekContextForAi = [
       `תמונת מצב שבועית ("אימונים מתוכננים"): הושלמו ${totalDone} מתוך ${totalPlanned} אימונים מתוכננים.`,
-      missed.length ? `אימונים שהתפספסו: ${missed.map((m) => `יום ${m.dayName} — ${m.title}${m.timeSlot ? ' (' + m.timeSlot + ')' : ''}`).join(' | ')}.` : 'אין אימונים שהתפספסו השבוע.',
-      upcoming.length ? `אימונים שנותרו השבוע: ${upcoming.map((u) => `יום ${u.dayName} — ${u.title}${u.timeSlot ? ' (' + u.timeSlot + ')' : ''}`).join(' | ')}.` : 'אין עוד אימונים מתוכננים לשאר השבוע.',
-      'תן לי המלצה חכמה ומעשית איך לפצל או להשלים את הנפח בצורה מיטבית השבוע בלי להעמיס יתר על המידה.'
-    ].join('\n');
+      missed.length ? `אימונים שהתפספסו: ${missed.map((m) => `יום ${m.dayName} — ${m.title} (${m.timeSlot || 'בוקר'})`).join(' | ')}.` : 'אין אימונים שהתפספסו.',
+      shortfalls.length ? `פערים שליליים: ${shortfalls.map((s) => `יום ${s.dayName} — ${s.title} (בפועל ${s.actualMins}׳, פער ${s.gapMins}׳)`).join(' | ')}.` : '',
+      upcoming.length ? `נותרו השבוע: ${upcoming.map((u) => `יום ${u.dayName} — ${u.title} (${u.timeSlot || 'בוקר'})`).join(' | ')}.` : '',
+      'תן המלצה קצרה ומעשית איך לפצל או להשלים את הנפח השבוע.'
+    ].filter(Boolean).join('\n');
 
     if (totalPlanned === 0) {
-      return 'עדיין לא הגדרת תכנית שבועית. לחץ על <strong>✏️ תכנן</strong> כדי לבחור ימים, אזורי גוף, אירובי וזמן ביום (בוקר/צהריים/אחה״צ/ערב) — וג׳ימי יעקוב אוטומטית וימליץ על התאמות חכמות.';
+      const wkLbl = homeWeekOffset === 1 ? 'שבוע הבא' : (homeWeekOffset === -1 ? 'שבוע קודם' : 'שבוע נוכחי');
+      return `עדיין לא הוגדרו אימונים ל${wkLbl}. לחץ על <strong>✏️ תכנן</strong> כדי לשבץ אימונים במשבצות בוקר/צהריים/אחה״צ/ערב.`;
     }
-
-    if (missed.length === 0) {
+    if (missed.length === 0 && shortfalls.length === 0) {
       const next = upcoming[0];
-      if (next) {
-        return `🔥 <strong>עמידה של 100% בתכנית השבוע!</strong> (${totalDone}/${totalPlanned} הושלמו). האימון הבא שלך: <strong>יום ${next.dayName}${next.timeSlot ? ' (' + next.timeSlot + ')' : ''} — ${shortTitle(next.title)}</strong>.`;
-      }
-      return `🏆 <strong>אלוף! השלמת ${totalDone} מתוך ${totalPlanned} אימונים מתוכננים השבוע!</strong> הקפד על שינה, חלבון והתאוששות טובה לקראת השבוע הבא.`;
+      return next
+        ? `🔥 <strong>עמידה של 100% בתכנית!</strong> (${totalDone}/${totalPlanned}). הבא בתור: <strong>יום ${next.dayName} (${next.timeSlot || 'בוקר'}) — ${shortPlannedTitle(next.title)}</strong>.`
+        : `🏆 <strong>אלוף! השלמת ${totalDone} מתוך ${totalPlanned} אימונים מתוכננים!</strong>`;
     }
 
     const tips = [];
+    shortfalls.forEach((s) => {
+      tips.push(`ביום ${s.dayName} היה פער של <strong>${Math.abs(s.gapMins)} דק׳</strong> ב-${shortPlannedTitle(s.title)} (בפועל ${s.actualMins}׳ מתוך ${s.plannedMins}׳) — תוכל להשלים +${Math.abs(s.gapMins)} דק׳ באירובי הבא.`);
+    });
     missed.forEach((m) => {
       const t = String(m.title || '');
       if (m.kind === 'strength') {
         const isArms = t.includes('ידיים') || (t.includes('יד קדמית') && t.includes('יד אחורית'));
-        const isBicep = t.includes('יד קדמית');
-        const isTricep = t.includes('יד אחורית');
         const upShoulders = upcoming.find((u) => u.kind === 'strength' && (u.title.includes('כתף') || u.title.includes('כתפיים')));
         const upChest = upcoming.find((u) => u.kind === 'strength' && u.title.includes('חזה'));
         const upBack = upcoming.find((u) => u.kind === 'strength' && u.title.includes('גב'));
-
-        if (isArms) {
-          if (upShoulders && upChest) {
-            tips.push(`פספסת את <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — שווה לפצל ספציפית השבוע: לשלב <strong>יד קדמית</strong> עם אימון הכתפיים ביום ${upShoulders.dayName}, ו<strong>יד אחורית</strong> עם אימון החזה ביום ${upChest.dayName} (2–3 סטים ממוקדים) כדי לא לאבד נפח שבועי.`);
-          } else if (upBack && upChest) {
-            tips.push(`פספסת את <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — מומלץ לפצל השבוע: <strong>יד קדמית</strong> בסוף אימון הגב ביום ${upBack.dayName}, ו<strong>יד אחורית</strong> בסוף אימון החזה ביום ${upChest.dayName}.`);
-          } else if (upShoulders) {
-            tips.push(`פספסת את <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — תוכל להוסיף 2–3 סטים של יד קדמית ואחורית (סופר-סט) בסוף אימון הכתפיים ביום ${upShoulders.dayName}.`);
-          } else {
-            tips.push(`פספסת את <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — שלב 2 סטים ממוקדים של יד קדמית ואחורית באימון הכוח הבא שלך השבוע.`);
-          }
-        } else if (isBicep && (upShoulders || upBack)) {
-          const target = upShoulders || upBack;
-          tips.push(`פספסת <strong>יד קדמית</strong> ביום ${m.dayName} — שלב 3 סטים שלה בסוף אימון יום ${target.dayName} (${shortTitle(target.title)}).`);
-        } else if (isTricep && (upChest || upShoulders)) {
-          const target = upChest || upShoulders;
-          tips.push(`פספסת <strong>יד אחורית</strong> ביום ${m.dayName} — שלב 3 סטים שלה בסוף אימון יום ${target.dayName} (${shortTitle(target.title)}).`);
+        if (isArms && upShoulders && upChest) {
+          tips.push(`פספסת <strong>${shortPlannedTitle(t)}</strong> ביום ${m.dayName} — שווה לפצל השבוע: <strong>יד קדמית</strong> עם הכתפיים ביום ${upShoulders.dayName} ו<strong>יד אחורית</strong> עם החזה ביום ${upChest.dayName}.`);
+        } else if (isArms && upBack && upChest) {
+          tips.push(`פספסת <strong>${shortPlannedTitle(t)}</strong> ביום ${m.dayName} — שלב <strong>יד קדמית</strong> עם הגב ביום ${upBack.dayName} ו<strong>יד אחורית</strong> עם החזה ביום ${upChest.dayName}.`);
+        } else if (isArms && upShoulders) {
+          tips.push(`פספסת <strong>${shortPlannedTitle(t)}</strong> ביום ${m.dayName} — הוסף 2–3 סטים של יד קדמית ואחורית בסוף אימון הכתפיים ביום ${upShoulders.dayName}.`);
         } else {
           const restDay = weekDaysInfo.find((d) => d.iso >= todayIso && d.items.length === 0);
-          if (restDay) {
-            tips.push(`פספסת <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — יש לך יום מנוחה פנוי ביום <strong>${HE_FULL[restDay.dayIdx]}</strong>, אפשר להזיז אליו את האימון כדי לשמור על הנפח השבועי.`);
-          } else if (upcoming.find((u) => u.kind === 'strength')) {
-            const nxt = upcoming.find((u) => u.kind === 'strength');
-            tips.push(`פספסת <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — הוסף 2 תרגילי בסיס מהאימון הזה לתחילת/סוף אימון יום ${nxt.dayName} (${shortTitle(nxt.title)}).`);
-          } else {
-            tips.push(`פספסת <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — נסה להשלים אותו לפני סוף השבוע או לפתוח איתו את השבוע הבא רענן.`);
-          }
+          if (restDay) tips.push(`פספסת <strong>${shortPlannedTitle(t)}</strong> ביום ${m.dayName} — אפשר להזיז אותו ליום <strong>${HE_FULL[restDay.dayIdx]}</strong> הפנוי.`);
+          else tips.push(`פספסת <strong>${shortPlannedTitle(t)}</strong> ביום ${m.dayName} — שלב 2 תרגילי בסיס ממנו באימון הכוח הבא שלך השבוע.`);
         }
       } else {
-        // Missed cardio
         const openDay = weekDaysInfo.find((d) => d.iso >= todayIso && !d.items.some((x) => x.kind === 'cardio'));
-        if (openDay) {
-          tips.push(`פספסת <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — אפשר לשבץ אותו ביום <strong>${HE_FULL[openDay.dayIdx]}</strong>${m.timeSlot ? ' (' + m.timeSlot + ')' : ''} בלי לפגוע בהתאוששות.`);
-        } else {
-          tips.push(`פספסת <strong>${shortTitle(t)}</strong> ביום ${m.dayName} — תוכל להאריך ב-10–15 דק׳ את האימון האירובי הבא או להוסיף סשן נפרד בהפרש של 6+ שעות.`);
-        }
+        if (openDay) tips.push(`פספסת <strong>${shortPlannedTitle(t)}</strong> ביום ${m.dayName} — אפשר לשבץ אותו ביום <strong>${HE_FULL[openDay.dayIdx]}</strong> (${m.timeSlot || 'בוקר'}).`);
+        else tips.push(`פספסת <strong>${shortPlannedTitle(t)}</strong> ביום ${m.dayName} — תוכל להאריך ב-10–15 דק׳ את האירובי הבא או להוסיף סשן בהפרש 6+ שעות.`);
       }
     });
-
     return tips.slice(0, 2).join('<br>');
   }
 
@@ -27767,15 +28210,15 @@ actions.appendChild(delBtn);
     const todayIso = isoFromDate(new Date());
     const anchorIso = curDay?.date || todayIso;
 
-    // Find Sunday of the week containing anchorIso
-    const anchorDt = new Date(anchorIso + 'T12:00:00');
-    const sundayDt = new Date(anchorDt);
-    sundayDt.setDate(anchorDt.getDate() - anchorDt.getDay());
+    const baseDt = new Date((homeWeekOffset !== 0 ? todayIso : anchorIso) + 'T12:00:00');
+    const sundayDt = new Date(baseDt);
+    sundayDt.setDate(baseDt.getDate() - baseDt.getDay() + homeWeekOffset * 7);
+    const sunIso = isoFromDate(sundayDt);
 
     const dayByIso = new Map();
     arr.forEach((d, i) => { if (d && d.date) dayByIso.set(d.date, { d, idx: i }); });
 
-    const weekPlan = loadWeekPlanSafe();
+    const weekPlan = getPlanForSundayIso(sunIso);
     const weekDaysInfo = [];
     let totalPlanned = 0;
     let totalDone = 0;
@@ -27785,33 +28228,49 @@ actions.appendChild(delBtn);
       dt.setDate(sundayDt.getDate() + i);
       const iso = isoFromDate(dt);
       const entry = dayByIso.get(iso);
-      const logged = detectDayLogged(entry?.d);
+      const logged = detectDayLoggedLists(entry?.d);
       const planArr = Array.isArray(weekPlan[i]) ? weekPlan[i] : [];
 
-      let remStr = logged.hasStrength ? 1 : 0;
-      let remCar = logged.cardioCount;
+      const remStr = [...logged.strengths];
+      const remCar = [...logged.cardios];
 
       const resolvedItems = planArr.map((it) => {
         totalPlanned++;
-        let done = false;
-        if (it.kind === 'strength' && remStr > 0) { done = true; remStr--; }
-        else if (it.kind === 'cardio' && remCar > 0) { done = true; remCar--; }
-        if (done) totalDone++;
-        const status = done ? 'done' : (iso < todayIso ? 'missed' : 'upcoming');
-        return { ...it, status };
+        const slot = ['בוקר', 'צהריים', 'אחה״צ', 'ערב'].includes(it.timeSlot) ? it.timeSlot : 'בוקר';
+        if (it.kind === 'strength') {
+          if (remStr.length > 0) {
+            remStr.shift();
+            totalDone++;
+            return { ...it, timeSlot: slot, status: 'done', actualText: 'בוצע ✓' };
+          }
+          return { ...it, timeSlot: slot, status: iso < todayIso ? 'missed' : 'upcoming', actualText: iso < todayIso ? '✕ לא בוצע' : '⏳' };
+        } else {
+          const plannedMins = extractMins(it, it.title);
+          if (remCar.length > 0) {
+            const act = remCar.shift();
+            const actualMins = act.mins || 0;
+            const gapMins = (plannedMins > 0 && actualMins > 0) ? (actualMins - plannedMins) : 0;
+            if (plannedMins > 0 && actualMins > 0 && gapMins < 0) {
+              return { ...it, timeSlot: slot, status: 'shortfall', plannedMins, actualMins, gapMins, actualText: `בפועל ${actualMins}׳ (${gapMins}׳)` };
+            }
+            totalDone++;
+            const gTag = gapMins > 0 ? ` (+${gapMins}׳) ✓` : ' ✓';
+            return { ...it, timeSlot: slot, status: 'done', plannedMins, actualMins, gapMins, actualText: actualMins > 0 ? `בפועל ${actualMins}׳${gTag}` : 'בוצע ✓' };
+          }
+          return { ...it, timeSlot: slot, status: iso < todayIso ? 'missed' : 'upcoming', plannedMins, actualText: iso < todayIso ? '✕ לא בוצע' : '⏳' };
+        }
       });
 
-      // Bonus unplanned workouts actually done on this day
       const bonus = [];
-      if (remStr > 0) bonus.push({ icon: '💪', title: logged.strDesc || 'אימון כוח', status: 'done', bonus: true });
-      if (remCar > 0) bonus.push({ icon: '🏃', title: logged.c1Desc || logged.c2Desc || 'אירובי', status: 'done', bonus: true });
+      remStr.forEach((s) => bonus.push({ icon: '💪', title: s.label, timeSlot: s.timeSlot || 'אחה״צ', status: 'done', actualText: 'בפועל ✓', bonus: true }));
+      remCar.forEach((c) => bonus.push({ icon: '🏃', title: c.label, timeSlot: c.timeSlot || 'בוקר', status: 'done', actualText: 'בפועל ✓', bonus: true }));
 
       weekDaysInfo.push({
         dayIdx: i,
         iso,
         shortDate: `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`,
         isToday: iso === todayIso,
-        isSelected: iso === anchorIso,
+        isSelected: iso === anchorIso && homeWeekOffset === 0,
         items: resolvedItems,
         bonus
       });
@@ -27820,50 +28279,58 @@ actions.appendChild(delBtn);
     const ratioEl = document.getElementById('v82SchedRatio');
     if (ratioEl) ratioEl.textContent = `${totalDone}/${totalPlanned} הושלמו`;
 
-    gridEl.innerHTML = weekDaysInfo.map((info) => {
-      const allPills = [...info.items, ...info.bonus];
-      const bodyHtml = allPills.length === 0
-        ? `<div class="v82-rest-cell">🧘 מנוחה</div>`
-        : allPills.map((p) => {
-            const stIcon = p.status === 'done' ? '✓' : (p.status === 'missed' ? '✕' : '⏳');
-            const stCls = p.status === 'done' ? 'ok' : (p.status === 'missed' ? 'no' : 'wait');
-            return `
-              <div class="v82-slot-pill ${p.status}">
-                <div class="v82-slot-top">
-                  <span>${p.icon || '💪'}</span>
-                  <span class="v82-slot-st ${stCls}">${stIcon}</span>
-                </div>
-                <div style="font-weight:800;word-break:break-word;">${shortTitle(p.title)}</div>
-                ${p.timeSlot ? `<div class="v82-slot-time">${p.timeSlot}</div>` : (p.bonus ? `<div class="v82-slot-time">בוצע בפועל</div>` : '')}
-              </div>`;
-          }).join('');
-      return `
-        <div class="v82-day-col ${info.isToday ? 'is-today' : ''} ${info.isSelected ? 'is-selected' : ''}" data-v82-iso="${info.iso}">
-          <div class="v82-col-head">
-            <span class="v82-col-day">${HE_SHORT[info.dayIdx]}${info.isToday ? ' •' : ''}</span>
-            <span class="v82-col-date">${info.shortDate}</span>
-          </div>
-          ${bodyHtml}
-        </div>`;
-    }).join('');
+    // Render 4x7 RTL Cube Matrix Table!
+    gridEl.style.display = 'block';
+    const headerRow = `
+      <tr>
+        <th class="v85-corner-th">זמן \\ יום</th>
+        ${weekDaysInfo.map((d) => `
+          <th class="v85-day-th ${d.isToday ? 'is-today' : ''} ${d.isSelected ? 'is-selected' : ''}" data-v82-iso="${d.iso}">
+            <div style="font-size:0.76rem;font-weight:900;">${HE_SHORT[d.dayIdx]}${d.isToday ? ' •' : ''}</div>
+            <div style="font-size:0.6rem;opacity:0.72;font-weight:700;">${d.shortDate}</div>
+          </th>
+        `).join('')}
+      </tr>`;
 
-    // Dynamic RTL auto-scroll: position the table on the selected/today column whenever day changes
-    if (lastAutoScrolledIso !== anchorIso) {
-      lastAutoScrolledIso = anchorIso;
+    const bodyRows = TIME_ROWS.map((row) => `
+      <tr>
+        <th class="v85-row-th"><div>${row.ico}</div><div>${row.lbl}</div></th>
+        ${weekDaysInfo.map((d) => {
+          const cellItems = [...d.items, ...d.bonus].filter((p) => (p.timeSlot || 'בוקר') === row.key);
+          const inner = cellItems.length === 0
+            ? `<div class="v85-empty-dot">·</div>`
+            : cellItems.map((p) => `
+                <div class="v85-cube-pill ${p.status}">
+                  <div class="v85-cube-title">${p.icon || '💪'} ${shortPlannedTitle(p.title)}</div>
+                  <div class="v85-cube-actual">${p.actualText || ''}</div>
+                </div>`).join('');
+          return `<td class="v85-cube-cell ${d.isToday ? 'is-today-col' : ''}" data-v82-iso="${d.iso}">${inner}</td>`;
+        }).join('')}
+      </tr>`).join('');
+
+    gridEl.innerHTML = `<table class="v85-matrix-table"><thead>${headerRow}</thead><tbody>${bodyRows}</tbody></table>`;
+
+    // Dynamic RTL auto-scroll to selected / today column
+    const scrollKey = `${homeWeekOffset}_${anchorIso}`;
+    if (lastAutoScrolledKey !== scrollKey) {
+      lastAutoScrolledKey = scrollKey;
       requestAnimationFrame(() => {
-        const targetCol = gridEl.querySelector('.v82-day-col.is-selected') || gridEl.querySelector('.v82-day-col.is-today');
-        if (targetCol && typeof targetCol.scrollIntoView === 'function') {
-          try {
-            targetCol.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
-          } catch (e) {}
+        const targetTh = homeWeekOffset === 1
+          ? gridEl.querySelector('.v85-day-th')
+          : (gridEl.querySelector('.v85-day-th.is-selected') || gridEl.querySelector('.v85-day-th.is-today'));
+        if (targetTh && typeof targetTh.scrollIntoView === 'function') {
+          try { targetTh.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
         }
       });
     }
 
-    // Wire clicking a column to jump to that day if present
-    gridEl.querySelectorAll('.v82-day-col').forEach((col) => {
-      col.addEventListener('click', () => {
-        const iso = col.dataset.v82Iso;
+    gridEl.querySelectorAll('[data-v82-iso]').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (homeWeekOffset === 1) {
+          document.getElementById('v73OpenPlannerBtn')?.click();
+          return;
+        }
+        const iso = el.dataset.v82Iso;
         const inp = document.getElementById('v73DateInput');
         if (inp && iso) {
           inp.value = iso;
@@ -27872,12 +28339,30 @@ actions.appendChild(delBtn);
       });
     });
 
-    // Render Smart AI Weekly Adaptation Insights
     const aiTextEl = document.getElementById('v82WeekAiText');
     if (aiTextEl) {
       aiTextEl.innerHTML = buildAiAdaptationAdvice(weekDaysInfo, todayIso);
     }
   }
+
+  // v86: Hard-isolate #v82WeeklyScheduleCard from global document touch-swipe handlers
+  const _schedCardEl = document.getElementById('v82WeeklyScheduleCard');
+  if (_schedCardEl) {
+    ['touchstart', 'touchmove', 'touchend'].forEach((evName) => {
+      _schedCardEl.addEventListener(evName, (ev) => {
+        ev.stopPropagation();
+      }, { passive: true });
+    });
+  }
+
+  document.getElementById('v84HomeWkSeg')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.v84-home-wk-btn');
+    if (!b) return;
+    homeWeekOffset = Number(b.dataset.hwk || 0);
+    document.querySelectorAll('#v84HomeWkSeg .v84-home-wk-btn').forEach((x) => x.classList.toggle('active', Number(x.dataset.hwk) === homeWeekOffset));
+    lastAutoScrolledKey = '';
+    renderV82WeeklySchedule();
+  });
 
   document.getElementById('v82SchedEditBtn')?.addEventListener('click', () => {
     document.getElementById('v73OpenPlannerBtn')?.click();
@@ -27907,7 +28392,6 @@ actions.appendChild(delBtn);
   setTimeout(renderV82WeeklySchedule, 220);
 })();
 </script>
-
 
 <style id="gymyV83DarkDrillFix">
   html[data-gymy-theme="dark"] #kpiDrillOverlay,

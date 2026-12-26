@@ -644,7 +644,7 @@ public class GymyHrService extends Service {
         try {
             SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
             String savedAddr = prefs.getString(KEY_ADDR, "");
-            if (shouldStayConnected && savedAddr != null && !savedAddr.isEmpty()) {
+            if (shouldStayConnected && workoutTitle != null && !workoutTitle.trim().isEmpty() && savedAddr != null && !savedAddr.isEmpty()) {
                 Intent restart = new Intent(getApplicationContext(), GymyHrService.class);
                 restart.setAction(ACTION_START);
                 restart.putExtra(EXTRA_ADDR, savedAddr);
