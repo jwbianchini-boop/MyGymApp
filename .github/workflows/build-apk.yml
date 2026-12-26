@@ -37,7 +37,9 @@ jobs:
         if os.path.exists(B+'gymy-debug.keystore') and 'gymy-debug.keystore' not in g: g=g.replace('buildTypes {','signingConfigs{debug{storeFile file("gymy-debug.keystore");storePassword "android";keyAlias "androiddebugkey";keyPassword "android"}}\nbuildTypes {',1)
         open(gp,'w').write(g)
         vp='android/variables.gradle'
-        if os.path.exists(vp): open(vp,'w').write(re.sub(r'compileSdkVersion\s*=\s*\d+','compileSdkVersion = 35',re.sub(r'minSdkVersion\s*=\s*\d+','minSdkVersion = 26',open(vp).read())))
+        if os.path.exists(vp):
+         v=re.sub(r'minSdkVersion\s*=\s*\d+','minSdkVersion = 26',open(vp).read())
+         open(vp,'w').write(re.sub(r'compileSdkVersion\s*=\s*\d+','compileSdkVersion = 35',v))
         if os.path.exists('icon-512.png'):
          for k in 'mdpi hdpi xhdpi xxhdpi xxxhdpi'.split():
           d=A+f'res/mipmap-{k}';os.makedirs(d,exist_ok=True)
