@@ -7020,32 +7020,46 @@
         </div>
       </div>
 
-      <!-- v82: Smart Weekly Planned Workouts Table (RTL Sun->Sat) + AI Adaptation Insights -->
-      <div class="v82-sched-card" id="v82WeeklyScheduleCard" aria-label="אימונים מתוכננים">
-        <div class="v82-sched-head">
-          <div>
-            <div class="v82-sched-title">📅 אימונים מתוכננים</div>
-            <div class="v82-sched-sub" id="v82SchedSub">מתעדכן אוטומטית לפי האימונים שבוצעו בפועל</div>
+      <!-- v88: Ultra-Compact 1-Day Planned Workouts Card + 1-Tap Expand to Full 4x7 Week Matrix -->
+      <div class="v82-sched-card v88-compact-card" id="v82WeeklyScheduleCard" aria-label="אימונים מתוכננים">
+        <div class="v88-head-row">
+          <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+            <span class="v82-sched-title" style="font-size:0.95rem;">📅 אימונים מתוכננים</span>
+            <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
           </div>
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button type="button" class="v88-expand-btn" id="v88ToggleExpandBtn" aria-expanded="false" title="הרחב לטבלת שבוע מלאה">
+              <svg id="v88ExpandIco" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+              <span id="v88ExpandLbl">הרחב שבוע</span>
+            </button>
+            <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
+          </div>
+        </div>
+
+        <!-- Compact 1-day view (default: takes minimal height!) -->
+        <div id="v88CompactDayWrap" class="v88-compact-day-wrap"></div>
+
+        <!-- Expanded 4x7 Week Matrix view (hidden by default, 1-tap toggle!) -->
+        <div id="v88ExpandedWeekWrap" style="display:none;margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap;">
             <div class="v84-home-wk-seg" id="v84HomeWkSeg">
               <button type="button" class="v84-home-wk-btn" data-hwk="-1">שבוע קודם</button>
               <button type="button" class="v84-home-wk-btn active" data-hwk="0">שבוע נוכחי</button>
               <button type="button" class="v84-home-wk-btn" data-hwk="1">שבוע הבא</button>
             </div>
-            <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
-            <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
+            <div id="v88WeekCountsStrip" class="v88-wk-counts"></div>
+          </div>
+          <div class="v82-sched-grid-wrap">
+            <div class="v82-sched-grid" id="v82SchedGrid"></div>
           </div>
         </div>
-        <div class="v82-sched-grid-wrap">
-          <div class="v82-sched-grid" id="v82SchedGrid"></div>
-        </div>
-        <div class="v82-ai-adapt-box" id="v82WeekAiBox">
-          <div class="v82-ai-adapt-head">
-            <span>✨ דגשי AI לשבוע הנוכחי</span>
+
+        <div class="v82-ai-adapt-box v88-ai-compact" id="v82WeekAiBox">
+          <div class="v82-ai-adapt-head" style="margin-bottom:3px;">
+            <span>✨ דגש AI לשבוע</span>
             <button type="button" class="v82-ai-ask-btn" id="v82AskAiAdaptBtn">שאל את ג׳ימי</button>
           </div>
-          <div class="v82-ai-adapt-text" id="v82WeekAiText">מנתח את עמידתך בתכנית השבועית...</div>
+          <div class="v82-ai-adapt-text" id="v82WeekAiText" style="font-size:0.75rem;line-height:1.38;">מנתח את השבוע...</div>
         </div>
       </div>
 
@@ -28277,7 +28291,41 @@ actions.appendChild(delBtn);
     }
 
     const ratioEl = document.getElementById('v82SchedRatio');
-    if (ratioEl) ratioEl.textContent = `${totalDone}/${totalPlanned} הושלמו`;
+    if (ratioEl) ratioEl.textContent = `${totalDone}/${totalPlanned}`;
+
+    // v88: Populate weekly breakdown counts (shown when expanded)
+    const cntEl = document.getElementById('v88WeekCountsStrip');
+    if (cntEl) {
+      let cStr = 0, cCar = 0;
+      weekDaysInfo.forEach((d) => d.items.forEach((it) => { if (it.kind === 'strength') cStr++; else cCar++; }));
+      const parts = [];
+      if (cStr > 0) parts.push(`💪 כוח: ${cStr}`);
+      if (cCar > 0) parts.push(`🏃 אירובי: ${cCar}`);
+      cntEl.textContent = parts.join(' • ');
+    }
+
+    // v88: Populate Ultra-Compact 1-Day View (only active items for the viewed/today day!)
+    const compactWrap = document.getElementById('v88CompactDayWrap');
+    if (compactWrap) {
+      const targetInfo = weekDaysInfo.find((d) => d.isSelected) || weekDaysInfo.find((d) => d.isToday) || weekDaysInfo[0];
+      const dayItems = targetInfo ? [...targetInfo.items, ...targetInfo.bonus] : [];
+      const dayLbl = targetInfo ? `יום ${HE_FULL[targetInfo.dayIdx]} (${targetInfo.shortDate})` : '';
+      if (dayItems.length === 0) {
+        compactWrap.innerHTML = `<div class="v88-compact-rest">🧘 ${dayLbl} — יום מנוחה מתוכנן</div>`;
+      } else {
+        compactWrap.innerHTML = dayItems.map((p) => {
+          const slotObj = TIME_ROWS.find((r) => r.key === (p.timeSlot || 'בוקר')) || TIME_ROWS[0];
+          return `
+            <div class="v88-compact-row ${p.status}">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                <span class="v88-compact-slot">${slotObj.ico} ${slotObj.lbl}</span>
+                <span style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.icon || '💪'} ${shortPlannedTitle(p.title)}</span>
+              </div>
+              <span style="font-weight:900;font-size:0.72rem;white-space:nowrap;">${p.actualText || ''}</span>
+            </div>`;
+        }).join('');
+      }
+    }
 
     // Render 4x7 RTL Cube Matrix Table!
     gridEl.style.display = 'block';
@@ -28364,6 +28412,30 @@ actions.appendChild(delBtn);
     renderV82WeeklySchedule();
   });
 
+  let v88Expanded = false;
+  document.getElementById('v88ToggleExpandBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    v88Expanded = !v88Expanded;
+    const expWrap = document.getElementById('v88ExpandedWeekWrap');
+    const cmpWrap = document.getElementById('v88CompactDayWrap');
+    const lbl = document.getElementById('v88ExpandLbl');
+    const ico = document.getElementById('v88ExpandIco');
+    const btn = document.getElementById('v88ToggleExpandBtn');
+    if (expWrap) expWrap.style.display = v88Expanded ? '' : 'none';
+    if (cmpWrap) cmpWrap.style.display = v88Expanded ? 'none' : '';
+    if (lbl) lbl.textContent = v88Expanded ? 'צמצם' : 'הרחב שבוע';
+    if (btn) btn.setAttribute('aria-expanded', v88Expanded ? 'true' : 'false');
+    if (ico) {
+      ico.innerHTML = v88Expanded
+        ? '<polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line>'
+        : '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+    }
+    if (v88Expanded) {
+      lastAutoScrolledKey = '';
+      renderV82WeeklySchedule();
+    }
+  });
+
   document.getElementById('v82SchedEditBtn')?.addEventListener('click', () => {
     document.getElementById('v73OpenPlannerBtn')?.click();
   });
@@ -28392,6 +28464,116 @@ actions.appendChild(delBtn);
   setTimeout(renderV82WeeklySchedule, 220);
 })();
 </script>
+
+
+<style id="gymyV88CompactStyles">
+  .v88-compact-card {
+    padding: 11px 11px !important;
+    margin-bottom: 10px !important;
+  }
+  .v88-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+  .v88-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1.2px solid rgba(45, 212, 191, 0.52);
+    background: rgba(13, 148, 136, 0.2);
+    color: #5eead4;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .v88-expand-btn:active { transform: scale(0.96); }
+  html[data-gymy-theme="light"] .v88-expand-btn {
+    background: #ccfbf1;
+    color: #0f766e;
+    border-color: #14b8a6;
+  }
+  .v88-compact-day-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .v88-compact-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 11px;
+    font-size: 0.78rem;
+    border: 1px solid transparent;
+  }
+  .v88-compact-row.done {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #a7f3d0;
+  }
+  .v88-compact-row.shortfall,
+  .v88-compact-row.missed {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(248, 113, 113, 0.48);
+    color: #fecaca;
+  }
+  .v88-compact-row.upcoming {
+    background: rgba(99, 102, 241, 0.16);
+    border-color: rgba(129, 140, 248, 0.38);
+    color: #e0e7ff;
+  }
+  html[data-gymy-theme="light"] .v88-compact-row.done {
+    background: #d1fae5; border-color: #34d399; color: #065f46;
+  }
+  html[data-gymy-theme="light"] .v88-compact-row.shortfall,
+  html[data-gymy-theme="light"] .v88-compact-row.missed {
+    background: #fee2e2; border-color: #f87171; color: #991b1b;
+  }
+  html[data-gymy-theme="light"] .v88-compact-row.upcoming {
+    background: #e0e7ff; border-color: #818cf8; color: #312e81;
+  }
+  .v88-compact-slot {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    white-space: nowrap;
+  }
+  html[data-gymy-theme="light"] .v88-compact-slot {
+    background: rgba(15, 23, 42, 0.08);
+  }
+  .v88-compact-rest {
+    padding: 7px 10px;
+    border-radius: 11px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    opacity: 0.78;
+    background: rgba(148, 163, 184, 0.1);
+    text-align: center;
+  }
+  .v88-wk-counts {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 0.68rem;
+    font-weight: 800;
+    opacity: 0.85;
+  }
+  .v88-ai-compact {
+    margin-top: 7px !important;
+    padding: 8px 10px !important;
+    border-radius: 12px !important;
+  }
+</style>
 
 <style id="gymyV83DarkDrillFix">
   html[data-gymy-theme="dark"] #kpiDrillOverlay,
