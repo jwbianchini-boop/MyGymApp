@@ -7020,33 +7020,21 @@
         </div>
       </div>
 
-      <!-- v82: Smart Weekly Planned Workouts Table (RTL Sun->Sat) + AI Adaptation Insights -->
-      <div class="v82-sched-card" id="v82WeeklyScheduleCard" aria-label="אימונים מתוכננים">
-        <div class="v82-sched-head">
-          <div>
-            <div class="v82-sched-title">📅 אימונים מתוכננים</div>
-            <div class="v82-sched-sub" id="v82SchedSub">מתעדכן אוטומטית לפי האימונים שבוצעו בפועל</div>
+      <!-- v88: Compact Weekly Schedule Card (actual workout names per day, zero ugly X circles!) + "הרחב ↗" to full 4x7 Matrix -->
+      <div class="v82-sched-card v88-compact-card" id="v88CompactSchedCard" aria-label="סידור אימונים שבועי">
+        <div class="v88-compact-head">
+          <div style="min-width:0;">
+            <div class="v82-sched-title">📅 סידור אימונים שבועי</div>
+            <div class="v82-sched-sub" id="v88CompactRange">שבוע נוכחי</div>
           </div>
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-            <div class="v84-home-wk-seg" id="v84HomeWkSeg">
-              <button type="button" class="v84-home-wk-btn" data-hwk="-1">שבוע קודם</button>
-              <button type="button" class="v84-home-wk-btn active" data-hwk="0">שבוע נוכחי</button>
-              <button type="button" class="v84-home-wk-btn" data-hwk="1">שבוע הבא</button>
-            </div>
-            <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
-            <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <span class="v82-sched-ratio" id="v88CompactRatio">0/0 הושלמו</span>
+            <button type="button" class="v88-expand-btn" id="v88OpenExpandedBtn">הרחב ↗</button>
           </div>
         </div>
-        <div class="v82-sched-grid-wrap">
-          <div class="v82-sched-grid" id="v82SchedGrid"></div>
-        </div>
-        <div class="v82-ai-adapt-box" id="v82WeekAiBox">
-          <div class="v82-ai-adapt-head">
-            <span>✨ דגשי AI לשבוע הנוכחי</span>
-            <button type="button" class="v82-ai-ask-btn" id="v82AskAiAdaptBtn">שאל את ג׳ימי</button>
-          </div>
-          <div class="v82-ai-adapt-text" id="v82WeekAiText">מנתח את עמידתך בתכנית השבועית...</div>
-        </div>
+        <div class="v88-compact-days" id="v88CompactDaysRow"></div>
+        <div class="v88-compact-cats" id="v88CompactCatsRow"></div>
+        <div class="v88-compact-ai" id="v88CompactAiText">מנתח את השבוע שלך...</div>
       </div>
 
       <!-- v80: Futuristic PS5 Dynamic Daily Target Battery (matches PWA preview 1:1 with 100% live reconciled data) -->
@@ -16888,24 +16876,9 @@ actions.appendChild(delBtn);
                 const _isBrandNewFg = !window._gymyFgChronoStarted;
                 const _fn = _isBrandNewFg ? 'startHrService' : 'updateHrService';
                 window._gymyFgChronoStarted = true;
-                const _sid = String((lwState && lwState.startTs) ? lwState.startTs : 0);
-                let _needResetSess = false;
-                try {
-                  if (!notStarted && _sid !== '0' && localStorage.getItem('gymy_hr_reset_done_sid_v88') !== _sid) {
-                    _needResetSess = true;
-                    localStorage.setItem('gymy_hr_reset_done_sid_v88', _sid);
-                  }
-                } catch (e) {}
                 const _payload = { workoutTitle: isPaused ? (_act + ' (מושהה)') : _act, kcal: Math.round(_m.netKcal || 0), bpm: _m.hr || 0 };
-                if (_needResetSess) _payload.resetSession = true;
+                if (_isBrandNewFg) _payload.resetSession = true;
                 if (_needStart) _payload.startEpochMs = isPaused ? 0 : _startEpoch;
-                if (_isBrandNewFg) {
-                  try {
-                    const _sw = JSON.parse(localStorage.getItem('gymy_saved_watch_v1') || 'null');
-                    if (_sw && _sw.deviceId) _payload.deviceAddress = _sw.deviceId;
-                    if (_sw && _sw.name) _payload.deviceName = _sw.name;
-                  } catch (e) {}
-                }
                 _hc[_fn](_payload);
               }
             } else {
@@ -16966,7 +16939,6 @@ actions.appendChild(delBtn);
         if (window._jimmyLiveNotif) window._jimmyLiveNotif.clear();
         try {
           window._gymyFgChronoStarted = false;
-          try { localStorage.removeItem('gymy_hr_reset_done_sid_v88'); } catch (e) {}
           const _hcIdle = window.Capacitor?.Plugins?.GymyHealth;
           if (_hcIdle && typeof _hcIdle.stopHrService === 'function') {
             _hcIdle.stopHrService();
@@ -18660,7 +18632,7 @@ actions.appendChild(delBtn);
           }
         } catch (e) {}
         if (window._jimmyBleHr && window._jimmyBleHr.resetSessionStats) window._jimmyBleHr.resetSessionStats();
-        // v88: Workout-only HR — do NOT auto-reconnect after Strength workout ends
+        // v87: Workout-only HR — do NOT auto-reconnect after Strength workout ends
         lsLastAvgHr = 0; lsLastMaxHr = 0;
         lsState = null;
         linkingSourceId = null;
@@ -25150,6 +25122,47 @@ actions.appendChild(delBtn);
   </div>
 </div>
 
+<!-- v91: Restored Full Expanded 4x7 RTL Cube Matrix Overlay opened by "הרחב ↗" -->
+<div class="v73-overlay" id="v88SchedExpandedOverlay" role="dialog" aria-modal="true" aria-label="סידור אימונים מלא" style="z-index:10040;">
+  <div class="v73-sheet" style="max-width:560px;width:96%;padding:14px 12px 16px;">
+    <div class="v73-sheet-head" style="margin-bottom:10px;align-items:center;">
+      <div>
+        <div style="font-size:1.05rem;font-weight:900;">📅 אימונים מתוכננים • טבלה מלאה</div>
+        <div style="font-size:0.74rem;opacity:0.78;margin-top:2px;">תכנית מול ביצוע בפועל • גלול מימין לשמאל בתוך הטבלה</div>
+      </div>
+      <button type="button" class="v73-close-btn" id="v88SchedExpandedCloseBtn" aria-label="סגור">✕</button>
+    </div>
+
+    <div class="v82-sched-card" id="v82WeeklyScheduleCard" aria-label="אימונים מתוכננים" style="margin-bottom:0;">
+      <div class="v82-sched-head" style="flex-wrap:wrap;">
+        <div>
+          <div class="v82-sched-title">📅 אימונים מתוכננים</div>
+          <div class="v82-sched-sub" id="v82SchedSub">מתעדכן אוטומטית לפי האימונים שבוצעו בפועל</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+          <div class="v84-home-wk-seg" id="v84HomeWkSeg">
+            <button type="button" class="v84-home-wk-btn" data-hwk="-1">שבוע קודם</button>
+            <button type="button" class="v84-home-wk-btn active" data-hwk="0">שבוע נוכחי</button>
+            <button type="button" class="v84-home-wk-btn" data-hwk="1">שבוע הבא</button>
+          </div>
+          <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
+          <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
+        </div>
+      </div>
+      <div class="v82-sched-grid-wrap">
+        <div class="v82-sched-grid" id="v82SchedGrid"></div>
+      </div>
+      <div class="v82-ai-adapt-box" id="v82WeekAiBox">
+        <div class="v82-ai-adapt-head">
+          <span>✨ דגשי AI לשבוע הנוכחי</span>
+          <button type="button" class="v82-ai-ask-btn" id="v82AskAiAdaptBtn">שאל את ג׳ימי</button>
+        </div>
+        <div class="v82-ai-adapt-text" id="v82WeekAiText">מנתח את עמידתך בתכנית השבועית...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="v73-overlay" id="gymyCoachOverlay" role="dialog" aria-modal="true" aria-label="מצב מאמן">
   <div class="v73-sheet">
     <div class="v73-sheet-head" style="align-items:center;">
@@ -28355,11 +28368,93 @@ actions.appendChild(delBtn);
       });
     });
 
+    const adviceHtml = buildAiAdaptationAdvice(weekDaysInfo, todayIso);
     const aiTextEl = document.getElementById('v82WeekAiText');
-    if (aiTextEl) {
-      aiTextEl.innerHTML = buildAiAdaptationAdvice(weekDaysInfo, todayIso);
-    }
+    if (aiTextEl) aiTextEl.innerHTML = adviceHtml;
+
+    // v88: Render Compact Home Card (actual short workout names instead of ugly X icons!)
+    try {
+      const cRange = document.getElementById('v88CompactRange');
+      const cRatio = document.getElementById('v88CompactRatio');
+      const cDays = document.getElementById('v88CompactDaysRow');
+      const cCats = document.getElementById('v88CompactCatsRow');
+      const cAi = document.getElementById('v88CompactAiText');
+
+      const wkLbl = homeWeekOffset === 1 ? 'שבוע הבא' : (homeWeekOffset === -1 ? 'שבוע קודם' : 'שבוע נוכחי');
+      const firstD = weekDaysInfo[0]?.shortDate || '';
+      const lastD = weekDaysInfo[6]?.shortDate || '';
+      if (cRange) cRange.textContent = `${wkLbl} • ${firstD}–${lastD}`;
+      if (cRatio) cRatio.textContent = `${totalDone}/${totalPlanned} הושלמו`;
+
+      const ultraShortName = (p) => {
+        const raw = shortPlannedTitle(p.title || '');
+        if (raw.includes('הליכון') && raw.includes('שיפוע')) return 'שיפוע';
+        if (raw.includes('הליכון')) return 'הליכון';
+        if (raw.includes('אליפטי')) return 'אליפטי';
+        if (raw.includes('הליכה')) return 'הליכה';
+        if (raw.includes('ריצה')) return 'ריצה';
+        if (raw.includes('אופניים')) return 'אופניים';
+        if (raw.includes('בטן') || raw.includes('ליבה')) return 'בטן';
+        // Take first muscle word cleanly (e.g., "חזה + יד אחורית" -> "חזה+")
+        const parts = raw.split(/\s*\+\s*/).filter(Boolean);
+        if (parts.length > 1) return parts[0].slice(0, 6) + '+';
+        return raw.replace(/\s*\d+\s*׳?/g, '').trim().slice(0, 8) || 'אימון';
+      };
+
+      if (cDays) {
+        cDays.innerHTML = weekDaysInfo.map((d) => {
+          const allP = [...d.items, ...d.bonus];
+          const tagsHtml = allP.length === 0
+            ? `<div class="v88-ctag rest">מנוחה</div>`
+            : allP.slice(0, 3).map((p) => {
+                const nm = ultraShortName(p);
+                const mark = p.status === 'done' ? '✓' : '';
+                return `<div class="v88-ctag ${p.status}" title="${shortPlannedTitle(p.title)}">${nm}${mark ? ' ' + mark : ''}</div>`;
+              }).join('');
+          return `
+            <div class="v88-cday ${d.isToday ? 'is-today' : ''}" data-v88-open-exp="1">
+              <div class="v88-cday-lbl">${HE_SHORT[d.dayIdx]}</div>
+              <div class="v88-cday-tags">${tagsHtml}</div>
+            </div>`;
+        }).join('');
+      }
+
+      // Category breakdown pills: Strength, Cardio, Core/Abs
+      let strTot = 0, strDone = 0, carTot = 0, carDone = 0, absTot = 0, absDone = 0;
+      weekDaysInfo.forEach((d) => {
+        d.items.forEach((it) => {
+          const t = String(it.title || '');
+          const isAbs = t.includes('בטן') || t.includes('ליבה');
+          if (isAbs) { absTot++; if (it.status === 'done') absDone++; }
+          else if (it.kind === 'cardio') { carTot++; if (it.status === 'done') carDone++; }
+          else { strTot++; if (it.status === 'done') strDone++; }
+        });
+      });
+      if (cCats) {
+        cCats.innerHTML = `
+          <div class="v88-cat-pill str">💪 כוח ${strDone}/${strTot}</div>
+          <div class="v88-cat-pill car">🏃 אירובי ${carDone}/${carTot}</div>
+          <div class="v88-cat-pill abs">🔥 בטן ${absDone}/${absTot}</div>
+        `;
+      }
+      if (cAi) cAi.innerHTML = `✨ ${adviceHtml}`;
+    } catch (e) {}
   }
+
+  // Wire Expanded Modal open/close
+  const _expOv = document.getElementById('v88SchedExpandedOverlay');
+  const _openExp = () => {
+    if (!_expOv) return;
+    _expOv.classList.add('open');
+    lastAutoScrolledKey = '';
+    setTimeout(renderV82WeeklySchedule, 40);
+  };
+  document.getElementById('v88OpenExpandedBtn')?.addEventListener('click', _openExp);
+  document.getElementById('v88CompactDaysRow')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-v88-open-exp]')) _openExp();
+  });
+  document.getElementById('v88SchedExpandedCloseBtn')?.addEventListener('click', () => _expOv?.classList.remove('open'));
+  _expOv?.addEventListener('click', (e) => { if (e.target === _expOv) _expOv.classList.remove('open'); });
 
   // v86: Hard-isolate #v82WeeklyScheduleCard from global document touch-swipe handlers
   const _schedCardEl = document.getElementById('v82WeeklyScheduleCard');
@@ -28476,6 +28571,241 @@ actions.appendChild(delBtn);
   }
   html[data-gymy-theme="dark"] .kpi-drill-hint {
     color: #94a3b8 !important;
+  }
+</style>
+
+
+<!-- v88: Full Expanded 4x7 Weekly Cube Matrix Overlay (1:1 preserved!) -->
+<div class="v73-overlay" id="v88SchedExpandedOverlay" role="dialog" aria-modal="true" aria-label="סידור אימונים שבועי מורחב">
+  <div class="v73-sheet v88-exp-sheet">
+    <div class="v73-sheet-head" style="margin-bottom:10px;">
+      <div>
+        <div style="font-size:1.05rem;font-weight:900;">📅 אימונים מתוכננים</div>
+        <div class="v82-sched-sub" id="v82SchedSub">מתעדכן אוטומטית לפי האימונים שבוצעו בפועל</div>
+      </div>
+      <button type="button" class="v73-close-btn" id="v88SchedExpandedCloseBtn" aria-label="סגור">✕</button>
+    </div>
+    <div id="v82WeeklyScheduleCard" class="v88-exp-inner">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <div class="v84-home-wk-seg" id="v84HomeWkSeg">
+          <button type="button" class="v84-home-wk-btn" data-hwk="-1">שבוע קודם</button>
+          <button type="button" class="v84-home-wk-btn active" data-hwk="0">שבוע נוכחי</button>
+          <button type="button" class="v84-home-wk-btn" data-hwk="1">שבוע הבא</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
+          <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
+        </div>
+      </div>
+      <div class="v82-sched-grid-wrap">
+        <div class="v82-sched-grid" id="v82SchedGrid"></div>
+      </div>
+      <div class="v82-ai-adapt-box" id="v82WeekAiBox">
+        <div class="v82-ai-adapt-head">
+          <span>✨ דגשי AI לשבוע הנוכחי</span>
+          <button type="button" class="v82-ai-ask-btn" id="v82AskAiAdaptBtn">שאל את ג׳ימי</button>
+        </div>
+        <div class="v82-ai-adapt-text" id="v82WeekAiText">מנתח את עמידתך בתכנית השבועית...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style id="gymyV88CompactStyles">
+  .v88-compact-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .v88-expand-btn {
+    border: none;
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 900;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+  }
+  .v88-expand-btn:active { transform: scale(0.95); }
+
+  .v88-compact-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    direction: rtl;
+    margin-bottom: 10px;
+  }
+  .v88-cday {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 2px 6px;
+    border-radius: 13px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1.5px solid rgba(148, 185, 255, 0.18);
+    min-height: 78px;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .v88-cday.is-today {
+    border-color: #2dd4bf !important;
+    background: rgba(13, 148, 136, 0.18);
+    box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.16);
+  }
+  html[data-gymy-theme="light"] .v88-cday {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  html[data-gymy-theme="light"] .v88-cday.is-today {
+    background: #ccfbf1;
+    border-color: #0d9488 !important;
+  }
+  .v88-cday-lbl {
+    font-size: 0.72rem;
+    font-weight: 900;
+    opacity: 0.92;
+  }
+  .v88-cday-tags {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 0 2px;
+    align-items: stretch;
+  }
+  .v88-ctag {
+    font-size: 0.58rem;
+    font-weight: 800;
+    line-height: 1.15;
+    padding: 3px 2px;
+    border-radius: 7px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border: 1px solid transparent;
+  }
+  .v88-ctag.done {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(52, 211, 153, 0.5);
+    color: #a7f3d0;
+  }
+  .v88-ctag.missed,
+  .v88-ctag.shortfall {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(248, 113, 113, 0.52);
+    color: #fecaca;
+  }
+  .v88-ctag.upcoming {
+    background: rgba(99, 102, 241, 0.2);
+    border-color: rgba(129, 140, 248, 0.42);
+    color: #e0e7ff;
+  }
+  .v88-ctag.rest {
+    background: transparent;
+    color: rgba(148, 163, 184, 0.65);
+    font-weight: 700;
+  }
+  html[data-gymy-theme="light"] .v88-ctag.done {
+    background: #d1fae5; border-color: #34d399; color: #065f46;
+  }
+  html[data-gymy-theme="light"] .v88-ctag.missed,
+  html[data-gymy-theme="light"] .v88-ctag.shortfall {
+    background: #fee2e2; border-color: #f87171; color: #991b1b;
+  }
+  html[data-gymy-theme="light"] .v88-ctag.upcoming {
+    background: #e0e7ff; border-color: #818cf8; color: #312e81;
+  }
+  html[data-gymy-theme="light"] .v88-ctag.rest {
+    color: #94a3b8;
+  }
+
+  .v88-compact-cats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .v88-cat-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1.5px solid rgba(148, 185, 255, 0.2);
+    white-space: nowrap;
+  }
+  html[data-gymy-theme="light"] .v88-cat-pill {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+  .v88-cat-pill.str { color: #60a5fa; }
+  .v88-cat-pill.car { color: #34d399; }
+  .v88-cat-pill.abs { color: #fbbf24; }
+  html[data-gymy-theme="light"] .v88-cat-pill.str { color: #1d4ed8; }
+  html[data-gymy-theme="light"] .v88-cat-pill.car { color: #047857; }
+  html[data-gymy-theme="light"] .v88-cat-pill.abs { color: #b45309; }
+
+  .v88-compact-ai {
+    padding: 9px 11px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(45, 212, 191, 0.1));
+    border: 1.5px solid rgba(129, 140, 248, 0.35);
+    font-size: 0.77rem;
+    line-height: 1.48;
+    font-weight: 600;
+  }
+  html[data-gymy-theme="light"] .v88-compact-ai {
+    background: linear-gradient(135deg, #eef2ff, #f0fdfa);
+    border-color: #a5b4fc;
+    color: #0f172a;
+  }
+  .v88-exp-sheet {
+    max-width: 680px !important;
+    width: 96vw !important;
+    max-height: 92vh !important;
+    overflow-y: auto !important;
+  }
+  .v88-exp-inner {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+</style>
+
+
+<style id="gymyV91ExpandedFix">
+  #v88SchedExpandedOverlay.open {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #v88SchedExpandedOverlay .v73-sheet {
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  html[data-gymy-theme="dark"] #v88SchedExpandedOverlay .v73-sheet {
+    background: #0a1222 !important;
+    border: 1.5px solid rgba(148, 185, 255, 0.28) !important;
+    color: #f1f5f9 !important;
+  }
+  html[data-gymy-theme="light"] #v88SchedExpandedOverlay .v73-sheet {
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #0f172a !important;
   }
 </style>
 
