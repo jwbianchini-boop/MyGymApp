@@ -11054,6 +11054,116 @@
       insights: [],
       tef: []
     };
+    const AI_HISTORY_STORAGE_KEY = 'gymy_ai_histories_v1';
+    const AI_HISTORY_MAX_PER_CHANNEL = 200;
+    const AI_CHANNEL_KEYS = ['nutrition', 'strength', 'cardio', 'insights', 'tef'];
+
+    function _sanitizeAiMsgForStorage(m) {
+      if (!m || typeof m !== 'object') return null;
+      const role = m.role === 'user' ? 'user' : 'model';
+      const text = typeof m.text === 'string' ? m.text : '';
+      if (!text) return null;
+      const imgCount = (Array.isArray(m.images) && m.images.length)
+        ? m.images.length
+        : (m.imageData ? 1 : (Number(m.hadImages) || 0));
+      const out = { role, text, ts: m.ts || Date.now() };
+      if (typeof m.rawModelText === 'string' && m.rawModelText && m.rawModelText !== text) {
+        out.rawModelText = m.rawModelText.slice(0, 4000);
+      }
+      if (m.actionData && typeof m.actionData === 'object') {
+        out.actionData = m.actionData;
+      }
+      if (imgCount > 0) out.hadImages = imgCount;
+      return out;
+    }
+
+    function loadAiHistories() {
+      try {
+        const raw = localStorage.getItem(AI_HISTORY_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+        AI_CHANNEL_KEYS.forEach((ch) => {
+          if (Array.isArray(parsed[ch])) {
+            aiHistories[ch] = parsed[ch]
+              .filter((m) => m && typeof m.text === 'string' && m.text.length > 0)
+              .slice(-AI_HISTORY_MAX_PER_CHANNEL);
+          }
+        });
+      } catch (e) {}
+    }
+
+    function saveAiHistories() {
+      const buildPayload = (cap) => {
+        const out = {};
+        AI_CHANNEL_KEYS.forEach((ch) => {
+          const arr = Array.isArray(aiHistories[ch]) ? aiHistories[ch] : [];
+          out[ch] = arr.slice(-cap).map(_sanitizeAiMsgForStorage).filter(Boolean);
+        });
+        return JSON.stringify(out);
+      };
+      try {
+        localStorage.setItem(AI_HISTORY_STORAGE_KEY, buildPayload(AI_HISTORY_MAX_PER_CHANNEL));
+      } catch (e) {
+        try {
+          localStorage.setItem(AI_HISTORY_STORAGE_KEY, buildPayload(80));
+        } catch (e2) {}
+      }
+    }
+
+    function buildRetroChatMemory(channel) {
+      try {
+        const lines = [];
+        const fmtShortDate = (ts) => {
+          if (!ts) return '';
+          const d = new Date(ts);
+          if (isNaN(d.getTime())) return '';
+          return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        };
+        const cleanSnippet = (s, maxLen) => String(s || '')
+          .replace(/```[\s\S]*?```/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, maxLen);
+
+        const curArr = Array.isArray(aiHistories[channel]) ? aiHistories[channel] : [];
+        const olderCur = curArr.length > 6 ? curArr.slice(0, -6) : [];
+        const curUserOlder = olderCur
+          .filter((m) => m && m.role === 'user' && m.text && m.text.trim().length >= 4)
+          .slice(-8);
+        curUserOlder.forEach((m) => {
+          const dt = fmtShortDate(m.ts);
+          const snip = cleanSnippet(m.text, 95);
+          if (snip) lines.push(`- ${dt ? `[${dt}] ` : ''}משתמש: ${snip}`);
+        });
+
+        // Cross-channel recent highlights (preferences, corrections, goals mentioned in other tabs)
+        const chLabels = { nutrition: 'תזונה', strength: 'כוח', cardio: 'אירובי', insights: 'תובנות', tef: 'TEF' };
+        AI_CHANNEL_KEYS.forEach((ch) => {
+          if (ch === channel) return;
+          const arr = Array.isArray(aiHistories[ch]) ? aiHistories[ch] : [];
+          const recentU = arr
+            .filter((m) => m && m.role === 'user' && m.text && m.text.trim().length >= 6)
+            .slice(-2);
+          recentU.forEach((m) => {
+            const snip = cleanSnippet(m.text, 75);
+            if (snip) lines.push(`- [${chLabels[ch] || ch}] ${snip}`);
+          });
+        });
+
+        if (!lines.length) return '';
+        let block = '\n\n[זיכרון רטרואקטיבי מהיסטוריית השיחות הקודמות — השתמש בו כדי לזכור העדפות, תיקונים והרגלים של המשתמש לאורך זמן, בלי לחזור עליו אם לא רלוונטי]:\n';
+        for (const ln of lines) {
+          if (block.length + ln.length + 1 > 920) break;
+          block += ln + '\n';
+        }
+        return block;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    loadAiHistories();
     let aiPendingImages = [];
     const AI_MAX_IMAGES = 6;
     function renderAiPendingPhotos() {
@@ -11850,6 +11960,7 @@
       });
 
       const history = aiHistories[activeAiChannel];
+      saveAiHistories();
       box.innerHTML = '';
 
       if (!persona) {
@@ -12060,8 +12171,10 @@
         role: 'user',
         text: displayLabel || userText || _defaultPhotoPrompt,
         rawModelText: displayLabel ? userText : undefined,
-        images: _attachedImgs.length ? _attachedImgs : undefined
+        images: _attachedImgs.length ? _attachedImgs : undefined,
+        ts: Date.now()
       });
+      saveAiHistories();
       if (overrideText === null) inputEl.value = '';
       aiPendingImages = [];
       renderAiPendingPhotos();
@@ -12082,8 +12195,9 @@
             _mImgs.forEach((im) => {
               parts.push({ inline_data: { mime_type: im.mimeType, data: im.base64 } });
             });
-          } else if (_mImgs.length > 0 && !isLatestMsg) {
-            parts.push({ text: _mImgs.length === 1 ? '[תמונה שכבר נותחה בהודעה קודמת]' : `[${_mImgs.length} תמונות שכבר נותחו בהודעה קודמת]` });
+          } else if ((_mImgs.length > 0 || m.hadImages > 0) && !isLatestMsg) {
+            const _imgCnt = _mImgs.length || m.hadImages;
+            parts.push({ text: _imgCnt === 1 ? '[תמונה שכבר נותחה בהודעה קודמת]' : `[${_imgCnt} תמונות שכבר נותחו בהודעה קודמת]` });
           }
           parts.push({ text: m.rawModelText || m.text });
           return { role: m.role === 'user' ? 'user' : 'model', parts };
@@ -12106,7 +12220,7 @@
             break;
           }
           const payloadObj = {
-            system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) }] },
+            system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) + buildRetroChatMemory(channel) }] },
             contents,
             generationConfig: { temperature: channel === 'insights' ? 0.35 : 0.15 }
           };
@@ -12166,7 +12280,8 @@
         const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'לא התקבלה תשובה.';
         const { cleanText, actionData } = parseActionJson(rawText);
         try { localStorage.removeItem('gymy_pending_ai_msg_v1'); } catch (e) {}
-        history.push({ role: 'model', text: cleanText || 'הנה החישוב:', rawModelText: rawText, actionData });
+        history.push({ role: 'model', text: cleanText || 'הנה החישוב:', rawModelText: rawText, actionData, ts: Date.now() });
+        saveAiHistories();
         if (typeof window._gymyAiReplyDone === 'function') window._gymyAiReplyDone();
       } catch (err) {
         const em = err?.message || '';
@@ -12440,7 +12555,11 @@
     });
 
     document.getElementById('aiNewChatBtn').addEventListener('click', () => {
+      if (aiHistories[activeAiChannel] && aiHistories[activeAiChannel].length > 0) {
+        if (!confirm('למחוק את היסטוריית השיחה בערוץ זה?')) return;
+      }
       aiHistories[activeAiChannel] = [];
+      saveAiHistories();
       renderAiMessages();
       showToast('השיחה בערוץ זה אופסה');
     });
@@ -16175,11 +16294,19 @@ actions.appendChild(delBtn);
           try {
             const _hc = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth;
             if (_hc && typeof _hc.startHrService === 'function') {
-              const _elapsedMs = Math.max(0, (lwState.elapsedSec || 0) * 1000);
+              const _elapsedMs = Math.max(0, Number(ms) || 0);
               const _startEpoch = Date.now() - _elapsedMs;
-              const _fn = window._gymyFgChronoStarted ? 'updateHrService' : 'startHrService';
-              window._gymyFgChronoStarted = true;
-              _hc[_fn]({ workoutTitle: isPaused ? (_act + ' (מושהה)') : _act, startEpochMs: isPaused ? 0 : _startEpoch, kcal: Math.round(_m.netKcal || 0), bpm: _m.hr || 0 });
+              const _needStart = !window._gymyFgChronoStarted || (window._gymyFgWasPaused !== isPaused);
+              const _nowTick = Date.now();
+              if (_needStart || (_nowTick - (window._gymyFgLastPush || 0) >= 8000)) {
+                window._gymyFgLastPush = _nowTick;
+                window._gymyFgWasPaused = isPaused;
+                const _fn = window._gymyFgChronoStarted ? 'updateHrService' : 'startHrService';
+                window._gymyFgChronoStarted = true;
+                const _payload = { workoutTitle: isPaused ? (_act + ' (מושהה)') : _act, kcal: Math.round(_m.netKcal || 0), bpm: _m.hr || 0 };
+                if (_needStart) _payload.startEpochMs = isPaused ? 0 : _startEpoch;
+                _hc[_fn](_payload);
+              }
             } else {
               window._jimmyLiveNotif.update({
                 title: `${isPaused ? '⏸️ מושהה' : '🔥 ' + _act} • ${txt}`,
@@ -18446,7 +18573,7 @@ actions.appendChild(delBtn);
         return true;
       };
 
-      const syncNativeSteps = async (askPerm = false, showFeedback = false) => {
+      const syncNativeSteps = async (askPerm = false, showFeedback = false, forceReplace = false) => {
         const hc = getPlugins().GymyHealth;
         const hcHintEl = document.getElementById('permSetHcHint');
         if (!hc) return false;
@@ -18483,7 +18610,7 @@ actions.appendChild(delBtn);
                   }
                 } catch (e) {}
               }
-              if (applyNativeSteps(_raw, _todayIso, false, _ghost, _src, _exclSess)) {
+              if (applyNativeSteps(_raw, _todayIso, Boolean(forceReplace), _ghost, _src, _exclSess)) {
                 if (typeof saveDays === 'function') saveDays();
                 if (typeof render === 'function') render();
                 if (window._jimmySideMetrics && window._jimmySideMetrics.renderCubes) { try { window._jimmySideMetrics.renderCubes(); } catch (e) {} }
@@ -18594,6 +18721,7 @@ actions.appendChild(delBtn);
       };
 
       window._jimmyHealthConnect = {
+        syncTodayForce: (showFeedback = true) => syncNativeSteps(false, showFeedback, true),
         syncNow: (askPerm = false, showFeedback = false, forceReplace = false) => {
           if (forceReplace) return syncAllDatesSteps(true, showFeedback);
           return syncNativeSteps(askPerm, showFeedback);
@@ -18871,18 +18999,12 @@ actions.appendChild(delBtn);
                 if (!pl.GymyHealth || typeof pl.GymyHealth.getLiveHrState !== 'function') return;
                 const st = await pl.GymyHealth.getLiveHrState();
                 if (!st) return;
-                if (st.connected && st.bpm > 0 && nativeDeviceId && !window._gymyBleHandedOff) {
-                  window._gymyBleHandedOff = true;
-                  try {
-                    const _bl = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BluetoothLe;
-                    if (_bl && typeof _bl.disconnect === 'function') _bl.disconnect({ deviceId: nativeDeviceId }).catch(() => {});
-                  } catch (eH) {}
-                }
-                if (st.connected || (st.bpm && st.bpm > 0)) {
+                const _freshBpm = (st.bpm > 0 && (!st.ts || (Date.now() - Number(st.ts)) < 18000));
+                if (st.connected || _freshBpm) {
                   const changed = (!nativeConnected) || (st.bpm && st.bpm !== nativeBpm);
                   if (st.deviceAddress && !nativeDeviceId) nativeDeviceId = st.deviceAddress;
                   if (st.deviceName && !nativeDeviceName) nativeDeviceName = st.deviceName;
-                  if (st.connected) nativeConnected = true;
+                  if (st.connected || _freshBpm) nativeConnected = true;
                   if (st.bpm > 0) {
                     nativeBpm = st.bpm;
                     nativeSum += st.bpm;
@@ -20659,7 +20781,8 @@ actions.appendChild(delBtn);
         try {
           if (typeof days === 'undefined' || !Array.isArray(days) || !days[currentIndex]) return;
           const d = days[currentIndex];
-          const missing = window._getUnloggedWorkoutsForDay(d);
+          const _disMap = (() => { try { return JSON.parse(localStorage.getItem('gymy_dismissed_gap_v1') || '{}'); } catch (e) { return {}; } })();
+          const missing = window._getUnloggedWorkoutsForDay(d).filter((m) => !_disMap[(d.date || '') + '_' + (m.label || '')]);
           let banner = document.getElementById('unloggedWorkoutBanner');
           if (!missing.length) {
             if (banner) banner.style.display = 'none';
@@ -20684,11 +20807,23 @@ actions.appendChild(delBtn);
               <div style="font-weight:800;color:#fcd34d;margin-bottom:2px;">⚠️ זוהה אימון שלא תועד בג'ימי</div>
               <div style="font-size:0.8rem;opacity:0.95;">נגרעו <b>${(Number(st.ghostDeducted)||0).toLocaleString('he-IL')}</b> צעדי רפאים בזמן <b>${names}</b>, אבל לא הוזן אימון תואם ליום זה — הקלוריות שלו חסרות בסיכום.</div>
             </div>
-            <button type="button" id="unloggedLogNowBtn" style="flex-shrink:0;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit;font-size:0.8rem;cursor:pointer;">תעד עכשיו</button>
+            <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
+              <button type="button" id="unloggedLogNowBtn" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit;font-size:0.78rem;cursor:pointer;">תעד עכשיו</button>
+              <button type="button" id="unloggedDismissBtn" style="background:rgba(255,255,255,0.08);color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:5px 10px;font-weight:700;font-family:inherit;font-size:0.72rem;cursor:pointer;">התעלם</button>
+            </div>
           `;
+          const dismissAll = () => {
+            try {
+              const dm = JSON.parse(localStorage.getItem('gymy_dismissed_gap_v1') || '{}');
+              missing.forEach((m) => { dm[(d.date || '') + '_' + (m.label || '')] = 1; });
+              localStorage.setItem('gymy_dismissed_gap_v1', JSON.stringify(dm));
+            } catch (e) {}
+            if (banner) banner.style.display = 'none';
+          };
           const btn = document.getElementById('unloggedLogNowBtn');
           if (btn) {
             btn.onclick = () => {
+              dismissAll();
               const isStr = missing[0].kind === 'strength';
               const targetBtn = document.getElementById(isStr ? 'jumpAiStrengthBtn' : 'jumpAiCardioBtn') || document.getElementById('jumpAiCardioBtn');
               if (targetBtn) {
@@ -20696,6 +20831,13 @@ actions.appendChild(delBtn);
               } else if (typeof showToast === 'function') {
                 showToast('פתח את צ׳אט האימונים לתיעוד הקלוריות');
               }
+            };
+          }
+          const dBtn = document.getElementById('unloggedDismissBtn');
+          if (dBtn) {
+            dBtn.onclick = () => {
+              dismissAll();
+              if (typeof showToast === 'function') showToast('ההתראה הוסתרה');
             };
           }
         } catch (e) {}
@@ -21064,7 +21206,7 @@ actions.appendChild(delBtn);
           save(choices);
           showNext();
           try {
-            if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') window._jimmyHealthConnect.syncNow(false, true, true);
+            if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') (window._jimmyHealthConnect.syncTodayForce ? window._jimmyHealthConnect.syncTodayForce(true) : window._jimmyHealthConnect.syncNow(false, true, false));
             else if (typeof syncStepsFromHealthConnect === 'function') syncStepsFromHealthConnect(true);
           } catch (e) {}
           try {
@@ -21206,7 +21348,7 @@ actions.appendChild(delBtn);
           pill.style.top = '16px';
           pill.textContent = '↻ מרענן נתונים...';
           try {
-            if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') await window._jimmyHealthConnect.syncNow(false, true, true);
+            if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') await (window._jimmyHealthConnect.syncTodayForce ? window._jimmyHealthConnect.syncTodayForce(true) : window._jimmyHealthConnect.syncNow(false, true, false));
             else if (typeof syncStepsFromHealthConnect === 'function') await syncStepsFromHealthConnect(true);
           } catch (err) {}
           try { if (typeof render === 'function') render(); } catch (err) {}
@@ -21509,7 +21651,7 @@ actions.appendChild(delBtn);
               found.meta.action = act;
               saveLog(list);
               if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncNow === 'function') {
-                window._jimmyHealthConnect.syncNow(false, true, true);
+                (window._jimmyHealthConnect.syncTodayForce ? window._jimmyHealthConnect.syncTodayForce(true) : window._jimmyHealthConnect.syncNow(false, true, false));
               }
               if (typeof showToast === 'function') {
                 showToast(act === 'exclude' ? '✓ עודכן: צעדי האימון נגרעו' : '✓ עודכן: צעדי האימון הוחזרו לספירה');
