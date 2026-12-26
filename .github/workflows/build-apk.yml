@@ -1,140 +1,50 @@
 name: build-apk
-
 on:
-  push:
-    branches: [ main, master ]
+  push: {branches: [main, master]}
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    permissions: {contents: write}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Prepare Web Assets
-        run: |
-          mkdir -p www
-          cp index.html manifest.json sw.js www/
-          cp *.png www/ 2>/dev/null || true
-          npm install
-          npx cap add android
-          npx cap sync android
-
-      - name: Configure Native Android
-        run: |
-          PKG=android/app/src/main/java/com/gymy/app
-          mkdir -p "$PKG"
-          cp GymyHealthPlugin.java "$PKG/"
-          cp GymyHrService.java "$PKG/"
-          if [ -f gymy-debug.keystore ]; then
-            cp gymy-debug.keystore android/app/
-          fi
-          python3 -m pip install -q Pillow || true
-          python3 - << 'PY'
-          import os, re
-
-          ma = 'android/app/src/main/java/com/gymy/app'
-          ma += '/MainActivity.java'
-          t = open(ma).read()
-          if 'GymyHealthPlugin' not in t:
-              rep = (
-                  'import android.os.Bundle;\n'
-                  'public class MainActivity'
-                  ' extends BridgeActivity {\n'
-                  '  @Override public void onCreate('
-                  'Bundle s) {\n'
-                  '    registerPlugin('
-                  'GymyHealthPlugin.class);\n'
-                  '    super.onCreate(s);\n'
-                  '  }\n}'
-              )
-              t = t.replace(
-                  'public class MainActivity'
-                  ' extends BridgeActivity {}',
-                  rep
-              )
-              open(ma, 'w').write(t)
-
-          mp = 'android/app/src/main/AndroidManifest.xml'
-          m = open(mp).read()
-          perms = [
-              'android.permission.INTERNET',
-              'android.permission.VIBRATE',
-              'android.permission.WAKE_LOCK',
-              'android.permission.POST_NOTIFICATIONS',
-              'android.permission.BLUETOOTH',
-              'android.permission.BLUETOOTH_ADMIN',
-              'android.permission.BLUETOOTH_SCAN',
-              'android.permission.BLUETOOTH_CONNECT',
-              'android.permission.FOREGROUND_SERVICE',
-              'android.permission.'
-              'FOREGROUND_SERVICE_CONNECTED_DEVICE',
-              'android.permission.'
-              'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
-              'android.permission.health.READ_STEPS',
-              'android.permission.health.READ_HEART_RATE',
-              'android.permission.health.READ_EXERCISE',
-              'android.permission.health.READ_SLEEP',
-              'android.permission.health.'
-              'READ_RESTING_HEART_RATE',
-              'android.permission.health.'
-              'READ_ACTIVE_CALORIES_BURNED',
-          ]
-          ins = ''
-          for p in perms:
-              if p not in m:
-                  ins += (
-                      f'    <uses-permission'
-                      f' android:name="{p}" />\n'
-                  )
-          if 'com.google.android.apps.healthdata' not in m:
-              ins += (
-                  '    <queries><package android:name='
-                  '"com.google.android.apps.healthdata"'
-                  ' /></queries>\n'
-              )
-          m = m.replace('<application', ins + '<application', 1)
-
-          svc = (
-              '        <service android:name=".GymyHrService"'
-              ' android:process=":hrsvc"'
-              ' android:exported="false"'
-              ' android:foregroundServiceType='
-              '"connectedDevice" />\n'
-              '        <activity-alias'
-              ' android:name="ViewPermissionUsageActivity"'
-              ' android:exported="true"'
-              ' android:targetActivity=".MainActivity"'
-              ' android:permission='
-              '"android.permission.'
-              'START_VIEW_PERMISSION_USAGE">\n'
-              '            <intent-filter>\n'
-              '                <action android:name='
-              '"android.intent.action.'
-              'VIEW_PERMISSION_USAGE" />\n'
-              '                <category android:name='
-              '"android.intent.category.'
-              'HEALTH_PERMISSIONS" />\n'
-              '            </intent-filter>\n'
-              '        </activity-alias>\n'
-          )
-          if 'GymyHrService' not in m:
-              m = m.replace(
-                  '</application>',
-                  svc + '    </application>',
-                  1
-              )
-          open(mp, 'w').write(m)
-
-          gp = 'android/app
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with: {node-version: '20'}
+    - uses: actions/setup-java@v4
+      with: {distribution: temurin, java-version: '17'}
+    - run: |
+        mkdir -p www && cp index.html manifest.json sw.js www/ && cp *.png www/ 2>/dev/null || true
+        npm install && npx cap add android && npx cap sync android
+    - run: |
+        P=android/app/src/main/java/com/gymy/app; mkdir -p "$P"
+        cp GymyHealthPlugin.java GymyHrService.java "$P/"
+        [ -f gymy-debug.keystore ] && cp gymy-debug.keystore android/app/
+        python3 - << 'PY'
+        import os,re,shutil
+        A='android/app/src/main/';B='android/app/'
+        ma=A+'java/com/gymy/app/MainActivity.java';t=open(ma).read()
+        if 'GymyHealthPlugin' not in t: open(ma,'w').write(t.replace('public class MainActivity extends BridgeActivity {}','import android.os.Bundle;\npublic class MainActivity extends BridgeActivity{@Override public void onCreate(Bundle s){registerPlugin(GymyHealthPlugin.class);super.onCreate(s);}}'))
+        mp=A+'AndroidManifest.xml';m=open(mp).read()
+        ps='INTERNET VIBRATE WAKE_LOCK POST_NOTIFICATIONS BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE REQUEST_IGNORE_BATTERY_OPTIMIZATIONS health.READ_STEPS health.READ_HEART_RATE health.READ_EXERCISE health.READ_SLEEP health.READ_RESTING_HEART_RATE health.READ_ACTIVE_CALORIES_BURNED'.split()
+        ins=''.join(f'<uses-permission android:name="android.permission.{x}"/>\n' for x in ps if f'.{x}"' not in m)
+        if 'healthdata' not in m: ins+='<queries><package android:name="com.google.android.apps.healthdata"/></queries>\n'
+        m=m.replace('<application',ins+'<application',1)
+        svc='<service android:name=".GymyHrService" android:process=":hrsvc" android:exported="false" android:foregroundServiceType="connectedDevice"/><activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"><intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter></activity-alias>'
+        if 'GymyHrService' not in m: m=m.replace('</application>',svc+'</application>',1)
+        open(mp,'w').write(m)
+        gp=B+'build.gradle';g=open(gp).read()
+        if 'connect-client' not in g: g=g.replace('dependencies {','dependencies {\nimplementation "androidx.health.connect:connect-client:1.1.0-alpha11"',1)
+        if os.path.exists(B+'gymy-debug.keystore') and 'gymy-debug.keystore' not in g: g=g.replace('buildTypes {','signingConfigs{debug{storeFile file("gymy-debug.keystore");storePassword "android";keyAlias "androiddebugkey";keyPassword "android"}}\nbuildTypes {',1)
+        open(gp,'w').write(g)
+        vp='android/variables.gradle'
+        if os.path.exists(vp): open(vp,'w').write(re.sub(r'compileSdkVersion\s*=\s*\d+','compileSdkVersion = 35',re.sub(r'minSdkVersion\s*=\s*\d+','minSdkVersion = 26',open(vp).read())))
+        if os.path.exists('icon-512.png'):
+         for k in 'mdpi hdpi xhdpi xxhdpi xxxhdpi'.split():
+          d=A+f'res/mipmap-{k}';os.makedirs(d,exist_ok=True)
+          for fn in 'ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png'.split(): shutil.copy2('icon-512.png',f'{d}/{fn}')
+        PY
+    - run: cd android && chmod +x gradlew && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../Gymy.apk
+    - uses: actions/upload-artifact@v4
+      with: {name: Gymy-Debug-APK, path: Gymy.apk}
+    - env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+      run: gh release upload latest Gymy.apk --clobber || gh release create latest Gymy.apk -t Gymy -n APK
