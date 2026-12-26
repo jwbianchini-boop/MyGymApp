@@ -7037,7 +7037,7 @@
             <span>⚡ סוללת תקציב יומי</span>
             <span id="deltaBattStateLbl" style="font-size:0.72rem; opacity:0.9;">טוען...</span>
           </div>
-          <div class="delta-batt-status" id="deltaBattStatus">0 קק"ל נותרו</div>
+          <div class="delta-batt-status" id="deltaBattStatus">0 קלוריות נותרו</div>
           <div class="delta-batt-sub" id="deltaBattSub">מתוך תקציב יומי כולל אימונים וצעדים</div>
           <div class="delta-batt-chips" style="grid-template-columns:repeat(2, 1fr);">
             <div class="delta-batt-chip">
@@ -8196,24 +8196,31 @@
       </div>
     </div>
 
-    <div class="ls-pinned-hud" style="flex-direction:column;gap:8px;align-items:stretch;">
-      <div style="display:flex;gap:8px;align-items:center;">
-        <div class="ls-timer-box" style="padding:7px 10px;border-radius:14px;flex-shrink:0;">
-          <div class="ls-timer-num" id="lsTimerVal" style="font-size:1.25rem;">00:00</div>
+    <div class="ls-pinned-hud ls-v67-hud">
+      <div class="ls-v67-strip">
+        <div class="ls-v67-timer-cluster">
+          <div class="ls-timer-num" id="lsTimerVal" dir="ltr">00:00</div>
           <button type="button" class="ls-start-mini" id="lsStartBtn" title="התחל אימון כוח">▶ התחל</button>
           <button type="button" class="ls-pause-mini" id="lsPauseBtn" style="display:none;">⏸</button>
         </div>
-        <div class="ls-pinned-kcal" style="flex:1;min-width:0;">
+        <div class="ls-v67-kcal-cluster">
           <div class="ls-stats-main" id="lsEstKcal">~0 קלוריות</div>
-          <div class="ls-stats-sub" id="lsVolSub">0/0 סטים • עבודה 0 שנ׳ • מנוחה אקטיבית 0 שנ׳</div>
+          <div class="ls-stats-sub" id="lsVolSub">0/0 סטים • עבודה 0 שנ׳ • אקטיבי 0 שנ׳</div>
         </div>
+        <button type="button" class="ls-v67-hr-pill" id="lsHrQuickChip" title="שעון דופק">
+          <span class="ls-v67-heart">❤️</span><span id="lsHrQuickVal">--</span>
+        </button>
       </div>
 
-      <!-- Always-visible Circular Boiler-Style Rest Dial (Gymy Theme) -->
-      <div class="ls-dial-dock" id="lsDialDock">
+      <!-- Boiler-Style Rotary Rest Dial (Full Width, Collapse-to-Dial) -->
+      <div class="ls-dial-dock ls-lockable" id="lsDialDock">
+        <div class="ls-dial-bar-head">
+          <div class="ls-dial-label">⏱ טיימר מנוחה <span id="lsRestTargetTag" class="ls-dial-target-tag">מוכן</span></div>
+          <button type="button" class="ls-dial-collapse-btn" id="lsDialCollapseBtn">כווץ עד החוגה ▲</button>
+        </div>
         <div class="ls-dial-top">
           <div class="ls-dial-wrap" id="lsDialWrap" aria-label="חוגת טיימר מנוחה">
-            <svg class="ls-dial-svg" id="lsDialSvg" viewBox="0 0 140 140" width="118" height="118">
+            <svg class="ls-dial-svg" id="lsDialSvg" viewBox="0 0 140 140" width="114" height="114">
               <defs>
                 <linearGradient id="lsDialGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stop-color="#2dd4bf"/>
@@ -8224,41 +8231,37 @@
                   <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
                 </filter>
               </defs>
-              <!-- Outer recessed track -->
               <circle cx="70" cy="70" r="54" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="12"/>
-              <!-- Progress arc -->
               <path id="lsDialArc" d="" fill="none" stroke="url(#lsDialGrad)" stroke-width="12" stroke-linecap="round" filter="url(#lsDialGlow)"/>
-              <!-- Inner dial face -->
               <circle cx="70" cy="70" r="42" fill="#0b1623" stroke="rgba(45,212,191,0.18)" stroke-width="1"/>
-              <!-- Tick labels: 0, 1', 2', 3', 4' (5 min full circle = 300s) -->
               <text x="70" y="38" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="800">0</text>
               <text x="101" y="61" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">1׳</text>
               <text x="90" y="99" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">2׳</text>
               <text x="50" y="99" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">3׳</text>
               <text x="39" y="61" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">4׳</text>
-              <!-- Draggable knob -->
               <g id="lsDialKnob" transform="translate(70,16)">
                 <circle r="11" fill="#14b8a6" stroke="#ecfeff" stroke-width="2" filter="url(#lsDialGlow)"/>
                 <path d="M0 -4 V0 L3 2" fill="none" stroke="#042f2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </g>
             </svg>
             <button type="button" class="ls-dial-power" id="lsDialPowerBtn" aria-label="הפעל או עצור טיימר מנוחה">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                 <path d="M12 3v8"/>
                 <path d="M6.8 6.8a7.5 7.5 0 1 0 10.4 0"/>
               </svg>
             </button>
           </div>
           <div class="ls-dial-info">
-            <div class="ls-dial-label">טיימר מנוחה <span id="lsRestTargetTag" class="ls-dial-target-tag">מוכן</span></div>
             <div class="ls-dial-time" id="lsRestVal" dir="ltr">01:30</div>
-            <div class="ls-dial-hint" id="lsRestHint">סובב חוגה או בחר זמן • עד 90 שנ׳ אקטיבי</div>
+            <div class="ls-dial-hint" id="lsRestHint">נעול עד לחיצה על ▶ התחל</div>
+            <div class="ls-dial-cap-bar"><div class="ls-dial-cap-fill" id="lsDialCapFill"></div></div>
+            <div class="ls-dial-cap-lbl">חלון אקטיבי: עד 90 שנ׳ (1.5 NET MET)</div>
           </div>
         </div>
         <div class="ls-rest-btns" id="lsRestQuickBtns">
           <button type="button" class="ls-rest-btn" data-rest="30">30 שנ׳</button>
           <button type="button" class="ls-rest-btn" data-rest="60">דקה</button>
-          <button type="button" class="ls-rest-btn" data-rest="90">דקה וחצי</button>
+          <button type="button" class="ls-rest-btn active" data-rest="90">דקה וחצי</button>
           <button type="button" class="ls-rest-btn" data-rest="120">2 דק׳</button>
           <button type="button" class="ls-rest-btn" data-rest="180">3 דק׳</button>
           <button type="button" class="ls-rest-btn" data-rest="240">4 דק׳</button>
@@ -8269,6 +8272,10 @@
     </div>
 
     <div class="ls-body">
+      <div class="ls-pre-banner" id="lsPreStartBanner">
+        <span>🔒 לחץ על <strong>▶ התחל</strong> למעלה כדי לשחרר עריכה וטיימר</span>
+        <span style="font-size:0.7rem;color:#c4b5fd;">✨ AI זמין כבר עכשיו</span>
+      </div>
 
       <div class="lw-hr-card" id="lsHrCard" style="padding:10px 12px; gap:7px;">
         <div class="lw-hr-row">
@@ -8329,6 +8336,36 @@
   </div>
 
   
+  <div class="ls-ai-sheet-bg" id="lsAiTipSheet" role="dialog" aria-modal="true" aria-label="דגשי מאמן AI לתרגיל">
+    <div class="ls-ai-sheet-card">
+      <div class="ls-ai-sheet-top">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <div class="ls-ex-anim-box" id="lsAiAnimSlot"></div>
+          <div style="min-width:0;">
+            <div style="font-size:0.68rem;font-weight:900;color:#c4b5fd;">✨ דגשי מאמן AI לתרגיל</div>
+            <div id="lsAiExTitle" style="font-size:1rem;font-weight:900;color:#f8fafc;"></div>
+          </div>
+        </div>
+        <button type="button" class="lw-close-btn" id="lsAiCloseBtn" aria-label="סגור">✕</button>
+      </div>
+      <div class="ls-ai-sec">
+        <div class="ls-ai-sec-t">🎯 טכניקה וביצוע מדויק</div>
+        <ul id="lsAiFormList"></ul>
+      </div>
+      <div class="ls-ai-sec warn">
+        <div class="ls-ai-sec-t">⚠️ טעויות נפוצות להימנע מהן</div>
+        <ul id="lsAiMistakeList"></ul>
+      </div>
+      <div class="ls-ai-sec" style="border-color:rgba(45,212,191,0.28);">
+        <div class="ls-ai-sec-t">🫁 נשימה וטמפו</div>
+        <div id="lsAiBreathTxt" style="font-size:0.8rem;color:#e2e8f0;line-height:1.45;"></div>
+      </div>
+      <div class="ls-ai-chips" id="lsAiQuickChips"></div>
+      <button type="button" class="ls-ai-ask-live" id="lsAiAskLiveBtn">✨ שאל את המאמן AI טיפים מותאמים לסט שלך</button>
+      <div class="ls-ai-reply-box" id="lsAiReplyBox"></div>
+    </div>
+  </div>
+
   <div class="ls-sum-overlay" id="lsSummaryOverlay" role="dialog" aria-modal="true" aria-label="סיכום אימון כוח">
     <div class="ls-top">
       <div>
@@ -10082,8 +10119,8 @@
         if (battStateLbl) battStateLbl.textContent = bLbl;
         if (battStatus) {
           battStatus.textContent = dRem >= 0
-            ? `נותרו ${fmtNum(dRem)} קק"ל היום`
-            : `חריגה של ${fmtNum(Math.abs(dRem))} קק"ל`;
+            ? `נותרו ${fmtNum(dRem)} קלוריות היום`
+            : `חריגה של ${fmtNum(Math.abs(dRem))} קלוריות`;
         }
         if (battSub) {
           const usedPct = dBudget > 0 ? Math.max(0, Math.round((dEaten / dBudget) * 100)) : 0;
@@ -16042,7 +16079,7 @@ actions.appendChild(delBtn);
           mhbCard.classList.remove('state-done', 'state-warn', 'state-danger');
           if (eatenVal <= 0 && (!Array.isArray(day.meals) || day.meals.length === 0)) {
             if (mhbLbl) mhbLbl.textContent = 'טרם הוזנו ארוחות';
-            if (mhbMeta) mhbMeta.textContent = `תקציב ${fmtNum(budgetVal)} קק״ל`;
+            if (mhbMeta) mhbMeta.textContent = `תקציב ${fmtNum(budgetVal)} קלוריות`;
             if (mhbPct) mhbPct.textContent = '0%';
             mhbFill.style.width = '0%';
           } else {
@@ -17090,7 +17127,7 @@ actions.appendChild(delBtn);
             totalSets += 1;
             const w = Number(st.weight) || 0;
             const r = Number(st.reps) || 0;
-            const isDone = Boolean(st.done || (w > 0 && r > 0));
+            const isDone = Boolean(r > 0);
             const setWorkSec = r > 0 ? Math.min(75, Math.max(25, Math.round(r * 4.5))) : 54;
             let rSec = Math.max(0, Math.round(Number(st.restSec) || 0));
             if (liveTarget && liveTarget.exId === ex.id && liveTarget.setIdx === idx && liveRunDelta > 0) {
@@ -17220,26 +17257,154 @@ actions.appendChild(delBtn);
       const dialPowerBtn = document.getElementById('lsDialPowerBtn');
       const restTargetTag = document.getElementById('lsRestTargetTag');
       const restHintEl = document.getElementById('lsRestHint');
-      const DIAL_MAX_SEC = 300; // 5 minutes full circle
+      const dialCapFill = document.getElementById('lsDialCapFill');
+      const dialCollapseBtn = document.getElementById('lsDialCollapseBtn');
+      const dialDockEl = document.getElementById('lsDialDock');
+      const hrQuickChip = document.getElementById('lsHrQuickChip');
+      const hrQuickVal = document.getElementById('lsHrQuickVal');
+      const DIAL_MAX_SEC = 300;
       let dialSelectedSec = 90;
-      let restSlotRef = null; // { exId, setIdx }
+      let restSlotRef = null; // Locked { exId, setIdx, exName, total }
+
+      // Exact biomechanical futuristic SVG animations + AI expert cues (never guesses wrong!)
+      const LS_ANIM_SVG = {
+        bench_press: `<svg viewBox="0 0 48 48" fill="none"><line x1="8" y1="36" x2="40" y2="36" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/><line x1="14" y1="36" x2="14" y2="42" stroke="#334155" stroke-width="2"/><line x1="34" y1="36" x2="34" y2="42" stroke="#334155" stroke-width="2"/><circle cx="14" cy="31" r="3" stroke="#94a3b8" stroke-width="1.8"/><line x1="17" y1="32" x2="32" y2="32" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="23" cy="31" rx="4.5" ry="2.2" fill="#2dd4bf" class="ls-anim-muscle"/><g class="ls-anim-bench"><line x1="23" y1="31" x2="23" y2="21" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/><line x1="11" y1="21" x2="35" y2="21" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round"/><rect x="9" y="16" width="3.5" height="10" rx="1.5" fill="#fb7185"/><rect x="33.5" y="16" width="3.5" height="10" rx="1.5" fill="#fb7185"/></g></svg>`,
+        cable_fly: `<svg viewBox="0 0 48 48" fill="none"><line x1="6" y1="8" x2="6" y2="42" stroke="#334155" stroke-width="2"/><line x1="42" y1="8" x2="42" y2="42" stroke="#334155" stroke-width="2"/><circle cx="24" cy="13" r="3.2" stroke="#94a3b8" stroke-width="1.8"/><path d="M19 19 L29 19 L27 34 L21 34 Z" stroke="#cbd5e1" stroke-width="1.8" fill="rgba(45,212,191,0.12)"/><ellipse cx="24" cy="23" rx="4.5" ry="2.5" fill="#2dd4bf" class="ls-anim-muscle"/><g class="ls-anim-fly-l"><line x1="18" y1="20" x2="9" y2="23" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="23" r="2.2" fill="#fb7185"/></g><g class="ls-anim-fly-r"><line x1="30" y1="20" x2="39" y2="23" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/><circle cx="39" cy="23" r="2.2" fill="#fb7185"/></g></svg>`,
+        lat_pulldown: `<svg viewBox="0 0 48 48" fill="none"><line x1="24" y1="4" x2="24" y2="12" stroke="#64748b" stroke-width="1.6" stroke-dasharray="2 2"/><circle cx="24" cy="21" r="3" stroke="#94a3b8" stroke-width="1.8"/><path d="M19 26 L29 26 L26 40 L22 40 Z" stroke="#cbd5e1" stroke-width="1.8" fill="rgba(45,212,191,0.1)"/><path d="M19 27 L21 34 M29 27 L27 34" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round" class="ls-anim-muscle"/><g class="ls-anim-pull"><line x1="10" y1="11" x2="38" y2="11" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round"/><line x1="14" y1="11" x2="19" y2="25" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/><line x1="34" y1="11" x2="29" y2="25" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/></g></svg>`,
+        row: `<svg viewBox="0 0 48 48" fill="none"><line x1="8" y1="24" x2="18" y2="24" stroke="#64748b" stroke-width="1.6" stroke-dasharray="2 2"/><circle cx="33" cy="15" r="3" stroke="#94a3b8" stroke-width="1.8"/><line x1="33" y1="19" x2="31" y2="35" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><line x1="32" y1="22" x2="30" y2="30" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" class="ls-anim-muscle"/><g class="ls-anim-row"><line x1="18" y1="24" x2="32" y2="24" stroke="#5eead4" stroke-width="2.3" stroke-linecap="round"/><circle cx="17" cy="24" r="2.8" fill="#fb7185"/></g></svg>`,
+        squat: `<svg viewBox="0 0 48 48" fill="none"><line x1="8" y1="42" x2="40" y2="42" stroke="#334155" stroke-width="2" stroke-linecap="round"/><g class="ls-anim-squat"><line x1="14" y1="13" x2="34" y2="13" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="13" r="2.6" fill="#fb7185"/><circle cx="34" cy="13" r="2.6" fill="#fb7185"/><circle cx="24" cy="10" r="2.8" stroke="#94a3b8" stroke-width="1.7"/><line x1="24" y1="13" x2="22" y2="25" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><line x1="22" y1="25" x2="29" y2="33" stroke="#2dd4bf" stroke-width="2.8" stroke-linecap="round" class="ls-anim-muscle"/><line x1="29" y1="33" x2="24" y2="41" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/></g></svg>`,
+        deadlift: `<svg viewBox="0 0 48 48" fill="none"><line x1="8" y1="42" x2="40" y2="42" stroke="#334155" stroke-width="2" stroke-linecap="round"/><g class="ls-anim-hinge"><circle cx="24" cy="12" r="2.8" stroke="#94a3b8" stroke-width="1.7"/><line x1="24" y1="15" x2="22" y2="28" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><line x1="22" y1="28" x2="24" y2="41" stroke="#2dd4bf" stroke-width="2.8" stroke-linecap="round" class="ls-anim-muscle"/><line x1="24" y1="18" x2="29" y2="34" stroke="#5eead4" stroke-width="2.1" stroke-linecap="round"/><circle cx="29" cy="35" r="3.4" fill="#fb7185"/></g></svg>`,
+        shoulder_press: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="21" r="3.2" stroke="#94a3b8" stroke-width="1.8"/><path d="M19 26 L29 26 L27 41 L21 41 Z" stroke="#cbd5e1" stroke-width="1.8" fill="rgba(45,212,191,0.1)"/><circle cx="18" cy="27" r="2.4" fill="#2dd4bf" class="ls-anim-muscle"/><circle cx="30" cy="27" r="2.4" fill="#2dd4bf" class="ls-anim-muscle"/><g class="ls-anim-press"><line x1="18" y1="27" x2="14" y2="18" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/><line x1="30" y1="27" x2="34" y2="18" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="15" width="8" height="3.5" rx="1.5" fill="#fb7185"/><rect x="30" y="15" width="8" height="3.5" rx="1.5" fill="#fb7185"/></g></svg>`,
+        lateral_raise: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="14" r="3.2" stroke="#94a3b8" stroke-width="1.8"/><path d="M20 20 L28 20 L27 39 L21 39 Z" stroke="#cbd5e1" stroke-width="1.8" fill="rgba(45,212,191,0.1)"/><circle cx="19" cy="21" r="2.3" fill="#2dd4bf" class="ls-anim-muscle"/><circle cx="29" cy="21" r="2.3" fill="#2dd4bf" class="ls-anim-muscle"/><g class="ls-anim-lat-l"><line x1="19" y1="21" x2="14" y2="33" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/><circle cx="14" cy="34" r="2.4" fill="#fb7185"/></g><g class="ls-anim-lat-r"><line x1="29" y1="21" x2="34" y2="33" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/><circle cx="34" cy="34" r="2.4" fill="#fb7185"/></g></svg>`,
+        bicep_curl: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="11" r="3" stroke="#94a3b8" stroke-width="1.8"/><line x1="24" y1="15" x2="24" y2="40" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/><line x1="24" y1="17" x2="24" y2="25" stroke="#2dd4bf" stroke-width="3.2" stroke-linecap="round" class="ls-anim-muscle"/><g class="ls-anim-curl"><line x1="24" y1="25" x2="35" y2="25" stroke="#5eead4" stroke-width="2.3" stroke-linecap="round"/><circle cx="36" cy="25" r="3" fill="#fb7185"/></g></svg>`,
+        tricep_push: `<svg viewBox="0 0 48 48" fill="none"><line x1="33" y1="6" x2="33" y2="20" stroke="#64748b" stroke-width="1.6" stroke-dasharray="2 2"/><circle cx="21" cy="12" r="3" stroke="#94a3b8" stroke-width="1.8"/><line x1="21" y1="16" x2="21" y2="40" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/><line x1="21" y1="18" x2="23" y2="26" stroke="#2dd4bf" stroke-width="3.2" stroke-linecap="round" class="ls-anim-muscle"/><g class="ls-anim-tri"><line x1="23" y1="26" x2="33" y2="23" stroke="#5eead4" stroke-width="2.3" stroke-linecap="round"/><circle cx="34" cy="23" r="2.6" fill="#fb7185"/></g></svg>`,
+        abs: `<svg viewBox="0 0 48 48" fill="none"><line x1="7" y1="37" x2="41" y2="37" stroke="#334155" stroke-width="2" stroke-linecap="round"/><g class="ls-anim-abs"><circle cx="14" cy="27" r="2.8" stroke="#94a3b8" stroke-width="1.7"/><path d="M16 30 Q24 34 30 33 L36 27" stroke="#cbd5e1" stroke-width="2.3" stroke-linecap="round" fill="none"/><ellipse cx="24" cy="32" rx="4.5" ry="2.2" fill="#2dd4bf" class="ls-anim-muscle"/></g></svg>`,
+        generic: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="14" stroke="rgba(45,212,191,0.28)" stroke-width="1.8"/><circle cx="24" cy="24" r="8" stroke="#2dd4bf" stroke-width="2" class="ls-anim-muscle"/><circle cx="24" cy="24" r="3" fill="#fb7185"/></svg>`
+      };
+
+      const LS_EXACT_ANIM_MAP = {
+        'לחיצת חזה במוט': 'bench_press', 'לחיצת חזה בדאמבלים': 'bench_press', 'לחיצת חזה בשיפוע עליון': 'bench_press',
+        'לחיצת חזה במכונה': 'bench_press', 'מקבילים לחזה': 'bench_press', 'שכיבות סמיכה': 'bench_press', 'לחיצת חזה צרה': 'bench_press',
+        'פרפר במכשיר (פק-דק)': 'cable_fly', 'פרפר בכבלים': 'cable_fly',
+        'משיכת פולי עליון': 'lat_pulldown', 'מתח': 'lat_pulldown', 'משיכת פולי יד אחת': 'lat_pulldown', 'פול-אובר בכבלים': 'lat_pulldown',
+        'חתירה במכונה': 'row', 'חתירת דאמבלים': 'row', 'חתירה במוט (בנט אובר)': 'row', 'חתירה בכבל יושב': 'row', 'פייס-פול': 'row', 'כתף אחורית במכונה': 'row',
+        'סקוואט במוט': 'squat', 'לחיצת רגליים (לג פרס)': 'squat', 'לאנג׳ים עם דאמבלים': 'squat', 'פשיטת ברכיים (קוואדס)': 'squat', 'עליות תאומים': 'squat',
+        'דדליפט רומני': 'deadlift', 'כפיפת ברכיים (האמסטרינג)': 'deadlift', 'היפ ת׳ראסט': 'deadlift',
+        'לחיצת כתפיים בדאמבלים': 'shoulder_press', 'לחיצת כתפיים במכונה': 'shoulder_press',
+        'הרחקות צד בדאמבלים': 'lateral_raise', 'הרחקות צד בכבל': 'lateral_raise', 'הרמה קדמית': 'lateral_raise',
+        'כפיפת מרפקים בדאמבלים': 'bicep_curl', 'כפיפת מרפקים במוט EZ': 'bicep_curl', 'כפיפת פטיש': 'bicep_curl', 'כפיפת מרפקים בכבל': 'bicep_curl', 'כפיפה במכונת פריצ׳ר': 'bicep_curl', 'כפיפה בשיפוע': 'bicep_curl',
+        'פשיטת מרפקים בחבל (פולי)': 'tricep_push', 'פשיטה מעל הראש': 'tricep_push', 'קיק-באק בדאמבל': 'tricep_push', 'מקבילים ליד אחורית': 'tricep_push', 'לחיצה צרפתית (EZ)': 'tricep_push',
+        'כפיפות בטן במכונה': 'abs', 'פלאנק': 'abs', 'הרמות רגליים בתלייה': 'abs', 'קראנץ׳ בכבל': 'abs', 'רולר לבטן': 'abs', 'פיתולים רוסיים': 'abs'
+      };
+
+      const LS_AI_CUES = {
+        bench_press: {
+          form: ['כווץ שכמות לאחור ולמטה לתוך הספסל עם קשת טבעית בגב התחתון.', 'הורד את המוט/משקולות בשליטה לקו אמצע החזה כשהמרפקים בזווית ~45°.', 'כפות רגליים נטועות חזק ברצפה לייצוב מרבי.'],
+          mistakes: ['פתיחת מרפקים ל-90° — יוצרת עומס מיותר על הכתף.', 'הקפצת המשקל מהחזה במקום שליטה מלאה בירידה.'],
+          breath: 'שאיפה בירידה (2–3 שנ׳), עצירה קלה ונשיפה חזקה בלחיצה למעלה.'
+        },
+        cable_fly: {
+          form: ['שמור על כיפוף קל וקבוע במרפקים לאורך כל הטווח.', 'סגור את הידיים בקשת רחבה מול מרכז החזה וכווץ לשנייה.', 'פתח לאט עד מתיחה נעימה בלי למשוך כתפיים אחורה מדי.'],
+          mistakes: ['הפיכת הפרפר ללחיצה על ידי כיפוף ויישור המרפקים.', 'שימוש בתנופת גב כדי לסגור משקל כבד מדי.'],
+          breath: 'נשיפה בסגירה מול החזה, שאיפה איטית בפתיחה (3 שנ׳).'
+        },
+        lat_pulldown: {
+          form: ['התחל כל חזרה בהורדת הכתפיים מטה (דיכוי שכמות) לפני כיפוף המרפקים.', 'משוך אל החלק העליון של החזה כשהמרפקים מכוונים כלפי מטה.', 'הישענות קלה בלבד (~15°) ועלייה מבוקרת למתיחה מלאה.'],
+          mistakes: ['נדנוד אגרסיבי של הגב לאחור כדי למשוך משקל כבד.', 'משיכה מאחורי העורף — מיותרת ומסכנת כתפיים.'],
+          breath: 'נשיפה במשיכה למטה, שאיפה איטית בעלייה.'
+        },
+        row: {
+          form: ['שמור על גו יציב וחזה פתוח, ומשוך את המרפקים אחורה לכיוון המותניים.', 'כווץ את השכמות יחד בסוף המשיכה לשנייה מלאה.', 'החזר לאט קדימה עד מתיחה טובה בגב בלי לאבד יציבה.'],
+          mistakes: ['משיכה בעיקר עם הידיים במקום מהגב והשכמות.', 'תנופה מוגזמת של הגב התחתון.'],
+          breath: 'נשיפה במשיכה אליך, שאיפה בהחזרה איטית.'
+        },
+        squat: {
+          form: ['כפות רגליים ברוחב כתפיים עם הטיה קלה החוצה, ליבה מהודקת.', 'דחוף ברכיים בקו האצבעות ורד בשליטה לטווח מלא ויציב.', 'עלה בחזקה דרך מרכז כף הרגל והעקבים.'],
+          mistakes: ['קריסת ברכיים פנימה בעלייה.', 'התעגלות חדה של הגב התחתון בתחתית.'],
+          breath: 'שאיפה עמוקה לבטן לפני הירידה ונשיפה בשליש העליון של העלייה.'
+        },
+        deadlift: {
+          form: ['הצמד את המשקל קרוב לרגליים ושמור על גב ניטרלי וישר לכל אורך התנועה.', 'הובל את הירידה בדחיפת האגן לאחור (Hip Hinge) עם ברכיים רכות.', 'כווץ ישבן והאמסטרינג בחזקה בעלייה בלי להקשית אחורה יתר על המידה.'],
+          mistakes: ['התעגלות הגב תחת עומס.', 'הרחקת המוט או המשקולות מקו הרגליים.'],
+          breath: 'שאיפה והחזקת ליבה בירידה, נשיפה בנעילה למעלה.'
+        },
+        shoulder_press: {
+          form: ['מקם מרפקים מעט קדימה (~30°, מישור השכמה) ולא פתוחים לגמרי לצדדים.', 'לחץ מעלה עד כמעט נעילה בלי להרים כתפיים לאוזניים.', 'שמור בטן אסופה וגב יציב בלי הקשתה מוגזמת.'],
+          mistakes: ['הקשתת גב תחתון חזקה לפיצוי על משקל כבד.', 'טווח תנועה חלקי מדי.'],
+          breath: 'נשיפה בלחיצה מעלה, שאיפה בהורדה מבוקרת.'
+        },
+        lateral_raise: {
+          form: ['הרם לצדדים עם הטיה קלה קדימה וכיפוף קטן במרפקים עד קו הכתף.', 'הובל את התנועה מהמרפק ולא משורש כף היד.', 'הורד לאט בשליטה בלי לתת למשקולות ליפול.'],
+          mistakes: ['משיכת כתפיים למעלה (טרפזים) ונדנוד גוף.', 'הרמה גבוהה מדי מעל קו הכתפיים.'],
+          breath: 'נשיפה בהרמה, שאיפה איטית בהורדה.'
+        },
+        bicep_curl: {
+          form: ['הצמד מרפקים לצדי הגוף והשאר את הזרוע העליונה יציבה.', 'כופף מעלה וכווץ בראש התנועה לשנייה מלאה.', 'הורד לאט (3 שנ׳) עד יישור כמעט מלא.'],
+          mistakes: ['זריקת מרפקים קדימה ונדנוד גב.', 'הורדה מהירה בלי שליטה.'],
+          breath: 'נשיפה בכפיפה למעלה, שאיפה בהורדה.'
+        },
+        tricep_push: {
+          form: ['נעל את המרפקים לצדי הגוף (או יציבים מעל הראש) והנע רק את האמות.', 'פשוט עד יישור מלא עם כיווץ חזק ביד האחורית.', 'חזור בשליטה בלי שהמרפקים ייפתחו לצדדים.'],
+          mistakes: ['הישענות עם משקל הגוף על הכבל.', 'תזוזת כתפיים ומרפקים לאורך הסט.'],
+          breath: 'נשיפה בפשיטה, שאיפה בחזרה.'
+        },
+        abs: {
+          form: ['כווץ את הבטן (קירוב צלעות לאגן) ולא משיכה מהצוואר או מהגב.', 'שמור על קצב איטי ומבוקר עם עצירה קצרה בשיא הכיווץ.', 'גב תחתון יציב ולא מוקשת.'],
+          mistakes: ['עבודה מהירה עם תנופה במקום כיווץ שרירי.', 'עצירת נשימה לאורך כל הסט.'],
+          breath: 'נשיפה חזקה בזמן הכיווץ, שאיפה בחזרה.'
+        },
+        generic: {
+          form: ['שמור על טווח תנועה מלא, יציבות ליבה ושליטה מלאה בירידה (2–3 שנ׳).', 'התמקד בחיבור לשריר היעד בלי תנופות מיותרות.', 'בחר משקל שמאפשר טכניקה נקייה עד החזרה האחרונה.'],
+          mistakes: ['קיצור טווח תנועה או עבודה מהירה מדי.', 'איבוד יציבה בגב התחתון או בכתפיים.'],
+          breath: 'נשיפה בשלב המאמץ, שאיפה בשלב החזרה.'
+        }
+      };
+
+      const getAnimKeyForEx = (exName) => LS_EXACT_ANIM_MAP[String(exName || '').trim()] || 'generic';
+
+      const getPrevWeightForEx = (exName) => {
+        try {
+          const target = String(exName || '').trim();
+          if (!target || !Array.isArray(days)) return '';
+          for (let i = days.length - 1; i >= 0; i--) {
+            const det = days[i]?.workouts?.strength?.details || days[i]?.workouts?.strength?.exercises;
+            if (!Array.isArray(det)) continue;
+            for (const item of det) {
+              if (String(item?.name || '').trim() === target && Array.isArray(item.sets)) {
+                const found = item.sets.find((s) => Number(s?.weight) > 0);
+                if (found) return String(found.weight);
+              }
+            }
+          }
+        } catch (e) {}
+        return '';
+      };
+
+      const requireLsStarted = () => {
+        if (lsState && lsState.started) return true;
+        if (startLsBtn) {
+          startLsBtn.classList.remove('ls-nudge');
+          void startLsBtn.offsetWidth;
+          startLsBtn.classList.add('ls-nudge');
+        }
+        showToast('לחץ על ▶ התחל למעלה כדי להתחיל את האימון');
+        return false;
+      };
 
       const findAutoRestSlot = () => {
         if (!lsState || !Array.isArray(lsState.exercises)) return null;
-        // Prefer the most recently completed set that has no restSec yet
-        let lastDoneEmpty = null;
+        let lastFilledEmpty = null;
         let firstEmpty = null;
         for (const ex of lsState.exercises) {
           for (let i = 0; i < (ex.sets || []).length; i++) {
             const st = ex.sets[i];
-            const hasRest = Number(st.restSec) > 0;
+            const hasRest = Boolean(st.restDone || Number(st.restSec) > 0);
+            const hasReps = Number(st.reps) > 0;
             if (!hasRest && !firstEmpty) firstEmpty = { exId: ex.id, setIdx: i, exName: ex.name, total: ex.sets.length };
-            if (!hasRest && (st.done || (Number(st.weight) > 0 && Number(st.reps) > 0))) {
-              lastDoneEmpty = { exId: ex.id, setIdx: i, exName: ex.name, total: ex.sets.length };
-            }
+            if (!hasRest && hasReps) lastFilledEmpty = { exId: ex.id, setIdx: i, exName: ex.name, total: ex.sets.length };
           }
         }
-        return lastDoneEmpty || firstEmpty;
+        return lastFilledEmpty || firstEmpty;
       };
 
       const getActiveRestSlot = () => {
@@ -17290,6 +17455,7 @@ actions.appendChild(delBtn);
       const updateTick = () => {
         if (!lsState) return;
         const started = Boolean(lsState.started);
+        if (liveOverlay) liveOverlay.classList.toggle('ls-pre-start', !started);
         const txt = started ? fmtElapsed(getElapsedMs()) : '00:00';
         if (timerVal) timerVal.textContent = txt;
         if (liveOverlay.classList.contains('open') === false && activePill.classList.contains('show')) {
@@ -17303,12 +17469,14 @@ actions.appendChild(delBtn);
           pauseBtn.textContent = lsState.pausedAt ? '▶' : '⏸';
           pauseBtn.classList.toggle('paused', Boolean(lsState.pausedAt));
         }
+        const hrLive = (window._jimmyBleHr && window._jimmyBleHr.getLiveBpm) ? window._jimmyBleHr.getLiveBpm() : 0;
+        if (hrQuickVal) hrQuickVal.textContent = hrLive > 0 ? String(hrLive) : '--';
+
         const est = calcStrengthEstimate();
         if (estKcalEl) estKcalEl.textContent = `~${fmtNum(est.totalKcal)} קלוריות`;
-        if (volSubEl) volSubEl.textContent = `${est.doneSets}/${est.totalSets} סטים • עבודה ${fmtDurShort(est.activeWorkSec)} • מנוחה אקטיבית ${fmtDurShort(est.activeRestSec)}`;
+        if (volSubEl) volSubEl.textContent = `${est.doneSets}/${est.totalSets} סטים • עבודה ${fmtDurShort(est.activeWorkSec)} • אקטיבי ${fmtDurShort(est.activeRestSec)}`;
         if (started && window._jimmyLiveNotif) {
-          const hrLive = (window._jimmyBleHr && window._jimmyBleHr.getLiveBpm) ? window._jimmyBleHr.getLiveBpm() : 0;
-          const restTxt = restEndTs > Date.now() ? ` • מנוחה ${Math.ceil((restEndTs - Date.now())/1000)} שנ'` : '';
+          const restTxt = restEndTs > Date.now() ? ` • מנוחה ${Math.ceil((restEndTs - Date.now()) / 1000)} שנ'` : '';
           window._jimmyLiveNotif.update({
             title: `${lsState.pausedAt ? '⏸️ מושהה' : '💪 אימון כוח'} • ${txt}`,
             body: `${est.doneSets}/${est.totalSets} סטים • ~${fmtNum(est.totalKcal)} קלוריות${hrLive > 0 ? ` • ❤️ ${hrLive}` : ''}${restTxt}`
@@ -17316,28 +17484,41 @@ actions.appendChild(delBtn);
         }
       };
 
-      const commitActiveRest = () => {
-        if (!lsState) return;
+      const commitActiveRest = (mode = 'commit') => {
+        if (!lsState) return 0;
         const startTs = Number(lsState.restRunStartTs) || 0;
-        const target = Math.max(0, Number(lsState.restTargetSec) || 0);
-        if (startTs > 0) {
-          const rawDelta = Math.max(0, Math.round((Date.now() - startTs) / 1000));
-          const clamped = target > 0 ? Math.min(target, rawDelta) : rawDelta;
-          lsState.restElapsedSec = (Number(lsState.restElapsedSec) || 0) + clamped;
+        const rawDelta = startTs > 0 ? Math.max(1, Math.round((Date.now() - startTs) / 1000)) : 0;
+        clearInterval(restTick);
+        restTick = null;
+        restEndTs = 0;
+        if (mode === 'commit' && startTs > 0) {
+          lsState.restElapsedSec = (Number(lsState.restElapsedSec) || 0) + rawDelta;
           const slot = getActiveRestSlot();
-          if (slot && clamped > 0) {
+          if (slot) {
             const ex = (lsState.exercises || []).find((x) => x.id === slot.exId);
             if (ex && ex.sets && ex.sets[slot.setIdx]) {
-              ex.sets[slot.setIdx].restSec = clamped;
+              ex.sets[slot.setIdx].restSec = rawDelta;
+              ex.sets[slot.setIdx].restDone = true;
             }
           }
-          lsState.restRunStartTs = 0;
-          lsState.restTargetSec = 0;
-          restSlotRef = null;
-          saveLs();
-          renderExercises();
-          updateTick();
+          restSlotRef = null; // Advance ONLY when committed!
+        } else if (mode === 'reset') {
+          const slot = getActiveRestSlot();
+          if (slot) {
+            const ex = (lsState.exercises || []).find((x) => x.id === slot.exId);
+            if (ex && ex.sets && ex.sets[slot.setIdx]) {
+              ex.sets[slot.setIdx].restSec = 0;
+              ex.sets[slot.setIdx].restDone = false;
+            }
+          }
         }
+        lsState.restRunStartTs = 0;
+        lsState.restTargetSec = 0;
+        if (dialCapFill) dialCapFill.style.width = '0%';
+        saveLs();
+        renderExercises();
+        updateTick();
+        return rawDelta;
       };
 
       const getLiveRestTrackedSec = () => {
@@ -17346,45 +17527,91 @@ actions.appendChild(delBtn);
       };
 
       const startRest = (secs, explicitSlot) => {
-        commitActiveRest();
-        clearInterval(restTick);
+        if (!requireLsStarted()) return;
+        // Reset button (0): cancel accidental rest, clear to 0, STAY on same slot!
         if (!secs || secs <= 0) {
-          restEndTs = 0;
-          restSlotRef = null;
+          commitActiveRest('reset');
           if (restValEl) restValEl.textContent = `${pad(Math.floor(dialSelectedSec / 60))}:${pad(dialSelectedSec % 60)}`;
-          if (restTargetTag) restTargetTag.textContent = 'מוכן';
+          if (restTargetTag) { restTargetTag.textContent = 'אופס • אותו סט'; restTargetTag.classList.remove('running'); }
           if (restHintEl) restHintEl.textContent = 'סובב חוגה או בחר זמן • עד 90 שנ׳ אקטיבי';
           renderDialVisual(dialSelectedSec, false, false);
           syncLiveRestConnectorDom(0, false);
           return;
         }
-        dialSelectedSec = Math.min(DIAL_MAX_SEC, Math.max(5, Math.round(secs)));
-        restSlotRef = explicitSlot || findAutoRestSlot();
+
+        const newTarget = Math.min(DIAL_MAX_SEC, Math.max(5, Math.round(secs)));
+        const isRunningNow = Boolean(lsState && lsState.restRunStartTs > 0 && restEndTs > Date.now());
+        const sameRunningSlot = isRunningNow && restSlotRef && (!explicitSlot || (explicitSlot.exId === restSlotRef.exId && explicitSlot.setIdx === restSlotRef.setIdx));
+
+        // SMART CUMULATIVE MID-REST CHANGE: keep already-elapsed seconds & stay locked on SAME slot!
+        if (sameRunningSlot) {
+          const elapsedSoFar = Math.max(0, Math.round((Date.now() - lsState.restRunStartTs) / 1000));
+          dialSelectedSec = newTarget;
+          lsState.restTargetSec = newTarget;
+          document.querySelectorAll('#lsRestQuickBtns .ls-rest-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.rest) === dialSelectedSec));
+          if (elapsedSoFar >= newTarget) {
+            const saved = commitActiveRest('commit');
+            if (restValEl) restValEl.textContent = 'צא! 🔥';
+            if (restTargetTag) { restTargetTag.textContent = 'נשמר ✓'; restTargetTag.classList.remove('running'); }
+            if (restHintEl) restHintEl.textContent = `כבר נחת ${saved} שנ׳ — נשמר בירוק ✓`;
+            renderDialVisual(0, false, false);
+            showToast(`נשמרו ${saved} שנ׳ מנוחה ✓`);
+            return;
+          }
+          restEndTs = lsState.restRunStartTs + newTarget * 1000;
+          const leftNow = Math.max(1, Math.ceil((restEndTs - Date.now()) / 1000));
+          if (restValEl) restValEl.textContent = `${pad(Math.floor(leftNow / 60))}:${pad(leftNow % 60)}`;
+          renderDialVisual(leftNow, true, elapsedSoFar > ACTIVE_REST_CAP_SEC);
+          saveLs();
+          showToast(`יעד עודכן ל-${newTarget} שנ׳ (נשארו ${leftNow} שנ׳)`);
+          return;
+        }
+
+        // Switching to a different explicit slot while resting -> commit previous slot's exact elapsed first!
+        if (isRunningNow && explicitSlot && restSlotRef && (explicitSlot.exId !== restSlotRef.exId || explicitSlot.setIdx !== restSlotRef.setIdx)) {
+          commitActiveRest('commit');
+        }
+
+        clearInterval(restTick);
+        dialSelectedSec = newTarget;
+        if (explicitSlot) {
+          restSlotRef = explicitSlot;
+        } else if (!restSlotRef) {
+          restSlotRef = findAutoRestSlot();
+        } else {
+          const ex = (lsState.exercises || []).find((x) => x.id === restSlotRef.exId);
+          if (!ex || !ex.sets[restSlotRef.setIdx] || ex.sets[restSlotRef.setIdx].restDone) {
+            restSlotRef = findAutoRestSlot();
+          }
+        }
+
         if (lsState) {
           lsState.restRunStartTs = Date.now();
           lsState.restTargetSec = dialSelectedSec;
           saveLs();
         }
         restEndTs = Date.now() + dialSelectedSec * 1000;
+        document.querySelectorAll('#lsRestQuickBtns .ls-rest-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.rest) === dialSelectedSec));
+
         if (restTargetTag) {
+          restTargetTag.classList.add('running');
           if (restSlotRef) {
             const isLast = restSlotRef.setIdx >= (restSlotRef.total || 1) - 1;
-            restTargetTag.textContent = isLast ? 'מנוחה לתרגיל הבא' : `סט ${restSlotRef.setIdx + 1} ← ${restSlotRef.setIdx + 2}`;
+            restTargetTag.textContent = isLast ? 'לתרגיל הבא' : `סט ${restSlotRef.setIdx + 1} ← ${restSlotRef.setIdx + 2}`;
           } else {
             restTargetTag.textContent = 'מנוחה פעילה';
           }
         }
+
         const tick = () => {
           const now = Date.now();
           const left = Math.ceil((restEndTs - now) / 1000);
           const elapsed = lsState && lsState.restRunStartTs ? Math.max(0, Math.round((now - lsState.restRunStartTs) / 1000)) : 0;
           if (left <= 0) {
-            commitActiveRest();
-            clearInterval(restTick);
-            restEndTs = 0;
+            const saved = commitActiveRest('commit');
             if (restValEl) restValEl.textContent = 'צא! 🔥';
-            if (restTargetTag) restTargetTag.textContent = 'הסתיים ✓';
-            if (restHintEl) restHintEl.textContent = 'הזמן עודכן אוטומטית בשורה';
+            if (restTargetTag) { restTargetTag.textContent = 'הושלם ✓'; restTargetTag.classList.remove('running'); }
+            if (restHintEl) restHintEl.textContent = `נשמרו ${saved} שנ׳ ועבר לבאה ✓`;
             renderDialVisual(0, false, false);
             try { if (localStorage.getItem('jimmy_pref_vibrate_v1') !== '0' && navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
             if (window._jimmyLiveNotif && document.hidden) {
@@ -17396,9 +17623,10 @@ actions.appendChild(delBtn);
           if (restValEl) restValEl.textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
           if (restHintEl) {
             restHintEl.textContent = overCap
-              ? `חלפו ${elapsed} שנ׳ • מעל 90 שנ׳ לא נספר לקלוריות`
-              : `חלפו ${elapsed} שנ׳ • מנוחה אקטיבית (1.5 NET MET)`;
+              ? `נחת ${elapsed} שנ׳ • פסיבי (0 קל׳)`
+              : `נחת ${elapsed} שנ׳ • אקטיבי 🔥`;
           }
+          if (dialCapFill) dialCapFill.style.width = `${Math.min(100, (elapsed / ACTIVE_REST_CAP_SEC) * 100)}%`;
           renderDialVisual(left, true, overCap);
           syncLiveRestConnectorDom(elapsed, true);
           updateTick();
@@ -17407,7 +17635,21 @@ actions.appendChild(delBtn);
         restTick = setInterval(tick, 500);
       };
 
-      // Interactive rotary dial drag (touch + mouse) & center power toggle
+      // Collapse-to-Dial toggle (keeps rotary dial visible!)
+      if (dialCollapseBtn && dialDockEl) {
+        dialCollapseBtn.addEventListener('click', () => {
+          const c = dialDockEl.classList.toggle('collapsed');
+          dialCollapseBtn.textContent = c ? 'הצג כפתורי זמן ▼' : 'כווץ עד החוגה ▲';
+        });
+      }
+
+      if (hrQuickChip && lsHrCard) {
+        hrQuickChip.addEventListener('click', () => {
+          lsHrCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+
+      // Interactive rotary dial drag (locked before Start!)
       if (dialWrap) {
         let draggingDial = false;
         const updateDialFromPt = (clientX, clientY) => {
@@ -17416,18 +17658,17 @@ actions.appendChild(delBtn);
           const cy = rect.top + rect.height / 2;
           const dx = clientX - cx;
           const dy = clientY - cy;
-          const dist = Math.hypot(dx, dy);
-          if (dist < rect.width * 0.22) return; // ignore center power button area
+          if (Math.hypot(dx, dy) < rect.width * 0.22) return;
           let deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
           if (deg < 0) deg += 360;
           const rawSec = Math.round((deg / 360) * DIAL_MAX_SEC / 5) * 5;
           dialSelectedSec = Math.max(5, Math.min(DIAL_MAX_SEC, rawSec || 5));
           if (restValEl) restValEl.textContent = `${pad(Math.floor(dialSelectedSec / 60))}:${pad(dialSelectedSec % 60)}`;
-          if (restTargetTag) restTargetTag.textContent = 'מכוון...';
           renderDialVisual(dialSelectedSec, false, dialSelectedSec > ACTIVE_REST_CAP_SEC);
         };
         const onStartDrag = (e) => {
           if (e.target && e.target.closest && e.target.closest('#lsDialPowerBtn')) return;
+          if (!requireLsStarted()) return;
           draggingDial = true;
           const pt = e.touches ? e.touches[0] : e;
           updateDialFromPt(pt.clientX, pt.clientY);
@@ -17452,11 +17693,19 @@ actions.appendChild(delBtn);
         window.addEventListener('mouseup', onEndDrag);
         renderDialVisual(dialSelectedSec, false, false);
       }
+
+      // Center Power Button: while running -> COMMIT EXACT ELAPSED SECONDS & turn green!
       if (dialPowerBtn) {
         dialPowerBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (restEndTs > Date.now()) {
-            startRest(0); // stops & commits actual elapsed rest into the active row!
+          if (!requireLsStarted()) return;
+          if (restEndTs > Date.now() && lsState && lsState.restRunStartTs > 0) {
+            const saved = commitActiveRest('commit');
+            if (restValEl) restValEl.textContent = `${pad(Math.floor(dialSelectedSec / 60))}:${pad(dialSelectedSec % 60)}`;
+            if (restTargetTag) { restTargetTag.textContent = 'נשמר ✓'; restTargetTag.classList.remove('running'); }
+            if (restHintEl) restHintEl.textContent = `עצרת ב-${saved} שנ׳ — נשמר בירוק ✓`;
+            renderDialVisual(dialSelectedSec, false, false);
+            showToast(`נשמרו בדיוק ${saved} שנ׳ מנוחה ✓`);
           } else {
             startRest(dialSelectedSec || 90);
           }
@@ -17467,9 +17716,62 @@ actions.appendChild(delBtn);
         btn.addEventListener('click', () => startRest(Number(btn.dataset.rest) || 0));
       });
 
+      // AI Exercise Tips Sheet logic (instant cues + live gymy-ai coach!)
+      const aiSheetEl = document.getElementById('lsAiTipSheet');
+      const aiCloseBtn = document.getElementById('lsAiCloseBtn');
+      const aiAskLiveBtn = document.getElementById('lsAiAskLiveBtn');
+      const aiReplyBox = document.getElementById('lsAiReplyBox');
+      let activeAiEx = null;
+
+      const openExerciseAiSheet = (ex) => {
+        if (!aiSheetEl || !ex) return;
+        activeAiEx = ex;
+        const aKey = getAnimKeyForEx(ex.name);
+        const cues = LS_AI_CUES[aKey] || LS_AI_CUES.generic;
+        const slot = document.getElementById('lsAiAnimSlot');
+        if (slot) slot.innerHTML = LS_ANIM_SVG[aKey] || LS_ANIM_SVG.generic;
+        const titleEl = document.getElementById('lsAiExTitle');
+        if (titleEl) titleEl.textContent = `${ex.name} • ${MUSCLE_META[ex.muscle]?.label || ex.muscle}`;
+        const fList = document.getElementById('lsAiFormList');
+        if (fList) fList.innerHTML = cues.form.map((x) => `<li>${x}</li>`).join('');
+        const mList = document.getElementById('lsAiMistakeList');
+        if (mList) mList.innerHTML = cues.mistakes.map((x) => `<li>${x}</li>`).join('');
+        const bTxt = document.getElementById('lsAiBreathTxt');
+        if (bTxt) bTxt.textContent = cues.breath;
+        if (aiReplyBox) { aiReplyBox.style.display = 'none'; aiReplyBox.textContent = ''; }
+        aiSheetEl.classList.add('open');
+      };
+
+      if (aiCloseBtn && aiSheetEl) aiCloseBtn.addEventListener('click', () => aiSheetEl.classList.remove('open'));
+      if (aiSheetEl) aiSheetEl.addEventListener('click', (e) => { if (e.target === aiSheetEl) aiSheetEl.classList.remove('open'); });
+      if (aiAskLiveBtn) {
+        aiAskLiveBtn.addEventListener('click', async () => {
+          if (!activeAiEx || !aiReplyBox) return;
+          aiReplyBox.style.display = 'block';
+          aiReplyBox.textContent = '✨ מאמן ה-AI חושב על התרגיל שלך...';
+          try {
+            const setSummary = (activeAiEx.sets || []).filter((s) => s.weight || s.reps).map((s, i) => `סט ${i + 1}: ${s.weight || '?'} ק"ג × ${s.reps || '?'}`).join(', ');
+            const prompt = `תן 3 דגשי מאמן קצרים, פרקטיים ומדויקים בעברית לתרגיל "${activeAiEx.name}" (${MUSCLE_META[activeAiEx.muscle]?.label || activeAiEx.muscle}).${setSummary ? ' הנתונים כרגע: ' + setSummary : ''} בלי הקדמות, קצר וחד.`;
+            const res = await fetch('https://gymy-ai.jwbianchini.workers.dev', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 320 } })
+            });
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            aiReplyBox.textContent = txt.trim() || 'הטיפ המרכזי: שמור על שליטה של 3 שניות בירידה וכיווץ מלא בראש התנועה.';
+          } catch (err) {
+            aiReplyBox.textContent = 'אין חיבור כרגע — הדגשים המקצועיים למעלה זמינים תמיד גם אופליין.';
+          }
+        });
+      }
+
       const makeExCard = (ex) => {
+        const aKey = getAnimKeyForEx(ex.name);
+        const prevW = getPrevWeightForEx(ex.name);
+        const allSetsFilled = Array.isArray(ex.sets) && ex.sets.length > 0 && ex.sets.every((s) => Number(s.reps) > 0);
         const card = document.createElement('div');
-        card.className = 'ls-ex-card';
+        card.className = 'ls-ex-card ls-lockable' + (allSetsFilled ? ' ex-done' : '');
         if (linkingSourceId) {
           if (linkingSourceId === ex.id) card.classList.add('linking-source');
           else if (!ex.supersetId) card.classList.add('linking-target');
@@ -17477,27 +17779,45 @@ actions.appendChild(delBtn);
 
         const head = document.createElement('div');
         head.className = 'ls-ex-head';
-        const info = document.createElement('div');
-        info.innerHTML = `<div class="ls-ex-name">${ex.name}</div><div class="ls-ex-muscle">${MUSCLE_META[ex.muscle]?.label || ex.muscle}</div>`;
+
+        const leftInfo = document.createElement('div');
+        leftInfo.className = 'ls-ex-head-right';
+        leftInfo.innerHTML = `
+          <div class="ls-ex-anim-box" title="אנימציית ביצוע">${LS_ANIM_SVG[aKey] || LS_ANIM_SVG.generic}</div>
+          <div style="min-width:0;">
+            <div class="ls-ex-name">${ex.name}${allSetsFilled ? '<span class="ls-ex-done-badge">הושלם ✓</span>' : ''}</div>
+            <div class="ls-ex-muscle">${MUSCLE_META[ex.muscle]?.label || ex.muscle}${prevW ? ` • אחרון: ${prevW} ק"ג` : ''}</div>
+          </div>`;
+
         const actions = document.createElement('div');
         actions.className = 'ls-ex-actions';
+
+        // Small AI tips button (available even before Start!)
+        const aiBtn = document.createElement('button');
+        aiBtn.type = 'button';
+        aiBtn.className = 'ls-ai-ex-btn';
+        aiBtn.textContent = '✨ AI';
+        aiBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openExerciseAiSheet(ex);
+        });
+        actions.appendChild(aiBtn);
 
         if (!ex.supersetId) {
           const linkBtn = document.createElement('button');
           linkBtn.type = 'button';
           linkBtn.className = 'ls-ico-btn link' + (linkingSourceId === ex.id ? ' active' : '');
-          linkBtn.textContent = linkingSourceId === ex.id ? 'ממתין...' : '🔗 סופר סט';
+          linkBtn.textContent = linkingSourceId === ex.id ? 'ממתין...' : '🔗';
+          linkBtn.title = 'חבר לסופר סט';
           linkBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (!requireLsStarted()) return;
             if (linkingSourceId === ex.id) {
               linkingSourceId = null;
             } else if (linkingSourceId) {
               const ssId = 'ss_' + Date.now();
               const srcEx = lsState.exercises.find((x) => x.id === linkingSourceId);
-              if (srcEx) {
-                srcEx.supersetId = ssId;
-                ex.supersetId = ssId;
-              }
+              if (srcEx) { srcEx.supersetId = ssId; ex.supersetId = ssId; }
               linkingSourceId = null;
               saveLs();
               showToast('⚡ 2 התרגילים חוברו כסופר סט!');
@@ -17526,7 +17846,7 @@ actions.appendChild(delBtn);
         });
         actions.appendChild(delBtn);
 
-        head.appendChild(info);
+        head.appendChild(leftInfo);
         head.appendChild(actions);
         card.appendChild(head);
 
@@ -17534,10 +17854,7 @@ actions.appendChild(delBtn);
           card.addEventListener('click', () => {
             const ssId = 'ss_' + Date.now();
             const srcEx = lsState.exercises.find((x) => x.id === linkingSourceId);
-            if (srcEx) {
-              srcEx.supersetId = ssId;
-              ex.supersetId = ssId;
-            }
+            if (srcEx) { srcEx.supersetId = ssId; ex.supersetId = ssId; }
             linkingSourceId = null;
             saveLs();
             renderExercises();
@@ -17548,42 +17865,43 @@ actions.appendChild(delBtn);
         const setsWrap = document.createElement('div');
         setsWrap.className = 'ls-sets-wrap';
         const hdr = document.createElement('div');
-        hdr.className = 'ls-set-hdr';
-        hdr.innerHTML = '<span>סט</span><span>משקל (ק"ג)</span><span>חזרות</span><span>✓</span>';
+        hdr.className = 'ls-set-hdr ls-v67-cols';
+        hdr.innerHTML = '<span>סט</span><span>משקל (ק"ג)</span><span>חזרות <span class="ls-req-star">*</span></span>';
         setsWrap.appendChild(hdr);
 
         ex.sets.forEach((st, idx) => {
-          const isSetComplete = () => Boolean(st.done || (Number(st.weight) > 0 && Number(st.reps) > 0 && Number(st.restSec) > 0));
-          const isFullGreen = () => Boolean(isSetComplete() && Number(st.restSec) > 0);
+          const isStarted = Boolean(lsState && lsState.started);
+          const hasRepsNow = () => Number(st.reps) > 0;
+          const isRestDoneNow = () => Boolean(st.restDone || Number(st.restSec) > 0);
 
           const row = document.createElement('div');
-          row.className = 'ls-set-row' + (isSetComplete() ? ' done' : '') + (isFullGreen() ? ' done-full' : '');
+          row.className = 'ls-set-row ls-v67-cols' + (hasRepsNow() ? ' done done-full' : '');
           const num = document.createElement('div');
           num.className = 'ls-set-num';
-          num.textContent = String(idx + 1);
+          num.textContent = hasRepsNow() ? '✓' : String(idx + 1);
 
           const wInp = document.createElement('input');
           wInp.type = 'number';
           wInp.inputMode = 'decimal';
           wInp.step = '0.5';
-          wInp.placeholder = 'ק"ג';
+          wInp.placeholder = prevW ? `${prevW}` : 'ק"ג';
           wInp.value = st.weight ?? '';
+          wInp.readOnly = !isStarted;
 
           const rInp = document.createElement('input');
           rInp.type = 'number';
           rInp.inputMode = 'numeric';
-          rInp.placeholder = 'חזרות';
+          rInp.className = 'ls-reps-req-inp';
+          rInp.placeholder = 'חזרות (חובה)';
           rInp.value = st.reps ?? '';
+          rInp.dataset.exId = ex.id;
+          rInp.dataset.setIdx = String(idx);
+          rInp.readOnly = !isStarted;
 
-          const chk = document.createElement('button');
-          chk.type = 'button';
-          chk.className = 'ls-set-chk' + (isSetComplete() ? ' done' : '');
-          chk.textContent = isSetComplete() ? '✓' : '';
-
-          // Half-level rest connector (between Set i -> i+1, AND after last set -> Next Exercise)
           const isLastSet = idx === ex.sets.length - 1;
+          const isLiveSlot = Boolean(restEndTs > Date.now() && restSlotRef && restSlotRef.exId === ex.id && restSlotRef.setIdx === idx);
           const restHalf = document.createElement('div');
-          restHalf.className = 'ls-rest-half' + (isLastSet ? ' next-ex' : '') + (Number(st.restSec) > 0 ? ' has-rest' : '') + (isFullGreen() ? ' done-full' : '');
+          restHalf.className = 'ls-rest-half' + (isLastSet ? ' next-ex' : '') + (isLiveSlot ? ' live-running' : (isRestDoneNow() ? ' has-rest done-full' : ''));
           restHalf.dataset.exId = ex.id;
           restHalf.dataset.setIdx = String(idx);
 
@@ -17600,6 +17918,7 @@ actions.appendChild(delBtn);
           restInp.className = 'ls-rest-inp';
           restInp.placeholder = 'שנ׳';
           restInp.value = Number(st.restSec) > 0 ? String(Math.round(Number(st.restSec))) : '';
+          restInp.readOnly = !isStarted;
 
           const restUnit = document.createElement('span');
           restUnit.className = 'ls-rest-unit';
@@ -17607,25 +17926,30 @@ actions.appendChild(delBtn);
 
           const restStatus = document.createElement('span');
           restStatus.className = 'ls-rest-status';
-          const refreshRowGreen = () => {
-            const comp = isSetComplete();
-            const full = isFullGreen();
+
+          const refreshRowUi = () => {
+            const filled = hasRepsNow();
             const rVal = Math.max(0, Math.round(Number(st.restSec) || 0));
-            row.classList.toggle('done', comp);
-            row.classList.toggle('done-full', full);
-            chk.classList.toggle('done', comp);
-            chk.textContent = comp ? '✓' : '';
-            restHalf.classList.toggle('has-rest', rVal > 0);
-            restHalf.classList.toggle('done-full', full);
+            const rDone = Boolean(st.restDone || rVal > 0);
+            st.done = filled;
+            row.classList.toggle('done', filled);
+            row.classList.toggle('done-full', filled);
+            num.textContent = filled ? '✓' : String(idx + 1);
+            restHalf.classList.toggle('has-rest', rDone);
+            restHalf.classList.toggle('done-full', rDone);
             if (rVal > ACTIVE_REST_CAP_SEC) {
-              restStatus.textContent = `אקטיבי ${ACTIVE_REST_CAP_SEC} שנ׳`;
-            } else if (rVal > 0) {
-              restStatus.textContent = full ? '✓ הושלם' : 'אקטיבי ✓';
+              restStatus.textContent = `אקטיבי ${ACTIVE_REST_CAP_SEC} שנ׳ ✓`;
+            } else if (rDone) {
+              restStatus.textContent = '✓';
             } else {
               restStatus.textContent = '';
             }
+            const exCompleteNow = ex.sets.length > 0 && ex.sets.every((s) => Number(s.reps) > 0);
+            card.classList.toggle('ex-done', exCompleteNow);
+            const nm = card.querySelector('.ls-ex-name');
+            if (nm) nm.innerHTML = `${ex.name}${exCompleteNow ? '<span class="ls-ex-done-badge">הושלם ✓</span>' : ''}`;
           };
-          refreshRowGreen();
+          refreshRowUi();
 
           const restPlayBtn = document.createElement('button');
           restPlayBtn.type = 'button';
@@ -17637,32 +17961,35 @@ actions.appendChild(delBtn);
             startRest(preset, { exId: ex.id, setIdx: idx, exName: ex.name, total: ex.sets.length });
           });
 
+          wInp.addEventListener('focus', () => { if (!requireLsStarted()) wInp.blur(); });
           wInp.addEventListener('input', () => {
+            if (!requireLsStarted()) return;
             st.weight = wInp.value;
-            refreshRowGreen();
             saveLs();
             updateTick();
           });
+
+          rInp.addEventListener('focus', () => { if (!requireLsStarted()) rInp.blur(); });
           rInp.addEventListener('input', () => {
+            if (!requireLsStarted()) return;
             st.reps = rInp.value;
-            refreshRowGreen();
+            rInp.classList.remove('ls-err');
+            refreshRowUi();
             saveLs();
             updateTick();
           });
-          restInp.addEventListener('input', () => {
+
+          restInp.addEventListener('focus', () => { if (!requireLsStarted()) restInp.blur(); });
+          restInp.addEventListener('change', () => {
+            if (!requireLsStarted()) return;
             const v = Math.max(0, Math.round(Number(restInp.value) || 0));
             st.restSec = v;
-            if (v > 0 && Number(st.weight) > 0 && Number(st.reps) > 0) st.done = true;
-            refreshRowGreen();
-            saveLs();
-            updateTick();
-          });
-          chk.addEventListener('click', () => {
-            st.done = !st.done;
-            refreshRowGreen();
-            if (st.done) {
-              startRest(ex.supersetId ? 60 : (dialSelectedSec || 90), { exId: ex.id, setIdx: idx, exName: ex.name, total: ex.sets.length });
+            st.restDone = v > 0;
+            if (st.restDone && restSlotRef && restSlotRef.exId === ex.id && restSlotRef.setIdx === idx) {
+              commitActiveRest('reset');
+              restSlotRef = null;
             }
+            refreshRowUi();
             saveLs();
             updateTick();
           });
@@ -17677,7 +18004,6 @@ actions.appendChild(delBtn);
           row.appendChild(num);
           row.appendChild(wInp);
           row.appendChild(rInp);
-          row.appendChild(chk);
           setsWrap.appendChild(row);
           setsWrap.appendChild(restHalf);
         });
@@ -17690,9 +18016,9 @@ actions.appendChild(delBtn);
         addSetBtn.className = 'ls-set-mod-btn';
         addSetBtn.textContent = '+ הוסף סט';
         addSetBtn.addEventListener('click', () => {
+          if (!requireLsStarted()) return;
           if (ex.sets.length >= 12) return;
-          const prev = ex.sets[ex.sets.length - 1] || { weight: '', reps: '' };
-          ex.sets.push({ weight: prev.weight || '', reps: prev.reps || '', done: false });
+          ex.sets.push({ weight: '', reps: '', restSec: 0, restDone: false, done: false });
           saveLs();
           renderExercises();
           updateTick();
@@ -17702,6 +18028,7 @@ actions.appendChild(delBtn);
         remSetBtn.className = 'ls-set-mod-btn minus';
         remSetBtn.textContent = '− הסר סט';
         remSetBtn.addEventListener('click', () => {
+          if (!requireLsStarted()) return;
           if (ex.sets.length <= 1) return;
           ex.sets.pop();
           saveLs();
@@ -17919,6 +18246,8 @@ actions.appendChild(delBtn);
           lsState.pausedAt = null;
           lsState.pausedTotalMs = 0;
           if (startMeta) startMeta.textContent = `התחלה: ${lsState.startTime} • ${fmtDateHe(lsState.dateIso)}`;
+          if (restHintEl) restHintEl.textContent = 'סובב חוגה או בחר זמן • עד 90 שנ׳ אקטיבי';
+          renderExercises();
           try {
             const _hcS = window.Capacitor?.Plugins?.GymyHealth;
             if (_hcS && typeof _hcS.updateHrService === 'function') {
@@ -17982,8 +18311,34 @@ actions.appendChild(delBtn);
       });
 
       if (finishBtn) finishBtn.addEventListener('click', async () => {
-        if (!lsState) return;
-        commitActiveRest();
+        if (!lsState || !requireLsStarted()) return;
+        // Mandatory Reps Validation before finishing workout
+        let firstMissingReps = null, validSetsCount = 0;
+        (lsState.exercises || []).forEach((ex) => (ex.sets || []).forEach((st, idx) => {
+          const hasReps = Number(st.reps) > 0;
+          if (hasReps) validSetsCount++;
+          const touched = Boolean(st.restDone || Number(st.restSec) > 0 || (st.weight !== '' && st.weight !== undefined && Number(st.weight) > 0));
+          if (touched && !hasReps) {
+            const inp = document.querySelector(`#lsExList .ls-reps-req-inp[data-ex-id="${ex.id}"][data-set-idx="${idx}"]`);
+            if (inp) {
+              inp.classList.remove('ls-err'); void inp.offsetWidth; inp.classList.add('ls-err');
+              if (!firstMissingReps) firstMissingReps = inp;
+            }
+          }
+        }));
+        if (firstMissingReps) {
+          firstMissingReps.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstMissingReps.focus();
+          showToast('חובה להזין חזרות בכל סט שבוצע לפני סיום האימון');
+          return;
+        }
+        if ((lsState.exercises || []).length > 0 && validSetsCount === 0) {
+          const firstInp = document.querySelector('#lsExList .ls-reps-req-inp');
+          if (firstInp) { firstInp.classList.add('ls-err'); firstInp.scrollIntoView({ behavior: 'smooth', block: 'center' }); firstInp.focus(); }
+          showToast('הזן לפחות סט אחד עם חזרות לפני סיום האימון');
+          return;
+        }
+        commitActiveRest('commit');
         const est = calcStrengthEstimate();
         const endTime = nowHHMM();
         const startTime = (lsState.startTime && lsState.startTime !== '--:--') ? lsState.startTime : endTime;
@@ -19114,7 +19469,7 @@ actions.appendChild(delBtn);
             const k = Math.round((Number(c1.calories) || 0) + (Number(c2.calories) || 0));
             const desc = [c1.desc, c2.desc].filter(Boolean).join(' • ').trim();
             const z = Number(c2.zone || c1.zone) || 0;
-            return { val: k, txt: k > 0 ? `${fmtNum(k)} קק"ל` : '—', sub: desc || (z > 0 ? `Zone ${z.toFixed(1)}` : 'לא נרשם אימון אירובי ביום זה') };
+            return { val: k, txt: k > 0 ? `${fmtNum(k)} קלוריות` : '—', sub: desc || (z > 0 ? `Zone ${z.toFixed(1)}` : 'לא נרשם אימון אירובי ביום זה') };
           }
         },
         strength: {
@@ -19127,7 +19482,7 @@ actions.appendChild(delBtn);
             if ((s.desc || '').trim()) parts.push(s.desc.trim());
             if (s.total) parts.push(String(s.total));
             if (Number(s.zone) > 0) parts.push(`Zone ${Number(s.zone).toFixed(1)}`);
-            return { val: k, txt: k > 0 ? `${fmtNum(k)} קק"ל` : '—', sub: parts.join(', ') || 'לא נרשם אימון כוח ביום זה' };
+            return { val: k, txt: k > 0 ? `${fmtNum(k)} קלוריות` : '—', sub: parts.join(', ') || 'לא נרשם אימון כוח ביום זה' };
           }
         },
         weight: {
@@ -20961,7 +21316,7 @@ actions.appendChild(delBtn);
         const burned = Math.round((st && st.burned) || 0);
         const steps = Math.round(Number(d.steps) || 0);
         const bits = [];
-        bits.push(cal > 0 ? `אכילה: ${cal.toLocaleString()} קק״ל` : 'לא הוזנה אכילה');
+        bits.push(cal > 0 ? `אכילה: ${cal.toLocaleString()} קלוריות` : 'לא הוזנה אכילה');
         if (burned > 0) bits.push(`פעיל: ${burned}`);
         if (steps > 0) bits.push(`${steps.toLocaleString()} צעדים`);
         pvSub.textContent = bits.join(' • ');
@@ -23841,6 +24196,199 @@ actions.appendChild(delBtn);
       setTimeout(renderRecentRatings, 450);
     })();
   </script>
+
+
+  <!-- === v67: Gemini-Style Edge-to-Edge Safe Offsets + Redesigned Strength Screen & Biomechanical Animations === -->
+  <style id="gymyV67Styles">
+    /* 1. Gemini-Style Seamless Edge-to-Edge on Native Android */
+    html.is-native-android body {
+      padding-top: calc(max(env(safe-area-inset-top, 0px), 36px) + 18px) !important;
+      padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 52px) + 22px) !important;
+    }
+    html.is-native-android body::before {
+      content: '';
+      position: fixed; top: 0; left: 0; right: 0;
+      height: calc(max(env(safe-area-inset-top, 0px), 36px) + 12px);
+      background: linear-gradient(180deg, rgba(240, 249, 255, 0.88) 0%, rgba(240, 249, 255, 0) 100%);
+      pointer-events: none; z-index: 90;
+    }
+    html.is-native-android body::after {
+      content: '';
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: calc(max(env(safe-area-inset-bottom, 0px), 52px) + 12px);
+      background: linear-gradient(0deg, rgba(240, 249, 255, 0.9) 0%, rgba(240, 249, 255, 0) 100%);
+      pointer-events: none; z-index: 90;
+    }
+    html.is-native-android .home-page-switcher,
+    html.is-native-android #gymyNotifBellBtn,
+    html.is-native-android .lw-active-pill {
+      top: calc(max(env(safe-area-inset-top, 0px), 36px) + 6px) !important;
+    }
+    html.is-native-android .fab-wrap {
+      bottom: calc(max(env(safe-area-inset-bottom, 0px), 52px) + 14px) !important;
+    }
+
+    /* 2. Fix v66 .ls-pinned-hud grid squish -> clean vertical flex stack */
+    .ls-pinned-hud.ls-v67-hud {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      align-items: stretch !important;
+      padding: 8px 12px !important;
+    }
+    .ls-v67-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(15, 28, 44, 0.82); border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 14px; padding: 7px 10px;
+    }
+    .ls-v67-timer-cluster { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ls-v67-timer-cluster .ls-timer-num { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .ls-v67-kcal-cluster { flex: 1; min-width: 0; text-align: right; }
+    .ls-v67-kcal-cluster .ls-stats-main { font-size: 0.94rem; font-weight: 900; color: #5eead4; line-height: 1.15; }
+    .ls-v67-kcal-cluster .ls-stats-sub { font-size: 0.65rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ls-v67-hr-pill {
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+      padding: 4px 8px; border-radius: 999px;
+      background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(251, 113, 133, 0.38);
+      color: #fecdd3; font-family: inherit; font-size: 0.76rem; font-weight: 900; cursor: pointer;
+    }
+    .ls-v67-heart { font-size: 0.72rem; }
+
+    /* Pre-start lock state */
+    #lsLiveOverlay.ls-pre-start .ls-lockable { opacity: 0.54; filter: saturate(0.75); }
+    .ls-pre-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 12px; border-radius: 13px; margin-bottom: 10px;
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.14), rgba(13, 148, 136, 0.08));
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      font-size: 0.76rem; font-weight: 800; color: #99f6e4;
+    }
+    #lsLiveOverlay.ls-pre-start .ls-pre-banner { display: flex; }
+    .ls-start-mini.ls-nudge { animation: lsNudge 0.42s ease !important; }
+    @keyframes lsNudge { 0%,100%{transform:scale(1)} 35%{transform:scale(1.14)} 70%{transform:scale(0.95)} }
+
+    /* Boiler Rotary Dial Dock + Collapse-to-Dial */
+    .ls-dial-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .ls-dial-collapse-btn {
+      background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #94a3b8; border-radius: 8px; padding: 3px 8px;
+      font-family: inherit; font-size: 0.67rem; font-weight: 800; cursor: pointer;
+    }
+    .ls-dial-dock.collapsed .ls-rest-btns,
+    .ls-dial-dock.collapsed .ls-dial-cap-lbl { display: none !important; }
+    .ls-dial-dock.collapsed .ls-dial-wrap { width: 88px !important; height: 88px !important; }
+    .ls-dial-dock.collapsed .ls-dial-wrap svg { width: 88px !important; height: 88px !important; }
+    .ls-dial-dock.collapsed .ls-dial-power { width: 32px !important; height: 32px !important; }
+    .ls-dial-dock.collapsed .ls-dial-time { font-size: 1.65rem !important; }
+    .ls-dial-cap-bar { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; margin-top: 3px; }
+    .ls-dial-cap-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #2dd4bf, #fb7185); transition: width 0.25s linear; }
+    .ls-dial-cap-lbl { font-size: 0.63rem; color: #94a3b8; margin-top: 2px; }
+    #lsRestQuickBtns { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 5px !important; overflow: visible !important; }
+    #lsRestQuickBtns .ls-rest-btn.active { background: rgba(45, 212, 191, 0.22); border-color: #2dd4bf; color: #5eead4; }
+
+    /* Clean 3-Column Checkbox-Free Sets + Mandatory Reps Error */
+    .ls-set-hdr.ls-v67-cols,
+    .ls-set-row.ls-v67-cols {
+      grid-template-columns: 38px 1fr 1fr !important;
+      gap: 8px !important;
+    }
+    .ls-req-star { color: #fb7185; font-weight: 900; }
+    .ls-reps-req-inp.ls-err {
+      border-color: #fb7185 !important;
+      box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35) !important;
+      background: rgba(244, 63, 94, 0.14) !important;
+      animation: lsShakeErr 0.35s ease;
+    }
+    @keyframes lsShakeErr { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+    /* Exercise Card Completion + Futuristic SVG Badge + AI Button */
+    .ls-ex-card.ex-done {
+      border-color: rgba(52, 211, 153, 0.5) !important;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.14) !important;
+    }
+    .ls-ex-done-badge {
+      font-size: 0.64rem; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45);
+      margin-right: 6px; vertical-align: middle;
+    }
+    .ls-ex-head-right { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+    .ls-ex-anim-box {
+      width: 46px; height: 46px; border-radius: 13px; flex-shrink: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(45, 212, 191, 0.16), rgba(6, 15, 26, 0.96));
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      box-shadow: inset 0 0 12px rgba(45, 212, 191, 0.14);
+      display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+    }
+    .ls-ex-anim-box svg { width: 42px; height: 42px; }
+    .ls-ai-ex-btn {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 5px 9px; border-radius: 999px;
+      border: 1px solid rgba(167, 139, 250, 0.48);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.26), rgba(45, 212, 191, 0.18));
+      color: #ede9fe; font-family: inherit; font-size: 0.7rem; font-weight: 900; cursor: pointer;
+    }
+
+    /* Biomechanical SVG Keyframes */
+    @keyframes lsBench { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-11px)} }
+    @keyframes lsFlyL { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(42deg)} }
+    @keyframes lsFlyR { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(-42deg)} }
+    @keyframes lsPull { 0%,100%{transform:translateY(0)} 50%{transform:translateY(12px)} }
+    @keyframes lsRow { 0%,100%{transform:translateX(0)} 50%{transform:translateX(7px)} }
+    @keyframes lsSquat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(9px)} }
+    @keyframes lsHinge { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(14deg)} }
+    @keyframes lsPress { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    @keyframes lsLatL { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(55deg)} }
+    @keyframes lsLatR { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(-55deg)} }
+    @keyframes lsCurl { 0%,100%{transform:rotate(12deg)} 50%{transform:rotate(-88deg)} }
+    @keyframes lsTri { 0%,100%{transform:rotate(-20deg)} 50%{transform:rotate(38deg)} }
+    @keyframes lsAbs { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+    @keyframes lsMuscle { 0%,100%{opacity:0.42} 50%{opacity:1} }
+
+    .ls-anim-bench { animation: lsBench 2.2s ease-in-out infinite; }
+    .ls-anim-fly-l { transform-origin: 18px 20px; animation: lsFlyL 2.4s ease-in-out infinite; }
+    .ls-anim-fly-r { transform-origin: 30px 20px; animation: lsFlyR 2.4s ease-in-out infinite; }
+    .ls-anim-pull { animation: lsPull 2.3s ease-in-out infinite; }
+    .ls-anim-row { animation: lsRow 2.2s ease-in-out infinite; }
+    .ls-anim-squat { animation: lsSquat 2.5s ease-in-out infinite; }
+    .ls-anim-hinge { transform-origin: 22px 28px; animation: lsHinge 2.4s ease-in-out infinite; }
+    .ls-anim-press { animation: lsPress 2.2s ease-in-out infinite; }
+    .ls-anim-lat-l { transform-origin: 19px 21px; animation: lsLatL 2.2s ease-in-out infinite; }
+    .ls-anim-lat-r { transform-origin: 29px 21px; animation: lsLatR 2.2s ease-in-out infinite; }
+    .ls-anim-curl { transform-origin: 24px 25px; animation: lsCurl 2.1s ease-in-out infinite; }
+    .ls-anim-tri { transform-origin: 23px 26px; animation: lsTri 2.1s ease-in-out infinite; }
+    .ls-anim-abs { animation: lsAbs 2.2s ease-in-out infinite; }
+    .ls-anim-muscle { animation: lsMuscle 2.2s ease-in-out infinite; }
+
+    /* AI Exercise Tips Sheet */
+    .ls-ai-sheet-bg {
+      position: fixed; inset: 0; z-index: 10250;
+      background: rgba(2, 6, 14, 0.76); backdrop-filter: blur(8px);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .ls-ai-sheet-bg.open { display: flex; }
+    .ls-ai-sheet-card {
+      width: 100%; max-width: 460px; max-height: 82vh; overflow-y: auto;
+      background: linear-gradient(170deg, #0f1f33, #08121f);
+      border-top: 1px solid rgba(167, 139, 250, 0.4);
+      border-radius: 24px 24px 0 0; padding: 16px 16px calc(max(env(safe-area-inset-bottom, 0px), 24px) + 12px);
+      display: flex; flex-direction: column; gap: 11px; color: #f8fafc;
+    }
+    .ls-ai-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .ls-ai-sec { background: rgba(15, 28, 44, 0.78); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 14px; padding: 10px 12px; }
+    .ls-ai-sec-t { font-size: 0.77rem; font-weight: 900; color: #5eead4; margin-bottom: 5px; }
+    .ls-ai-sec.warn .ls-ai-sec-t { color: #fda4af; }
+    .ls-ai-sec ul { margin: 0; padding-right: 16px; display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; color: #e2e8f0; line-height: 1.45; }
+    .ls-ai-ask-live {
+      width: 100%; padding: 10px 12px; border-radius: 13px; border: 1px solid rgba(167, 139, 250, 0.45);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(45, 212, 191, 0.2));
+      color: #ede9fe; font-family: inherit; font-size: 0.82rem; font-weight: 900; cursor: pointer;
+    }
+    .ls-ai-reply-box {
+      display: none; padding: 10px 12px; border-radius: 12px;
+      background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.3);
+      font-size: 0.8rem; color: #ccfbf1; line-height: 1.5; white-space: pre-line;
+    }
+  </style>
 
 </body>
 </html>
