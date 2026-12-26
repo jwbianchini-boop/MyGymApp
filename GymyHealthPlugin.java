@@ -1,6 +1,9 @@
 package com.gymy.app;
 
 import android.content.Intent;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import org.json.JSONArray;
 import android.provider.Settings;
 import android.os.PowerManager;
 import android.os.Build;
@@ -1403,4 +1406,52 @@ public class GymyHealthPlugin extends Plugin {
             call.resolve(ret);
         }
     }
+
+    @PluginMethod
+    public void syncSupplementReminders(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            String json = call.getString("remindersJson", "[]");
+            SharedPreferences sp = ctx.getSharedPreferences("gymy_supp_prefs", Context.MODE_PRIVATE);
+            sp.edit().putString("reminders_json", json).apply();
+
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            if (am != null) {
+                for (int i = 0; i < 50; i++) {
+                    Intent cancelIt = new Intent(ctx, GymyHrService.class);
+                    cancelIt.setAction(GymyHrService.ACTION_SUPP_REMINDER);
+                    PendingIntent pi = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                        ? PendingIntent.getForegroundService(ctx, 8100 + i, cancelIt, pFlags)
+                        : PendingIntent.getService(ctx, 8100 + i, cancelIt, pFlags);
+                    if (pi != null) am.cancel(pi);
+                }
+            }
+
+            JSONArray arr = new JSONArray(json != null ? json : "[]");
+            int scheduled = 0;
+            int limit = Math.min(arr.length(), 50);
+            for (int i = 0; i < limit; i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj == null) continue;
+                String name = obj.optString("name", "").trim();
+                String dose = obj.optString("dose", "").trim();
+                String time = obj.optString("time", "").trim();
+                if (!name.isEmpty() && time.contains(":")) {
+                    GymyHrService.scheduleOneSuppAlarm(ctx, 8100 + i, name, dose, time, false);
+                    scheduled++;
+                }
+            }
+            JSObject ret = new JSObject();
+            ret.put("ok", true);
+            ret.put("scheduled", scheduled);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("ok", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
 }

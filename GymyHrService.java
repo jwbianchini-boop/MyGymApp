@@ -32,6 +32,7 @@ import android.graphics.BitmapFactory;
 import android.util.Base64;
 import androidx.core.app.NotificationCompat;
 import androidx.core.graphics.drawable.IconCompat;
+import java.util.Calendar;
 import java.util.UUID;
 
 public class GymyHrService extends Service {
@@ -42,6 +43,12 @@ public class GymyHrService extends Service {
     public static final String ACTION_STOP = "com.gymy.app.HR_STOP";
     public static final String ACTION_LIVE_UPDATE = "com.gymy.app.HR_LIVE_UPDATE";
     public static final String ACTION_PING = "com.gymy.app.HR_PING";
+    public static final String SUPP_CHANNEL_ID = "gymy_supp_rem_v1";
+    public static final String ACTION_SUPP_REMINDER = "com.gymy.app.SUPP_REMINDER";
+    public static final String EXTRA_SUPP_NAME = "suppName";
+    public static final String EXTRA_SUPP_DOSE = "suppDose";
+    public static final String EXTRA_SUPP_TIME = "suppTime";
+    public static final String EXTRA_SUPP_CODE = "suppCode";
     public static final String EXTRA_CONN = "connected";
     public static final String EXTRA_TS = "ts";
     public static final String EXTRA_BPM = "bpm";
@@ -515,6 +522,10 @@ public class GymyHrService extends Service {
             publishLiveState();
             return START_STICKY;
         }
+        if (ACTION_SUPP_REMINDER.equals(action)) {
+            handleSuppReminderIntent(intent);
+            return shouldStayConnected ? START_STICKY : START_NOT_STICKY;
+        }
 
         ensureChannel();
         shouldStayConnected = true;
@@ -622,4 +633,127 @@ public class GymyHrService extends Service {
     public IBinder onBind(Intent intent) {
         return null;
     }
+
+    private void ensureSuppChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(SUPP_CHANNEL_ID) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                    SUPP_CHANNEL_ID,
+                    "תזכורות ויטמינים ותוספים",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                ch.enableVibration(true);
+                ch.setShowBadge(true);
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
+    public static void scheduleOneSuppAlarm(Context ctx, int reqCode, String name, String dose, String hhmm, boolean forceTomorrow) {
+        if (ctx == null || hhmm == null || !hhmm.contains(":")) return;
+        try {
+            String[] parts = hhmm.trim().split(":");
+            int hour = Integer.parseInt(parts[0].trim());
+            int min = Integer.parseInt(parts[1].trim());
+            if (hour < 0 || hour > 23 || min < 0 || min > 59) return;
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, hour);
+            cal.set(Calendar.MINUTE, min);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            if (forceTomorrow || cal.getTimeInMillis() <= System.currentTimeMillis() + 5000L) {
+                cal.add(Calendar.DAY_OF_YEAR, 1);
+            }
+            Intent it = new Intent(ctx, GymyHrService.class);
+            it.setAction(ACTION_SUPP_REMINDER);
+            it.putExtra(EXTRA_SUPP_NAME, name != null ? name : "תוסף תזונה");
+            it.putExtra(EXTRA_SUPP_DOSE, dose != null ? dose : "");
+            it.putExtra(EXTRA_SUPP_TIME, hhmm.trim());
+            it.putExtra(EXTRA_SUPP_CODE, reqCode);
+            int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                ? PendingIntent.getForegroundService(ctx, reqCode, it, pFlags)
+                : PendingIntent.getService(ctx, reqCode, it, pFlags);
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            long triggerAt = cal.getTimeInMillis();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (am.canScheduleExactAlarms()) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+            } else {
+                am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void handleSuppReminderIntent(Intent intent) {
+        try {
+            ensureSuppChannel();
+            String name = (intent != null && intent.getStringExtra(EXTRA_SUPP_NAME) != null)
+                ? intent.getStringExtra(EXTRA_SUPP_NAME) : "ויטמין / תוסף";
+            String dose = (intent != null && intent.getStringExtra(EXTRA_SUPP_DOSE) != null)
+                ? intent.getStringExtra(EXTRA_SUPP_DOSE) : "";
+            String hhmm = (intent != null && intent.getStringExtra(EXTRA_SUPP_TIME) != null)
+                ? intent.getStringExtra(EXTRA_SUPP_TIME) : "";
+            int reqCode = (intent != null) ? intent.getIntExtra(EXTRA_SUPP_CODE, 8100) : 8100;
+            String body = "הגיע הזמן לקחת " + name + (!dose.trim().isEmpty() ? " (" + dose.trim() + ")" : "") + "!";
+
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (launch != null) launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent openPi = launch != null ? PendingIntent.getActivity(this, reqCode + 200, launch, pFlags) : null;
+
+            NotificationCompat.Builder b = new NotificationCompat.Builder(this, SUPP_CHANNEL_ID)
+                .setContentTitle("💊 תזכורת תוסף תזונה — ג׳ימי")
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setAutoCancel(true);
+            if (openPi != null) b.setContentIntent(openPi);
+            if (cachedPenguinIcon != null) {
+                b.setSmallIcon(cachedPenguinIcon);
+            } else {
+                b.setSmallIcon(getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.ic_popup_reminder);
+            }
+            Notification notif = b.build();
+            int notifId = 52000 + (Math.abs(reqCode) % 500);
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+
+            if (!shouldStayConnected) {
+                // Satisfy Android O+ getForegroundService() contract briefly, then detach keeping notification visible
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        try {
+                            startForeground(notifId, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+                        } catch (Exception e34) {
+                            startForeground(notifId, notif);
+                        }
+                    } else {
+                        startForeground(notifId, notif);
+                    }
+                } catch (Exception ignored) {}
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        stopForeground(STOP_FOREGROUND_DETACH);
+                    }
+                } catch (Exception ignored) {}
+                if (nm != null) nm.notify(notifId, notif);
+                stopSelf();
+            } else {
+                if (nm != null) nm.notify(notifId, notif);
+            }
+            // Auto-reschedule for tomorrow at the exact same HH:MM
+            if (!hhmm.isEmpty()) {
+                scheduleOneSuppAlarm(this, reqCode, name, dose, hhmm, true);
+            }
+        } catch (Exception ignored) {}
+    }
+
 }
