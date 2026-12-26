@@ -10246,7 +10246,7 @@
         items.push({ slot: 'cardio2', icon: '🏃', title: w.cardio2.desc || 'אירובי ערב', sub: sub2, cal: Number(w.cardio2.calories) || 0, raw: w.cardio2 });
       }
       if (w.steps && Number(w.steps.count) > 0) {
-        items.push({ slot: 'steps', icon: '👟', title: `${fmtNum(w.steps.count)} צעדים`, sub: (Number(w.steps.ghostDeducted) > 0 ? `הליכה בלבד (נוכו ${fmtNum(w.steps.ghostDeducted)} צעדים בזמן אימון)` : 'הליכה יומית'), cal: Number(w.steps.calories) || 0 });
+        items.push({ slot: 'steps', icon: '👟', title: `${fmtNum(w.steps.count)} צעדים`, sub: (Number(w.steps.ghostDeducted) > 0 ? `הליכה בלבד (נוכו ${fmtNum(w.steps.ghostDeducted)} צעדים בזמן אימון) • מסתנכרן במהלך היום` : 'הליכה יומית • מסתנכרן במהלך היום (צעדי אימון מנוכים לאחר סנכרון)'), cal: Number(w.steps.calories) || 0 });
       }
 
       if (items.length === 0) {
@@ -21201,22 +21201,45 @@ actions.appendChild(delBtn);
           }
         };
 
+        let isProgrammaticSync = false;
+        let wheelOpenedAt = 0;
+
         const syncFromInput = () => {
+          // Always prefer saved profile value as source of truth so layout scrollTop=0 can never overwrite it!
           let cur = Number(inp.value);
+          try {
+            const savedProf = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+            if (savedProf) {
+              if (inputId === 'profAgeInput' && Number(savedProf.age) >= min && Number(savedProf.age) <= max) {
+                cur = Number(savedProf.age);
+              } else if (inputId === 'profHeightInput' && Number(savedProf.height) >= min && Number(savedProf.height) <= max) {
+                cur = Number(savedProf.height);
+              }
+            }
+          } catch (e) {}
           if (!Number.isFinite(cur) || cur < min || cur > max) {
             cur = defaultVal;
           }
           const idx = Math.max(0, Math.min(values.length - 1, Math.round(cur) - min));
+          isProgrammaticSync = true;
           scroller.scrollTop = idx * ITEM_H;
           lastIdx = -1;
           applyIndex(idx, false);
+          requestAnimationFrame(() => {
+            scroller.scrollTop = idx * ITEM_H;
+            setTimeout(() => { isProgrammaticSync = false; }, 120);
+          });
         };
 
         scroller.addEventListener('scroll', () => {
+          const ov = document.getElementById('profileOverlay');
+          const ovVisible = ov && (ov.classList.contains('open') || getComputedStyle(ov).display !== 'none');
+          if (!ovVisible || isProgrammaticSync || (Date.now() - wheelOpenedAt < 260)) return;
           const idx = Math.round(scroller.scrollTop / ITEM_H);
           applyIndex(idx, true);
           clearTimeout(scrollEndTimer);
           scrollEndTimer = setTimeout(() => {
+            if (isProgrammaticSync || (Date.now() - wheelOpenedAt < 260)) return;
             const snapIdx = Math.round(scroller.scrollTop / ITEM_H);
             applyIndex(snapIdx, true);
           }, 90);
@@ -21224,21 +21247,30 @@ actions.appendChild(delBtn);
 
         // Initialize position
         syncFromInput();
-        return { syncFromInput };
+        return {
+          syncFromInput,
+          markOpened: () => { wheelOpenedAt = Date.now(); isProgrammaticSync = true; }
+        };
       };
 
       const ageWheel = buildWheel({ inputId: 'profAgeInput', min: 18, max: 95, unit: 'שנים', defaultVal: 30 });
       const heightWheel = buildWheel({ inputId: 'profHeightInput', min: 120, max: 230, unit: 'ס״מ', defaultVal: 175 });
 
-      // Re-sync wheels every time the profile modal opens
+      // Re-sync wheels every time the profile modal opens (guarded against scrollTop=0 reset)
       const overlay = document.getElementById('profileOverlay');
       if (overlay && typeof MutationObserver !== 'undefined') {
         const mo = new MutationObserver(() => {
           if (overlay.classList.contains('open') || getComputedStyle(overlay).display !== 'none') {
+            if (ageWheel) ageWheel.markOpened();
+            if (heightWheel) heightWheel.markOpened();
             setTimeout(() => {
               if (ageWheel) ageWheel.syncFromInput();
               if (heightWheel) heightWheel.syncFromInput();
-            }, 60);
+            }, 40);
+            setTimeout(() => {
+              if (ageWheel) ageWheel.syncFromInput();
+              if (heightWheel) heightWheel.syncFromInput();
+            }, 160);
           }
         });
         mo.observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
@@ -24455,6 +24487,53 @@ actions.appendChild(delBtn);
       color: #99f6e4 !important;
     }
   </style>
+
+
+  <!-- === v70: Immediate Steps Sync on Resume, Post-Workout Save & 3-Min Foreground Refresh === -->
+  <script>
+    (function initGymyV70FastStepsSync() {
+      let lastFastSyncTs = 0;
+      const triggerFastStepsSync = (force = false) => {
+        try {
+          if (document.hidden) return;
+          const hc = window._jimmyHealthConnect;
+          if (!hc) return;
+          const now = Date.now();
+          if (!force && (now - lastFastSyncTs) < 20000) return; // 20s cooldown
+          lastFastSyncTs = now;
+          if (typeof hc.syncTodayForce === 'function') {
+            hc.syncTodayForce(false);
+          } else if (typeof hc.syncNow === 'function') {
+            hc.syncNow(false, false, true);
+          }
+        } catch (e) {}
+      };
+
+      // 1. Immediate sync on cold open (1.2s after bridge ready)
+      setTimeout(() => triggerFastStepsSync(true), 1200);
+
+      // 2. Immediate sync whenever user returns to app
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) setTimeout(() => triggerFastStepsSync(false), 600);
+      });
+      window.addEventListener('focus', () => {
+        setTimeout(() => triggerFastStepsSync(false), 600);
+      });
+
+      // 3. Periodic 3-minute foreground sync so steps & workout deductions never lag for hours
+      setInterval(() => {
+        if (!document.hidden) triggerFastStepsSync(false);
+      }, 180000);
+
+      // 4. Immediate post-workout sync right after saving Cardio or Strength summary
+      document.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('#lwsSaveBtn, #lsSumSaveBtn') : null;
+        if (!btn) return;
+        setTimeout(() => triggerFastStepsSync(true), 1500);
+        setTimeout(() => triggerFastStepsSync(true), 15000);
+      });
+    })();
+  </script>
 
 </body>
 </html>
