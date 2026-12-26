@@ -78,7 +78,7 @@ public class GymyHrService extends Service {
                 ? latestDeviceAddress
                 : prefs.getString(KEY_ADDR, "");
             if (addr != null && !addr.trim().isEmpty()) {
-                connectGattTo(addr.trim(), true);
+                connectGattTo(addr.trim(), reconnectAttempts >= 3);
             }
         }
     };
@@ -108,6 +108,7 @@ public class GymyHrService extends Service {
             launch = new Intent(this, MainActivity.class);
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        launch.putExtra("openLiveWorkout", true);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
@@ -153,12 +154,12 @@ public class GymyHrService extends Service {
     }
 
     private void publishLiveState() {
-        long now = System.currentTimeMillis();
+        long hrTs = lastUpdateMs;
         try {
             String safeName = (latestDeviceName != null ? latestDeviceName : "").replace("\"", "").replace("\\", "");
             String safeAddr = (latestDeviceAddress != null ? latestDeviceAddress : "").replace("\"", "").replace("\\", "");
             String json = "{\"connected\":" + isConnected + ",\"bpm\":" + latestBpm
-                + ",\"name\":\"" + safeName + "\",\"addr\":\"" + safeAddr + "\",\"ts\":" + now + "}";
+                + ",\"name\":\"" + safeName + "\",\"addr\":\"" + safeAddr + "\",\"ts\":" + hrTs + "}";
             File f = new File(getFilesDir(), "hr_live_state.json");
             FileOutputStream fos = new FileOutputStream(f, false);
             fos.write(json.getBytes("UTF-8"));
@@ -172,7 +173,7 @@ public class GymyHrService extends Service {
                 .putInt("live_bpm", latestBpm)
                 .putString("live_name", latestDeviceName != null ? latestDeviceName : "")
                 .putString("live_addr", latestDeviceAddress != null ? latestDeviceAddress : "")
-                .putLong("live_ts", now)
+                .putLong("live_ts", hrTs)
                 .commit();
         } catch (Exception ignored) {}
         try {
@@ -182,7 +183,7 @@ public class GymyHrService extends Service {
             bi.putExtra(EXTRA_BPM, latestBpm);
             bi.putExtra(EXTRA_NAME, latestDeviceName != null ? latestDeviceName : "");
             bi.putExtra(EXTRA_ADDR, latestDeviceAddress != null ? latestDeviceAddress : "");
-            bi.putExtra(EXTRA_TS, now);
+            bi.putExtra(EXTRA_TS, hrTs);
             sendBroadcast(bi);
         } catch (Exception ignored) {}
     }
@@ -190,7 +191,7 @@ public class GymyHrService extends Service {
     private void refreshNotif(boolean force) {
         publishLiveState();
         long now = System.currentTimeMillis();
-        if (!force && (now - lastNotifMs) < 1200L) return;
+        if (!force && (now - lastNotifMs) < 400L) return;
         lastNotifMs = now;
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) {
@@ -223,6 +224,7 @@ public class GymyHrService extends Service {
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 isConnected = false;
                 latestBpm = 0;
+                lastUpdateMs = 0L;
                 refreshNotif(true);
                 if (shouldStayConnected) {
                     scheduleReconnect();
@@ -338,6 +340,7 @@ public class GymyHrService extends Service {
             closeGatt();
             isConnected = false;
             latestBpm = 0;
+            lastUpdateMs = 0L;
             latestDeviceAddress = "";
             workoutTitle = "";
             workoutStartMs = 0L;
@@ -372,10 +375,10 @@ public class GymyHrService extends Service {
             String a = intent.getStringExtra(EXTRA_ADDR);
             if (a != null && !a.trim().isEmpty()) {
                 prefs.edit().putString(KEY_ADDR, a.trim()).apply();
-                connectGattTo(a.trim(), true);
+                connectGattTo(a.trim(), false);
             } else if (!isConnected) {
                 String savedAddr = prefs.getString(KEY_ADDR, "");
-                if (!savedAddr.isEmpty()) connectGattTo(savedAddr, true);
+                if (!savedAddr.isEmpty()) connectGattTo(savedAddr, false);
             }
         } else {
             String savedAddr = prefs.getString(KEY_ADDR, "");

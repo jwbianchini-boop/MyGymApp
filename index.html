@@ -11109,6 +11109,12 @@
           localStorage.setItem(AI_HISTORY_STORAGE_KEY, buildPayload(80));
         } catch (e2) {}
       }
+      try {
+        if (typeof cloudHydrating !== 'undefined' && !cloudHydrating && typeof markLocalDataDirty === 'function') {
+          markLocalDataDirty();
+        }
+        if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+      } catch (e) {}
     }
 
     function buildRetroChatMemory(channel) {
@@ -13514,6 +13520,27 @@
         suppsSchedules,
         suppsLogs,
         customMetrics: (typeof getCustomMetrics === 'function' ? getCustomMetrics() : []),
+        aiHistoriesJson: (() => {
+          try {
+            let raw = localStorage.getItem('gymy_ai_histories_v1') || '';
+            if (raw.length <= 220000) return raw;
+            const parsed = JSON.parse(raw);
+            const trimmed = {};
+            Object.keys(parsed || {}).forEach((ch) => {
+              trimmed[ch] = Array.isArray(parsed[ch]) ? parsed[ch].slice(-120) : [];
+            });
+            return JSON.stringify(trimmed);
+          } catch (e) { return ''; }
+        })(),
+        notifLogJson: (() => {
+          try {
+            const arr = JSON.parse(localStorage.getItem('gymy_notif_log_v1') || '[]');
+            return JSON.stringify(Array.isArray(arr) ? arr.slice(0, 200) : []);
+          } catch (e) { return ''; }
+        })(),
+        treadmillChoicesJson: (() => {
+          try { return localStorage.getItem('gymy_treadmill_choices_v1') || ''; } catch (e) { return ''; }
+        })(),
         updatedAt: Number(localStorage.getItem(LOCAL_UPDATED_AT_KEY)) || Date.now(),
         appVersion: 'v147-native-apk'
       };
@@ -13816,6 +13843,57 @@
           if (mergedCm.length > 0) {
             try { localStorage.setItem(CUSTOM_MEAS_KEY, JSON.stringify(mergedCm)); } catch (e) {}
             if (typeof syncCustomMetricsToCharts === 'function') syncCustomMetricsToCharts();
+          }
+          // Restore & merge AI chat history permanently from Google/Firebase cloud
+          if (typeof data.aiHistoriesJson === 'string' && data.aiHistoriesJson.length > 2) {
+            try {
+              const cloudH = JSON.parse(data.aiHistoriesJson);
+              const localH = JSON.parse(localStorage.getItem('gymy_ai_histories_v1') || '{}');
+              const mergedH = {};
+              ['nutrition', 'strength', 'cardio', 'insights', 'tef'].forEach((ch) => {
+                const cArr = Array.isArray(cloudH?.[ch]) ? cloudH[ch] : [];
+                const lArr = Array.isArray(localH?.[ch]) ? localH[ch] : [];
+                const seen = new Set();
+                const combined = [];
+                cArr.concat(lArr).forEach((m) => {
+                  if (!m || typeof m.text !== 'string' || !m.text) return;
+                  const k = `${m.role || ''}|${m.ts || 0}|${m.text.slice(0, 48)}`;
+                  if (seen.has(k)) return;
+                  seen.add(k);
+                  combined.push(m);
+                });
+                combined.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+                mergedH[ch] = combined.slice(-1000);
+              });
+              localStorage.setItem('gymy_ai_histories_v1', JSON.stringify(mergedH));
+              if (typeof loadAiHistories === 'function') loadAiHistories();
+              if (typeof renderAiMessages === 'function') renderAiMessages();
+            } catch (e) {}
+          }
+          // Restore & merge Notification Bell log from cloud
+          if (typeof data.notifLogJson === 'string' && data.notifLogJson.length > 2) {
+            try {
+              const cN = JSON.parse(data.notifLogJson);
+              const lN = JSON.parse(localStorage.getItem('gymy_notif_log_v1') || '[]');
+              const seenN = new Set();
+              const mergedN = [];
+              (Array.isArray(lN) ? lN : []).concat(Array.isArray(cN) ? cN : []).forEach((it) => {
+                if (!it || !it.id || seenN.has(it.id)) return;
+                seenN.add(it.id);
+                mergedN.push(it);
+              });
+              mergedN.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+              localStorage.setItem('gymy_notif_log_v1', JSON.stringify(mergedN.slice(0, 250)));
+            } catch (e) {}
+          }
+          // Restore & merge Step-deduction choices from cloud
+          if (typeof data.treadmillChoicesJson === 'string' && data.treadmillChoicesJson.length > 2) {
+            try {
+              const cT = JSON.parse(data.treadmillChoicesJson);
+              const lT = JSON.parse(localStorage.getItem('gymy_treadmill_choices_v1') || '{}');
+              const mergedT = Object.assign({}, cT || {}, lT || {});
+              localStorage.setItem('gymy_treadmill_choices_v1', JSON.stringify(mergedT));
+            } catch (e) {}
           }
 
           cloudInitialPullDone = true;
@@ -18467,6 +18545,116 @@ actions.appendChild(delBtn);
             renderDrill();
           });
         });
+
+        // Live Health Connect workout-session step manager inside Steps Drill-Down (works for ANY date, even after reinstall!)
+        let sessBox = document.getElementById('smStepsSessionsBox');
+        if (!sessBox && barsEl && barsEl.parentNode) {
+          sessBox = document.createElement('div');
+          sessBox.id = 'smStepsSessionsBox';
+          sessBox.style.cssText = 'margin-top:14px;padding:12px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.22);display:none;';
+          barsEl.parentNode.insertBefore(sessBox, barsEl.nextSibling);
+        }
+        if (sessBox) {
+          if (activeKey !== 'steps') {
+            sessBox.style.display = 'none';
+          } else {
+            sessBox.style.display = 'block';
+            const targetIso = d.date;
+            sessBox.innerHTML = '<div style="font-size:0.78rem;color:#94a3b8;text-align:center;">טוען אימונים וצעדים מהשעון ליום זה...</div>';
+            const pl = window.Capacitor && window.Capacitor.Plugins;
+            const hc = pl && pl.GymyHealth;
+            if (!hc || typeof hc.getStepsExcludingRanges !== 'function') {
+              sessBox.innerHTML = '<div style="font-size:0.76rem;color:#94a3b8;text-align:center;">ניהול גריעת צעדים זמין באפליקציית האנדרואיד עם Health Connect.</div>';
+            } else {
+              (async () => {
+                try {
+                  const _src = (typeof getStepsSourcePref === 'function') ? getStepsSourcePref() : 'combined';
+                  const _tmChoices = (() => { try { return JSON.parse(localStorage.getItem('gymy_treadmill_choices_v1') || '{}'); } catch (e) { return {}; } })();
+                  const _extraTm = [];
+                  Object.keys(_tmChoices).forEach((k) => {
+                    const c = _tmChoices[k];
+                    if (c && c.action === 'exclude' && c.dateIso === targetIso && c.start && c.end) {
+                      _extraTm.push({ start: c.start, end: c.end });
+                    }
+                  });
+                  const exR = await hc.getStepsExcludingRanges({ source: _src, date: targetIso, excludeRanges: _extraTm, includeExerciseSessions: true });
+                  if (activeKey !== 'steps' || (days[activeIdx] && days[activeIdx].date !== targetIso)) return;
+                  const rawS = Number(exR && exR.rawSteps) || 0;
+                  const ghostS = Number(exR && exR.ghostSteps) || 0;
+                  const allSess = [];
+                  const seen = new Set();
+                  const addS = (s, autoExcl) => {
+                    if (!s || !s.start || !s.end) return;
+                    const sid = String(s.id || (targetIso + '_' + s.start + '_' + s.end));
+                    if (seen.has(sid)) return;
+                    seen.add(sid);
+                    allSess.push({
+                      id: sid,
+                      label: s.label || s.title || 'אימון מהשעון',
+                      start: s.start,
+                      end: s.end,
+                      steps: Number(s.steps) || 0,
+                      autoExcl: Boolean(autoExcl)
+                    });
+                  };
+                  (Array.isArray(exR?.treadmillSessions) ? exR.treadmillSessions : []).forEach((s) => addS(s, false));
+                  (Array.isArray(exR?.excludedSessions) ? exR.excludedSessions : []).forEach((s) => addS(s, true));
+                  const fmtHmS = (ms) => {
+                    const dt = new Date(Number(ms));
+                    if (isNaN(dt.getTime())) return '';
+                    return String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0');
+                  };
+                  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:0.78rem;">
+                    <span style="font-weight:800;color:#7dd3fc;">👣 פירוט מהשעון (${targetIso.slice(8,10)}/${targetIso.slice(5,7)})</span>
+                    <span style="color:#cbd5e1;">סה״כ מהשעון: <b>${rawS.toLocaleString('he-IL')}</b>${ghostS > 0 ? ` • נגרעו: <b style="color:#fbbf24;">${ghostS.toLocaleString('he-IL')}</b>` : ''}</span>
+                  </div>`;
+                  if (!allSess.length) {
+                    html += '<div style="font-size:0.75rem;color:#94a3b8;">לא זוהו אימונים חופפים מהשעון ביום זה.</div>';
+                  } else {
+                    html += allSess.map((s) => {
+                      const ch = _tmChoices[s.id];
+                      const isExcl = ch ? (ch.action === 'exclude') : s.autoExcl;
+                      const badge = isExcl
+                        ? '<span style="padding:2px 7px;border-radius:99px;background:rgba(20,184,166,0.2);color:#5eead4;font-size:0.65rem;font-weight:800;">נגרע מצעדים</span>'
+                        : '<span style="padding:2px 7px;border-radius:99px;background:rgba(148,163,184,0.2);color:#e2e8f0;font-size:0.65rem;font-weight:800;">כלול בצעדים</span>';
+                      const btnLbl = isExcl ? 'החזר לצעדים' : 'גרע מצעדים';
+                      const nextAct = isExcl ? 'keep' : 'exclude';
+                      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(148,163,184,0.14);">
+                        <div style="min-width:0;flex:1;">
+                          <div style="font-size:0.8rem;font-weight:700;color:#f1f5f9;">🏃 ${s.label} ${badge}</div>
+                          <div style="font-size:0.72rem;color:#94a3b8;">${fmtHmS(s.start)}–${fmtHmS(s.end)}${s.steps > 0 ? ` • ${s.steps.toLocaleString('he-IL')} צעדים` : ''}</div>
+                        </div>
+                        <button type="button" class="sm-sess-toggle-btn" data-sid="${s.id}" data-act="${nextAct}" data-start="${s.start}" data-end="${s.end}" style="padding:6px 10px;border-radius:9px;border:1px solid rgba(45,212,191,0.4);background:rgba(45,212,191,0.12);color:#5eead4;font-size:0.72rem;font-weight:800;cursor:pointer;white-space:nowrap;">${btnLbl}</button>
+                      </div>`;
+                    }).join('');
+                  }
+                  sessBox.innerHTML = html;
+                  sessBox.querySelectorAll('.sm-sess-toggle-btn').forEach((btn) => {
+                    btn.addEventListener('click', async () => {
+                      const sid = btn.dataset.sid;
+                      const act = btn.dataset.act;
+                      const stMs = Number(btn.dataset.start);
+                      const enMs = Number(btn.dataset.end);
+                      try {
+                        const ch = JSON.parse(localStorage.getItem('gymy_treadmill_choices_v1') || '{}');
+                        ch[sid] = { action: act, dateIso: targetIso, start: stMs, end: enMs };
+                        localStorage.setItem('gymy_treadmill_choices_v1', JSON.stringify(ch));
+                        if (typeof markLocalDataDirty === 'function') markLocalDataDirty();
+                        if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+                      } catch (e) {}
+                      if (window._jimmyHealthConnect && typeof window._jimmyHealthConnect.syncDateForce === 'function') {
+                        await window._jimmyHealthConnect.syncDateForce(targetIso, true);
+                      }
+                      renderDrill();
+                    });
+                  });
+                } catch (e) {
+                  sessBox.innerHTML = '<div style="font-size:0.75rem;color:#94a3b8;">לא ניתן לטעון פירוט אימונים מהשעון כרגע.</div>';
+                }
+              })();
+            }
+          }
+        }
       };
 
       const openDrill = (key) => {
@@ -18835,32 +19023,26 @@ actions.appendChild(delBtn);
 
       let _lastFgUpdAt = 0;
       const emitNativeHr = () => {
-        if (nativeConnected && nativeBpm > 0) {
-          const _nowFg = Date.now();
-          if (_nowFg - _lastFgUpdAt > 900) {
-            _lastFgUpdAt = _nowFg;
-            try {
-              const hc = getPlugins().GymyHealth;
-              if (hc && typeof hc.updateHrService === 'function') {
-                hc.updateHrService({ bpm: nativeBpm, deviceName: nativeDeviceName || '' });
-              }
-            } catch (e) {}
-          }
-        }
         const info = { connected: nativeConnected, bpm: nativeBpm, sum: nativeSum, count: nativeCount, max: nativeMax, name: nativeDeviceName };
         nativeSubs.forEach((fn) => { try { fn(info); } catch (e) {} });
         const bpmEls = ['smHrBpm', 'lwHrBpm', 'lsHrBpm'];
         bpmEls.forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = nativeBpm > 0 ? String(nativeBpm) : '--'; });
+        const avgVal = nativeCount > 0 ? Math.round(nativeSum / nativeCount) : 0;
         ['lwHrStatus', 'lsHrStatus'].forEach((id) => {
           const el = document.getElementById(id);
-          if (el && nativeConnected) el.textContent = `משדר חי${nativeDeviceName ? ' • ' + nativeDeviceName : ''}`;
+          if (!el) return;
+          el.textContent = nativeConnected
+            ? `משדר חי${nativeDeviceName ? ' • ' + nativeDeviceName : ''}`
+            : (nativeCount > 0 ? `מנותק (ממוצע ${avgVal})` : 'שעון דופק לא מחובר');
         });
         ['lwHrConnectBtn', 'lsHrConnectBtn'].forEach((id) => {
           const btn = document.getElementById(id);
-          if (btn && nativeConnected) { btn.classList.add('connected'); btn.textContent = 'מחובר • נתק'; }
+          if (!btn) return;
+          btn.classList.toggle('connected', nativeConnected);
+          btn.textContent = nativeConnected ? 'מחובר • נתק' : 'הוסף שעון';
         });
         const lwHint = document.getElementById('lwHrHint');
-        if (lwHint && nativeConnected) lwHint.style.display = 'none';
+        if (lwHint) lwHint.style.display = nativeConnected ? 'none' : 'block';
       };
 
       const parseNativeHrData = (val) => {
@@ -18884,48 +19066,30 @@ actions.appendChild(delBtn);
       let _bleLastReconnectAt = 0;
 
       const _attachNativeHrNotifications = async (ble, devId) => {
-        await ble.connect({ deviceId: devId }, () => {
-          nativeConnected = false; nativeBpm = 0; emitNativeHr();
-        });
-        await ble.startNotifications(
-          { deviceId: devId, service: HR_SVC, characteristic: HR_CHR },
-          (value) => {
-            const bpm = parseNativeHrData(value);
-            if (bpm >= 30 && bpm <= 240) {
-              nativeBpm = bpm;
-              nativeSum += bpm; nativeCount += 1;
-              if (bpm > nativeMax) nativeMax = bpm;
-              emitNativeHr();
-            }
-          }
-        );
-        nativeConnected = true;
-        try {
-          const hc = getPlugins().GymyHealth;
-          if (hc && typeof hc.startHrService === 'function') {
-            const sr = await hc.startHrService({ bpm: nativeBpm || 0, deviceName: nativeDeviceName || '', deviceAddress: nativeDeviceId || '' });
-            if (sr && sr.started) {
-              if (typeof showToast === 'function') showToast('✓ דופק חי מחובר');
-              try {
-                if (typeof hc.getBatteryStatus === 'function' && typeof hc.requestBatteryExemption === 'function') {
-                  const bs = await hc.getBatteryStatus();
-                  if (bs && bs.ignored === false) {
-                    const lastBattAsk = Number(sessionStorage.getItem('gymy_batt_ask_ts') || '0');
-                    if (Date.now() - lastBattAsk > 60000) {
-                      sessionStorage.setItem('gymy_batt_ask_ts', String(Date.now()));
-                      await hc.requestBatteryExemption();
-                    }
-                  }
-                } else if (typeof hc.requestBatteryExemption === 'function') {
+        // Exclusive single-owner GATT architecture: GymyHrService (:hrsvc) owns the Bluetooth GATT socket.
+        try { await ble.disconnect({ deviceId: devId }); } catch (e) {}
+        const hc = getPlugins().GymyHealth;
+        if (!hc || typeof hc.startHrService !== 'function') {
+          throw new Error('שירות דופק רקע לא זמין');
+        }
+        const sr = await hc.startHrService({ bpm: 0, deviceName: nativeDeviceName || '', deviceAddress: devId || '' });
+        if (sr && sr.started) {
+          nativeDeviceId = devId;
+          if (typeof showToast === 'function') showToast('❤️ מתחבר לשעון ברקע...');
+          try {
+            if (typeof hc.getBatteryStatus === 'function' && typeof hc.requestBatteryExemption === 'function') {
+              const bs = await hc.getBatteryStatus();
+              if (bs && bs.ignored === false) {
+                const lastBattAsk = Number(sessionStorage.getItem('gymy_batt_ask_ts') || '0');
+                if (Date.now() - lastBattAsk > 60000) {
+                  sessionStorage.setItem('gymy_batt_ask_ts', String(Date.now()));
                   await hc.requestBatteryExemption();
                 }
-              } catch (e) {}
-            } else if (sr && sr.error && typeof showToast === 'function') {
-              showToast('שגיאת שירות רקע: ' + sr.error);
+              }
             }
-          }
-        } catch (e) {
-          if (typeof showToast === 'function') showToast('שגיאת שירות רקע: ' + (e?.message || ''));
+          } catch (e) {}
+        } else if (sr && sr.error && typeof showToast === 'function') {
+          showToast('שגיאת שירות רקע: ' + sr.error);
         }
         emitNativeHr();
       };
@@ -18966,9 +19130,11 @@ actions.appendChild(delBtn);
           if (typeof showToast === 'function') showToast('תוסף Bluetooth לא נטען ב-APK');
           return;
         }
-        if (nativeConnected && nativeDeviceId) {
-          try { await ble.stopNotifications({ deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR }); } catch (e) {}
-          try { await ble.disconnect({ deviceId: nativeDeviceId }); } catch (e) {}
+        if (nativeConnected) {
+          if (nativeDeviceId) {
+            try { await ble.stopNotifications({ deviceId: nativeDeviceId, service: HR_SVC, characteristic: HR_CHR }); } catch (e) {}
+            try { await ble.disconnect({ deviceId: nativeDeviceId }); } catch (e) {}
+          }
           nativeConnected = false; nativeDeviceId = ''; nativeBpm = 0;
           try { localStorage.removeItem('jimmy_ble_hr_device_id_v1'); } catch (e) {}
           try {
@@ -19098,31 +19264,62 @@ actions.appendChild(delBtn);
             setTimeout(() => { try { syncAllDatesSteps(false, false); } catch (e) {} }, 2500);
             syncNativeHeartRate24h();
             // v30: Sync live BPM & connected state directly from native GymyHrService (survives swipe-away)
+            let _lastSeenHrTs = 0;
             const pollNativeHrSvc = async () => {
               try {
                 if (!pl.GymyHealth || typeof pl.GymyHealth.getLiveHrState !== 'function') return;
                 const st = await pl.GymyHealth.getLiveHrState();
                 if (!st) return;
-                const _freshBpm = (st.bpm > 0 && (!st.ts || (Date.now() - Number(st.ts)) < 18000));
-                if (st.connected || _freshBpm) {
-                  const changed = (!nativeConnected) || (st.bpm && st.bpm !== nativeBpm);
-                  if (st.deviceAddress && !nativeDeviceId) nativeDeviceId = st.deviceAddress;
-                  if (st.deviceName && !nativeDeviceName) nativeDeviceName = st.deviceName;
-                  if (st.connected || _freshBpm) nativeConnected = true;
+                const stTs = Number(st.ts) || 0;
+                const hasFreshPacket = st.bpm > 0 && stTs > 0 && (Date.now() - stTs) < 12000;
+                const isLiveNow = Boolean(st.connected) && (stTs === 0 || (Date.now() - stTs) < 15000);
+                if (isLiveNow || hasFreshPacket) {
+                  if (st.deviceAddress) nativeDeviceId = st.deviceAddress;
+                  if (st.deviceName) nativeDeviceName = st.deviceName;
+                  const wasConn = nativeConnected;
+                  const prevBpm = nativeBpm;
+                  nativeConnected = true;
                   if (st.bpm > 0) {
                     nativeBpm = st.bpm;
-                    nativeSum += st.bpm;
-                    nativeCount += 1;
-                    if (st.bpm > nativeMax) nativeMax = st.bpm;
+                    if (stTs > _lastSeenHrTs) {
+                      _lastSeenHrTs = stTs;
+                      nativeSum += st.bpm;
+                      nativeCount += 1;
+                      if (st.bpm > nativeMax) nativeMax = st.bpm;
+                    }
                   }
-                  if (changed) emitNativeHr();
+                  if (!wasConn || nativeBpm !== prevBpm) emitNativeHr();
+                } else if (nativeConnected) {
+                  nativeConnected = false;
+                  nativeBpm = 0;
+                  emitNativeHr();
                 }
               } catch (e) {}
             };
             pollNativeHrSvc();
-            setInterval(pollNativeHrSvc, 1000);
+            setInterval(pollNativeHrSvc, 600);
+            const _reopenActiveLiveWorkout = () => {
+              try {
+                const rawLw = localStorage.getItem('jimmy_live_workout_v1');
+                if (rawLw) {
+                  const lw = JSON.parse(rawLw);
+                  if (lw && lw.active) {
+                    const ov = document.getElementById('liveWorkoutOverlay');
+                    const pill = document.getElementById('lwMinPill');
+                    if (ov && !ov.classList.contains('open')) {
+                      if (pill && pill.style.display !== 'none') pill.click();
+                      else ov.classList.add('open');
+                    }
+                  }
+                }
+              } catch (e) {}
+            };
+            setTimeout(_reopenActiveLiveWorkout, 450);
             document.addEventListener('visibilitychange', () => {
-              if (document.visibilityState === 'visible') pollNativeHrSvc();
+              if (document.visibilityState === 'visible') {
+                pollNativeHrSvc();
+                setTimeout(_reopenActiveLiveWorkout, 150);
+              }
             });
 
             if (typeof window._syncNativeSuppAlarms === 'function') window._syncNativeSuppAlarms();
@@ -20916,9 +21113,36 @@ actions.appendChild(delBtn);
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
               <button type="button" id="unloggedLogNowBtn" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit;font-size:0.78rem;cursor:pointer;">תעד עכשיו</button>
+              <button type="button" id="unloggedStepsMgrBtn" style="background:rgba(45,212,191,0.14);color:#5eead4;border:1px solid rgba(45,212,191,0.4);border-radius:10px;padding:5px 10px;font-weight:700;font-family:inherit;font-size:0.72rem;cursor:pointer;">ניהול צעדים</button>
               <button type="button" id="unloggedDismissBtn" style="background:rgba(255,255,255,0.08);color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:5px 10px;font-weight:700;font-family:inherit;font-size:0.72rem;cursor:pointer;">התעלם</button>
             </div>
           `;
+          try {
+            const bellSeenKey = 'gymy_bell_unlogged_seen_v1';
+            const seenB = JSON.parse(localStorage.getItem(bellSeenKey) || '{}');
+            const bKey = (d.date || '') + '_' + names;
+            if (!seenB[bKey] && typeof window._gymyLogNotif === 'function') {
+              seenB[bKey] = Date.now();
+              localStorage.setItem(bellSeenKey, JSON.stringify(seenB));
+              window._gymyLogNotif({
+                type: 'cardio',
+                title: `זוהה אימון שלא תועד (${names})`,
+                body: `יום ${d.date} • נגרעו ${(Number(st.ghostDeducted)||0).toLocaleString('he-IL')} צעדים`,
+                meta: { id: 'unlogged_' + bKey, dateIso: d.date, start: Date.now() }
+              });
+            }
+          } catch (e) {}
+          const stepsMgrBtn = document.getElementById('unloggedStepsMgrBtn');
+          if (stepsMgrBtn) {
+            stepsMgrBtn.onclick = () => {
+              if (window._jimmySideMetrics && typeof window._jimmySideMetrics.setOpen === 'function') {
+                window._jimmySideMetrics.setOpen(true);
+              }
+              setTimeout(() => {
+                document.getElementById('smStepsCube')?.click();
+              }, 120);
+            };
+          }
           const dismissAll = () => {
             try {
               const dm = JSON.parse(localStorage.getItem('gymy_dismissed_gap_v1') || '{}');
