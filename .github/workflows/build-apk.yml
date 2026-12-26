@@ -43,7 +43,7 @@ jobs:
       - name: Configure Native Android Project
         run: |
           python3 - << 'PYEOF'
-          import os, re, shutil
+          import json, os, re, shutil
 
           pkg_dir = 'android/app/src/main/java/com/gymy/app'
           os.makedirs(pkg_dir, exist_ok=True)
@@ -51,6 +51,49 @@ jobs:
           for jf in ['GymyHealthPlugin.java', 'GymyHrService.java']:
               if os.path.exists(jf):
                   shutil.copy2(jf, os.path.join(pkg_dir, jf))
+
+          # Copy google-services.json so FirebaseAuthenticationPlugin initializes cleanly!
+          gs_src = None
+          if os.path.exists('google-services.json'):
+              gs_src = 'google-services.json'
+          else:
+              for root, dirs, files in os.walk('.'):
+                  if '.git' in root or 'node_modules' in root or 'android' in root:
+                      continue
+                  if 'google-services.json' in files:
+                      gs_src = os.path.join(root, 'google-services.json')
+                      break
+          if gs_src:
+              shutil.copy2(gs_src, 'android/app/google-services.json')
+              print("Copied google-services.json from", gs_src)
+          elif os.path.exists('index.html'):
+              # Fallback: build minimal valid google-services.json from index.html firebaseConfig
+              h = open('index.html', encoding='utf-8').read()
+              m_key = re.search(r'apiKey:\s*["\']([^"\']+)["\']', h)
+              m_pid = re.search(r'projectId:\s*["\']([^"\']+)["\']', h)
+              m_snd = re.search(r'messagingSenderId:\s*["\']([^"\']+)["\']', h)
+              m_app = re.search(r'appId:\s*["\']([^"\']+)["\']', h)
+              if m_key and m_pid and m_snd:
+                  gs_obj = {
+                      "project_info": {
+                          "project_number": m_snd.group(1),
+                          "project_id": m_pid.group(1),
+                          "storage_bucket": f"{m_pid.group(1)}.firebasestorage.app"
+                      },
+                      "client": [{
+                          "client_info": {
+                              "mobilesdk_app_id": m_app.group(1) if m_app else f"1:{m_snd.group(1)}:android:0000000000000000",
+                              "android_client_info": {"package_name": "com.gymy.app"}
+                          },
+                          "oauth_client": [],
+                          "api_key": [{"current_key": m_key.group(1)}],
+                          "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+                      }],
+                      "configuration_version": "1"
+                  }
+                  with open('android/app/google-services.json', 'w', encoding='utf-8') as f:
+                      json.dump(gs_obj, f, indent=2)
+                  print("Generated fallback android/app/google-services.json")
 
           main_act = '''package com.gymy.app;
 
@@ -106,7 +149,7 @@ jobs:
               s = open(vg, encoding='utf-8').read()
               s = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', s)
               s = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', s)
-              s = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 35', s)
+              s = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 34', s)
               open(vg, 'w', encoding='utf-8').write(s)
 
           bg = 'android/app/build.gradle'
