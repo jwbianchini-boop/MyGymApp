@@ -57,6 +57,7 @@ public class GymyHrService extends Service {
     public static final String EXTRA_WORKOUT_TITLE = "workoutTitle";
     public static final String EXTRA_START_MS = "startEpochMs";
     public static final String EXTRA_KCAL = "kcal";
+    public static final String EXTRA_RESET_SESSION = "resetSession";
 
     private static final String PREFS = "gymy_hr_fg_prefs";
     private static final String KEY_ADDR = "last_addr";
@@ -212,6 +213,46 @@ public class GymyHrService extends Service {
     }
     private int reconnectAttempts = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private volatile boolean notifTickRunning = false;
+    private final Runnable notifTickRunnable = new Runnable() {
+        @Override
+        public void run() {
+            String wl = (workoutTitle != null) ? workoutTitle.trim() : "";
+            boolean active = !wl.isEmpty() && !wl.contains("מושהה") && workoutStartMs > 0L;
+            if (!active) {
+                notifTickRunning = false;
+                return;
+            }
+            refreshNotif(true);
+            handler.postDelayed(this, 1000L);
+        }
+    };
+
+    private void syncNotifTicker() {
+        String wl = (workoutTitle != null) ? workoutTitle.trim() : "";
+        boolean active = !wl.isEmpty() && !wl.contains("מושהה") && workoutStartMs > 0L;
+        if (active) {
+            if (!notifTickRunning) {
+                notifTickRunning = true;
+                handler.removeCallbacks(notifTickRunnable);
+                handler.postDelayed(notifTickRunnable, 1000L);
+            }
+        } else {
+            notifTickRunning = false;
+            handler.removeCallbacks(notifTickRunnable);
+        }
+    }
+
+    private String formatElapsedBold(long elapsedMs) {
+        long sec = Math.max(0L, elapsedMs / 1000L);
+        long h = sec / 3600L;
+        long m = (sec % 3600L) / 60L;
+        long s = sec % 60L;
+        if (h > 0L) {
+            return String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s);
+        }
+        return String.format(java.util.Locale.US, "%02d:%02d", m, s);
+    }
     private final Runnable reconnectRunnable = new Runnable() {
         @Override
         public void run() {
@@ -270,10 +311,14 @@ public class GymyHrService extends Service {
             }
         } else {
             String prefix = isPausedW ? "⏸️ " : "🔥 ";
+            String timerStr = "";
+            if (!isPausedW && workoutStartMs > 0L) {
+                timerStr = "⏱ " + formatElapsedBold(Math.max(0L, System.currentTimeMillis() - workoutStartMs)) + " | ";
+            }
             if (bpm > 0) {
-                title = prefix + wLabel + " • ❤️ " + bpm + " BPM";
+                title = timerStr + prefix + wLabel + " • ❤️ " + bpm + " BPM";
             } else {
-                title = prefix + wLabel;
+                title = timerStr + prefix + wLabel;
             }
         }
         StringBuilder sub = new StringBuilder();
@@ -502,6 +547,8 @@ public class GymyHrService extends Service {
         String action = (intent != null && intent.getAction() != null) ? intent.getAction() : ACTION_START;
 
         if (ACTION_STOP.equals(action)) {
+            notifTickRunning = false;
+            handler.removeCallbacks(notifTickRunnable);
             shouldStayConnected = false;
             handler.removeCallbacks(reconnectRunnable);
             closeGatt();
@@ -540,10 +587,11 @@ public class GymyHrService extends Service {
             } else if (wt != null && !wt.trim().isEmpty()) {
                 workoutTitle = wt.trim();
             }
+            boolean forceResetSess = intent.getBooleanExtra(EXTRA_RESET_SESSION, false);
             long sms = intent.getLongExtra(EXTRA_START_MS, 0L);
             if (sms > 0L) {
                 workoutStartMs = sms;
-                if (sessStartMs == 0L || Math.abs(sms - sessStartMs) > 60000L) {
+                if (forceResetSess || sessStartMs == 0L) {
                     resetWorkoutSession(sms);
                 }
             }
@@ -570,6 +618,7 @@ public class GymyHrService extends Service {
             if (!savedAddr.isEmpty()) connectGattTo(savedAddr, true);
         }
 
+        syncNotifTicker();
         Notification notif = buildNotif(latestBpm, latestDeviceName, isConnected);
         if (ACTION_UPDATE.equals(action)) {
             refreshNotif(true);
@@ -622,6 +671,8 @@ public class GymyHrService extends Service {
 
     @Override
     public void onDestroy() {
+        notifTickRunning = false;
+        handler.removeCallbacks(notifTickRunnable);
         handler.removeCallbacks(reconnectRunnable);
         if (!isConnected) {
             closeGatt();

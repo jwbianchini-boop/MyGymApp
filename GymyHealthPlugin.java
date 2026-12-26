@@ -1084,6 +1084,8 @@ public class GymyHealthPlugin extends Plugin {
             if (wTitle != null && !wTitle.isEmpty()) it.putExtra(GymyHrService.EXTRA_WORKOUT_TITLE, wTitle);
             Long startMs = call.getLong("startEpochMs", 0L);
             if (startMs != null && startMs > 0L) it.putExtra(GymyHrService.EXTRA_START_MS, startMs.longValue());
+            Boolean resetSess = call.getBoolean("resetSession", false);
+            if (resetSess != null && resetSess.booleanValue()) it.putExtra(GymyHrService.EXTRA_RESET_SESSION, true);
             int wKcal = call.getInt("kcal", -1);
             if (wKcal >= 0) it.putExtra(GymyHrService.EXTRA_KCAL, wKcal);
             it.putExtra(GymyHrService.EXTRA_NAME, devName != null ? devName : "");
@@ -1299,6 +1301,8 @@ public class GymyHealthPlugin extends Plugin {
             if (wTitle != null && !wTitle.isEmpty()) it.putExtra(GymyHrService.EXTRA_WORKOUT_TITLE, wTitle);
             Long startMs = call.getLong("startEpochMs", 0L);
             if (startMs != null && startMs > 0L) it.putExtra(GymyHrService.EXTRA_START_MS, startMs.longValue());
+            Boolean resetSess = call.getBoolean("resetSession", false);
+            if (resetSess != null && resetSess.booleanValue()) it.putExtra(GymyHrService.EXTRA_RESET_SESSION, true);
             int wKcal = call.getInt("kcal", -1);
             if (wKcal >= 0) it.putExtra(GymyHrService.EXTRA_KCAL, wKcal);
             it.putExtra(GymyHrService.EXTRA_NAME, devName != null ? devName : "");
