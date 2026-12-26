@@ -7389,6 +7389,32 @@
         </div>
       </div>
 
+      <div class="rw-hist-card" id="rwRatingsCard">
+        <div class="rw-hist-head">
+          <div>
+            <div class="rw-hist-title">🏆 האימונים האחרונים שלך</div>
+            <div class="rw-hist-sub" id="rwRatingsSub">דירוג אימונים לפי סמיילי • 14 ימים אחרונים</div>
+          </div>
+          <div class="rw-hist-avg-badge" id="rwRatingsAvgBadge">—</div>
+        </div>
+        <div class="rw-hist-filters">
+          <div class="rw-hist-pills" id="rwRangePills">
+            <button type="button" class="rw-pill active" data-rwdays="14">14 יום</button>
+            <button type="button" class="rw-pill" data-rwdays="30">30 יום</button>
+            <button type="button" class="rw-pill" data-rwdays="all">הכל</button>
+          </div>
+          <div class="rw-date-row">
+            <label>מ-<input type="date" id="rwDateFrom" /></label>
+            <label>עד<input type="date" id="rwDateTo" /></label>
+          </div>
+        </div>
+        <div class="rw-chart-box" id="rwChartBox">
+          <div class="rw-chart-tt" id="rwChartTt">לחץ על סמיילי בגרף לפרטי האימון</div>
+          <svg id="rwRatingsSvg" viewBox="0 0 360 175" width="100%" height="175"></svg>
+        </div>
+        <div class="rw-list" id="rwRatingsList"></div>
+      </div>
+
       <div style="display:none;" aria-hidden="true">
         <input type="number" id="mWeight" /><input type="number" id="mBmi" />
         <input type="number" id="mWaistRel" /><input type="number" id="mWaistFlex" />
@@ -8170,14 +8196,75 @@
       </div>
     </div>
 
-    <div class="ls-pinned-hud">
-      <div class="ls-timer-box" style="padding:7px 10px;border-radius:14px;">
-        <div class="ls-timer-num" id="lsTimerVal" style="font-size:1.25rem;">00:00</div>
-        <button type="button" class="ls-pause-mini" id="lsPauseBtn">⏸</button>
+    <div class="ls-pinned-hud" style="flex-direction:column;gap:8px;align-items:stretch;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div class="ls-timer-box" style="padding:7px 10px;border-radius:14px;flex-shrink:0;">
+          <div class="ls-timer-num" id="lsTimerVal" style="font-size:1.25rem;">00:00</div>
+          <button type="button" class="ls-start-mini" id="lsStartBtn" title="התחל אימון כוח">▶ התחל</button>
+          <button type="button" class="ls-pause-mini" id="lsPauseBtn" style="display:none;">⏸</button>
+        </div>
+        <div class="ls-pinned-kcal" style="flex:1;min-width:0;">
+          <div class="ls-stats-main" id="lsEstKcal">~0 קלוריות</div>
+          <div class="ls-stats-sub" id="lsVolSub">0/0 סטים • עבודה 0 שנ׳ • מנוחה אקטיבית 0 שנ׳</div>
+        </div>
       </div>
-      <div class="ls-pinned-kcal">
-        <div class="ls-stats-main" id="lsEstKcal">~0 קלוריות</div>
-        <div class="ls-stats-sub" id="lsVolSub">0/0 סטים • עבודה 0 שנ׳ • מנוחה 0 שנ׳</div>
+
+      <!-- Always-visible Circular Boiler-Style Rest Dial (Gymy Theme) -->
+      <div class="ls-dial-dock" id="lsDialDock">
+        <div class="ls-dial-top">
+          <div class="ls-dial-wrap" id="lsDialWrap" aria-label="חוגת טיימר מנוחה">
+            <svg class="ls-dial-svg" id="lsDialSvg" viewBox="0 0 140 140" width="118" height="118">
+              <defs>
+                <linearGradient id="lsDialGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#2dd4bf"/>
+                  <stop offset="100%" stop-color="#f43f5e"/>
+                </linearGradient>
+                <filter id="lsDialGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3.5" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <!-- Outer recessed track -->
+              <circle cx="70" cy="70" r="54" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="12"/>
+              <!-- Progress arc -->
+              <path id="lsDialArc" d="" fill="none" stroke="url(#lsDialGrad)" stroke-width="12" stroke-linecap="round" filter="url(#lsDialGlow)"/>
+              <!-- Inner dial face -->
+              <circle cx="70" cy="70" r="42" fill="#0b1623" stroke="rgba(45,212,191,0.18)" stroke-width="1"/>
+              <!-- Tick labels: 0, 1', 2', 3', 4' (5 min full circle = 300s) -->
+              <text x="70" y="38" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="800">0</text>
+              <text x="101" y="61" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">1׳</text>
+              <text x="90" y="99" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">2׳</text>
+              <text x="50" y="99" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">3׳</text>
+              <text x="39" y="61" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">4׳</text>
+              <!-- Draggable knob -->
+              <g id="lsDialKnob" transform="translate(70,16)">
+                <circle r="11" fill="#14b8a6" stroke="#ecfeff" stroke-width="2" filter="url(#lsDialGlow)"/>
+                <path d="M0 -4 V0 L3 2" fill="none" stroke="#042f2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>
+            <button type="button" class="ls-dial-power" id="lsDialPowerBtn" aria-label="הפעל או עצור טיימר מנוחה">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 3v8"/>
+                <path d="M6.8 6.8a7.5 7.5 0 1 0 10.4 0"/>
+              </svg>
+            </button>
+          </div>
+          <div class="ls-dial-info">
+            <div class="ls-dial-label">טיימר מנוחה <span id="lsRestTargetTag" class="ls-dial-target-tag">מוכן</span></div>
+            <div class="ls-dial-time" id="lsRestVal" dir="ltr">01:30</div>
+            <div class="ls-dial-hint" id="lsRestHint">סובב חוגה או בחר זמן • עד 90 שנ׳ אקטיבי</div>
+          </div>
+        </div>
+        <div class="ls-rest-btns" id="lsRestQuickBtns">
+          <button type="button" class="ls-rest-btn" data-rest="30">30 שנ׳</button>
+          <button type="button" class="ls-rest-btn" data-rest="60">דקה</button>
+          <button type="button" class="ls-rest-btn" data-rest="90">דקה וחצי</button>
+          <button type="button" class="ls-rest-btn" data-rest="120">2 דק׳</button>
+          <button type="button" class="ls-rest-btn" data-rest="180">3 דק׳</button>
+          <button type="button" class="ls-rest-btn" data-rest="240">4 דק׳</button>
+          <button type="button" class="ls-rest-btn" data-rest="300">5 דק׳</button>
+          <button type="button" class="ls-rest-btn reset" data-rest="0">איפוס</button>
+        </div>
       </div>
     </div>
 
@@ -8204,19 +8291,7 @@
         <button type="button" id="lsHrScanAllBtn" style="background:none;border:none;color:rgba(253,164,175,0.85);font-family:inherit;font-size:0.68rem;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 0;align-self:flex-start;">לא מוצא את השעון? הצג את כל מכשירי ה-Bluetooth</button>
       </div>
 
-      <div class="ls-rest-bar">
-        <span>טיימר מנוחה: <span class="ls-rest-val" id="lsRestVal">מוכן</span></span>
-        <div class="ls-rest-btns">
-          <button type="button" class="ls-rest-btn" data-rest="30">30 שניות</button>
-          <button type="button" class="ls-rest-btn" data-rest="60">דקה</button>
-          <button type="button" class="ls-rest-btn" data-rest="90">דקה וחצי</button>
-          <button type="button" class="ls-rest-btn" data-rest="120">2 דקות</button>
-          <button type="button" class="ls-rest-btn" data-rest="180">3 דקות</button>
-          <button type="button" class="ls-rest-btn" data-rest="240">4 דקות</button>
-          <button type="button" class="ls-rest-btn" data-rest="300">5 דקות</button>
-          <button type="button" class="ls-rest-btn" data-rest="0">איפוס</button>
-        </div>
-      </div>
+
 
       <div class="ls-sel-pills" id="lsSelPills"></div>
 
@@ -8254,16 +8329,53 @@
   </div>
 
   
-  <div class="ls-sum-overlay" id="lsSummaryOverlay" role="dialog" aria-modal="true" aria-label="סיכום אימון ותובנות מאמן AI">
+  <div class="ls-sum-overlay" id="lsSummaryOverlay" role="dialog" aria-modal="true" aria-label="סיכום אימון כוח">
     <div class="ls-top">
       <div>
-        <div class="ls-title">🏆 סיכום אימון • מאמן AI</div>
+        <div class="ls-title">🏆 סיכום אימון • כוח</div>
         <div class="ls-sub" id="lsSumMeta">—</div>
       </div>
-      <button type="button" class="lw-mini-btn" id="lsSumCloseBtn">סגור</button>
+      <button type="button" class="lw-mini-btn" id="lsSumCloseBtn" aria-label="חזור">✕</button>
     </div>
     <div class="ls-body">
       <div class="ls-sum-grid" id="lsSumStatsGrid"></div>
+
+      <!-- Interactive Heart Rate Graph (same design as Cardio Summary) -->
+      <div class="lws-hr-box" id="lsSumHrBox" style="margin-bottom:10px;">
+        <div class="lws-hr-top">
+          <div style="font-size:0.84rem;font-weight:800;color:#f8fafc;">❤️ דופק לאורך האימון</div>
+          <div class="lws-hr-avg-pill">
+            <span style="font-size:0.72rem;color:#fda4af;">ממוצע</span>
+            <span class="lws-hr-avg-num" id="lsSumHrAvgBig">--</span>
+            <span style="font-size:0.68rem;color:#fda4af;">BPM</span>
+          </div>
+        </div>
+        <div class="lws-hr-tt">
+          <span id="lsSumTtTime">גרור אצבע על הגרף</span>
+          <strong id="lsSumTtBpm" style="color:#5eead4;">-- BPM</strong>
+        </div>
+        <div class="lws-chart-wrap" id="lsSumChartWrap">
+          <svg id="lsSumHrSvg" viewBox="0 0 360 145" width="100%" height="100%"></svg>
+        </div>
+        <div class="lws-hr-stats">
+          <div class="lws-hr-stat"><div id="lsSumHrMin" style="font-weight:800;color:#818cf8;">--</div><div style="font-size:0.65rem;color:#94a3b8;">מינימום</div></div>
+          <div class="lws-hr-stat"><div id="lsSumHrAvgSmall" style="font-weight:800;color:#2dd4bf;">--</div><div style="font-size:0.65rem;color:#94a3b8;">ממוצע</div></div>
+          <div class="lws-hr-stat"><div id="lsSumHrMax" style="font-weight:800;color:#f59e0b;">--</div><div style="font-size:0.65rem;color:#94a3b8;">מקסימום</div></div>
+        </div>
+      </div>
+
+      <!-- Wolt 5-Emoji Rating -->
+      <div class="lws-wolt" id="lsSumWoltBox" style="margin-bottom:10px;">
+        <div class="lws-wolt-q">איך היה אימון הכוח?</div>
+        <div class="lws-wolt-row" id="lsSumWoltRow">
+          <button type="button" class="lws-emoji-btn" data-rate="1"><span class="em">😫</span><span class="lb">קשוח מדי</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="2"><span class="em">😕</span><span class="lb">ככה ככה</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="3"><span class="em">😐</span><span class="lb">סבבה</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="4"><span class="em">😊</span><span class="lb">מעולה!</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="5"><span class="em">🤩</span><span class="lb">אש! 🔥</span></button>
+        </div>
+      </div>
+
       <div class="ls-sum-ai-card">
         <div class="ls-sum-ai-head">✨ ניתוח מאמן AI אוטומטי</div>
         <div class="ls-sum-ai-body" id="lsSumAiText">טוען ניתוח מקצועי בהשוואה לאימונים הקודמים שלך...</div>
@@ -8273,9 +8385,12 @@
         <div class="ls-sum-cmp-list" id="lsSumCmpList"></div>
       </div>
     </div>
-    <div class="ls-foot" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button type="button" class="lw-mini-btn" id="lsSumGoLiftsBtn" style="padding:13px;font-size:0.86rem;">💪 גרפי משקלים</button>
-      <button type="button" class="ls-cta-btn teal" id="lsSumDoneBtn" style="padding:13px;font-size:0.88rem;">סיום וחזרה לאימונים</button>
+    <div class="ls-foot" style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="ls-cta-btn teal" id="lsSumDoneBtn" style="padding:13px;font-size:0.95rem;">✓ שמור אימון</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="lw-mini-btn" id="lsSumGoLiftsBtn" style="padding:10px;font-size:0.82rem;">💪 גרפי משקלים</button>
+        <button type="button" class="lw-mini-btn danger" id="lsSumCancelBtn" style="padding:10px;font-size:0.82rem;">🗑️ בטל אימון</button>
+      </div>
     </div>
   </div>
 
@@ -10072,7 +10187,9 @@
         if (w.strength.total) sSubParts.push(w.strength.total);
         if (Number(w.strength.zone) > 0) sSubParts.push(`זון כוח ${Number(w.strength.zone).toFixed(2)}`);
         if (p1 > 0 && p2 > 0) sSubParts.push(`כוח: ${fmtNum(p1)} קל׳ · בטן/ליבה: ${fmtNum(p2)} קל׳`);
-        items.push({ slot: 'strength', icon: '💪', title: w.strength.desc || 'אימון כוח', sub: sSubParts.join(' • '), cal: sCal });
+        const _sEm = ['', '😫', '😕', '😐', '😊', '🤩'][Number(w.strength.rating) || 0] || '';
+        if (_sEm) sSubParts.push(_sEm);
+        items.push({ slot: 'strength', icon: '💪', title: w.strength.desc || 'אימון כוח', sub: sSubParts.join(' • '), cal: sCal, raw: w.strength });
         if (p2 > 0 && !(p1 > 0 && sCal === p1 + p2 && sSubParts.some((x) => x.includes('בטן')))) {
           items.push({ slot: 'strength_p2', icon: '🔥', title: 'אימון בטן / ליבה', sub: 'נרשם יחד עם אימון הכוח', cal: p2 });
         }
@@ -10132,7 +10249,7 @@
           showToast('השורה נמחקה');
         });
         right.appendChild(calSpan);
-        if (it.slot === 'cardio1' || it.slot === 'cardio2') {
+        if (it.slot === 'cardio1' || it.slot === 'cardio2' || it.slot === 'strength') {
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
           editBtn.className = 'icon-btn';
@@ -10140,7 +10257,11 @@
           editBtn.title = 'ערוך אימון וצפה בגרף דופק';
           editBtn.textContent = '✏️';
           editBtn.addEventListener('click', () => {
-            if (typeof window._openSavedCardioEditor === 'function') {
+            if (it.slot === 'strength') {
+              if (typeof window._openSavedStrengthSummary === 'function') {
+                window._openSavedStrengthSummary(currentIndex);
+              }
+            } else if (typeof window._openSavedCardioEditor === 'function') {
               window._openSavedCardioEditor(currentIndex, it.slot);
             }
           });
@@ -11316,7 +11437,7 @@
       strength: {
         title: 'אימוני כוח ובטן',
         placeholder: 'פרט תרגילים, משקלים, חזרות, סטים ומנוחות...',
-        welcome: 'צ\'אט אימוני כוח ובטן נפרד 💪\nהמודל המשולב (ללא ספירה כפולה של BMR):\n• עבודה אקטיבית: MET_נטו × משקל × (דקות / 60)\n  - לחיצה / מורכבים / בידוד כבד / ליבה עם התנגדות / סופר-סט: MET 4.5 נטו\n  - בידוד קל-רגיל: MET 3.5 נטו\n• מנוחה אקטיבית: MET 1.2 × משקל × (דקות / 60)\n\nכולל גם השוואה להיסטוריית אימוני הכוח שלך והתראת משקל בוקר!',
+        welcome: 'צ\'אט אימוני כוח ובטן נפרד 💪\nהמודל האחיד (תקן Compendium 2024, זהה לאימון החי וללא ספירה כפולה של BMR):\n• עבודה אקטיבית: MET_נטו × משקל × (דקות / 60)\n  - לחיצה / מורכבים / בידוד כבד / ליבה עם התנגדות / סופר-סט: MET 5.0 נטו\n  - בידוד קל-רגיל: MET 3.5 נטו\n• מנוחה אקטיבית (עד 90 שנ\' לכל מנוחה בלבד): MET 1.5 נטו × משקל × (דקות / 60) — מעבר ל-90 שנ\' לא נספר!\n\nכולל גם השוואה להיסטוריית אימוני הכוח שלך והתראת משקל בוקר!',
         prompt: `אתה מאמן כושר ופיזיולוג מאמץ חד, מדויק וענייני בעברית. עוסק אך ורק באימוני כוח ובטן/ליבה.
 
 הנוסחה הנעולה שלך לאימוני כוח ובטן (חובה לחשב בדיוק כך — על הספרה!):
@@ -11325,15 +11446,17 @@
      * סט רגיל (לחיצה / פרפר / בטן עם משקל): **~1.0–1.2 דקות לסט** (הרמה, הוצאה, חזרות איטיות, נעילה והחזרה).
      * **סופר-סט** (שני תרגילים ברצף): **~1.5–2.0 דקות לסט**.
      * **שים לב לספור את הסטים שפורטו בפועל**, גם אם המשתמש טעה בסיכום (והער על כך בעדינות).
-     * *דוגמה: 5 סטים לחיצה + 3 סטים פרפר + 4 סופר-סט = ~18 דק' עבודה נטו (מתוך 58 דק' -> 40 דק' מנוחה אקטיבית).*
-   - **זמן מנוחה אקטיבית:** סך זמני המנוחה המוגדרים בין הסטים + מעברים בין תחנות/התארגנות (כ-2–7 דק' בהתאם למספר התחנות), עד להשלמת הזמן הכולל של האימון.
-2. **הנוסחה הנעולה לקלוריות — המודל המשולב (אין להוריד או לנכות מתחת לערכים אלו!):**
+     * *דוגמה: 5 סטים לחיצה + 3 סטים פרפר + 4 סופר-סט = ~14–16 דק' עבודה נטו.*
+   - **זמן מנוחה אקטיבית (חובה — תקן Compendium 2024 / EPOC, זהה לאימון החי!):**
+     * לכל מנוחה בין סט לסט או במעבר בין תרגילים נספרות **לכל היותר 90 שניות (1.5 דק')** כמנוחה אקטיבית!
+     * **כל שנייה מעבר ל-90 שניות באותה מנוחה היא מנוחה פסיבית = 0 קלוריות נטו** (למשל: מי שנח 3 דקות בין סטים מקבל רק 1.5 דק' מנוחה אקטיבית על אותה מנוחה).
+2. **הנוסחה הנעולה לקלוריות — המודל האחיד (זהה בדיוק לאימון הכוח החי באפליקציה!):**
    - קלוריות עבודה אקטיבית = MET_נטו × משקל_בק"ג × (דקות_עבודה / 60)
-     * תרגילי לחיצה / מורכבים / בידוד כבד / סופר-סט / בטן-ליבה עם התנגדות: **MET_נטו = 4.5**
-     * תרגילי בידוד קלים-בינוניים: **MET_נטו = 3.5**
-   - קלוריות מנוחה אקטיבית = **1.2** × משקל_בק"ג × (דקות_מנוחה_אקטיבית / 60)
+     * תרגילי לחיצה / מורכבים / בידוד כבד / סופר-סט / בטן-ליבה עם התנגדות: **MET_נטו = 5.0** (6.0 ברוטו פחות 1.0 BMR)
+     * תרגילי בידוד קלים-בינוניים: **MET_נטו = 3.5** (4.5 ברוטו פחות 1.0 BMR)
+   - קלוריות מנוחה אקטיבית = **1.5** × משקל_בק"ג × (דקות_מנוחה_אקטיבית_עד_90_שנ_למנוחה / 60)
    - סה"כ שריפה אקטיבית נטו לאימון = עבודה אקטיבית + מנוחה אקטיבית.
-   *(דוגמה לאימות עצמי: ב-70.0 ק"ג, חזה 50 דק' (20 דק' עבודה × 4.5 = 105.00 + 30 דק' מנוחה × 1.2 = 42.00) → **147.00 קלוריות נטו**. בטן 30 דק' (12 דק' עבודה × 4.5 = 63.00 + 18 דק' מנוחה × 1.2 = 25.20) → **88.20 קלוריות נטו**. סה"כ 235.20 קלוריות נטו!)*
+   *(דוגמה לאימות עצמי: ב-70.0 ק"ג, 12 סטים חזה עם מנוחות של 2 דק' (12 דק' עבודה × 5.0 = 70.00 + 12 מנוחות × מקס' 1.5 דק' = 18 דק' אקטיביות × 1.5 = 31.50) → **101.50 קלוריות נטו**. בטן 8 סטים עם מנוחת דקה (8 דק' עבודה × 5.0 = 46.67 + 8 דק' מנוחה × 1.5 = 14.00) → **60.67 קלוריות נטו**. סה"כ 162.17 קלוריות נטו!)*
 3. **השוואה להיסטוריה המתועדת:**
    - אם בהקשר האוטומטי מופיעים אימוני כוח קודמים, ציין בקצרה שינויים או שיאים רלוונטיים מול ההיסטוריה.
 4. **הערת משקל גוף:**
@@ -11341,7 +11464,7 @@
 5. **איסור חנופה ועקביות מוחלטת בתיקוני משתמש:** הצג את כל השלבים והמכפלות בשקיפות. אל תשנה מספרים רק כי נשאלת "בטוח?" — אבל **אם המשתמש הדביק פירוט חישוב אחר או תיקן במפורש את הקלוריות/זמנים/חלוקת עבודה-מנוחה (כגון כוח X, בטן Y, סה"כ Z), חובה להשתמש בדיוק במספרים שהמשתמש ביקש גם בטקסט וגם בתוך ה-action_json**, ואסור להקטין אותם חזרה!
 6. בכל תשובה עם הערכת אימון, הוסף בסוף בלוק JSON מדויק (השאר 0/ריק מה שלא רלוונטי; המספרים ב-action_json חייבים להיות זהים בדיוק לסיכום שבטקסט!):
 \`\`\`action_json
-{"kind": "strength", "strengthDesc": "חזה חדכ", "strengthTotal": "50 דק'", "strengthWorkMins": 20, "strengthWorkMet": 4.5, "strengthRestMins": 30, "strengthCalories": 147.0, "absDesc": "בטן ליבה", "absTotal": "30 דק'", "absWorkMins": 12, "absWorkMet": 4.5, "absRestMins": 18, "absCalories": 88.2}
+{"kind": "strength", "strengthDesc": "חזה חדכ", "strengthTotal": "40 דק'", "strengthWorkMins": 12, "strengthWorkMet": 5.0, "strengthRestMins": 18, "strengthCalories": 101.5, "absDesc": "בטן ליבה", "absTotal": "18 דק'", "absWorkMins": 8, "absWorkMet": 5.0, "absRestMins": 8, "absCalories": 60.7}
 \`\`\`
 
 אם המשתמש פירט משקלים וחזרות — הוסף ב-action_json גם שדה "exercises": [{"bodyPart":"חזה|גב|כתפיים|יד קדמית|יד אחורית|אמות|רגליים|בטן / ליבה|אחר","exercise":"שם התרגיל","sets":[{"weight":40,"reps":"8","note":""}]}] כדי שהאפליקציה תשמור אוטומטית ללשונית משקלים!`
@@ -11692,8 +11815,8 @@
           const wm = Number(wMins) || 0;
           const rm = Number(rMins) || 0;
           if (wm > 0 || rm > 0) {
-            const met = Number(wMet) || 4.5;
-            return Math.round(((met * wKg * (wm / 60)) + (1.2 * wKg * (rm / 60))) * 10) / 10;
+            const met = Number(wMet) || 5.0;
+            return Math.round(((met * wKg * (wm / 60)) + (1.5 * wKg * (rm / 60))) * 10) / 10;
           }
           return 0;
         };
@@ -16582,7 +16705,7 @@ actions.appendChild(delBtn);
           osc.start(); osc.stop(ctx.currentTime + dur + 0.02);
         } catch (e) {}
       };
-      const runStartCountdown = (onDone) => {
+      const runStartCountdown = window._gymyRunStartCountdown = (onDone) => {
         if (_lwCdRunning) return;
         _lwCdRunning = true;
         const ov = document.getElementById('lwCountdownOverlay');
@@ -16915,8 +17038,10 @@ actions.appendChild(delBtn);
         const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
         return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
       };
+      const ACTIVE_REST_CAP_SEC = 90; // 2024 Compendium / PCr EPOC fast-recovery window (60–90s)
+      const ACTIVE_REST_NET_MET = 1.5; // ~2.5 gross MET minus 1.0 resting BMR
       const getElapsedMs = () => {
-        if (!lsState) return 0;
+        if (!lsState || !lsState.started || !lsState.startTs) return 0;
         const ref = lsState.pausedAt || Date.now();
         return Math.max(0, ref - lsState.startTs - (lsState.pausedTotalMs || 0));
       };
@@ -16946,35 +17071,46 @@ actions.appendChild(delBtn);
       const calcStrengthEstimate = () => {
         if (!lsState) return {
           totalSets: 0, doneSets: 0, volume: 0,
-          activeWorkSec: 0, activeRestSec: 0, restSource: 'estimated',
+          activeWorkSec: 0, activeRestSec: 0, rawRestSec: 0, restSource: 'per_set',
           totalSessionSec: 0, strengthKcal: 0, absKcal: 0, totalKcal: 0, totalMins: 0
         };
         const wKg = getWeightKg();
         let totalSets = 0, doneSets = 0, volume = 0;
-        let sWorkSec = 0, sEstRestSec = 0, sMetSum = 0, sMetCnt = 0;
-        let aWorkSec = 0, aEstRestSec = 0;
+        let sWorkSec = 0, sActiveRestSec = 0, sMetSum = 0, sMetCnt = 0;
+        let aWorkSec = 0, aActiveRestSec = 0;
+        let rawRestSec = 0, hasPerSetRest = false;
+        const liveTarget = (typeof getActiveRestSlot === 'function') ? getActiveRestSlot() : null;
+        const liveRunDelta = (lsState.restRunStartTs > 0) ? Math.max(0, Math.round((Date.now() - lsState.restRunStartTs) / 1000)) : 0;
 
         (lsState.exercises || []).forEach((ex) => {
           const isAbs = ex.muscle === 'abs';
           const isHeavy = Boolean(ex.supersetId) || (MUSCLE_META[ex.muscle]?.compound);
           const sets = Array.isArray(ex.sets) ? ex.sets : [];
-          sets.forEach((st) => {
+          sets.forEach((st, idx) => {
             totalSets += 1;
             const w = Number(st.weight) || 0;
             const r = Number(st.reps) || 0;
             const isDone = Boolean(st.done || (w > 0 && r > 0));
             const setWorkSec = r > 0 ? Math.min(75, Math.max(25, Math.round(r * 4.5))) : 54;
-            const setEstRestSec = isAbs ? 48 : (ex.supersetId ? 60 : 90);
+            let rSec = Math.max(0, Math.round(Number(st.restSec) || 0));
+            if (liveTarget && liveTarget.exId === ex.id && liveTarget.setIdx === idx && liveRunDelta > 0) {
+              rSec = Math.max(rSec, liveRunDelta);
+            }
+            if (rSec > 0) {
+              hasPerSetRest = true;
+              rawRestSec += rSec;
+              const capped = Math.min(rSec, ACTIVE_REST_CAP_SEC);
+              if (isAbs) aActiveRestSec += capped;
+              else sActiveRestSec += capped;
+            }
             if (isDone) {
               doneSets += 1;
               volume += w * r;
               if (isAbs) {
                 aWorkSec += setWorkSec;
-                aEstRestSec += setEstRestSec;
               } else {
                 sWorkSec += setWorkSec;
-                sEstRestSec += setEstRestSec;
-                sMetSum += isHeavy ? 4.5 : 3.5;
+                sMetSum += isHeavy ? 5.0 : 3.5; // 2024 Compendium NET MET (6.0 / 4.5 gross - 1.0 rest)
                 sMetCnt += 1;
               }
             }
@@ -16983,26 +17119,12 @@ actions.appendChild(delBtn);
 
         const totalSessionSec = Math.max(0, Math.round(getElapsedMs() / 1000));
         const rawWorkSec = sWorkSec + aWorkSec;
-        const timerRestSec = Math.max(0, Math.round(getLiveRestTrackedSec()));
-        const estRestSecTotal = sEstRestSec + aEstRestSec;
+        const activeRestSec = sActiveRestSec + aActiveRestSec;
+        const restSource = hasPerSetRest ? 'timer' : 'none';
 
-        let activeRestSec = 0;
-        let restSource = 'derived';
-        if (timerRestSec > 0) {
-          activeRestSec = Math.min(timerRestSec, totalSessionSec);
-          restSource = 'timer';
-        } else if (doneSets > 0) {
-          activeRestSec = Math.max(0, totalSessionSec - rawWorkSec);
-          restSource = 'derived';
-        }
-
-        const sRatio = (sWorkSec + aWorkSec) > 0 ? (sWorkSec / (sWorkSec + aWorkSec)) : 1;
-        const sRestSec = Math.round(activeRestSec * sRatio);
-        const aRestSec = Math.max(0, activeRestSec - sRestSec);
-
-        const avgMet = sMetCnt > 0 ? (sMetSum / sMetCnt) : 4.5;
-        const strengthKcal = Math.round((avgMet * wKg * (sWorkSec / 3600)) + (1.2 * wKg * (sRestSec / 3600)));
-        const absKcal = Math.round((4.5 * wKg * (aWorkSec / 3600)) + (1.2 * wKg * (aRestSec / 3600)));
+        const avgMet = sMetCnt > 0 ? (sMetSum / sMetCnt) : 5.0;
+        const strengthKcal = Math.round((avgMet * wKg * (sWorkSec / 3600)) + (ACTIVE_REST_NET_MET * wKg * (sActiveRestSec / 3600)));
+        const absKcal = Math.round((5.0 * wKg * (aWorkSec / 3600)) + (ACTIVE_REST_NET_MET * wKg * (aActiveRestSec / 3600)));
         const totalMins = Math.max(1, Math.round(totalSessionSec / 60));
 
         return {
@@ -17011,6 +17133,7 @@ actions.appendChild(delBtn);
           volume,
           activeWorkSec: rawWorkSec,
           activeRestSec,
+          rawRestSec,
           restSource,
           totalSessionSec,
           strengthKcal,
@@ -17090,27 +17213,104 @@ actions.appendChild(delBtn);
         });
       });
 
+      const startLsBtn = document.getElementById('lsStartBtn');
+      const dialWrap = document.getElementById('lsDialWrap');
+      const dialArc = document.getElementById('lsDialArc');
+      const dialKnob = document.getElementById('lsDialKnob');
+      const dialPowerBtn = document.getElementById('lsDialPowerBtn');
+      const restTargetTag = document.getElementById('lsRestTargetTag');
+      const restHintEl = document.getElementById('lsRestHint');
+      const DIAL_MAX_SEC = 300; // 5 minutes full circle
+      let dialSelectedSec = 90;
+      let restSlotRef = null; // { exId, setIdx }
+
+      const findAutoRestSlot = () => {
+        if (!lsState || !Array.isArray(lsState.exercises)) return null;
+        // Prefer the most recently completed set that has no restSec yet
+        let lastDoneEmpty = null;
+        let firstEmpty = null;
+        for (const ex of lsState.exercises) {
+          for (let i = 0; i < (ex.sets || []).length; i++) {
+            const st = ex.sets[i];
+            const hasRest = Number(st.restSec) > 0;
+            if (!hasRest && !firstEmpty) firstEmpty = { exId: ex.id, setIdx: i, exName: ex.name, total: ex.sets.length };
+            if (!hasRest && (st.done || (Number(st.weight) > 0 && Number(st.reps) > 0))) {
+              lastDoneEmpty = { exId: ex.id, setIdx: i, exName: ex.name, total: ex.sets.length };
+            }
+          }
+        }
+        return lastDoneEmpty || firstEmpty;
+      };
+
+      const getActiveRestSlot = () => {
+        if (restSlotRef && lsState) {
+          const ex = (lsState.exercises || []).find((x) => x.id === restSlotRef.exId);
+          if (ex && ex.sets && ex.sets[restSlotRef.setIdx]) return restSlotRef;
+        }
+        return findAutoRestSlot();
+      };
+
+      const renderDialVisual = (secVal, isRunning, isOverCap) => {
+        const clamped = Math.max(0, Math.min(DIAL_MAX_SEC, Number(secVal) || 0));
+        const frac = clamped / DIAL_MAX_SEC;
+        const angleRad = (frac * 360 - 90) * (Math.PI / 180);
+        const cx = 70, cy = 70, r = 54;
+        const x = cx + r * Math.cos(angleRad);
+        const y = cy + r * Math.sin(angleRad);
+        if (dialKnob) dialKnob.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+        if (dialArc) {
+          if (frac <= 0.002) {
+            dialArc.setAttribute('d', '');
+          } else if (frac >= 0.998) {
+            dialArc.setAttribute('d', `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${(cx - 0.1).toFixed(1)} ${cy - r}`);
+          } else {
+            const large = frac > 0.5 ? 1 : 0;
+            dialArc.setAttribute('d', `M ${cx} ${cy - r} A ${r} ${r} 0 ${large} 1 ${x.toFixed(1)} ${y.toFixed(1)}`);
+          }
+        }
+        if (dialPowerBtn) dialPowerBtn.classList.toggle('running', Boolean(isRunning));
+        if (dialWrap) dialWrap.classList.toggle('over-cap', Boolean(isOverCap));
+      };
+
+      const syncLiveRestConnectorDom = (elapsedSec, isRunning) => {
+        const slot = getActiveRestSlot();
+        document.querySelectorAll('#lsExList .ls-rest-half.live-running').forEach((el) => el.classList.remove('live-running'));
+        if (!slot) return;
+        const el = document.querySelector(`#lsExList .ls-rest-half[data-ex-id="${slot.exId}"][data-set-idx="${slot.setIdx}"]`);
+        if (!el) return;
+        if (isRunning) {
+          el.classList.add('live-running');
+          const inp = el.querySelector('.ls-rest-inp');
+          if (inp && document.activeElement !== inp) inp.value = String(Math.max(1, Math.round(elapsedSec)));
+          const stEl = el.querySelector('.ls-rest-status');
+          if (stEl) stEl.textContent = elapsedSec > ACTIVE_REST_CAP_SEC ? `פסיבי (+${Math.round(elapsedSec - ACTIVE_REST_CAP_SEC)} שנ׳)` : '🔴 רץ חי';
+        }
+      };
+
       const updateTick = () => {
         if (!lsState) return;
-        const txt = fmtElapsed(getElapsedMs());
+        const started = Boolean(lsState.started);
+        const txt = started ? fmtElapsed(getElapsedMs()) : '00:00';
         if (timerVal) timerVal.textContent = txt;
         if (liveOverlay.classList.contains('open') === false && activePill.classList.contains('show')) {
           if (pillTime) pillTime.textContent = txt;
         }
-        const paused = Boolean(lsState.pausedAt);
+        const paused = Boolean(lsState.pausedAt) || !started;
         if (topDot) topDot.classList.toggle('paused', paused);
+        if (startLsBtn) startLsBtn.style.display = started ? 'none' : 'inline-flex';
         if (pauseBtn) {
-          pauseBtn.textContent = paused ? '▶' : '⏸';
-          pauseBtn.classList.toggle('paused', paused);
+          pauseBtn.style.display = started ? 'inline-flex' : 'none';
+          pauseBtn.textContent = lsState.pausedAt ? '▶' : '⏸';
+          pauseBtn.classList.toggle('paused', Boolean(lsState.pausedAt));
         }
         const est = calcStrengthEstimate();
         if (estKcalEl) estKcalEl.textContent = `~${fmtNum(est.totalKcal)} קלוריות`;
-        if (volSubEl) volSubEl.textContent = `${est.doneSets}/${est.totalSets} סטים • עבודה ${fmtDurShort(est.activeWorkSec)} • מנוחה ${fmtDurShort(est.activeRestSec)}`;
-        if (window._jimmyLiveNotif) {
+        if (volSubEl) volSubEl.textContent = `${est.doneSets}/${est.totalSets} סטים • עבודה ${fmtDurShort(est.activeWorkSec)} • מנוחה אקטיבית ${fmtDurShort(est.activeRestSec)}`;
+        if (started && window._jimmyLiveNotif) {
           const hrLive = (window._jimmyBleHr && window._jimmyBleHr.getLiveBpm) ? window._jimmyBleHr.getLiveBpm() : 0;
           const restTxt = restEndTs > Date.now() ? ` • מנוחה ${Math.ceil((restEndTs - Date.now())/1000)} שנ'` : '';
           window._jimmyLiveNotif.update({
-            title: `${paused ? '⏸️ מושהה' : '💪 אימון כוח'} • ${txt}`,
+            title: `${lsState.pausedAt ? '⏸️ מושהה' : '💪 אימון כוח'} • ${txt}`,
             body: `${est.doneSets}/${est.totalSets} סטים • ~${fmtNum(est.totalKcal)} קלוריות${hrLive > 0 ? ` • ❤️ ${hrLive}` : ''}${restTxt}`
           });
         }
@@ -17121,59 +17321,147 @@ actions.appendChild(delBtn);
         const startTs = Number(lsState.restRunStartTs) || 0;
         const target = Math.max(0, Number(lsState.restTargetSec) || 0);
         if (startTs > 0) {
-          const rawDelta = Math.max(0, (Date.now() - startTs) / 1000);
+          const rawDelta = Math.max(0, Math.round((Date.now() - startTs) / 1000));
           const clamped = target > 0 ? Math.min(target, rawDelta) : rawDelta;
           lsState.restElapsedSec = (Number(lsState.restElapsedSec) || 0) + clamped;
+          const slot = getActiveRestSlot();
+          if (slot && clamped > 0) {
+            const ex = (lsState.exercises || []).find((x) => x.id === slot.exId);
+            if (ex && ex.sets && ex.sets[slot.setIdx]) {
+              ex.sets[slot.setIdx].restSec = clamped;
+            }
+          }
           lsState.restRunStartTs = 0;
           lsState.restTargetSec = 0;
-          try { saveLsState(); } catch (e) {}
+          restSlotRef = null;
+          saveLs();
+          renderExercises();
+          updateTick();
         }
       };
 
       const getLiveRestTrackedSec = () => {
         if (!lsState) return 0;
-        const base = Number(lsState.restElapsedSec) || 0;
-        const startTs = Number(lsState.restRunStartTs) || 0;
-        if (startTs <= 0) return base;
-        const target = Math.max(0, Number(lsState.restTargetSec) || 0);
-        const rawDelta = Math.max(0, (Date.now() - startTs) / 1000);
-        const activeDelta = target > 0 ? Math.min(target, rawDelta) : rawDelta;
-        return base + activeDelta;
+        return calcStrengthEstimate().activeRestSec;
       };
 
-      const startRest = (secs) => {
-        // First commit actual wall-clock seconds elapsed from the previous countdown
+      const startRest = (secs, explicitSlot) => {
         commitActiveRest();
         clearInterval(restTick);
         if (!secs || secs <= 0) {
           restEndTs = 0;
-          if (restValEl) restValEl.textContent = 'מוכן';
+          restSlotRef = null;
+          if (restValEl) restValEl.textContent = `${pad(Math.floor(dialSelectedSec / 60))}:${pad(dialSelectedSec % 60)}`;
+          if (restTargetTag) restTargetTag.textContent = 'מוכן';
+          if (restHintEl) restHintEl.textContent = 'סובב חוגה או בחר זמן • עד 90 שנ׳ אקטיבי';
+          renderDialVisual(dialSelectedSec, false, false);
+          syncLiveRestConnectorDom(0, false);
           return;
         }
+        dialSelectedSec = Math.min(DIAL_MAX_SEC, Math.max(5, Math.round(secs)));
+        restSlotRef = explicitSlot || findAutoRestSlot();
         if (lsState) {
           lsState.restRunStartTs = Date.now();
-          lsState.restTargetSec = secs;
-          try { saveLsState(); } catch (e) {}
+          lsState.restTargetSec = dialSelectedSec;
+          saveLs();
         }
-        restEndTs = Date.now() + secs * 1000;
+        restEndTs = Date.now() + dialSelectedSec * 1000;
+        if (restTargetTag) {
+          if (restSlotRef) {
+            const isLast = restSlotRef.setIdx >= (restSlotRef.total || 1) - 1;
+            restTargetTag.textContent = isLast ? 'מנוחה לתרגיל הבא' : `סט ${restSlotRef.setIdx + 1} ← ${restSlotRef.setIdx + 2}`;
+          } else {
+            restTargetTag.textContent = 'מנוחה פעילה';
+          }
+        }
         const tick = () => {
-          const left = Math.ceil((restEndTs - Date.now()) / 1000);
+          const now = Date.now();
+          const left = Math.ceil((restEndTs - now) / 1000);
+          const elapsed = lsState && lsState.restRunStartTs ? Math.max(0, Math.round((now - lsState.restRunStartTs) / 1000)) : 0;
           if (left <= 0) {
             commitActiveRest();
             clearInterval(restTick);
             restEndTs = 0;
-            if (restValEl) restValEl.textContent = 'צא לסט! 🔥';
+            if (restValEl) restValEl.textContent = 'צא! 🔥';
+            if (restTargetTag) restTargetTag.textContent = 'הסתיים ✓';
+            if (restHintEl) restHintEl.textContent = 'הזמן עודכן אוטומטית בשורה';
+            renderDialVisual(0, false, false);
             try { if (localStorage.getItem('jimmy_pref_vibrate_v1') !== '0' && navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
             if (window._jimmyLiveNotif && document.hidden) {
               window._jimmyLiveNotif.notifyRestDone('הטיימר הסתיים — זמן לחזור לסט הבא!');
             }
             return;
           }
-          if (restValEl) restValEl.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
+          const overCap = elapsed > ACTIVE_REST_CAP_SEC;
+          if (restValEl) restValEl.textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
+          if (restHintEl) {
+            restHintEl.textContent = overCap
+              ? `חלפו ${elapsed} שנ׳ • מעל 90 שנ׳ לא נספר לקלוריות`
+              : `חלפו ${elapsed} שנ׳ • מנוחה אקטיבית (1.5 NET MET)`;
+          }
+          renderDialVisual(left, true, overCap);
+          syncLiveRestConnectorDom(elapsed, true);
+          updateTick();
         };
         tick();
         restTick = setInterval(tick, 500);
       };
+
+      // Interactive rotary dial drag (touch + mouse) & center power toggle
+      if (dialWrap) {
+        let draggingDial = false;
+        const updateDialFromPt = (clientX, clientY) => {
+          const rect = dialWrap.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = clientX - cx;
+          const dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist < rect.width * 0.22) return; // ignore center power button area
+          let deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+          if (deg < 0) deg += 360;
+          const rawSec = Math.round((deg / 360) * DIAL_MAX_SEC / 5) * 5;
+          dialSelectedSec = Math.max(5, Math.min(DIAL_MAX_SEC, rawSec || 5));
+          if (restValEl) restValEl.textContent = `${pad(Math.floor(dialSelectedSec / 60))}:${pad(dialSelectedSec % 60)}`;
+          if (restTargetTag) restTargetTag.textContent = 'מכוון...';
+          renderDialVisual(dialSelectedSec, false, dialSelectedSec > ACTIVE_REST_CAP_SEC);
+        };
+        const onStartDrag = (e) => {
+          if (e.target && e.target.closest && e.target.closest('#lsDialPowerBtn')) return;
+          draggingDial = true;
+          const pt = e.touches ? e.touches[0] : e;
+          updateDialFromPt(pt.clientX, pt.clientY);
+          if (e.cancelable) e.preventDefault();
+        };
+        const onMoveDrag = (e) => {
+          if (!draggingDial) return;
+          const pt = e.touches ? e.touches[0] : e;
+          updateDialFromPt(pt.clientX, pt.clientY);
+          if (e.cancelable) e.preventDefault();
+        };
+        const onEndDrag = () => {
+          if (!draggingDial) return;
+          draggingDial = false;
+          startRest(dialSelectedSec);
+        };
+        dialWrap.addEventListener('touchstart', onStartDrag, { passive: false });
+        dialWrap.addEventListener('touchmove', onMoveDrag, { passive: false });
+        dialWrap.addEventListener('touchend', onEndDrag);
+        dialWrap.addEventListener('mousedown', onStartDrag);
+        window.addEventListener('mousemove', onMoveDrag);
+        window.addEventListener('mouseup', onEndDrag);
+        renderDialVisual(dialSelectedSec, false, false);
+      }
+      if (dialPowerBtn) {
+        dialPowerBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (restEndTs > Date.now()) {
+            startRest(0); // stops & commits actual elapsed rest into the active row!
+          } else {
+            startRest(dialSelectedSec || 90);
+          }
+        });
+      }
 
       document.querySelectorAll('#lsLiveOverlay .ls-rest-btn').forEach((btn) => {
         btn.addEventListener('click', () => startRest(Number(btn.dataset.rest) || 0));
@@ -17265,8 +17553,11 @@ actions.appendChild(delBtn);
         setsWrap.appendChild(hdr);
 
         ex.sets.forEach((st, idx) => {
+          const isSetComplete = () => Boolean(st.done || (Number(st.weight) > 0 && Number(st.reps) > 0 && Number(st.restSec) > 0));
+          const isFullGreen = () => Boolean(isSetComplete() && Number(st.restSec) > 0);
+
           const row = document.createElement('div');
-          row.className = 'ls-set-row' + (st.done ? ' done' : '');
+          row.className = 'ls-set-row' + (isSetComplete() ? ' done' : '') + (isFullGreen() ? ' done-full' : '');
           const num = document.createElement('div');
           num.className = 'ls-set-num';
           num.textContent = String(idx + 1);
@@ -17277,42 +17568,118 @@ actions.appendChild(delBtn);
           wInp.step = '0.5';
           wInp.placeholder = 'ק"ג';
           wInp.value = st.weight ?? '';
-          wInp.addEventListener('input', () => {
-            st.weight = wInp.value;
-            saveLs();
-            updateTick();
-          });
 
           const rInp = document.createElement('input');
           rInp.type = 'number';
           rInp.inputMode = 'numeric';
           rInp.placeholder = 'חזרות';
           rInp.value = st.reps ?? '';
+
+          const chk = document.createElement('button');
+          chk.type = 'button';
+          chk.className = 'ls-set-chk' + (isSetComplete() ? ' done' : '');
+          chk.textContent = isSetComplete() ? '✓' : '';
+
+          // Half-level rest connector (between Set i -> i+1, AND after last set -> Next Exercise)
+          const isLastSet = idx === ex.sets.length - 1;
+          const restHalf = document.createElement('div');
+          restHalf.className = 'ls-rest-half' + (isLastSet ? ' next-ex' : '') + (Number(st.restSec) > 0 ? ' has-rest' : '') + (isFullGreen() ? ' done-full' : '');
+          restHalf.dataset.exId = ex.id;
+          restHalf.dataset.setIdx = String(idx);
+
+          const restLbl = document.createElement('span');
+          restLbl.className = 'ls-rest-half-lbl';
+          restLbl.textContent = isLastSet ? '↳ מנוחה לתרגיל הבא' : `↳ מנוחה ${idx + 1} ← ${idx + 2}`;
+
+          const restInpWrap = document.createElement('div');
+          restInpWrap.className = 'ls-rest-half-ctrl';
+
+          const restInp = document.createElement('input');
+          restInp.type = 'number';
+          restInp.inputMode = 'numeric';
+          restInp.className = 'ls-rest-inp';
+          restInp.placeholder = 'שנ׳';
+          restInp.value = Number(st.restSec) > 0 ? String(Math.round(Number(st.restSec))) : '';
+
+          const restUnit = document.createElement('span');
+          restUnit.className = 'ls-rest-unit';
+          restUnit.textContent = 'שנ׳';
+
+          const restStatus = document.createElement('span');
+          restStatus.className = 'ls-rest-status';
+          const refreshRowGreen = () => {
+            const comp = isSetComplete();
+            const full = isFullGreen();
+            const rVal = Math.max(0, Math.round(Number(st.restSec) || 0));
+            row.classList.toggle('done', comp);
+            row.classList.toggle('done-full', full);
+            chk.classList.toggle('done', comp);
+            chk.textContent = comp ? '✓' : '';
+            restHalf.classList.toggle('has-rest', rVal > 0);
+            restHalf.classList.toggle('done-full', full);
+            if (rVal > ACTIVE_REST_CAP_SEC) {
+              restStatus.textContent = `אקטיבי ${ACTIVE_REST_CAP_SEC} שנ׳`;
+            } else if (rVal > 0) {
+              restStatus.textContent = full ? '✓ הושלם' : 'אקטיבי ✓';
+            } else {
+              restStatus.textContent = '';
+            }
+          };
+          refreshRowGreen();
+
+          const restPlayBtn = document.createElement('button');
+          restPlayBtn.type = 'button';
+          restPlayBtn.className = 'ls-rest-play-mini';
+          restPlayBtn.title = 'הפעל טיימר מנוחה לשורה זו';
+          restPlayBtn.textContent = '⏱';
+          restPlayBtn.addEventListener('click', () => {
+            const preset = Number(st.restSec) > 0 ? Number(st.restSec) : (ex.supersetId ? 60 : (dialSelectedSec || 90));
+            startRest(preset, { exId: ex.id, setIdx: idx, exName: ex.name, total: ex.sets.length });
+          });
+
+          wInp.addEventListener('input', () => {
+            st.weight = wInp.value;
+            refreshRowGreen();
+            saveLs();
+            updateTick();
+          });
           rInp.addEventListener('input', () => {
             st.reps = rInp.value;
+            refreshRowGreen();
+            saveLs();
+            updateTick();
+          });
+          restInp.addEventListener('input', () => {
+            const v = Math.max(0, Math.round(Number(restInp.value) || 0));
+            st.restSec = v;
+            if (v > 0 && Number(st.weight) > 0 && Number(st.reps) > 0) st.done = true;
+            refreshRowGreen();
+            saveLs();
+            updateTick();
+          });
+          chk.addEventListener('click', () => {
+            st.done = !st.done;
+            refreshRowGreen();
+            if (st.done) {
+              startRest(ex.supersetId ? 60 : (dialSelectedSec || 90), { exId: ex.id, setIdx: idx, exName: ex.name, total: ex.sets.length });
+            }
             saveLs();
             updateTick();
           });
 
-          const chk = document.createElement('button');
-          chk.type = 'button';
-          chk.className = 'ls-set-chk' + (st.done ? ' done' : '');
-          chk.textContent = st.done ? '✓' : '';
-          chk.addEventListener('click', () => {
-            st.done = !st.done;
-            row.classList.toggle('done', st.done);
-            chk.classList.toggle('done', st.done);
-            chk.textContent = st.done ? '✓' : '';
-            if (st.done) startRest(ex.supersetId ? 60 : 90);
-            saveLs();
-            updateTick();
-          });
+          restInpWrap.appendChild(restInp);
+          restInpWrap.appendChild(restUnit);
+          restInpWrap.appendChild(restPlayBtn);
+          restHalf.appendChild(restLbl);
+          restHalf.appendChild(restStatus);
+          restHalf.appendChild(restInpWrap);
 
           row.appendChild(num);
           row.appendChild(wInp);
           row.appendChild(rInp);
           row.appendChild(chk);
           setsWrap.appendChild(row);
+          setsWrap.appendChild(restHalf);
         });
         card.appendChild(setsWrap);
 
@@ -17460,7 +17827,7 @@ actions.appendChild(delBtn);
 
       const showLiveStrength = () => {
         if (!lsState) return;
-        if (startMeta) startMeta.textContent = `התחלה: ${lsState.startTime} • ${fmtDateHe(lsState.dateIso)}`;
+        if (startMeta) startMeta.textContent = lsState.started ? `התחלה: ${lsState.startTime} • ${fmtDateHe(lsState.dateIso)}` : 'מוכן להתחלה — לחץ ▶ התחל';
         if (selPillsEl) {
           selPillsEl.innerHTML = (lsState.muscles || []).map((m) => `<span class="ls-sel-pill">${MUSCLE_META[m]?.label || m}</span>`).join('');
         }
@@ -17529,8 +17896,9 @@ actions.appendChild(delBtn);
         if (window._jimmyBleHr && !window._jimmyBleHr.isConnected()) window._jimmyBleHr.resetStats();
         lsState = {
           muscles: [...selectedMuscles],
-          startTs: Date.now(),
-          startTime: nowHHMM(),
+          started: false,
+          startTs: 0,
+          startTime: '--:--',
           dateIso: todayIso,
           pausedAt: null,
           pausedTotalMs: 0,
@@ -17539,6 +17907,32 @@ actions.appendChild(delBtn);
         saveLs();
         selOverlay.classList.remove('open');
         showLiveStrength();
+      });
+
+      if (startLsBtn) startLsBtn.addEventListener('click', () => {
+        if (!lsState || lsState.started) return;
+        const launchStrength = () => {
+          if (!lsState) return;
+          lsState.started = true;
+          lsState.startTs = Date.now();
+          lsState.startTime = nowHHMM();
+          lsState.pausedAt = null;
+          lsState.pausedTotalMs = 0;
+          if (startMeta) startMeta.textContent = `התחלה: ${lsState.startTime} • ${fmtDateHe(lsState.dateIso)}`;
+          try {
+            const _hcS = window.Capacitor?.Plugins?.GymyHealth;
+            if (_hcS && typeof _hcS.updateHrService === 'function') {
+              _hcS.updateHrService({ workoutTitle: 'אימון כוח', startEpochMs: lsState.startTs, kcal: 0 });
+            }
+          } catch (e) {}
+          saveLs();
+          updateTick();
+        };
+        if (typeof window._gymyRunStartCountdown === 'function') {
+          window._gymyRunStartCountdown(launchStrength);
+        } else {
+          launchStrength();
+        }
       });
 
       if (pauseBtn) pauseBtn.addEventListener('click', () => {
@@ -17587,75 +17981,120 @@ actions.appendChild(delBtn);
         });
       });
 
-      if (finishBtn) finishBtn.addEventListener('click', () => {
+      if (finishBtn) finishBtn.addEventListener('click', async () => {
         if (!lsState) return;
         commitActiveRest();
         const est = calcStrengthEstimate();
         const endTime = nowHHMM();
-        const startTime = lsState.startTime;
+        const startTime = (lsState.startTime && lsState.startTime !== '--:--') ? lsState.startTime : endTime;
         const dateIso = lsState.dateIso || ((typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10));
-        const targetIdx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(dateIso) : currentIndex;
-        const day = days[targetIdx];
-        if (!day) return;
-        if (!day.workouts) day.workouts = {};
-        if (!day.workouts.strength) day.workouts.strength = { desc: '', total: '', calories: 0 };
-        if (!day.workouts.abs) day.workouts.abs = { desc: '', duration: '', calories: 0 };
 
-        const nonAbsEx = (lsState.exercises || []).filter((e) => e.muscle !== 'abs');
-        const absEx = (lsState.exercises || []).filter((e) => e.muscle === 'abs');
-        const nonAbsMuscles = [...new Set(nonAbsEx.map((e) => MUSCLE_META[e.muscle]?.label || e.muscle))];
-        const ssCount = new Set(nonAbsEx.filter((e) => e.supersetId).map((e) => e.supersetId)).size;
+        // Pull native persistent HR session samples (survives swipe-away!)
+        let hrSamples = [];
+        let avgHr = lsLastAvgHr || 0;
+        let maxHr = lsLastMaxHr || 0;
+        let minHr = 0;
+        try {
+          const _hc = window.Capacitor?.Plugins?.GymyHealth;
+          if (_hc && typeof _hc.getWorkoutHrSession === 'function') {
+            const sess = await _hc.getWorkoutHrSession();
+            if (sess && Number(sess.count) > 0) {
+              if (Number(sess.avg) > 0) avgHr = Number(sess.avg);
+              if (Number(sess.max) > 0) maxHr = Number(sess.max);
+              if (Number(sess.min) > 0) minHr = Number(sess.min);
+              try {
+                const parsed = JSON.parse(sess.samplesJson || '[]');
+                if (Array.isArray(parsed) && parsed.length > 0) hrSamples = parsed;
+              } catch (e) {}
+            }
+          }
+        } catch (e) {}
 
-        if (nonAbsEx.length > 0) {
-          day.workouts.strength.desc = `${nonAbsMuscles.join(' + ')} (${nonAbsEx.length} תרגילים${ssCount > 0 ? `, ${ssCount} סופר-סטים` : ''}${lsLastAvgHr > 0 ? `, דופק ממוצע ${lsLastAvgHr}` : ''}${lsLastMaxHr > 0 ? `, שיא ${lsLastMaxHr}` : ''}) (${startTime}–${endTime})`;
-          day.workouts.strength.total = `${est.totalMins} דק'`;
-          day.workouts.strength.calories = est.strengthKcal;
-          day.workouts.strength.avgHr = lsLastAvgHr || 0;
-          day.workouts.strength.maxHr = lsLastMaxHr || 0;
-          day.workouts.strength.zone = (lsLastAvgHr > 0 && typeof hrToZone === 'function') ? hrToZone(lsLastAvgHr) : 0;
-        }
-        if (absEx.length > 0) {
-          day.workouts.abs.desc = `בטן: ${absEx.map((e) => e.name).join(', ')} (${startTime}–${endTime})`;
-          day.workouts.abs.duration = `${Math.max(5, Math.round(absEx.reduce((a, e) => a + e.sets.length * 1.6, 0)))} דק'`;
-          day.workouts.abs.calories = est.absKcal;
-        }
-
-        // Log individual lifts into lifts tracker
-        if (typeof addLiftEntries === 'function' && (lsState.exercises || []).length > 0) {
-          const liftPayload = lsState.exercises.map((ex) => ({
-            exercise: ex.name,
-            bodyPart: MUSCLE_META[ex.muscle]?.label || ex.muscle,
-            sets: ex.sets.filter((s) => Number(s.weight) > 0 || Number(s.reps) > 0 || s.done).map((s) => ({
-              weight: Number(s.weight) || 0,
-              reps: String(s.reps || '').trim(),
-              note: ex.supersetId ? 'סופר סט' : ''
-            }))
-          }));
-          try { addLiftEntries(dateIso, startTime, liftPayload); } catch (e) {}
-        }
-
+        const snapState = JSON.parse(JSON.stringify(lsState));
         const _sumSnap = {
+          mode: 'live_review',
           dateIso, startTime, endTime,
+          startTs: lsState.startTs || Date.now(),
           muscles: (lsState.muscles || []).map((m) => MUSCLE_META[m]?.label || m),
-          exercises: JSON.parse(JSON.stringify(lsState.exercises || [])),
+          exercises: snapState.exercises || [],
           est,
-          avgHr: lsLastAvgHr || 0,
-          maxHr: lsLastMaxHr || 0,
-          zone: (lsLastAvgHr > 0 && typeof hrToZone === 'function') ? hrToZone(lsLastAvgHr) : 0
+          avgHr, maxHr, minHr, hrSamples,
+          zone: (avgHr > 0 && typeof hrToZone === 'function') ? hrToZone(avgHr) : 0,
+          onConfirmSave: (rating, goTab) => {
+            const targetIdx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(dateIso) : currentIndex;
+            const day = days[targetIdx];
+            if (!day) return;
+            if (!day.workouts) day.workouts = {};
+            if (!day.workouts.strength) day.workouts.strength = { desc: '', total: '', calories: 0 };
+            if (!day.workouts.abs) day.workouts.abs = { desc: '', duration: '', calories: 0 };
+
+            const nonAbsEx = (snapState.exercises || []).filter((e) => e.muscle !== 'abs');
+            const absEx = (snapState.exercises || []).filter((e) => e.muscle === 'abs');
+            const nonAbsMuscles = [...new Set(nonAbsEx.map((e) => MUSCLE_META[e.muscle]?.label || e.muscle))];
+            const ssCount = new Set(nonAbsEx.filter((e) => e.supersetId).map((e) => e.supersetId)).size;
+
+            if (nonAbsEx.length > 0 || absEx.length === 0) {
+              const titleMuscles = nonAbsMuscles.length > 0 ? nonAbsMuscles.join(' + ') : (snapState.muscles || []).map((m) => MUSCLE_META[m]?.label || m).join(' + ');
+              day.workouts.strength.desc = `${titleMuscles || 'אימון כוח'} (${nonAbsEx.length} תרגילים${ssCount > 0 ? `, ${ssCount} סופר-סטים` : ''}${avgHr > 0 ? `, דופק ממוצע ${avgHr}` : ''}${maxHr > 0 ? `, שיא ${maxHr}` : ''}) (${startTime}–${endTime})`;
+              day.workouts.strength.total = `${est.totalMins} דק'`;
+              day.workouts.strength.calories = est.strengthKcal;
+              day.workouts.strength.avgHr = avgHr || 0;
+              day.workouts.strength.maxHr = maxHr || 0;
+              day.workouts.strength.minHr = minHr || 0;
+              day.workouts.strength.hrSamples = hrSamples.slice(0, 180);
+              day.workouts.strength.startTs = snapState.startTs || Date.now();
+              day.workouts.strength.startTime = startTime;
+              day.workouts.strength.endTime = endTime;
+              day.workouts.strength.rating = Number(rating) || 0;
+              day.workouts.strength.zone = (avgHr > 0 && typeof hrToZone === 'function') ? hrToZone(avgHr) : 0;
+              day.workouts.strength.estSnap = est;
+              day.workouts.strength.muscles = (snapState.muscles || []).map((m) => MUSCLE_META[m]?.label || m);
+              day.workouts.strength.exercisesSnap = snapState.exercises || [];
+            }
+            if (absEx.length > 0) {
+              day.workouts.abs.desc = `בטן: ${absEx.map((e) => e.name).join(', ')} (${startTime}–${endTime})`;
+              day.workouts.abs.duration = `${Math.max(5, Math.round(absEx.reduce((a, e) => a + e.sets.length * 1.6, 0)))} דק'`;
+              day.workouts.abs.calories = est.absKcal;
+            }
+            if (typeof addLiftEntries === 'function' && (snapState.exercises || []).length > 0) {
+              const liftPayload = snapState.exercises.map((ex) => ({
+                exercise: ex.name,
+                bodyPart: MUSCLE_META[ex.muscle]?.label || ex.muscle,
+                sets: ex.sets.filter((s) => Number(s.weight) > 0 || Number(s.reps) > 0 || s.done).map((s) => ({
+                  weight: Number(s.weight) || 0,
+                  reps: String(s.reps || '').trim(),
+                  note: ex.supersetId ? 'סופר סט' : ''
+                }))
+              }));
+              try { addLiftEntries(dateIso, startTime, liftPayload); } catch (e) {}
+            }
+            currentIndex = targetIdx;
+            saveDays();
+            cleanupLs();
+            if (typeof render === 'function') render();
+            if (typeof renderLifts === 'function') renderLifts();
+            if (typeof window._renderRecentRatings === 'function') window._renderRecentRatings();
+            showToast(`💪 אימון הכוח נשמר (~${fmtNum(est.totalKcal)} קלוריות • ${startTime}–${endTime})`);
+            const tb = document.querySelector(`[data-tab="${goTab || 'workouts'}"]`);
+            if (tb) tb.click();
+          },
+          onCancelDiscard: () => {
+            window._jimmyConfirmCancel('לבטל את אימון הכוח בלי לשמור?', () => {
+              cleanupLs();
+              const ovS = document.getElementById('lsSummaryOverlay');
+              if (ovS) ovS.classList.remove('open');
+              showToast('אימון הכוח בוטל');
+            });
+          }
         };
-        currentIndex = targetIdx;
-        saveDays();
-        cleanupLs();
-        if (typeof render === 'function') render();
-        if (typeof renderLifts === 'function') renderLifts();
         if (typeof window.openWorkoutSummaryAi === 'function') window.openWorkoutSummaryAi(_sumSnap);
-        showToast(`💪 אימון הכוח נשמר (~${fmtNum(est.totalKcal)} קלוריות • ${startTime}–${endTime})`);
       });
 
       // Restore active Live Strength session on reload
       try {
         const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-        if (saved && saved.startTs && Array.isArray(saved.muscles)) {
+        if (saved && Array.isArray(saved.muscles) && (saved.startTs || saved.started === false)) {
+          if (saved.startTs && saved.started === undefined) saved.started = true;
           lsState = saved;
           if (activePill) {
             activePill.classList.add('show');
@@ -17707,8 +18146,112 @@ actions.appendChild(delBtn);
       const sumDoneBtn = document.getElementById('lsSumDoneBtn');
       const sumGoLiftsBtn = document.getElementById('lsSumGoLiftsBtn');
 
+      const sumCancelBtn = document.getElementById('lsSumCancelBtn');
+      const sumWoltRow = document.getElementById('lsSumWoltRow');
+      let activeSumSnap = null;
+      let activeSumRating = 0;
+
+      const syncSumWoltUi = () => {
+        if (!sumWoltRow) return;
+        sumWoltRow.querySelectorAll('.lws-emoji-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.rate) === activeSumRating);
+        });
+      };
+      if (sumWoltRow) {
+        sumWoltRow.querySelectorAll('.lws-emoji-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            activeSumRating = Number(b.dataset.rate) || 0;
+            syncSumWoltUi();
+          });
+        });
+      }
+
+      const renderLsHrGraph = (series, startTs, avgHrFallback, maxHrFallback, minHrFallback) => {
+        const svg = document.getElementById('lsSumHrSvg');
+        const wrap = document.getElementById('lsSumChartWrap');
+        const ttTime = document.getElementById('lsSumTtTime');
+        const ttBpm = document.getElementById('lsSumTtBpm');
+        const avgBig = document.getElementById('lsSumHrAvgBig');
+        const avgSm = document.getElementById('lsSumHrAvgSmall');
+        const minEl = document.getElementById('lsSumHrMin');
+        const maxEl = document.getElementById('lsSumHrMax');
+        if (!svg) return;
+        const pts = (Array.isArray(series) ? series : []).filter((p) => Array.isArray(p) && p.length >= 2 && Number(p[1]) > 25 && Number(p[1]) < 250);
+        if (pts.length < 2) {
+          svg.innerHTML = '<text x="180" y="76" text-anchor="middle" fill="#64748b" font-size="12" font-family="Heebo,sans-serif">לא נאספו מספיק דגימות דופק לגרף באימון זה</text>';
+          if (avgBig) avgBig.textContent = avgHrFallback > 0 ? String(avgHrFallback) : '--';
+          if (avgSm) avgSm.textContent = avgHrFallback > 0 ? String(avgHrFallback) : '--';
+          if (minEl) minEl.textContent = minHrFallback > 0 ? String(minHrFallback) : '--';
+          if (maxEl) maxEl.textContent = maxHrFallback > 0 ? String(maxHrFallback) : '--';
+          if (ttTime) ttTime.textContent = 'אין נתוני גרף';
+          if (ttBpm) ttBpm.textContent = '-- BPM';
+          return;
+        }
+        const bpms = pts.map((p) => Number(p[1]));
+        const minV = Math.min(...bpms), maxV = Math.max(...bpms);
+        const avgV = avgHrFallback > 0 ? avgHrFallback : Math.round(bpms.reduce((a, b) => a + b, 0) / bpms.length);
+        if (avgBig) avgBig.textContent = String(avgV);
+        if (avgSm) avgSm.textContent = String(avgV);
+        if (minEl) minEl.textContent = String(minV);
+        if (maxEl) maxEl.textContent = String(maxV);
+
+        const t0 = Number(pts[0][0]) || startTs || Date.now();
+        const t1 = Math.max(t0 + 1000, Number(pts[pts.length - 1][0]) || (t0 + 60000));
+        const yMin = Math.max(40, Math.floor((minV - 8) / 10) * 10);
+        const yMax = Math.min(220, Math.ceil((maxV + 8) / 10) * 10);
+        const W = 360, H = 145, padL = 32, padR = 10, padT = 14, padB = 24;
+        const xOf = (t) => padL + ((t - t0) / (t1 - t0)) * (W - padL - padR);
+        const yOf = (b) => padT + (1 - (b - yMin) / Math.max(10, yMax - yMin)) * (H - padT - padB);
+        const coords = pts.map((p) => ({ x: xOf(Number(p[0])), y: yOf(Number(p[1])), t: Number(p[0]), b: Number(p[1]) }));
+        const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+        const areaD = `${lineD} L${coords[coords.length - 1].x.toFixed(1)},${H - padB} L${coords[0].x.toFixed(1)},${H - padB} Z`;
+        const fmtSec = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+        const midY = Math.round((yMin + yMax) / 2);
+        svg.innerHTML = `
+          <defs><linearGradient id="lsHrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f43f5e" stop-opacity="0.45"/><stop offset="100%" stop-color="#f43f5e" stop-opacity="0.02"/></linearGradient></defs>
+          <line x1="${padL}" y1="${yOf(yMax)}" x2="${W - padR}" y2="${yOf(yMax)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3,3"/>
+          <line x1="${padL}" y1="${yOf(midY)}" x2="${W - padR}" y2="${yOf(midY)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3,3"/>
+          <line x1="${padL}" y1="${yOf(yMin)}" x2="${W - padR}" y2="${yOf(yMin)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3,3"/>
+          <text x="${padL - 5}" y="${yOf(yMax) + 4}" text-anchor="end" fill="#64748b" font-size="9">${yMax}</text>
+          <text x="${padL - 5}" y="${yOf(midY) + 4}" text-anchor="end" fill="#64748b" font-size="9">${midY}</text>
+          <text x="${padL - 5}" y="${yOf(yMin) + 4}" text-anchor="end" fill="#64748b" font-size="9">${yMin}</text>
+          <text x="${padL}" y="${H - 6}" text-anchor="start" fill="#64748b" font-size="9">00:00</text>
+          <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="#64748b" font-size="9">${fmtSec((t1 - t0) / 1000)}</text>
+          <path d="${areaD}" fill="url(#lsHrG)"/>
+          <path d="${lineD}" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <line id="lsCurL" x1="-10" y1="${padT}" x2="-10" y2="${H - padB}" stroke="#5eead4" stroke-width="1.3" stroke-dasharray="3,2" opacity="0"/>
+          <circle id="lsCurD" cx="-10" cy="-10" r="4.5" fill="#2dd4bf" stroke="#0f172a" stroke-width="1.8" opacity="0"/>
+        `;
+        const curL = svg.querySelector('#lsCurL');
+        const curD = svg.querySelector('#lsCurD');
+        const pickAt = (clientX) => {
+          const rect = svg.getBoundingClientRect();
+          if (!rect.width) return;
+          const sx = ((clientX - rect.left) / rect.width) * W;
+          let best = coords[0], bestD = Infinity;
+          for (const c of coords) { const d = Math.abs(c.x - sx); if (d < bestD) { bestD = d; best = c; } }
+          if (curL) { curL.setAttribute('x1', best.x); curL.setAttribute('x2', best.x); curL.setAttribute('opacity', '1'); }
+          if (curD) { curD.setAttribute('cx', best.x); curD.setAttribute('cy', best.y); curD.setAttribute('opacity', '1'); }
+          if (ttTime) ttTime.textContent = `דקה ${fmtSec((best.t - t0) / 1000)}`;
+          if (ttBpm) ttBpm.textContent = `${best.b} BPM`;
+        };
+        if (wrap) {
+          wrap.ontouchstart = (e) => { if (e.touches[0]) { pickAt(e.touches[0].clientX); if (e.cancelable) e.preventDefault(); } };
+          wrap.ontouchmove = (e) => { if (e.touches[0]) { pickAt(e.touches[0].clientX); if (e.cancelable) e.preventDefault(); } };
+          wrap.onmousemove = (e) => { if (e.buttons & 1) pickAt(e.clientX); };
+          wrap.onclick = (e) => pickAt(e.clientX);
+        }
+        const last = coords[coords.length - 1];
+        if (ttTime) ttTime.textContent = `דקה ${fmtSec((last.t - t0) / 1000)}`;
+        if (ttBpm) ttBpm.textContent = `${last.b} BPM`;
+      };
+
       const closeSum = (goTab) => {
         if (sumOv) sumOv.classList.remove('open');
+        if (activeSumSnap && activeSumSnap.mode === 'live_review' && !goTab) {
+          // Returning to live workout without saving
+          return;
+        }
         const lo = document.getElementById('lsLiveOverlay');
         if (lo) { lo.classList.remove('open'); lo.classList.remove('kb-open'); }
         const so = document.getElementById('lsSelectOverlay');
@@ -17721,12 +18264,82 @@ actions.appendChild(delBtn);
         }
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
       };
-      if (sumCloseBtn) sumCloseBtn.addEventListener('click', () => closeSum('workouts'));
-      if (sumDoneBtn) sumDoneBtn.addEventListener('click', () => closeSum('workouts'));
-      if (sumGoLiftsBtn) sumGoLiftsBtn.addEventListener('click', () => closeSum('lifts'));
+      if (sumCloseBtn) sumCloseBtn.addEventListener('click', () => {
+        if (activeSumSnap && activeSumSnap.mode === 'live_review') {
+          if (sumOv) sumOv.classList.remove('open');
+        } else {
+          closeSum('workouts');
+        }
+      });
+      if (sumDoneBtn) sumDoneBtn.addEventListener('click', () => {
+        if (activeSumSnap && typeof activeSumSnap.onConfirmSave === 'function') {
+          if (sumOv) sumOv.classList.remove('open');
+          activeSumSnap.onConfirmSave(activeSumRating, 'workouts');
+          activeSumSnap = null;
+          return;
+        }
+        closeSum('workouts');
+      });
+      if (sumGoLiftsBtn) sumGoLiftsBtn.addEventListener('click', () => {
+        if (activeSumSnap && typeof activeSumSnap.onConfirmSave === 'function') {
+          if (sumOv) sumOv.classList.remove('open');
+          activeSumSnap.onConfirmSave(activeSumRating, 'lifts');
+          activeSumSnap = null;
+          return;
+        }
+        closeSum('lifts');
+      });
+      if (sumCancelBtn) sumCancelBtn.addEventListener('click', () => {
+        if (activeSumSnap && typeof activeSumSnap.onCancelDiscard === 'function') {
+          activeSumSnap.onCancelDiscard();
+        } else if (sumOv) {
+          sumOv.classList.remove('open');
+        }
+      });
+
+      window._openSavedStrengthSummary = (dayIdx) => {
+        const d = days[dayIdx];
+        const s = d && d.workouts && d.workouts.strength;
+        if (!d || !s) return;
+        const minsMatch = String(s.total || '').match(/(\d+)/);
+        const est = s.estSnap || {
+          totalMins: minsMatch ? Number(minsMatch[1]) : 0,
+          totalKcal: Number(s.calories) || 0,
+          activeWorkSec: 0, activeRestSec: 0, doneSets: 0, totalSets: 0, restSource: 'timer'
+        };
+        window.openWorkoutSummaryAi({
+          mode: 'saved_edit',
+          dateIso: d.date,
+          startTime: s.startTime || '',
+          endTime: s.endTime || '',
+          startTs: s.startTs || 0,
+          muscles: s.muscles || [s.desc || 'אימון כוח'],
+          exercises: s.exercisesSnap || [],
+          est,
+          avgHr: Number(s.avgHr) || 0,
+          maxHr: Number(s.maxHr) || 0,
+          minHr: Number(s.minHr) || 0,
+          hrSamples: Array.isArray(s.hrSamples) ? s.hrSamples : [],
+          rating: Number(s.rating) || 0,
+          zone: Number(s.zone) || 0,
+          onConfirmSave: (newRating) => {
+            s.rating = Number(newRating) || 0;
+            saveDays();
+            if (typeof render === 'function') render();
+            if (typeof window._renderRecentRatings === 'function') window._renderRecentRatings();
+            showToast('✓ דירוג אימון הכוח עודכן');
+          }
+        });
+      };
 
       window.openWorkoutSummaryAi = async (snap) => {
         if (!sumOv || !snap) return;
+        activeSumSnap = snap;
+        activeSumRating = Number(snap.rating) || 0;
+        syncSumWoltUi();
+        if (sumCancelBtn) sumCancelBtn.style.display = snap.mode === 'live_review' ? 'inline-flex' : 'none';
+        if (sumDoneBtn) sumDoneBtn.textContent = snap.mode === 'saved_edit' ? '✓ שמור שינויים' : '✓ שמור אימון';
+        renderLsHrGraph(snap.hrSamples || [], snap.startTs || Date.now(), snap.avgHr || 0, snap.maxHr || 0, snap.minHr || 0);
         sumMeta.textContent = `${fmtDateHe(snap.dateIso)} • ${snap.startTime}–${snap.endTime} • ${snap.muscles.join(' + ')}`;
         const _fd = window._lsFmtDurShort || ((s) => `${Math.max(0, Math.round(s/60))} דק'`);
         const _restLbl = snap.est.restSource === 'timer' ? 'נמדד בטיימר מנוחה' : (snap.est.restSource === 'derived' ? 'נגזר מזמן האימון' : 'הערכה פיזיקלית');
@@ -22820,6 +23433,412 @@ actions.appendChild(delBtn);
         if (wTab) wTab.click();
         showToast(`✅ האימון נשמר (${fmtNum(r.kcal)} קלוריות)`);
       });
+    })();
+  </script>
+
+
+  <!-- === v65: Native Safe-Area Framing, Boiler Rotary Rest Dial, Half-Level Rest Connectors, Green Completed Rows & Metrics Emoji Rating History === -->
+  <style id="gymyV65Styles">
+    /* 1. Native Android Edge-to-Edge Safe Framing (zero Java risk) */
+    html.is-native-android body {
+      padding-top: max(env(safe-area-inset-top, 0px), 34px) !important;
+      padding-bottom: max(env(safe-area-inset-bottom, 0px), 52px) !important;
+    }
+    html.is-native-android .lw-screen,
+    html.is-native-android .ls-screen,
+    html.is-native-android .ls-sum-overlay,
+    html.is-native-android #lwSummaryOverlay,
+    html.is-native-android #kpiDrillOverlay,
+    html.is-native-android #aiCalOverlay {
+      padding-top: max(env(safe-area-inset-top, 0px), 34px) !important;
+      padding-bottom: max(env(safe-area-inset-bottom, 0px), 52px) !important;
+      box-sizing: border-box !important;
+    }
+    html.is-native-android .ls-foot,
+    html.is-native-android .lw-foot {
+      padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px) !important;
+    }
+
+    /* 2. Strength Manual Start Button */
+    .ls-start-mini {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 6px 12px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+      color: #042f2e; font-family: inherit; font-size: 0.78rem; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+      box-shadow: 0 0 16px rgba(20, 184, 166, 0.45);
+      animation: lsStartPulse 1.8s infinite;
+    }
+    @keyframes lsStartPulse {
+      0%, 100% { box-shadow: 0 0 12px rgba(20, 184, 166, 0.4); }
+      50% { box-shadow: 0 0 22px rgba(45, 212, 191, 0.75); }
+    }
+
+    /* 3. Always-Visible Boiler-Style Circular Rest Dial */
+    .ls-dial-dock {
+      background: linear-gradient(155deg, rgba(15, 23, 42, 0.92), rgba(10, 22, 34, 0.96));
+      border: 1px solid rgba(45, 212, 191, 0.24);
+      border-radius: 16px;
+      padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 7px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .ls-dial-top {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .ls-dial-wrap {
+      position: relative; width: 118px; height: 118px; flex-shrink: 0;
+      touch-action: none; user-select: none; cursor: grab;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ls-dial-wrap:active { cursor: grabbing; }
+    .ls-dial-svg { display: block; overflow: visible; }
+    .ls-dial-power {
+      position: absolute; width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      background: radial-gradient(circle at 30% 30%, #16293a, #09131d);
+      color: #5eead4; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .ls-dial-power.running {
+      border-color: #fb7185; color: #fda4af;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.5);
+    }
+    .ls-dial-info {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+    }
+    .ls-dial-label {
+      font-size: 0.74rem; font-weight: 800; color: #cbd5e1;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .ls-dial-target-tag {
+      font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      background: rgba(45, 212, 191, 0.14); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.28);
+    }
+    .ls-dial-time {
+      font-size: 1.75rem; font-weight: 900; color: #f8fafc; letter-spacing: 0.5px; line-height: 1.1;
+      text-align: right;
+    }
+    .ls-dial-hint {
+      font-size: 0.66rem; color: #94a3b8; line-height: 1.3;
+    }
+    #lsRestQuickBtns {
+      display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
+    }
+    #lsRestQuickBtns::-webkit-scrollbar { display: none; }
+    #lsRestQuickBtns .ls-rest-btn {
+      flex-shrink: 0; padding: 5px 9px; font-size: 0.7rem; border-radius: 9px;
+    }
+    #lsRestQuickBtns .ls-rest-btn.reset {
+      border-color: rgba(244, 63, 94, 0.35); color: #fda4af;
+    }
+
+    /* 4. Half-Level Rest Connectors & Green Completed Rows */
+    .ls-set-row.done, .ls-set-row.done-full {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.10)) !important;
+      border: 1px solid rgba(52, 211, 153, 0.45) !important;
+      border-radius: 12px;
+      padding: 5px 6px;
+      transition: background 0.22s ease, border-color 0.22s ease;
+    }
+    .ls-set-row.done-full {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(5, 150, 105, 0.16)) !important;
+      border-color: rgba(52, 211, 153, 0.72) !important;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.16);
+    }
+    .ls-rest-half {
+      margin: 2px 12px 6px 12px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px dashed rgba(148, 163, 184, 0.26);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 0.72rem; color: #94a3b8;
+      transition: all 0.2s ease;
+    }
+    .ls-rest-half.next-ex {
+      border-color: rgba(45, 212, 191, 0.34);
+      background: rgba(13, 148, 136, 0.08);
+    }
+    .ls-rest-half.live-running {
+      border-style: solid;
+      border-color: #fb7185;
+      background: rgba(244, 63, 94, 0.12);
+      color: #fecdd3;
+    }
+    .ls-rest-half.done-full {
+      border-style: solid;
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+    .ls-rest-half-lbl { font-weight: 700; white-space: nowrap; }
+    .ls-rest-status { font-size: 0.65rem; font-weight: 800; color: #5eead4; margin-inline-start: auto; white-space: nowrap; }
+    .ls-rest-half.live-running .ls-rest-status { color: #fda4af; }
+    .ls-rest-half-ctrl { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .ls-rest-inp {
+      width: 52px; padding: 3px 6px; border-radius: 8px; text-align: center;
+      background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #f8fafc; font-family: inherit; font-size: 0.76rem; font-weight: 800;
+    }
+    .ls-rest-unit { font-size: 0.68rem; color: #94a3b8; }
+    .ls-rest-play-mini {
+      border: 1px solid rgba(45, 212, 191, 0.35); background: rgba(45, 212, 191, 0.12);
+      color: #5eead4; border-radius: 7px; padding: 2px 6px; font-size: 0.74rem; cursor: pointer;
+    }
+
+    /* 5. Metrics Tab: "האימונים האחרונים שלך" Emoji History Card */
+    .rw-hist-card {
+      margin-top: 14px;
+      background: linear-gradient(160deg, #0f172a 0%, #111c2d 100%);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      border-radius: 20px;
+      padding: 14px;
+      color: #f8fafc;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    }
+    .rw-hist-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .rw-hist-title { font-size: 0.98rem; font-weight: 900; color: #f8fafc; }
+    .rw-hist-sub { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+    .rw-hist-avg-badge {
+      padding: 5px 10px; border-radius: 12px;
+      background: rgba(45, 212, 191, 0.14); border: 1px solid rgba(45, 212, 191, 0.3);
+      font-size: 0.85rem; font-weight: 900; color: #5eead4; white-space: nowrap;
+    }
+    .rw-hist-filters {
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+    }
+    .rw-hist-pills { display: flex; gap: 6px; }
+    .rw-pill {
+      flex: 1; padding: 6px 8px; border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.65);
+      color: #cbd5e1; font-family: inherit; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+    }
+    .rw-pill.active {
+      background: rgba(20, 184, 166, 0.22); border-color: #2dd4bf; color: #5eead4;
+    }
+    .rw-date-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .rw-date-row label {
+      display: flex; align-items: center; gap: 5px; font-size: 0.7rem; font-weight: 700; color: #94a3b8;
+      background: rgba(2, 6, 23, 0.45); border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px; padding: 4px 8px;
+    }
+    .rw-date-row input[type="date"] {
+      flex: 1; min-width: 0; background: transparent; border: none; color: #f8fafc;
+      font-family: inherit; font-size: 0.72rem; font-weight: 700; color-scheme: dark;
+    }
+    .rw-chart-box {
+      background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 14px; padding: 8px 8px 4px; margin-bottom: 10px;
+    }
+    .rw-chart-tt {
+      font-size: 0.72rem; font-weight: 800; color: #5eead4; margin-bottom: 4px;
+      min-height: 18px; text-align: center;
+    }
+    .rw-list {
+      display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto;
+    }
+    .rw-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 12px;
+      background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.76rem;
+    }
+    .rw-item-em { font-size: 1.25rem; flex-shrink: 0; }
+  </style>
+  <script>
+    (function initGymyV65Features() {
+      // 1. Native Android safe-area class
+      try {
+        if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+          document.documentElement.classList.add('is-native-android');
+        }
+      } catch (e) {}
+
+      // 2. Prevent 1-second red flash on watch button when reopening with a saved watch
+      const applyNeutralWatchInit = () => {
+        try {
+          if (!localStorage.getItem('gymy_saved_watch_v1')) return;
+          ['lwHrConnectBtn', 'lsHrConnectBtn'].forEach((id) => {
+            const b = document.getElementById(id);
+            if (b && b.textContent.trim() === 'הוסף שעון') {
+              b.textContent = 'מתחבר...';
+            }
+          });
+          ['lwHrStatus', 'lsHrStatus'].forEach((id) => {
+            const s = document.getElementById(id);
+            if (s && s.textContent.includes('לא מחובר')) {
+              s.textContent = 'בודק חיבור שעון...';
+            }
+          });
+        } catch (e) {}
+      };
+      applyNeutralWatchInit();
+      ['liveWorkoutOverlay', 'lsLiveOverlay'].forEach((ovId) => {
+        const el = document.getElementById(ovId);
+        if (!el) return;
+        new MutationObserver(() => {
+          if (el.classList.contains('open')) applyNeutralWatchInit();
+        }).observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+
+      // 3. Metrics Tab: "האימונים האחרונים שלך" Permanent Emoji Rating History Chart
+      const EMOJIS = ['', '😫', '😕', '😐', '😊', '🤩'];
+      const LABELS = ['', 'קשוח מדי', 'ככה ככה', 'סבבה', 'מעולה!', 'אש! 🔥'];
+      const COLORS = ['', '#ef4444', '#f97316', '#eab308', '#2dd4bf', '#a855f7'];
+      let rwMode = '14';
+      const fromInp = document.getElementById('rwDateFrom');
+      const toInp = document.getElementById('rwDateTo');
+
+      const getAllRatedWorkouts = () => {
+        const list = [];
+        const src = (typeof days !== 'undefined' && Array.isArray(days)) ? days : [];
+        src.forEach((d) => {
+          if (!d || !d.date || !d.workouts) return;
+          const w = d.workouts;
+          const pushIt = (slot, icon, obj, fallbackName) => {
+            if (!obj) return;
+            const r = Number(obj.rating) || 0;
+            if (r < 1 || r > 5) return;
+            list.push({
+              date: d.date,
+              slot,
+              icon,
+              title: obj.desc || fallbackName,
+              rating: r,
+              cal: Number(obj.calories) || 0,
+              avgHr: Number(obj.avgHr) || 0
+            });
+          };
+          pushIt('cardio1', '🏃', w.cardio1, 'אירובי');
+          pushIt('cardio2', '🏃', w.cardio2, 'אירובי ערב');
+          pushIt('strength', '💪', w.strength, 'אימון כוח');
+        });
+        return list.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      };
+
+      const renderRecentRatings = () => {
+        const svg = document.getElementById('rwRatingsSvg');
+        const listEl = document.getElementById('rwRatingsList');
+        const subEl = document.getElementById('rwRatingsSub');
+        const avgBadge = document.getElementById('rwRatingsAvgBadge');
+        const ttEl = document.getElementById('rwChartTt');
+        if (!svg || !listEl) return;
+
+        const all = getAllRatedWorkouts();
+        const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
+        let fromIso = '', toIso = todayIso;
+
+        if (rwMode === 'custom') {
+          fromIso = (fromInp && fromInp.value) || '';
+          toIso = (toInp && toInp.value) || todayIso;
+        } else if (rwMode === '14' || rwMode === '30') {
+          const dt = new Date(todayIso + 'T12:00:00');
+          dt.setDate(dt.getDate() - (Number(rwMode) - 1));
+          fromIso = dt.toISOString().slice(0, 10);
+          if (fromInp) fromInp.value = fromIso;
+          if (toInp) toInp.value = toIso;
+        } else {
+          fromIso = '';
+          toIso = '';
+          if (fromInp) fromInp.value = all[0] ? all[0].date : '';
+          if (toInp) toInp.value = todayIso;
+        }
+
+        const filtered = all.filter((x) => (!fromIso || x.date >= fromIso) && (!toIso || x.date <= toIso));
+        if (subEl) {
+          const rangeLbl = rwMode === '14' ? '14 ימים אחרונים' : (rwMode === '30' ? '30 ימים אחרונים' : (rwMode === 'all' ? 'כל ההיסטוריה' : `${fromIso || '...'} עד ${toIso || '...'}`));
+          subEl.textContent = `${filtered.length} אימונים מדורגים • ${rangeLbl} (סה"כ בהיסטוריה: ${all.length})`;
+        }
+
+        if (filtered.length === 0) {
+          if (avgBadge) avgBadge.textContent = '—';
+          svg.innerHTML = '<text x="180" y="92" text-anchor="middle" fill="#64748b" font-size="12" font-family="Heebo,sans-serif">דרג אימונים בסמיילי בסיום כדי לראות כאן מגמה</text>';
+          listEl.innerHTML = '';
+          return;
+        }
+
+        const avgVal = filtered.reduce((s, x) => s + x.rating, 0) / filtered.length;
+        const avgRound = Math.max(1, Math.min(5, Math.round(avgVal)));
+        if (avgBadge) avgBadge.textContent = `${EMOJIS[avgRound]} ${avgVal.toFixed(1)}`;
+
+        const W = 360, H = 175, padL = 34, padR = 16, padT = 18, padB = 26;
+        const yOf = (r) => padT + ((5 - r) / 4) * (H - padT - padB);
+        const xOf = (i) => filtered.length === 1 ? (padL + W - padR) / 2 : padL + (i / (filtered.length - 1)) * (W - padL - padR);
+
+        let grid = '';
+        for (let r = 1; r <= 5; r++) {
+          const y = yOf(r);
+          grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3,3"/>`;
+          grid += `<text x="16" y="${y + 5}" text-anchor="middle" font-size="13">${EMOJIS[r]}</text>`;
+        }
+        const pts = filtered.map((it, i) => ({ x: xOf(i), y: yOf(it.rating), it }));
+        const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const dots = pts.map((p, i) => `
+          <g class="rw-pt" data-idx="${i}" style="cursor:pointer;">
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="${COLORS[p.it.rating]}" fill-opacity="0.22" stroke="${COLORS[p.it.rating]}" stroke-width="1.5"/>
+            <text x="${p.x.toFixed(1)}" y="${(p.y + 4.5).toFixed(1)}" text-anchor="middle" font-size="12">${EMOJIS[p.it.rating]}</text>
+          </g>
+        `).join('');
+
+        const firstD = filtered[0].date.slice(5).split('-').reverse().join('/');
+        const lastD = filtered[filtered.length - 1].date.slice(5).split('-').reverse().join('/');
+        svg.innerHTML = `${grid}<path d="${lineD}" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-opacity="0.65" stroke-linejoin="round"/>${dots}
+          <text x="${padL}" y="${H - 6}" text-anchor="start" fill="#64748b" font-size="9">${firstD}</text>
+          <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="#64748b" font-size="9">${lastD}</text>`;
+
+        svg.querySelectorAll('.rw-pt').forEach((g) => {
+          g.addEventListener('click', () => {
+            const it = filtered[Number(g.dataset.idx)];
+            if (!it || !ttEl) return;
+            const dStr = it.date.split('-').reverse().join('/');
+            ttEl.textContent = `${EMOJIS[it.rating]} ${LABELS[it.rating]} • ${dStr} • ${it.icon} ${it.cal} קלוריות${it.avgHr ? ` • ❤️ ${it.avgHr}` : ''}`;
+          });
+        });
+
+        listEl.innerHTML = [...filtered].reverse().map((it) => {
+          const dStr = it.date.split('-').reverse().join('/');
+          return `<div class="rw-item">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.icon} ${escapeHtml(it.title)}</div>
+              <div style="font-size:0.68rem;color:#94a3b8;margin-top:2px;">${dStr} • ${it.cal} קלוריות${it.avgHr ? ` • ❤️ ${it.avgHr} BPM` : ''} • ${LABELS[it.rating]}</div>
+            </div>
+            <div class="rw-item-em">${EMOJIS[it.rating]}</div>
+          </div>`;
+        }).join('');
+      };
+
+      document.querySelectorAll('#rwRangePills .rw-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          rwMode = btn.dataset.rwdays || '14';
+          document.querySelectorAll('#rwRangePills .rw-pill').forEach((b) => b.classList.toggle('active', b === btn));
+          renderRecentRatings();
+        });
+      });
+      [fromInp, toInp].forEach((inp) => {
+        if (!inp) return;
+        inp.addEventListener('change', () => {
+          rwMode = 'custom';
+          document.querySelectorAll('#rwRangePills .rw-pill').forEach((b) => b.classList.remove('active'));
+          renderRecentRatings();
+        });
+      });
+
+      window._renderRecentRatings = renderRecentRatings;
+      const origHud = window.renderMetricsHud;
+      if (typeof origHud === 'function') {
+        window.renderMetricsHud = function () {
+          const res = origHud.apply(this, arguments);
+          try { renderRecentRatings(); } catch (e) {}
+          return res;
+        };
+      }
+      setTimeout(renderRecentRatings, 450);
     })();
   </script>
 
