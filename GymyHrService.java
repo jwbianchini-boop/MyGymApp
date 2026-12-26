@@ -130,11 +130,79 @@ public class GymyHrService extends Service {
     }
 
     private BluetoothGatt gatt = null;
+    private volatile boolean isConnecting = false;
     private long lastNotifMs = 0L;
     private boolean shouldStayConnected = false;
     private volatile String workoutTitle = "";
     private volatile long workoutStartMs = 0L;
     private volatile int workoutKcal = 0;
+
+    // Native persistent workout HR session (survives app swipe-away!)
+    private long sessStartMs = 0L;
+    private long sessSum = 0L;
+    private int sessCount = 0;
+    private int sessMin = 0;
+    private int sessMax = 0;
+    private long sessLastSampleMs = 0L;
+    private long sessLastDiskMs = 0L;
+    private final java.util.ArrayList<long[]> sessSamples = new java.util.ArrayList<>();
+
+    private void resetWorkoutSession(long newStartMs) {
+        sessStartMs = newStartMs;
+        sessSum = 0L;
+        sessCount = 0;
+        sessMin = 0;
+        sessMax = 0;
+        sessLastSampleMs = 0L;
+        sessLastDiskMs = 0L;
+        sessSamples.clear();
+        persistWorkoutSession(true);
+    }
+
+    private void recordWorkoutBpm(int bpm, long nowMs) {
+        String wl = (workoutTitle != null) ? workoutTitle.trim() : "";
+        if (wl.isEmpty() || wl.contains("מושהה") || workoutStartMs <= 0L) return;
+        if (sessStartMs <= 0L) sessStartMs = workoutStartMs;
+        sessSum += bpm;
+        sessCount++;
+        if (sessMin == 0 || bpm < sessMin) sessMin = bpm;
+        if (bpm > sessMax) sessMax = bpm;
+        if (sessSamples.isEmpty() || (nowMs - sessLastSampleMs) >= 5000L) {
+            if (sessSamples.size() < 1440) {
+                sessSamples.add(new long[]{nowMs, bpm});
+            }
+            sessLastSampleMs = nowMs;
+        }
+        persistWorkoutSession(false);
+    }
+
+    private void persistWorkoutSession(boolean force) {
+        long now = System.currentTimeMillis();
+        if (!force && (now - sessLastDiskMs) < 4000L) return;
+        sessLastDiskMs = now;
+        try {
+            int avg = sessCount > 0 ? Math.round((float) sessSum / (float) sessCount) : 0;
+            StringBuilder sb = new StringBuilder(1024);
+            sb.append("{"startMs":").append(sessStartMs)
+              .append(","sum":").append(sessSum)
+              .append(","count":").append(sessCount)
+              .append(","avg":").append(avg)
+              .append(","min":").append(sessMin)
+              .append(","max":").append(sessMax)
+              .append(","samples":[");
+            for (int i = 0; i < sessSamples.size(); i++) {
+                long[] pt = sessSamples.get(i);
+                if (i > 0) sb.append(',');
+                sb.append('[').append(pt[0]).append(',').append(pt[1]).append(']');
+            }
+            sb.append("]}");
+            File f = new File(getFilesDir(), "hr_workout_session.json");
+            FileOutputStream fos = new FileOutputStream(f, false);
+            fos.write(sb.toString().getBytes("UTF-8"));
+            fos.flush();
+            fos.close();
+        } catch (Exception ignored) {}
+    }
     private int reconnectAttempts = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable reconnectRunnable = new Runnable() {
@@ -301,12 +369,14 @@ public class GymyHrService extends Service {
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 isConnected = true;
+                isConnecting = false;
                 reconnectAttempts = 0;
                 handler.removeCallbacks(reconnectRunnable);
                 refreshNotif(true);
                 try { g.discoverServices(); } catch (Exception ignored) {}
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 isConnected = false;
+                isConnecting = false;
                 latestBpm = 0;
                 lastUpdateMs = 0L;
                 refreshNotif(true);
@@ -354,9 +424,12 @@ public class GymyHrService extends Service {
             }
             if (bpm > 25 && bpm < 250) {
                 isConnected = true;
+                isConnecting = false;
                 reconnectAttempts = 0;
                 latestBpm = bpm;
-                lastUpdateMs = System.currentTimeMillis();
+                long nowMs = System.currentTimeMillis();
+                lastUpdateMs = nowMs;
+                recordWorkoutBpm(bpm, nowMs);
                 refreshNotif(false);
             }
         }
@@ -381,11 +454,13 @@ public class GymyHrService extends Service {
         if (addr == null || addr.trim().isEmpty()) return;
         String clean = addr.trim();
         shouldStayConnected = true;
-        if (gatt != null && clean.equalsIgnoreCase(latestDeviceAddress) && isConnected) {
+        if (gatt != null && clean.equalsIgnoreCase(latestDeviceAddress) && (isConnected || isConnecting)) {
+            publishLiveState();
             return;
         }
         closeGatt();
         latestDeviceAddress = clean;
+        isConnecting = true;
         try {
             BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
             BluetoothAdapter adapter = bm != null ? bm.getAdapter() : BluetoothAdapter.getDefaultAdapter();
@@ -406,6 +481,7 @@ public class GymyHrService extends Service {
 
     @SuppressLint("MissingPermission")
     private void closeGatt() {
+        isConnecting = false;
         if (gatt != null) {
             try { gatt.disconnect(); } catch (Exception ignored) {}
             try { gatt.close(); } catch (Exception ignored) {}
@@ -446,6 +522,7 @@ public class GymyHrService extends Service {
             int b = intent.getIntExtra(EXTRA_BPM, 0);
             String wt = intent.getStringExtra(EXTRA_WORKOUT_TITLE);
             if ("__IDLE__".equals(wt)) {
+                persistWorkoutSession(true);
                 workoutTitle = "";
                 workoutStartMs = 0L;
                 workoutKcal = 0;
@@ -453,7 +530,12 @@ public class GymyHrService extends Service {
                 workoutTitle = wt.trim();
             }
             long sms = intent.getLongExtra(EXTRA_START_MS, 0L);
-            if (sms > 0L) workoutStartMs = sms;
+            if (sms > 0L) {
+                workoutStartMs = sms;
+                if (sessStartMs == 0L || Math.abs(sms - sessStartMs) > 60000L) {
+                    resetWorkoutSession(sms);
+                }
+            }
             int wk = intent.getIntExtra(EXTRA_KCAL, -1);
             if (wk >= 0) workoutKcal = wk;
             if (b > 0) latestBpm = b;

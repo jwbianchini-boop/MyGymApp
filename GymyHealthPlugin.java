@@ -60,6 +60,41 @@ public class GymyHealthPlugin extends Plugin {
     public void load() {
         super.load();
         try {
+            final android.app.Activity act = getActivity();
+            if (act != null && act.getWindow() != null) {
+                act.runOnUiThread(() -> {
+                    try {
+                        android.view.Window w = act.getWindow();
+                        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, true);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            w.setStatusBarColor(android.graphics.Color.parseColor("#0b1120"));
+                            w.setNavigationBarColor(android.graphics.Color.parseColor("#0b1120"));
+                        }
+                        androidx.core.view.WindowInsetsControllerCompat ctrl =
+                            androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+                        if (ctrl != null) {
+                            ctrl.setAppearanceLightStatusBars(false);
+                            ctrl.setAppearanceLightNavigationBars(false);
+                        }
+                        android.view.View content = act.findViewById(android.R.id.content);
+                        if (content != null) {
+                            content.setBackgroundColor(android.graphics.Color.parseColor("#0b1120"));
+                            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                                androidx.core.graphics.Insets sys = insets.getInsets(
+                                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                                    | androidx.core.view.WindowInsetsCompat.Type.ime()
+                                );
+                                v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+                                return insets;
+                            });
+                            androidx.core.view.ViewCompat.requestApplyInsets(content);
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
+        try {
             hrReceiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context ctx, Intent it) {
@@ -1132,6 +1167,40 @@ public class GymyHealthPlugin extends Plugin {
         ret.put("deviceName", name != null ? name : "");
         ret.put("deviceAddress", addr != null ? addr : "");
         ret.put("lastUpdateMs", ts);
+        ret.put("ts", ts);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getWorkoutHrSession(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("startMs", 0L);
+        ret.put("sum", 0L);
+        ret.put("count", 0);
+        ret.put("avg", 0);
+        ret.put("min", 0);
+        ret.put("max", 0);
+        ret.put("samplesJson", "[]");
+        try {
+            File f = new File(getContext().getFilesDir(), "hr_workout_session.json");
+            if (f.exists() && f.length() > 2 && f.length() < 262144) {
+                FileInputStream fis = new FileInputStream(f);
+                byte[] buf = new byte[(int) f.length()];
+                int n = fis.read(buf);
+                fis.close();
+                if (n > 0) {
+                    JSONObject obj = new JSONObject(new String(buf, 0, n, "UTF-8"));
+                    ret.put("startMs", obj.optLong("startMs", 0L));
+                    ret.put("sum", obj.optLong("sum", 0L));
+                    ret.put("count", obj.optInt("count", 0));
+                    ret.put("avg", obj.optInt("avg", 0));
+                    ret.put("min", obj.optInt("min", 0));
+                    ret.put("max", obj.optInt("max", 0));
+                    org.json.JSONArray arr = obj.optJSONArray("samples");
+                    ret.put("samplesJson", arr != null ? arr.toString() : "[]");
+                }
+            }
+        } catch (Exception ignored) {}
         call.resolve(ret);
     }
 

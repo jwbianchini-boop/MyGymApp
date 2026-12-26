@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f766e" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10080,11 +10080,16 @@
       if (w.abs && (w.abs.desc || Number(w.abs.calories) > 0)) {
         items.push({ slot: 'abs', icon: '🔥', title: w.abs.desc || 'אימון בטן / ליבה', sub: w.abs.duration || '', cal: Number(w.abs.calories) || 0 });
       }
+      const _rEmojis = ['', '😫', '😕', '😐', '😊', '🤩'];
       if (w.cardio1 && (w.cardio1.desc || Number(w.cardio1.calories) > 0)) {
-        items.push({ slot: 'cardio1', icon: '🏃', title: w.cardio1.desc || 'אירובי בוקר', sub: w.cardio1.minutes ? `${w.cardio1.minutes} דק׳` : '', cal: Number(w.cardio1.calories) || 0 });
+        const em1 = _rEmojis[Number(w.cardio1.rating) || 0] || '';
+        const sub1 = [w.cardio1.minutes ? `${w.cardio1.minutes} דק׳` : '', w.cardio1.avgHr ? `❤️ ${w.cardio1.avgHr} BPM` : '', em1].filter(Boolean).join(' • ');
+        items.push({ slot: 'cardio1', icon: '🏃', title: w.cardio1.desc || 'אירובי בוקר', sub: sub1, cal: Number(w.cardio1.calories) || 0, raw: w.cardio1 });
       }
       if (w.cardio2 && (w.cardio2.desc || Number(w.cardio2.calories) > 0)) {
-        items.push({ slot: 'cardio2', icon: '🏃', title: w.cardio2.desc || 'אירובי ערב', sub: w.cardio2.minutes ? `${w.cardio2.minutes} דק׳` : '', cal: Number(w.cardio2.calories) || 0 });
+        const em2 = _rEmojis[Number(w.cardio2.rating) || 0] || '';
+        const sub2 = [w.cardio2.minutes ? `${w.cardio2.minutes} דק׳` : '', w.cardio2.avgHr ? `❤️ ${w.cardio2.avgHr} BPM` : '', em2].filter(Boolean).join(' • ');
+        items.push({ slot: 'cardio2', icon: '🏃', title: w.cardio2.desc || 'אירובי ערב', sub: sub2, cal: Number(w.cardio2.calories) || 0, raw: w.cardio2 });
       }
       if (w.steps && Number(w.steps.count) > 0) {
         items.push({ slot: 'steps', icon: '👟', title: `${fmtNum(w.steps.count)} צעדים`, sub: (Number(w.steps.ghostDeducted) > 0 ? `הליכה בלבד (נוכו ${fmtNum(w.steps.ghostDeducted)} צעדים בזמן אימון)` : 'הליכה יומית'), cal: Number(w.steps.calories) || 0 });
@@ -10127,6 +10132,20 @@
           showToast('השורה נמחקה');
         });
         right.appendChild(calSpan);
+        if (it.slot === 'cardio1' || it.slot === 'cardio2') {
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'icon-btn';
+          editBtn.style.cssText = 'padding:4px 7px; font-size:0.78rem; background:#eef2ff; border-color:#c7d2fe;';
+          editBtn.title = 'ערוך אימון וצפה בגרף דופק';
+          editBtn.textContent = '✏️';
+          editBtn.addEventListener('click', () => {
+            if (typeof window._openSavedCardioEditor === 'function') {
+              window._openSavedCardioEditor(currentIndex, it.slot);
+            }
+          });
+          right.appendChild(editBtn);
+        }
         right.appendChild(delBtn);
         row.appendChild(left);
         row.appendChild(right);
@@ -16383,7 +16402,7 @@ actions.appendChild(delBtn);
             rawKcal = Math.round(((vo2Net * wKg) / 200) * mins);
           }
         }
-        const netKcal = Math.round(rawKcal * 0.925);
+        const netKcal = lwState.act === 'elliptical' ? Math.round(rawKcal) : Math.round(rawKcal * 0.925);
         zone = (typeof hrToZone === 'function') ? hrToZone(hr) : 0;
         return { mins, netKcal, hr, zone, strides, wKg };
       };
@@ -16486,9 +16505,10 @@ actions.appendChild(delBtn);
         };
         ['lwElMins','lwElStrides','lwElRes','lwElInc','lwElHr','lwTmMins','lwTmSpeed','lwTmGrade','lwTmHr'].forEach((id) => {
           const el = document.getElementById(id);
-          if (el) el.value = '';
+          if (el) { el.value = ''; delete el.dataset.manualEdit; }
         });
         hrLiveBpm = 0; hrSum = 0; hrCount = 0; hrMax = 0;
+        window._gymyLiveHrSamples = [];
         renderHrUi();
         saveLwState();
         showLiveScreen();
@@ -16641,70 +16661,106 @@ actions.appendChild(delBtn);
 
       ['lwElMins','lwTmMins'].forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener('input', () => {
-          minsManuallyEdited = el.value.trim() !== '';
+        if (el) el.addEventListener('input', (ev) => {
+          if (ev && ev.isTrusted) {
+            minsManuallyEdited = el.value.trim() !== '';
+            if (lwState) lwState.minsManuallyEdited = minsManuallyEdited;
+          }
           if (lwState) { lwState.inputs = readInputs(); saveLwState(); }
           refreshPreview();
         });
       });
       ['lwElStrides','lwElRes','lwElInc','lwElHr','lwTmSpeed','lwTmGrade','lwTmHr'].forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener('input', () => {
+        if (el) el.addEventListener('input', (ev) => {
+          if ((id === 'lwElHr' || id === 'lwTmHr') && ev && ev.isTrusted) {
+            if (el.value.trim() === '') delete el.dataset.manualEdit;
+            else el.dataset.manualEdit = '1';
+          }
           if (lwState) { lwState.inputs = readInputs(); saveLwState(); }
           refreshPreview();
         });
       });
 
-      if (finishBtn) finishBtn.addEventListener('click', () => {
+      if (finishBtn) finishBtn.addEventListener('click', async () => {
         if (!lwState) return;
         const m = computeLiveMetrics();
         const endTime = nowHHMM();
         const startTime = lwState.startTime;
+        const startTs = Number(lwState.startTs) || Date.now();
+        const act = lwState.act;
         const dateIso = lwState.dateIso || ((typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().slice(0, 10));
-        const targetIdx = (typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(dateIso) : currentIndex;
-        const day = days[targetIdx];
-        if (!day) return;
-        if (!day.workouts) day.workouts = {};
-        if (!day.workouts.cardio1) day.workouts.cardio1 = { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, endTime: '' };
-        if (!day.workouts.cardio2) day.workouts.cardio2 = { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, startTime: '' };
+        const params = act === 'elliptical'
+          ? {
+              mins: m.mins,
+              strides: Number(document.getElementById('lwElStrides')?.value) || 0,
+              res: document.getElementById('lwElRes')?.value?.trim() || '',
+              inc: document.getElementById('lwElInc')?.value?.trim() || '',
+              hr: Number(document.getElementById('lwElHr')?.value) || 0
+            }
+          : {
+              mins: m.mins,
+              speed: document.getElementById('lwTmSpeed')?.value?.trim() || '',
+              grade: document.getElementById('lwTmGrade')?.value?.trim() || '',
+              hr: Number(document.getElementById('lwTmHr')?.value) || 0
+            };
 
-        let desc = '';
-        if (lwState.act === 'elliptical') {
-          const res = document.getElementById('lwElRes')?.value?.trim();
-          const inc = document.getElementById('lwElInc')?.value?.trim();
-          desc = `${m.mins} דק' אליפטי` +
-            (m.strides > 0 ? `, ${fmtNum(m.strides)} Strides` : '') +
-            (res ? `, התנגדות ${res}` : '') +
-            (inc ? `, שיפוע ${inc}` : '') +
-            (m.hr > 0 ? `, דופק ${m.hr}` : '') +
-            ` (${startTime}–${endTime})`;
-        } else {
-          const spd = document.getElementById('lwTmSpeed')?.value?.trim();
-          const grd = document.getElementById('lwTmGrade')?.value?.trim();
-          desc = `${m.mins} דק' הליכון` +
-            (spd ? `, מהירות ${spd} קמ״ש` : '') +
-            (grd ? `, שיפוע ${grd}%` : '') +
-            (m.hr > 0 ? `, דופק ${m.hr}` : '') +
-            ` (${startTime}–${endTime})`;
+        // Gather authoritative HR session from native :hrsvc (survives swipe-away!) + JS fallback
+        let hrSeries = Array.isArray(window._gymyLiveHrSamples) ? window._gymyLiveHrSamples.slice() : [];
+        let hrAvg = params.hr || 0, hrMaxVal = 0, hrMinVal = 0;
+        try {
+          const hc = window.Capacitor?.Plugins?.GymyHealth;
+          if (hc && typeof hc.getWorkoutHrSession === 'function') {
+            const sess = await hc.getWorkoutHrSession();
+            if (sess && Number(sess.count) > 0) {
+              if (Number(sess.avg) > 0 && !document.getElementById(act === 'elliptical' ? 'lwElHr' : 'lwTmHr')?.dataset?.manualEdit) {
+                hrAvg = Number(sess.avg);
+                params.hr = hrAvg;
+              }
+              hrMaxVal = Number(sess.max) || 0;
+              hrMinVal = Number(sess.min) || 0;
+              try {
+                const parsed = JSON.parse(sess.samplesJson || '[]');
+                if (Array.isArray(parsed) && parsed.length > hrSeries.length) hrSeries = parsed;
+              } catch (e) {}
+            }
+          }
+        } catch (e) {}
+        if (!hrAvg && window._jimmyBleHr && typeof window._jimmyBleHr.getStats === 'function') {
+          const st = window._jimmyBleHr.getStats();
+          if (st && st.count > 0) {
+            hrAvg = Math.round(st.sum / st.count);
+            params.hr = hrAvg;
+            if (!hrMaxVal) hrMaxVal = Number(st.max) || 0;
+          }
+        }
+        if (hrSeries.length > 0 && (!hrMinVal || !hrMaxVal)) {
+          const vals = hrSeries.map((pt) => Number(pt[1]) || 0).filter((v) => v >= 30);
+          if (vals.length) {
+            if (!hrMinVal) hrMinVal = Math.min(...vals);
+            if (!hrMaxVal) hrMaxVal = Math.max(...vals);
+            if (!hrAvg) { hrAvg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length); params.hr = hrAvg; }
+          }
         }
 
-        const c1Used = (Number(day.workouts.cardio1?.calories) || 0) > 0 || Boolean((day.workouts.cardio1?.desc || '').trim());
-        const slot = c1Used ? day.workouts.cardio2 : day.workouts.cardio1;
-        slot.desc = desc;
-        slot.minutes = m.mins;
-        slot.strides = lwState.act === 'elliptical' ? m.strides : 0;
-        slot.zone = m.zone;
-        slot.calories = m.netKcal;
-        slot.startTime = startTime;
-        slot.endTime = endTime;
-
-        currentIndex = targetIdx;
-        saveDays();
         endCleanup();
-        if (typeof render === 'function') render();
-        const wTab = document.querySelector('[data-tab="workouts"]');
-        if (wTab) wTab.click();
-        showToast(`✅ האימון נשמר (${fmtNum(m.netKcal)} קלוריות • ${startTime}–${endTime})`);
+        if (typeof window._openLwSummaryModal === 'function') {
+          window._openLwSummaryModal({
+            mode: 'new',
+            act,
+            dateIso,
+            startTime,
+            endTime,
+            startTs,
+            wKg: m.wKg,
+            params,
+            avgHr: hrAvg,
+            maxHr: hrMaxVal,
+            minHr: hrMinVal,
+            hrSeries,
+            rating: 0
+          });
+        }
       });
 
       // Restore active Live workout after reload/background kill
@@ -16713,7 +16769,12 @@ actions.appendChild(delBtn);
         if (saved && saved.startTs && saved.act) {
           lwState = saved;
           applyInputs(saved.inputs);
-          if (saved.inputs && saved.inputs.mins) minsManuallyEdited = true;
+          minsManuallyEdited = Boolean(saved.minsManuallyEdited);
+          if (!minsManuallyEdited) {
+            const liveMins = Math.floor(getElapsedMs() / 60000);
+            const minEl = document.getElementById(saved.act === 'elliptical' ? 'lwElMins' : 'lwTmMins');
+            if (minEl && liveMins >= 1) minEl.value = String(liveMins);
+          }
           if (saved.hrStats) {
             hrSum = Number(saved.hrStats.sum) || 0;
             hrCount = Number(saved.hrStats.count) || 0;
@@ -19071,7 +19132,7 @@ actions.appendChild(delBtn);
           const btn = document.getElementById(id);
           if (!btn) return;
           btn.classList.toggle('connected', nativeConnected);
-          btn.textContent = nativeConnected ? 'מחובר • נתק' : 'הוסף שעון';
+          const _wantLegacyTxt = nativeConnected ? 'מחובר ✓ • נתק' : 'הוסף שעון'; if (btn.textContent !== _wantLegacyTxt) btn.textContent = _wantLegacyTxt;
         });
         const lwHint = document.getElementById('lwHrHint');
         if (lwHint) lwHint.style.display = nativeConnected ? 'none' : 'block';
@@ -19710,7 +19771,7 @@ actions.appendChild(delBtn);
             const b = document.getElementById(id);
             if (b) {
               b.classList.toggle('connected', Boolean(connected));
-              b.textContent = connected ? 'מחובר ✓ • נתק' : 'הוסף שעון';
+              const _wantV147Txt = connected ? 'מחובר ✓ • נתק' : 'הוסף שעון'; if (b.textContent !== _wantV147Txt) b.textContent = _wantV147Txt;
             }
           });
           const statusMsg = connected
@@ -19743,12 +19804,12 @@ actions.appendChild(delBtn);
               const el = document.getElementById(id);
               if (el) el.textContent = String(bpm);
             });
-            // Keep average BPM input updated live during workout (and trigger preview/zone refresh)!
+            // Keep average BPM input updated live during workout unless manually edited!
             const effAvg = avg > 0 ? avg : bpm;
             if (effAvg >= 30 && effAvg <= 240) {
               ['lwElHr', 'lwTmHr'].forEach((id) => {
                 const inp = document.getElementById(id);
-                if (inp && document.activeElement !== inp && inp.value !== String(effAvg)) {
+                if (inp && inp.dataset.manualEdit !== '1' && document.activeElement !== inp && inp.value !== String(effAvg)) {
                   inp.value = String(effAvg);
                   inp.dispatchEvent(new Event('input', { bubbles: true }));
                 }
@@ -19789,13 +19850,30 @@ actions.appendChild(delBtn);
         };
 
         const connectById = async (it) => {
-          if (activeNativeDevId) {
-            await disconnectNativeHr();
-          }
           try {
             const hc = window.Capacitor?.Plugins?.GymyHealth;
             if (!hc || typeof hc.startHrService !== 'function') {
               throw new Error('שירות הדופק ברקע לא זמין');
+            }
+            // CRITICAL: Check if GymyHrService (:hrsvc) is ALREADY connected to this exact watch!
+            // Never tear down or reconnect a live background GATT connection on app reopen!
+            if (typeof hc.getLiveHrState === 'function') {
+              try {
+                const curSt = await hc.getLiveHrState();
+                const curTs = Number(curSt?.lastUpdateMs || curSt?.ts) || 0;
+                const sameDev = curSt && curSt.deviceAddress && it.deviceId && curSt.deviceAddress.toLowerCase() === it.deviceId.toLowerCase();
+                const freshNow = curSt && (Boolean(curSt.connected) || (curSt.bpm >= 30 && curTs > 0 && (Date.now() - curTs) < 15000));
+                if (sameDev && freshNow) {
+                  activeNativeDevId = curSt.deviceAddress;
+                  activeNativeName = curSt.deviceName || it.name || 'שעון דופק';
+                  if (curSt.bpm >= 30 && curSt.bpm <= 240) nativeLiveBpm = curSt.bpm;
+                  paintNativeConnected(true, nativeLiveBpm);
+                  return;
+                }
+              } catch (e) {}
+            }
+            if (activeNativeDevId && activeNativeDevId.toLowerCase() !== (it.deviceId || '').toLowerCase()) {
+              await disconnectNativeHr();
             }
             if (typeof showToast === 'function') showToast(`מתחבר אל ${it.name}...`);
             // Ensure Capacitor BLE does NOT hold a competing GATT socket — GymyHrService (:hrsvc) is the SOLE owner!
@@ -19842,29 +19920,58 @@ actions.appendChild(delBtn);
         };
 
         // Single-source-of-truth live poller reading directly from GymyHrService (:hrsvc) every 500ms
+        let _v147LastSessFetch = 0;
+        let _v147LastSamplePush = 0;
         const pollV147HrService = async () => {
           try {
             const hc = window.Capacitor?.Plugins?.GymyHealth;
             if (!hc || typeof hc.getLiveHrState !== 'function') return;
             const st = await hc.getLiveHrState();
             if (!st) return;
-            const stTs = Number(st.ts) || 0;
-            const hasFreshPacket = st.bpm > 0 && stTs > 0 && (Date.now() - stTs) < 12000;
-            const isLiveNow = Boolean(st.connected) && (stTs === 0 || (Date.now() - stTs) < 15000);
+            const stTs = Number(st.lastUpdateMs || st.ts) || 0;
+            const nowMs = Date.now();
+            const hasFreshPacket = st.bpm > 0 && stTs > 0 && (nowMs - stTs) < 12000;
+            const isLiveNow = Boolean(st.connected) && (stTs === 0 || (nowMs - stTs) < 15000);
             if (isLiveNow || hasFreshPacket) {
               if (st.deviceAddress) activeNativeDevId = st.deviceAddress;
               if (st.deviceName) activeNativeName = st.deviceName;
+              let syncedFromNativeSession = false;
+              const hasActiveLw = Boolean(localStorage.getItem('jimmy_live_workout_v1'));
+              if (hasActiveLw && typeof hc.getWorkoutHrSession === 'function' && (nowMs - _v147LastSessFetch) >= 1500) {
+                _v147LastSessFetch = nowMs;
+                try {
+                  const sess = await hc.getWorkoutHrSession();
+                  if (sess && Number(sess.count) > 0) {
+                    nativeHrSum = Number(sess.sum) || 0;
+                    nativeHrCount = Number(sess.count) || 0;
+                    nativeHrMax = Number(sess.max) || 0;
+                    syncedFromNativeSession = true;
+                    try {
+                      const arr = JSON.parse(sess.samplesJson || '[]');
+                      if (Array.isArray(arr) && arr.length > 0) window._gymyLiveHrSamples = arr;
+                    } catch (e) {}
+                  }
+                } catch (e) {}
+              }
               if (st.bpm >= 30 && st.bpm <= 240) {
                 nativeLiveBpm = st.bpm;
-                if (stTs > _v147LastTs || nativeHrCount === 0) {
+                if (!syncedFromNativeSession && (stTs > _v147LastTs || nativeHrCount === 0)) {
                   if (stTs > _v147LastTs) _v147LastTs = stTs;
                   nativeHrSum += st.bpm;
                   nativeHrCount += 1;
                   if (st.bpm > nativeHrMax) nativeHrMax = st.bpm;
-                  if (!_v147GotFirst) {
-                    _v147GotFirst = true;
-                    if (typeof showToast === 'function') showToast(`💓 דופק חי פעיל: ${st.bpm} BPM`);
+                }
+                if (hasActiveLw && (nowMs - _v147LastSamplePush) >= 5000) {
+                  _v147LastSamplePush = nowMs;
+                  if (!Array.isArray(window._gymyLiveHrSamples)) window._gymyLiveHrSamples = [];
+                  const lastPt = window._gymyLiveHrSamples[window._gymyLiveHrSamples.length - 1];
+                  if (!lastPt || (nowMs - lastPt[0]) >= 4500) {
+                    window._gymyLiveHrSamples.push([nowMs, st.bpm]);
                   }
+                }
+                if (!_v147GotFirst) {
+                  _v147GotFirst = true;
+                  if (typeof showToast === 'function') showToast(`💓 דופק חי פעיל: ${st.bpm} BPM`);
                 }
               }
               paintNativeConnected(true, nativeLiveBpm);
@@ -19994,10 +20101,11 @@ actions.appendChild(delBtn);
         });
         const lwOvForWatch = document.getElementById('liveWorkoutOverlay');
         if (lwOvForWatch) {
-          new MutationObserver(() => {
+          new MutationObserver(async () => {
             if (lwOvForWatch.classList.contains('open')) {
               paintRememberWatchUi();
               refreshLwBatteryRow();
+              await pollV147HrService();
               if (!activeNativeDevId) {
                 const saved = getSavedWatch();
                 if (saved && saved.deviceId && saved.autoConnect !== false) {
@@ -22238,5 +22346,482 @@ actions.appendChild(delBtn);
       updateBadge();
     })();
   </script>
+
+  <!-- v60: Post-Workout Summary, Editable Parameters, Draggable HR Graph & Wolt-Style 5-Emoji Rating -->
+  <style>
+    .lw-hr-btn, #lwHrConnectBtn, #lsHrConnectBtn { white-space: nowrap !important; flex-shrink: 0 !important; }
+    #lwSummaryOverlay {
+      position: fixed; inset: 0; z-index: 99980; display: none;
+      background: rgba(7, 11, 22, 0.84); backdrop-filter: blur(8px);
+      overflow-y: auto; padding: 14px 12px 28px; direction: rtl;
+    }
+    #lwSummaryOverlay.open { display: flex; align-items: flex-start; justify-content: center; }
+    .lws-card {
+      width: 100%; max-width: 440px; margin: auto;
+      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+      border: 1px solid rgba(94, 234, 212, 0.24); border-radius: 22px;
+      padding: 16px; color: #f8fafc; box-shadow: 0 22px 60px rgba(0,0,0,0.55);
+    }
+    .lws-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .lws-title { font-size: 1.08rem; font-weight: 900; color: #f8fafc; }
+    .lws-sub { font-size: 0.74rem; color: #94a3b8; margin-top: 2px; }
+    .lws-close {
+      width: 34px; height: 34px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 1rem; cursor: pointer;
+    }
+    .lws-hero {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+    }
+    .lws-hero-box {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 15px; padding: 10px 12px; text-align: center;
+    }
+    .lws-hero-val { font-size: 1.32rem; font-weight: 900; color: #5eead4; }
+    .lws-hero-lbl { font-size: 0.7rem; color: #94a3b8; margin-top: 2px; }
+    .lws-hr-box {
+      background: rgba(0,0,0,0.28); border: 1px solid rgba(244,63,94,0.25);
+      border-radius: 16px; padding: 11px; margin-bottom: 12px;
+    }
+    .lws-hr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .lws-hr-avg-pill {
+      display: inline-flex; align-items: baseline; gap: 5px;
+      background: rgba(244,63,94,0.16); border: 1px solid rgba(244,63,94,0.35);
+      border-radius: 12px; padding: 5px 10px;
+    }
+    .lws-hr-avg-num { font-size: 1.25rem; font-weight: 900; color: #fb7185; }
+    .lws-hr-tt {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,0.36);
+      font-size: 0.76rem; margin-bottom: 7px; color: #cbd5e1;
+    }
+    .lws-chart-wrap {
+      width: 100%; height: 158px; background: rgba(0,0,0,0.24);
+      border-radius: 12px; padding: 6px; touch-action: none;
+    }
+    .lws-hr-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; text-align: center;
+    }
+    .lws-hr-stat { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 6px 4px; }
+    .lws-params {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .lws-field { display: flex; flex-direction: column; gap: 4px; }
+    .lws-field label { font-size: 0.72rem; color: #94a3b8; font-weight: 700; }
+    .lws-field input {
+      width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 11px;
+      border: 1px solid rgba(255,255,255,0.15); background: rgba(15,23,42,0.85);
+      color: #f8fafc; font-size: 0.94rem; font-weight: 800; outline: none;
+    }
+    .lws-field input:focus { border-color: #2dd4bf; }
+    .lws-wolt {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px; padding: 12px 10px; margin-bottom: 14px; text-align: center;
+    }
+    .lws-wolt-q { font-size: 0.9rem; font-weight: 800; color: #f8fafc; margin-bottom: 10px; }
+    .lws-wolt-row { display: flex; justify-content: space-between; gap: 6px; }
+    .lws-emoji-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 8px 2px; border-radius: 14px; border: 2px solid transparent;
+      background: rgba(255,255,255,0.05); cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .lws-emoji-btn .em { font-size: 1.55rem; line-height: 1.1; }
+    .lws-emoji-btn .lb { font-size: 0.62rem; color: #94a3b8; font-weight: 700; }
+    .lws-emoji-btn.active {
+      transform: scale(1.09); border-color: #2dd4bf;
+      background: rgba(45, 212, 191, 0.18);
+    }
+    .lws-emoji-btn.active .lb { color: #5eead4; }
+    .lws-save-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+      color: #042f2e; font-size: 0.98rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(20,184,166,0.32);
+    }
+  </style>
+  <div id="lwSummaryOverlay" role="dialog" aria-modal="true" aria-label="סיכום אימון אירובי">
+    <div class="lws-card">
+      <div class="lws-head">
+        <div>
+          <div class="lws-title" id="lwsTitle">סיכום אימון • אליפטי</div>
+          <div class="lws-sub" id="lwsSub">--</div>
+        </div>
+        <button type="button" class="lws-close" id="lwsCloseBtn" aria-label="סגור">✕</button>
+      </div>
+      <div class="lws-hero">
+        <div class="lws-hero-box">
+          <div class="lws-hero-val" id="lwsKcalVal">0 קלוריות</div>
+          <div class="lws-hero-lbl">שריפה מחושבת (מתעדכן בעריכה)</div>
+        </div>
+        <div class="lws-hero-box">
+          <div class="lws-hero-val" id="lwsZoneVal" style="color:#fbbf24;">Zone —</div>
+          <div class="lws-hero-lbl" id="lwsWeightLbl">לפי משקל נוכחי</div>
+        </div>
+      </div>
+      <div class="lws-hr-box">
+        <div class="lws-hr-top">
+          <div style="font-size:0.84rem;font-weight:800;color:#f8fafc;">❤️ דופק לאורך האימון</div>
+          <div class="lws-hr-avg-pill">
+            <span style="font-size:0.72rem;color:#fda4af;">ממוצע</span>
+            <span class="lws-hr-avg-num" id="lwsHrAvgBig">--</span>
+            <span style="font-size:0.68rem;color:#fda4af;">BPM</span>
+          </div>
+        </div>
+        <div class="lws-hr-tt">
+          <span id="lwsTtTime">גרור אצבע על הגרף</span>
+          <strong id="lwsTtBpm" style="color:#5eead4;">-- BPM</strong>
+        </div>
+        <div class="lws-chart-wrap" id="lwsChartWrap">
+          <svg id="lwsHrSvg" viewBox="0 0 360 145" width="100%" height="100%"></svg>
+        </div>
+        <div class="lws-hr-stats">
+          <div class="lws-hr-stat"><div id="lwsHrMin" style="font-weight:800;color:#818cf8;">--</div><div style="font-size:0.65rem;color:#94a3b8;">מינימום</div></div>
+          <div class="lws-hr-stat"><div id="lwsHrAvgSmall" style="font-weight:800;color:#2dd4bf;">--</div><div style="font-size:0.65rem;color:#94a3b8;">ממוצע</div></div>
+          <div class="lws-hr-stat"><div id="lwsHrMax" style="font-weight:800;color:#f59e0b;">--</div><div style="font-size:0.65rem;color:#94a3b8;">מקסימום</div></div>
+        </div>
+      </div>
+      <div style="font-size:0.78rem;font-weight:800;color:#cbd5e1;margin-bottom:7px;">✏️ פרמטרים (ניתן לתקן לפני ואחרי שמירה)</div>
+      <div class="lws-params" id="lwsParamsGrid"></div>
+      <div class="lws-wolt">
+        <div class="lws-wolt-q" id="lwsWoltQ">איך היה האליפטי?</div>
+        <div class="lws-wolt-row" id="lwsWoltRow">
+          <button type="button" class="lws-emoji-btn" data-rate="1"><span class="em">😫</span><span class="lb">קשוח מדי</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="2"><span class="em">😕</span><span class="lb">ככה ככה</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="3"><span class="em">😐</span><span class="lb">סבבה</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="4"><span class="em">😊</span><span class="lb">מעולה!</span></button>
+          <button type="button" class="lws-emoji-btn" data-rate="5"><span class="em">🤩</span><span class="lb">אש! 🔥</span></button>
+        </div>
+      </div>
+      <button type="button" class="lws-save-btn" id="lwsSaveBtn">✓ שמור אימון</button>
+    </div>
+  </div>
+  <script>
+    (function initLwSummaryModal() {
+      const ov = document.getElementById('lwSummaryOverlay');
+      if (!ov) return;
+      let ctx = null;
+      let selectedRating = 0;
+
+      const fmtDur = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      };
+
+      const downsampleSeries = (arr, maxPts) => {
+        if (!Array.isArray(arr) || arr.length <= maxPts) return arr || [];
+        const step = arr.length / maxPts;
+        const out = [];
+        for (let i = 0; i < maxPts; i++) out.push(arr[Math.min(arr.length - 1, Math.floor(i * step))]);
+        return out;
+      };
+
+      const renderHrChart = (series, startTs) => {
+        const svg = document.getElementById('lwsHrSvg');
+        const ttTime = document.getElementById('lwsTtTime');
+        const ttBpm = document.getElementById('lwsTtBpm');
+        if (!svg) return;
+        const pts = (Array.isArray(series) ? series : [])
+          .map((p) => [Number(p[0]) || 0, Number(p[1]) || 0])
+          .filter((p) => p[1] >= 30 && p[1] <= 240);
+        if (pts.length < 2) {
+          svg.innerHTML = '<text x="180" y="78" text-anchor="middle" fill="#94a3b8" font-size="12">לא נאספו מספיק דגימות דופק לגרף באימון זה</text>';
+          if (ttTime) ttTime.textContent = 'אין נתוני גרף';
+          if (ttBpm) ttBpm.textContent = '-- BPM';
+          return;
+        }
+        const W = 360, H = 145, padL = 28, padR = 10, padT = 12, padB = 22;
+        const t0 = startTs > 0 ? Math.min(startTs, pts[0][0]) : pts[0][0];
+        const t1 = Math.max(pts[pts.length - 1][0], t0 + 60000);
+        const bpms = pts.map((p) => p[1]);
+        const minB = Math.max(40, Math.floor((Math.min(...bpms) - 8) / 10) * 10);
+        const maxB = Math.min(220, Math.ceil((Math.max(...bpms) + 8) / 10) * 10);
+        const spanB = Math.max(20, maxB - minB);
+        const xOf = (t) => padL + ((t - t0) / (t1 - t0)) * (W - padL - padR);
+        const yOf = (b) => padT + (1 - (b - minB) / spanB) * (H - padT - padB);
+
+        const coords = pts.map((p) => ({ x: xOf(p[0]), y: yOf(p[1]), t: p[0], bpm: p[1] }));
+        const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+        const areaD = `${lineD} L${coords[coords.length - 1].x.toFixed(1)},${(H - padB).toFixed(1)} L${coords[0].x.toFixed(1)},${(H - padB).toFixed(1)} Z`;
+
+        const yMid = Math.round((minB + maxB) / 2);
+        const grid = [minB, yMid, maxB].map((v) => {
+          const y = yOf(v).toFixed(1);
+          return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3"/>` +
+                 `<text x="${padL - 4}" y="${(Number(y) + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9">${v}</text>`;
+        }).join('');
+        const totalSec = Math.max(60, Math.round((t1 - t0) / 1000));
+        const xTicks = [0, 0.5, 1].map((f) => {
+          const x = (padL + f * (W - padL - padR)).toFixed(1);
+          return `<text x="${x}" y="${H - 5}" text-anchor="middle" fill="#64748b" font-size="9">${fmtDur(totalSec * f)}</text>`;
+        }).join('');
+
+        svg.innerHTML =
+          `<defs><linearGradient id="lwsHrGrad" x1="0" y1="0" x2="0" y2="1">` +
+          `<stop offset="0%" stop-color="#f43f5e" stop-opacity="0.45"/>` +
+          `<stop offset="100%" stop-color="#f43f5e" stop-opacity="0.02"/></linearGradient></defs>` +
+          grid + xTicks +
+          `<path d="${areaD}" fill="url(#lwsHrGrad)"/>` +
+          `<path d="${lineD}" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<line id="lwsCrossLine" x1="-10" y1="${padT}" x2="-10" y2="${H - padB}" stroke="#5eead4" stroke-width="1.3" stroke-dasharray="3 2" style="display:none;"/>` +
+          `<circle id="lwsCrossDot" cx="-10" cy="-10" r="4.5" fill="#5eead4" stroke="#0f172a" stroke-width="2" style="display:none;"/>`;
+
+        const showAtClientX = (clientX) => {
+          const rect = svg.getBoundingClientRect();
+          if (!rect.width) return;
+          const relX = ((clientX - rect.left) / rect.width) * W;
+          let best = coords[0], bestD = Infinity;
+          for (let i = 0; i < coords.length; i++) {
+            const d = Math.abs(coords[i].x - relX);
+            if (d < bestD) { bestD = d; best = coords[i]; }
+          }
+          const cl = document.getElementById('lwsCrossLine');
+          const cd = document.getElementById('lwsCrossDot');
+          if (cl) { cl.setAttribute('x1', best.x.toFixed(1)); cl.setAttribute('x2', best.x.toFixed(1)); cl.style.display = ''; }
+          if (cd) { cd.setAttribute('cx', best.x.toFixed(1)); cd.setAttribute('cy', best.y.toFixed(1)); cd.style.display = ''; }
+          const elap = fmtDur((best.t - t0) / 1000);
+          const z = (typeof hrToZone === 'function') ? hrToZone(best.bpm) : 0;
+          if (ttTime) ttTime.textContent = `דקה ${elap}`;
+          if (ttBpm) ttBpm.textContent = `${best.bpm} BPM${z > 0 ? ' • Zone ' + z.toFixed(1) : ''}`;
+        };
+
+        const wrap = document.getElementById('lwsChartWrap');
+        if (wrap) {
+          wrap.ontouchstart = null;
+          wrap.ontouchmove = null;
+          const onTouch = (e) => {
+            if (e.touches && e.touches.length === 1) {
+              e.preventDefault();
+              showAtClientX(e.touches[0].clientX);
+            }
+          };
+          wrap.addEventListener('touchstart', onTouch, { passive: false });
+          wrap.addEventListener('touchmove', onTouch, { passive: false });
+          wrap.onmousemove = (e) => { if (e.buttons === 1) showAtClientX(e.clientX); };
+          wrap.onclick = (e) => showAtClientX(e.clientX);
+        }
+        const mid = coords[Math.floor(coords.length / 2)];
+        if (ttTime) ttTime.textContent = `גרור אצבע על הגרף (${pts.length} נק׳)`;
+        if (ttBpm) ttBpm.textContent = `שיא ${Math.max(...bpms)} BPM`;
+      };
+
+      const computeSummary = () => {
+        if (!ctx) return { mins: 0, strides: 0, res: '', inc: '', speed: '', grade: '', hr: 0, kcal: 0, zone: 0 };
+        const wKg = Number(ctx.wKg) || 79;
+        const mins = Math.max(1, Number(document.getElementById('lwsInMins')?.value) || 0);
+        const hr = Number(document.getElementById('lwsInHr')?.value) || 0;
+        let kcal = 0, strides = 0, res = '', inc = '', speed = '', grade = '';
+        if (ctx.act === 'elliptical') {
+          strides = Number(document.getElementById('lwsInStrides')?.value) || 0;
+          res = document.getElementById('lwsInRes')?.value?.trim() || '';
+          inc = document.getElementById('lwsInInc')?.value?.trim() || '';
+          if (strides > 0) kcal = Math.round(strides * wKg * 0.001916);
+        } else {
+          speed = document.getElementById('lwsInSpeed')?.value?.trim() || '';
+          grade = document.getElementById('lwsInGrade')?.value?.trim() || '';
+          const spd = Number(speed) || 0;
+          const grd = Number(grade) || 0;
+          if (mins > 0 && spd > 0) {
+            const mMin = spd * 1000 / 60;
+            const vo2Net = 0.1 * mMin + 1.8 * mMin * (grd / 100);
+            kcal = Math.round(((vo2Net * wKg) / 200) * mins * 0.925);
+          }
+        }
+        const manualKcalInp = document.getElementById('lwsInKcal');
+        if (manualKcalInp && manualKcalInp.dataset.manualEdit === '1' && Number(manualKcalInp.value) > 0) {
+          kcal = Math.round(Number(manualKcalInp.value));
+        } else if (manualKcalInp && kcal > 0) {
+          manualKcalInp.value = String(kcal);
+        }
+        const zone = (typeof hrToZone === 'function') ? hrToZone(hr) : 0;
+        const kcalEl = document.getElementById('lwsKcalVal');
+        const zoneEl = document.getElementById('lwsZoneVal');
+        const avgBig = document.getElementById('lwsHrAvgBig');
+        if (kcalEl) kcalEl.textContent = `${fmtNum(kcal)} קלוריות`;
+        if (zoneEl) zoneEl.textContent = zone > 0 ? `Zone ${zone.toFixed(1)}` : 'Zone —';
+        if (avgBig && hr > 0) avgBig.textContent = String(hr);
+        return { mins, strides, res, inc, speed, grade, hr, kcal, zone };
+      };
+
+      const paintRating = () => {
+        ov.querySelectorAll('.lws-emoji-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.rate) === selectedRating);
+        });
+      };
+      ov.querySelectorAll('.lws-emoji-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedRating = Number(b.dataset.rate) || 0;
+          paintRating();
+        });
+      });
+
+      const closeModal = () => { ov.classList.remove('open'); };
+      document.getElementById('lwsCloseBtn')?.addEventListener('click', closeModal);
+
+      window._openLwSummaryModal = (data) => {
+        ctx = data;
+        selectedRating = Number(data.rating) || 0;
+        const isEl = data.act === 'elliptical';
+        const actHe = isEl ? 'אליפטי' : 'הליכון';
+        const titleEl = document.getElementById('lwsTitle');
+        const subEl = document.getElementById('lwsSub');
+        const qEl = document.getElementById('lwsWoltQ');
+        const wLbl = document.getElementById('lwsWeightLbl');
+        if (titleEl) titleEl.textContent = (data.mode === 'edit' ? 'עריכת אימון • ' : 'סיכום אימון • ') + actHe;
+        if (subEl) subEl.textContent = `${data.startTime || ''}${data.endTime ? '–' + data.endTime : ''} • ${typeof fmtDateHe === 'function' ? fmtDateHe(data.dateIso) : data.dateIso}`;
+        if (qEl) qEl.textContent = isEl ? 'איך היה האליפטי?' : 'איך היה ההליכון?';
+        if (wLbl) wLbl.textContent = `משקל: ${Number(data.wKg) || 79} ק"ג`;
+
+        const p = data.params || {};
+        const grid = document.getElementById('lwsParamsGrid');
+        if (grid) {
+          if (isEl) {
+            grid.innerHTML =
+              `<div class="lws-field"><label>דקות</label><input type="number" id="lwsInMins" value="${p.mins || ''}"/></div>` +
+              `<div class="lws-field"><label>Strides</label><input type="number" id="lwsInStrides" value="${p.strides || ''}"/></div>` +
+              `<div class="lws-field"><label>התנגדות</label><input type="number" id="lwsInRes" value="${p.res || ''}"/></div>` +
+              `<div class="lws-field"><label>שיפוע</label><input type="number" id="lwsInInc" value="${p.inc || ''}"/></div>` +
+              `<div class="lws-field"><label>דופק ממוצע</label><input type="number" id="lwsInHr" value="${p.hr || data.avgHr || ''}"/></div>` +
+              `<div class="lws-field"><label>קלוריות (ידני/אוטומטי)</label><input type="number" id="lwsInKcal" value="${data.calories || ''}"/></div>`;
+          } else {
+            grid.innerHTML =
+              `<div class="lws-field"><label>דקות</label><input type="number" id="lwsInMins" value="${p.mins || ''}"/></div>` +
+              `<div class="lws-field"><label>מהירות (קמ״ש)</label><input type="number" step="0.1" id="lwsInSpeed" value="${p.speed || ''}"/></div>` +
+              `<div class="lws-field"><label>שיפוע (%)</label><input type="number" step="0.5" id="lwsInGrade" value="${p.grade || ''}"/></div>` +
+              `<div class="lws-field"><label>דופק ממוצע</label><input type="number" id="lwsInHr" value="${p.hr || data.avgHr || ''}"/></div>` +
+              `<div class="lws-field" style="grid-column:span 2;"><label>קלוריות (ידני/אוטומטי)</label><input type="number" id="lwsInKcal" value="${data.calories || ''}"/></div>`;
+          }
+          grid.querySelectorAll('input').forEach((inp) => {
+            inp.addEventListener('input', (ev) => {
+              if (inp.id === 'lwsInKcal' && ev && ev.isTrusted) {
+                inp.dataset.manualEdit = inp.value.trim() ? '1' : '';
+              } else if (inp.id !== 'lwsInKcal') {
+                const kInp = document.getElementById('lwsInKcal');
+                if (kInp) delete kInp.dataset.manualEdit;
+              }
+              computeSummary();
+            });
+          });
+        }
+
+        const avgVal = Number(data.avgHr) || Number(p.hr) || 0;
+        const minVal = Number(data.minHr) || 0;
+        const maxVal = Number(data.maxHr) || 0;
+        const avgBig = document.getElementById('lwsHrAvgBig');
+        const avgSm = document.getElementById('lwsHrAvgSmall');
+        const minEl = document.getElementById('lwsHrMin');
+        const maxEl = document.getElementById('lwsHrMax');
+        if (avgBig) avgBig.textContent = avgVal > 0 ? String(avgVal) : '--';
+        if (avgSm) avgSm.textContent = avgVal > 0 ? String(avgVal) : '--';
+        if (minEl) minEl.textContent = minVal > 0 ? String(minVal) : '--';
+        if (maxEl) maxEl.textContent = maxVal > 0 ? String(maxVal) : '--';
+
+        renderHrChart(data.hrSeries || [], Number(data.startTs) || 0);
+        paintRating();
+        computeSummary();
+        ov.classList.add('open');
+      };
+
+      window._openSavedCardioEditor = (dayIdx, slotName) => {
+        const day = days[dayIdx];
+        if (!day || !day.workouts || !day.workouts[slotName]) return;
+        const s = day.workouts[slotName];
+        const desc = String(s.desc || '');
+        const isEl = s.act ? s.act === 'elliptical' : (!desc.includes('הליכון'));
+        const wInfo = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(dayIdx) : null;
+        const wKg = wInfo ? Number(wInfo.weight) : (Number(getUserProfile()?.weight) || 79);
+        const resM = desc.match(/התנגדות\s+(\d+(?:\.\d+)?)/);
+        const incM = desc.match(/שיפוע\s+(\d+(?:\.\d+)?)/);
+        const spdM = desc.match(/מהירות\s+(\d+(?:\.\d+)?)/);
+        const hrM = desc.match(/דופק\s+(\d+)/);
+        const params = Object.assign({
+          mins: Number(s.minutes) || 0,
+          strides: Number(s.strides) || 0,
+          res: resM ? resM[1] : '',
+          inc: incM ? incM[1] : '',
+          speed: spdM ? spdM[1] : '',
+          grade: incM ? incM[1] : '',
+          hr: Number(s.avgHr) || (hrM ? Number(hrM[1]) : 0)
+        }, s.params || {});
+        window._openLwSummaryModal({
+          mode: 'edit',
+          dayIdx,
+          slotName,
+          act: isEl ? 'elliptical' : 'treadmill',
+          dateIso: day.date,
+          startTime: s.startTime || '',
+          endTime: s.endTime || '',
+          startTs: Number(s.startTs) || 0,
+          wKg,
+          params,
+          calories: Number(s.calories) || 0,
+          avgHr: Number(s.avgHr) || params.hr || 0,
+          maxHr: Number(s.maxHr) || 0,
+          minHr: Number(s.minHr) || 0,
+          hrSeries: Array.isArray(s.hrSeries) ? s.hrSeries : [],
+          rating: Number(s.rating) || 0
+        });
+      };
+
+      document.getElementById('lwsSaveBtn')?.addEventListener('click', () => {
+        if (!ctx) return;
+        const r = computeSummary();
+        const isEl = ctx.act === 'elliptical';
+        const timePart = (ctx.startTime && ctx.endTime) ? ` (${ctx.startTime}–${ctx.endTime})` : '';
+        const desc = isEl
+          ? `${r.mins} דק' אליפטי` +
+            (r.strides > 0 ? `, ${fmtNum(r.strides)} Strides` : '') +
+            (r.res ? `, התנגדות ${r.res}` : '') +
+            (r.inc ? `, שיפוע ${r.inc}` : '') +
+            (r.hr > 0 ? `, דופק ${r.hr}` : '') + timePart
+          : `${r.mins} דק' הליכון` +
+            (r.speed ? `, מהירות ${r.speed} קמ״ש` : '') +
+            (r.grade ? `, שיפוע ${r.grade}%` : '') +
+            (r.hr > 0 ? `, דופק ${r.hr}` : '') + timePart;
+
+        const targetIdx = ctx.mode === 'edit'
+          ? ctx.dayIdx
+          : ((typeof window.ensureDayByIso === 'function') ? window.ensureDayByIso(ctx.dateIso) : currentIndex);
+        const day = days[targetIdx];
+        if (!day) return;
+        if (!day.workouts) day.workouts = {};
+        if (!day.workouts.cardio1) day.workouts.cardio1 = { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, endTime: '' };
+        if (!day.workouts.cardio2) day.workouts.cardio2 = { desc: '', minutes: 0, strides: 0, zone: 0, calories: 0, startTime: '' };
+
+        let slot;
+        if (ctx.mode === 'edit' && ctx.slotName && day.workouts[ctx.slotName]) {
+          slot = day.workouts[ctx.slotName];
+        } else {
+          const c1Used = (Number(day.workouts.cardio1?.calories) || 0) > 0 || Boolean((day.workouts.cardio1?.desc || '').trim());
+          slot = c1Used ? day.workouts.cardio2 : day.workouts.cardio1;
+        }
+        slot.act = ctx.act;
+        slot.desc = desc;
+        slot.minutes = r.mins;
+        slot.strides = isEl ? r.strides : 0;
+        slot.zone = r.zone;
+        slot.calories = r.kcal;
+        slot.startTime = ctx.startTime || slot.startTime || '';
+        slot.endTime = ctx.endTime || slot.endTime || '';
+        slot.startTs = Number(ctx.startTs) || slot.startTs || 0;
+        slot.avgHr = r.hr || Number(ctx.avgHr) || 0;
+        slot.maxHr = Number(ctx.maxHr) || 0;
+        slot.minHr = Number(ctx.minHr) || 0;
+        slot.rating = selectedRating;
+        slot.params = { mins: r.mins, strides: r.strides, res: r.res, inc: r.inc, speed: r.speed, grade: r.grade, hr: r.hr };
+        slot.hrSeries = downsampleSeries(ctx.hrSeries || [], 180);
+
+        currentIndex = targetIdx;
+        saveDays();
+        closeModal();
+        if (typeof render === 'function') render();
+        const wTab = document.querySelector('[data-tab="workouts"]');
+        if (wTab) wTab.click();
+        showToast(`✅ האימון נשמר (${fmtNum(r.kcal)} קלוריות)`);
+      });
+    })();
+  </script>
+
 </body>
 </html>
