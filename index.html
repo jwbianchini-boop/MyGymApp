@@ -6976,7 +6976,7 @@
       </div>
 
       <div class="v73-day-nav">
-        <button type="button" class="v73-nav-arrow" id="v73PrevDayBtn" aria-label="יום קודם (ימינה)">❯</button>
+        <button type="button" class="v73-nav-arrow" id="v73PrevDayBtn" aria-label="יום קודם (ימינה)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
         <div class="v73-day-center">
           <div class="v73-day-title" id="v73DayTitle">היום שלי</div>
           <div class="v73-date-row">
@@ -6989,7 +6989,7 @@
             <button type="button" class="v73-today-pill" id="v73BackTodayBtn" style="display:none;">חזור להיום</button>
           </div>
         </div>
-        <button type="button" class="v73-nav-arrow" id="v73NextDayBtn" aria-label="יום הבא (שמאלה)">❮</button>
+        <button type="button" class="v73-nav-arrow" id="v73NextDayBtn" aria-label="יום הבא (שמאלה)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
       </div>
 
       <div class="v73-quick-bar">
@@ -7017,6 +7017,55 @@
         <div style="flex:1;min-width:0;">
           <div style="font-size:0.68rem;font-weight:800;color:var(--v73-violet);">📌 דגש מהמאמן • נעוץ</div>
           <div id="v73CoachPinText" style="font-size:0.8rem;font-weight:600;line-height:1.35;"></div>
+        </div>
+      </div>
+
+      <!-- v80: Futuristic PS5 Dynamic Daily Target Battery (matches PWA preview 1:1 with 100% live reconciled data) -->
+      <div class="v80-batt-card" id="v80DynBatteryCard" aria-label="סוללת יעד יומי דינמית">
+        <div class="v80-batt-head">
+          <div class="v80-batt-title">🔋 סוללת יעד יומי דינמית</div>
+          <div class="v80-batt-sub">מתמלאת אוטומטית עם כל ארוחה, אימון וצעד • התאמה מתמטית מלאה</div>
+        </div>
+        <div class="v80-batt-hero">
+          <div class="v80-batt-pct" id="v80BattPct">0%</div>
+          <div class="v80-batt-meta" id="v80BattMeta">טוען נתוני יום...</div>
+        </div>
+        <div class="v80-batt-track">
+          <div class="v80-batt-fill" id="v80BattBarFill" style="width:0%;"></div>
+        </div>
+        <div class="v80-batt-metrics">
+          <div class="v80-m-row" data-v80-drill="kpiCaloriesCard">
+            <div class="v80-m-top">
+              <span class="v80-m-lbl">צריכה קלורית (נאכל)</span>
+              <span class="v80-m-val" id="v80CalVal">0 / 0</span>
+            </div>
+            <div class="v80-m-sub" id="v80CalRem">נותרו 0 קלוריות</div>
+            <div class="v80-m-bar"><div class="v80-m-bar-fill blue" id="v80CalBar" style="width:0%;"></div></div>
+          </div>
+          <div class="v80-m-row" data-v80-drill="kpiProteinCard">
+            <div class="v80-m-top">
+              <span class="v80-m-lbl">חלבון יומי</span>
+              <span class="v80-m-val green" id="v80ProtVal">0 / 0 ג׳</span>
+            </div>
+            <div class="v80-m-sub" id="v80ProtRem">נותרו 0 ג׳ חלבון</div>
+            <div class="v80-m-bar"><div class="v80-m-bar-fill green" id="v80ProtBar" style="width:0%;"></div></div>
+          </div>
+          <div class="v80-m-row" data-v80-drill="kpiBurnCard">
+            <div class="v80-m-top">
+              <span class="v80-m-lbl">שריפת פעילות (סה״כ)</span>
+              <span class="v80-m-val teal" id="v80BurnVal">0 קלוריות</span>
+            </div>
+            <div class="v80-m-sub" id="v80BurnBreak">0 אימונים + 0 צעדים</div>
+            <div class="v80-m-bar"><div class="v80-m-bar-fill teal" id="v80BurnBar" style="width:0%;"></div></div>
+          </div>
+          <div class="v80-m-row" data-v80-drill="kpiBalanceCard">
+            <div class="v80-m-top">
+              <span class="v80-m-lbl">מאזן שבועי</span>
+              <span class="v80-m-val amber" id="v80WeekVal">—</span>
+            </div>
+            <div class="v80-m-sub" id="v80WeekSub">טוען מאזן שבועי...</div>
+            <div class="v80-m-bar"><div class="v80-m-bar-fill amber" id="v80WeekBar" style="width:0%;"></div></div>
+          </div>
         </div>
       </div>
 
@@ -24847,17 +24896,49 @@ actions.appendChild(delBtn);
       </div>
       <button type="button" class="v73-close-btn" id="gymyPlannerCloseBtn">✕</button>
     </div>
-    <div class="v73-planner-add">
-      <select id="v73PlanDaySel" class="v73-inp"></select>
-      <select id="v73PlanTypeSel" class="v73-inp">
-        <option value="strength|אימון כוח — חזה + יד אחורית|💪">💪 כוח — חזה + יד אחורית</option>
-        <option value="strength|אימון כוח — גב + יד קדמית|💪">💪 כוח — גב + יד קדמית</option>
-        <option value="strength|אימון כוח — רגליים + בטן|🦵">🦵 כוח — רגליים + בטן</option>
-        <option value="strength|אימון כוח — כתפיים + ליבה|🏋️">🏋️ כוח — כתפיים + ליבה</option>
-        <option value="cardio|אליפטי 45 דק׳|🏃">🏃 אליפטי 45 דק׳</option>
-        <option value="cardio|הליכון בשיפוע 30 דק׳|🚶">🚶 הליכון בשיפוע 30 דק׳</option>
-      </select>
-      <button type="button" class="v73-chip-btn primary" id="v73PlanAddBtn" style="justify-content:center;">+ הוסף אימון ליום</button>
+    <div class="v80-planner-builder">
+      <div class="v80-pl-label">1. בחר יום בשבוע</div>
+      <div class="v80-day-pills" id="v80PlanDayPills" role="tablist" aria-label="בחירת יום"></div>
+
+      <div class="v80-pl-label">2. סוג אימון</div>
+      <div class="v80-kind-seg" id="v80PlanKindSeg">
+        <button type="button" class="v80-kind-btn active" data-kind="strength">💪 אימון כוח</button>
+        <button type="button" class="v80-kind-btn" data-kind="cardio">🏃 אירובי</button>
+      </div>
+
+      <div id="v80StrengthPane">
+        <div class="v80-pl-label">3. בחר אזורי גוף (אפשר לבחור כמה שרוצים)</div>
+        <div class="v80-chip-grid" id="v80MuscleChips">
+          <button type="button" class="v80-sel-chip" data-muscle="חזה">חזה</button>
+          <button type="button" class="v80-sel-chip" data-muscle="גב">גב</button>
+          <button type="button" class="v80-sel-chip" data-muscle="רגליים">רגליים</button>
+          <button type="button" class="v80-sel-chip" data-muscle="כתפיים">כתפיים</button>
+          <button type="button" class="v80-sel-chip" data-muscle="יד קדמית">יד קדמית</button>
+          <button type="button" class="v80-sel-chip" data-muscle="יד אחורית">יד אחורית</button>
+          <button type="button" class="v80-sel-chip" data-muscle="בטן / ליבה">בטן / ליבה</button>
+          <button type="button" class="v80-sel-chip" data-muscle="גוף מלא">גוף מלא</button>
+        </div>
+        <input type="text" id="v80CustomMuscleInp" class="v73-inp" placeholder="או כתוב איזור / פירוט חופשי (אופציונלי)..." style="margin-top:8px;" />
+      </div>
+
+      <div id="v80CardioPane" style="display:none;">
+        <div class="v80-pl-label">3. בחר סוג פעילות אירובית</div>
+        <div class="v80-chip-grid" id="v80CardioChips">
+          <button type="button" class="v80-sel-chip active" data-cardio="אליפטי">🏃 אליפטי</button>
+          <button type="button" class="v80-sel-chip" data-cardio="הליכון בשיפוע">⛰️ הליכון בשיפוע</button>
+          <button type="button" class="v80-sel-chip" data-cardio="הליכה">🚶 הליכה</button>
+          <button type="button" class="v80-sel-chip" data-cardio="ריצה">⚡ ריצה</button>
+          <button type="button" class="v80-sel-chip" data-cardio="אופניים">🚴 אופניים</button>
+        </div>
+        <div class="v80-pl-label" style="margin-top:10px;">4. משך האימון (גלול או בחר דקות)</div>
+        <div class="v80-wheel-wrap">
+          <button type="button" class="v80-wheel-step" id="v80MinMinusBtn" aria-label="פחות 5 דקות">−5</button>
+          <div class="v80-wheel-track" id="v80MinWheel" aria-label="גלגלת דקות"></div>
+          <button type="button" class="v80-wheel-step" id="v80MinPlusBtn" aria-label="עוד 5 דקות">+5</button>
+        </div>
+      </div>
+
+      <button type="button" class="v73-chip-btn primary" id="v73PlanAddBtn" style="width:100%;justify-content:center;padding:11px 14px;font-size:0.86rem;margin-top:6px;">+ הוסף אימון ליום ראשון</button>
     </div>
     <div id="v73WeekGrid" class="v73-week-list"></div>
   </div>
@@ -25039,6 +25120,301 @@ actions.appendChild(delBtn);
   html[data-gymy-theme="dark"] .v73-ai-text,
   html[data-gymy-theme="dark"] .v73-coach-pin {
     color: #f4f7ff !important;
+  }
+
+  /* ===== v80: CLEAN SLEEK LAYOUT (HIDE CLUTTERED LEGACY CARDS) + DYNAMIC BATTERY + FUTURISTIC PLANNER ===== */
+  main.app > header.topbar .top-actions,
+  main.app > header.topbar .subtitle,
+  main.app > #deltaBatteryCard,
+  main.app > section.kpi-grid,
+  main.app > #goalBatteryPanel {
+    display: none !important;
+  }
+  main.app > header.topbar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    border-radius: 18px !important;
+  }
+  main.app > header.topbar .topbar-row {
+    gap: 4px !important;
+  }
+  /* Fix all remaining legacy white/light elements inside Dark Mode tabs */
+  html[data-gymy-theme="dark"] .tab-btn.active {
+    background: linear-gradient(135deg, rgba(20, 184, 166, 0.28), rgba(59, 130, 246, 0.24)) !important;
+    color: #5eead4 !important;
+    border-color: rgba(45, 212, 191, 0.45) !important;
+  }
+  html[data-gymy-theme="dark"] .kpi-card,
+  html[data-gymy-theme="dark"] .ring-card,
+  html[data-gymy-theme="dark"] .battery-panel {
+    background: rgba(13, 21, 42, 0.80) !important;
+    border-color: rgba(148, 185, 255, 0.16) !important;
+    color: #f4f7ff !important;
+  }
+
+  /* v80 Dynamic Daily Target Battery Card */
+  .v80-batt-card {
+    padding: 16px 15px;
+    border-radius: 22px;
+    background: var(--v73-glass);
+    border: 1px solid var(--v73-border-glow);
+    box-shadow: var(--v73-shadow);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .v80-batt-head { text-align: right; }
+  .v80-batt-title { font-size: 1.02rem; font-weight: 900; color: var(--v73-text); letter-spacing: -0.01em; }
+  .v80-batt-sub { font-size: 0.72rem; color: var(--v73-sub); margin-top: 2px; line-height: 1.35; }
+  .v80-batt-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin-top: 2px;
+  }
+  .v80-batt-pct {
+    font-size: 2.15rem;
+    font-weight: 900;
+    line-height: 1.05;
+    background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  html[data-gymy-theme="light"] .v80-batt-pct {
+    background: linear-gradient(135deg, #0d9488, #2563eb);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .v80-batt-meta { font-size: 0.78rem; font-weight: 600; color: var(--v73-sub); }
+  .v80-batt-track {
+    width: 100%;
+    height: 13px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--v73-border);
+    overflow: hidden;
+    padding: 2px;
+  }
+  html[data-gymy-theme="light"] .v80-batt-track {
+    background: rgba(15, 23, 42, 0.09);
+  }
+  .v80-batt-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #2dd4bf, #34d399);
+    box-shadow: 0 0 14px rgba(45, 212, 191, 0.45);
+    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .v80-batt-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 2px;
+  }
+  .v80-m-row {
+    padding: 11px 13px;
+    border-radius: 15px;
+    background: var(--v73-pill);
+    border: 1px solid var(--v73-border);
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.2s ease;
+  }
+  .v80-m-row:active { transform: scale(0.985); }
+  .v80-m-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .v80-m-lbl { font-size: 0.78rem; font-weight: 700; color: var(--v73-sub); }
+  .v80-m-val { font-size: 1.02rem; font-weight: 900; color: var(--v73-text); direction: ltr; }
+  .v80-m-val.green { color: #34d399; }
+  .v80-m-val.teal { color: #2dd4bf; }
+  .v80-m-val.amber { color: #fbbf24; }
+  html[data-gymy-theme="light"] .v80-m-val.green { color: #059669; }
+  html[data-gymy-theme="light"] .v80-m-val.teal { color: #0d9488; }
+  html[data-gymy-theme="light"] .v80-m-val.amber { color: #d97706; }
+  .v80-m-sub { font-size: 0.72rem; color: var(--v73-muted); margin-top: 3px; }
+  .v80-m-bar {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .v80-m-bar-fill { height: 100%; border-radius: 999px; transition: width 0.45s ease; }
+  .v80-m-bar-fill.blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+  .v80-m-bar-fill.green { background: linear-gradient(90deg, #10b981, #34d399); }
+  .v80-m-bar-fill.teal { background: linear-gradient(90deg, #14b8a6, #2dd4bf); }
+  .v80-m-bar-fill.amber { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+
+  /* v80 Futuristic Weekly Planner Builder */
+  .v80-planner-builder {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.35);
+    border: 1px solid var(--v73-border);
+    margin-bottom: 14px;
+  }
+  html[data-gymy-theme="light"] .v80-planner-builder {
+    background: rgba(241, 245, 249, 0.85);
+  }
+  .v80-pl-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--v73-teal);
+    letter-spacing: 0.01em;
+  }
+  .v80-day-pills {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .v80-day-pill {
+    position: relative;
+    padding: 8px 2px;
+    border-radius: 11px;
+    border: 1px solid var(--v73-border);
+    background: var(--v73-pill);
+    color: var(--v73-sub);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.16s ease;
+  }
+  .v80-day-pill.active {
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    border-color: rgba(45, 212, 191, 0.75);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.38);
+  }
+  .v80-day-pill.has-dot::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #2dd4bf;
+  }
+  .v80-day-pill.active.has-dot::after { background: #fff; }
+  .v80-kind-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--v73-pill);
+    border: 1px solid var(--v73-border);
+  }
+  .v80-kind-btn {
+    border: none;
+    background: transparent;
+    color: var(--v73-sub);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .v80-kind-btn.active {
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.9), rgba(2, 132, 199, 0.9));
+    color: #fff;
+    box-shadow: 0 3px 12px rgba(13, 148, 136, 0.35);
+  }
+  .v80-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .v80-sel-chip {
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--v73-border);
+    background: var(--v73-pill);
+    color: var(--v73-text);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .v80-sel-chip.active {
+    background: linear-gradient(135deg, rgba(20, 184, 166, 0.28), rgba(59, 130, 246, 0.28));
+    border-color: #2dd4bf;
+    color: #2dd4bf;
+    box-shadow: 0 0 12px rgba(45, 212, 191, 0.22);
+  }
+  html[data-gymy-theme="light"] .v80-sel-chip.active {
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    color: #fff;
+  }
+  .v80-wheel-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 5px;
+  }
+  .v80-wheel-step {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    border: 1px solid var(--v73-border);
+    background: var(--v73-pill);
+    color: var(--v73-text);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .v80-wheel-track {
+    flex: 1;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 4px 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .v80-wheel-track::-webkit-scrollbar { display: none; }
+  .v80-wheel-item {
+    scroll-snap-align: center;
+    flex: 0 0 auto;
+    min-width: 56px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--v73-border);
+    background: var(--v73-pill);
+    color: var(--v73-sub);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .v80-wheel-item.active {
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    border-color: #2dd4bf;
+    color: #fff;
+    transform: scale(1.05);
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.38);
   }
 
   /* Compact legacy topbar slightly so My Day Hub shines first without losing any button */
@@ -25697,6 +26073,67 @@ actions.appendChild(delBtn);
       else stBadge.textContent = 'טרם תועד';
     }
 
+    // v80: Update Futuristic Dynamic Daily Target Battery (100% live & reconciled!)
+    try {
+      const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+      const protGoal = Math.max(60, Math.round(Number(prof?.proteinGoal) || (Number(prof?.weight || 75) * 2)));
+      const calPct = goal > 0 ? Math.min(100, Math.round((eaten / goal) * 100)) : 0;
+      const protPct = protGoal > 0 ? Math.min(100, Math.round((prot / protGoal) * 100)) : 0;
+      const workoutsRaw = Math.round(
+        (Number(wObj.strength?.calories) || 0) +
+        (Number(wObj.cardio1?.calories) || 0) +
+        (Number(wObj.cardio2?.calories) || 0) +
+        (Number(wObj.abs?.calories) || 0)
+      );
+      const stepsRaw = Math.round(Number(wObj.steps?.calories) || 0);
+      const totalActRaw = workoutsRaw + stepsRaw;
+      const actPct = Math.min(100, Math.round((totalActRaw / 800) * 100));
+      const overallPct = Math.min(100, Math.round((calPct * 0.45) + (protPct * 0.35) + (actPct * 0.20)));
+
+      const elPct = document.getElementById('v80BattPct');
+      const elMeta = document.getElementById('v80BattMeta');
+      const elBar = document.getElementById('v80BattBarFill');
+      if (elPct) elPct.textContent = `${overallPct}%`;
+      if (elMeta) elMeta.textContent = `${eaten.toLocaleString('he-IL')}/${goal.toLocaleString('he-IL')} קלוריות • ${realLogged.length} אימונים`;
+      if (elBar) elBar.style.width = `${overallPct}%`;
+
+      const elCalVal = document.getElementById('v80CalVal');
+      const elCalRem = document.getElementById('v80CalRem');
+      const elCalBar = document.getElementById('v80CalBar');
+      if (elCalVal) elCalVal.textContent = `${eaten.toLocaleString('he-IL')} / ${goal.toLocaleString('he-IL')}`;
+      if (elCalRem) elCalRem.textContent = eaten > goal
+        ? `חריגה של ${(eaten - goal).toLocaleString('he-IL')} קלוריות`
+        : `נותרו ${rem.toLocaleString('he-IL')} קלוריות`;
+      if (elCalBar) elCalBar.style.width = `${calPct}%`;
+
+      const elProtVal = document.getElementById('v80ProtVal');
+      const elProtRem = document.getElementById('v80ProtRem');
+      const elProtBar = document.getElementById('v80ProtBar');
+      if (elProtVal) elProtVal.textContent = `${prot} / ${protGoal} ג׳`;
+      if (elProtRem) elProtRem.textContent = prot >= protGoal
+        ? `היעד הושג ✓ (+${prot - protGoal} ג׳)`
+        : `נותרו ${protGoal - prot} ג׳ חלבון`;
+      if (elProtBar) elProtBar.style.width = `${protPct}%`;
+
+      const elBurnVal = document.getElementById('v80BurnVal');
+      const elBurnBreak = document.getElementById('v80BurnBreak');
+      const elBurnBar = document.getElementById('v80BurnBar');
+      if (elBurnVal) elBurnVal.textContent = `${totalActRaw.toLocaleString('he-IL')} קלוריות`;
+      if (elBurnBreak) elBurnBreak.textContent = `${workoutsRaw.toLocaleString('he-IL')} אימונים + ${stepsRaw.toLocaleString('he-IL')} צעדים`;
+      if (elBurnBar) elBurnBar.style.width = `${actPct}%`;
+
+      // Mirror real Weekly Balance from the already-computed KPI element
+      const wkValTxt = (document.getElementById('kpiWeekToYestBalance')?.textContent || '—').trim();
+      const wkSubTxt = (document.getElementById('kpiWeekToYestSub')?.textContent || '').trim();
+      const elWkVal = document.getElementById('v80WeekVal');
+      const elWkSub = document.getElementById('v80WeekSub');
+      const elWkBar = document.getElementById('v80WeekBar');
+      if (elWkVal) elWkVal.textContent = wkValTxt;
+      if (elWkSub) elWkSub.textContent = wkSubTxt || 'מאזן שבועי מצטבר';
+      const pctMatch = wkSubTxt.match(/(\d+)%/);
+      if (elWkBar) elWkBar.style.width = pctMatch ? `${Math.min(100, Number(pctMatch[1]))}%` : '45%';
+    } catch (eBatt) {}
+
     // Yesterday & Tomorrow mini cards (100% real data!)
     const prevIso = isoShift(day.date || todayIso, -1);
     const prevDay = days.find((d) => d.date === prevIso);
@@ -25750,6 +26187,12 @@ actions.appendChild(delBtn);
 
   document.getElementById('v73YesterdayCard')?.addEventListener('click', () => shiftDay(-1));
   document.getElementById('v73TomorrowCard')?.addEventListener('click', () => openPlanner());
+  document.querySelectorAll('#v80DynBatteryCard .v80-m-row[data-v80-drill]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const targetId = row.getAttribute('data-v80-drill');
+      if (targetId) document.getElementById(targetId)?.click();
+    });
+  });
   document.getElementById('v73OpenMetricsBtn')?.addEventListener('click', () => {
     const btn = document.getElementById('hpBtnMetrics');
     if (btn) btn.click();
@@ -25759,18 +26202,90 @@ actions.appendChild(delBtn);
     document.getElementById('openProfileBtn')?.click();
   });
 
-  // ================= 5. WEEKLY PLANNER OVERLAY =================
+  // ================= 5. FUTURISTIC WEEKLY PLANNER OVERLAY (v80) =================
   const planOv = document.getElementById('gymyPlannerOverlay');
-  function renderPlannerOverlay() {
-    const sel = document.getElementById('v73PlanDaySel');
-    if (sel && sel.options.length === 0) {
-      HE_DAYS.forEach((n, i) => {
-        const o = document.createElement('option');
-        o.value = String(i);
-        o.textContent = `יום ${n}`;
-        sel.appendChild(o);
-      });
+  const HE_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  let plSelectedDay = new Date().getDay();
+  let plKind = 'strength';
+  let plCardioType = 'אליפטי';
+  let plCardioMins = 45;
+  const plSelectedMuscles = new Set(['חזה', 'יד אחורית']);
+
+  function buildMinWheel() {
+    const wheel = document.getElementById('v80MinWheel');
+    if (!wheel || wheel.children.length > 0) return;
+    for (let m = 5; m <= 120; m += 5) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'v80-wheel-item' + (m === plCardioMins ? ' active' : '');
+      btn.dataset.mins = String(m);
+      btn.textContent = `${m} דק׳`;
+      wheel.appendChild(btn);
     }
+    wheel.addEventListener('click', (e) => {
+      const b = e.target.closest('.v80-wheel-item');
+      if (!b) return;
+      setCardioMins(Number(b.dataset.mins || 45));
+    });
+  }
+  function setCardioMins(m) {
+    plCardioMins = Math.max(5, Math.min(120, Math.round(m / 5) * 5));
+    const wheel = document.getElementById('v80MinWheel');
+    if (!wheel) return;
+    wheel.querySelectorAll('.v80-wheel-item').forEach((el) => {
+      const act = Number(el.dataset.mins) === plCardioMins;
+      el.classList.toggle('active', act);
+      if (act) {
+        try { el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+      }
+    });
+  }
+  document.getElementById('v80MinMinusBtn')?.addEventListener('click', () => setCardioMins(plCardioMins - 5));
+  document.getElementById('v80MinPlusBtn')?.addEventListener('click', () => setCardioMins(plCardioMins + 5));
+
+  document.getElementById('v80PlanKindSeg')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.v80-kind-btn');
+    if (!b) return;
+    plKind = b.dataset.kind || 'strength';
+    document.querySelectorAll('#v80PlanKindSeg .v80-kind-btn').forEach((x) => x.classList.toggle('active', x.dataset.kind === plKind));
+    const sp = document.getElementById('v80StrengthPane');
+    const cp = document.getElementById('v80CardioPane');
+    if (sp) sp.style.display = plKind === 'strength' ? '' : 'none';
+    if (cp) cp.style.display = plKind === 'cardio' ? '' : 'none';
+    if (plKind === 'cardio') { buildMinWheel(); setTimeout(() => setCardioMins(plCardioMins), 40); }
+  });
+
+  document.getElementById('v80MuscleChips')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.v80-sel-chip');
+    if (!b) return;
+    const m = b.dataset.muscle;
+    if (plSelectedMuscles.has(m)) plSelectedMuscles.delete(m);
+    else plSelectedMuscles.add(m);
+    b.classList.toggle('active', plSelectedMuscles.has(m));
+  });
+
+  document.getElementById('v80CardioChips')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.v80-sel-chip');
+    if (!b) return;
+    plCardioType = b.dataset.cardio || 'אליפטי';
+    document.querySelectorAll('#v80CardioChips .v80-sel-chip').forEach((x) => x.classList.toggle('active', x.dataset.cardio === plCardioType));
+  });
+
+  function renderPlannerOverlay() {
+    buildMinWheel();
+    document.querySelectorAll('#v80MuscleChips .v80-sel-chip').forEach((x) => {
+      x.classList.toggle('active', plSelectedMuscles.has(x.dataset.muscle));
+    });
+    const pills = document.getElementById('v80PlanDayPills');
+    if (pills) {
+      pills.innerHTML = HE_SHORT.map((lbl, i) => {
+        const has = (weekPlan[i] || []).length > 0;
+        return `<button type="button" class="v80-day-pill ${i === plSelectedDay ? 'active' : ''} ${has ? 'has-dot' : ''}" data-day="${i}">${lbl}</button>`;
+      }).join('');
+    }
+    const addBtn = document.getElementById('v73PlanAddBtn');
+    if (addBtn) addBtn.textContent = `+ הוסף אימון ליום ${HE_DAYS[plSelectedDay]}`;
+
     let trDays = 0;
     for (let i = 0; i < 7; i++) if ((weekPlan[i] || []).length > 0) trDays++;
     const rec = document.getElementById('v73WeekReconcile');
@@ -25780,10 +26295,13 @@ actions.appendChild(delBtn);
       grid.innerHTML = HE_DAYS.map((n, i) => {
         const arr = weekPlan[i] || [];
         return `
-          <div class="v73-day-box">
-            <div style="font-weight:800;font-size:0.86rem;margin-bottom:6px;">יום ${n}</div>
+          <div class="v73-day-box" style="${i === plSelectedDay ? 'border-color:rgba(45,212,191,0.5);' : ''}">
+            <div style="font-weight:800;font-size:0.86rem;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+              <span>יום ${n}</span>
+              <span style="font-size:0.7rem;color:var(--v73-muted);">${arr.length ? arr.length + ' מתוכננים' : 'מנוחה'}</span>
+            </div>
             ${arr.length === 0
-              ? `<div style="font-size:0.75rem;color:var(--v73-muted);">🧘 מנוחה</div>`
+              ? `<div style="font-size:0.75rem;color:var(--v73-muted);">🧘 יום מנוחה</div>`
               : arr.map((it) => `
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:0.8rem;border-top:1px solid var(--v73-border);">
                   <span>${it.icon} ${it.title}</span>
@@ -25796,18 +26314,41 @@ actions.appendChild(delBtn);
       }).join('');
     }
   }
+  document.getElementById('v80PlanDayPills')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.v80-day-pill');
+    if (!b) return;
+    plSelectedDay = Number(b.dataset.day || 0);
+    renderPlannerOverlay();
+  });
   function openPlanner() { renderPlannerOverlay(); planOv?.classList.add('open'); }
   document.getElementById('v73OpenPlannerBtn')?.addEventListener('click', openPlanner);
   document.getElementById('gymyPlannerCloseBtn')?.addEventListener('click', () => planOv?.classList.remove('open'));
   planOv?.addEventListener('click', (e) => { if (e.target === planOv) planOv.classList.remove('open'); });
   document.getElementById('v73PlanAddBtn')?.addEventListener('click', () => {
-    const d = Number(document.getElementById('v73PlanDaySel')?.value || 0);
-    const [kind, title, icon] = String(document.getElementById('v73PlanTypeSel')?.value || '').split('|');
+    const d = plSelectedDay;
+    let title = '', icon = '💪';
+    if (plKind === 'strength') {
+      const customTxt = (document.getElementById('v80CustomMuscleInp')?.value || '').trim();
+      const parts = Array.from(plSelectedMuscles);
+      if (customTxt) parts.push(customTxt);
+      if (parts.length === 0) {
+        if (typeof showToast === 'function') showToast('בחר לפחות אזור גוף אחד');
+        return;
+      }
+      title = `אימון כוח — ${parts.join(' + ')}`;
+      icon = '💪';
+      const inp = document.getElementById('v80CustomMuscleInp');
+      if (inp) inp.value = '';
+    } else {
+      title = `${plCardioType} ${plCardioMins} דק׳`;
+      icon = plCardioType === 'הליכה' ? '🚶' : (plCardioType === 'אופניים' ? '🚴' : '🏃');
+    }
     if (!Array.isArray(weekPlan[d])) weekPlan[d] = [];
-    weekPlan[d].push({ id: 'p' + Date.now(), kind, title, icon });
+    weekPlan[d].push({ id: 'p' + Date.now(), kind: plKind, title, icon });
     savePlan(weekPlan);
     renderPlannerOverlay();
     refreshMyDayHub();
+    if (typeof showToast === 'function') showToast(`נוסף ליום ${HE_DAYS[d]} ✓`);
   });
   document.getElementById('v73WeekGrid')?.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-del-id]');
