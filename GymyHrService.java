@@ -19,7 +19,10 @@ import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.content.Intent;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
@@ -62,6 +65,8 @@ public class GymyHrService extends Service {
     private static final String PREFS = "gymy_hr_fg_prefs";
     private static final String KEY_ADDR = "last_addr";
     private static final String KEY_NAME = "last_name";
+    private static final String KEY_W_TITLE = "w_title";
+    private static final String KEY_W_START_MS = "w_start_ms";
 
     private static final UUID HR_SVC_UUID = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb");
     private static final UUID HR_CHR_UUID = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb");
@@ -167,6 +172,56 @@ public class GymyHrService extends Service {
         persistWorkoutSession(true);
     }
 
+    private void restoreWorkoutSessionFromDisk() {
+        try {
+            SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+            String savedTitle = prefs.getString(KEY_W_TITLE, "");
+            long savedStart = prefs.getLong(KEY_W_START_MS, 0L);
+            if (savedTitle != null && !savedTitle.trim().isEmpty() && savedStart > 0L) {
+                workoutTitle = savedTitle.trim();
+                workoutStartMs = savedStart;
+                shouldStayConnected = true;
+            }
+            File f = new File(getFilesDir(), "hr_workout_session.json");
+            if (!f.exists() || f.length() <= 2L) return;
+            FileInputStream fis = new FileInputStream(f);
+            byte[] buf = new byte[(int) Math.min(f.length(), 262144L)];
+            int n = fis.read(buf);
+            fis.close();
+            if (n <= 0) return;
+            JSONObject obj = new JSONObject(new String(buf, 0, n, "UTF-8"));
+            long fStart = obj.optLong("startMs", 0L);
+            if (fStart <= 0L) return;
+            sessStartMs = fStart;
+            sessSum = obj.optLong("sum", 0L);
+            sessCount = obj.optInt("count", 0);
+            sessMin = obj.optInt("min", 0);
+            sessMax = obj.optInt("max", 0);
+            sessSamples.clear();
+            JSONArray arr = obj.optJSONArray("samples");
+            if (arr != null) {
+                int len = Math.min(arr.length(), 1440);
+                for (int i = 0; i < len; i++) {
+                    JSONArray pt = arr.optJSONArray(i);
+                    if (pt != null && pt.length() >= 2) {
+                        long ts = pt.optLong(0, 0L);
+                        long bv = pt.optLong(1, 0L);
+                        if (ts > 0L && bv >= 30L) {
+                            sessSamples.add(new long[]{ts, bv});
+                            sessLastSampleMs = ts;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        restoreWorkoutSessionFromDisk();
+    }
+
     private void recordWorkoutBpm(int bpm, long nowMs) {
         String wl = (workoutTitle != null) ? workoutTitle.trim() : "";
         if (wl.isEmpty() || wl.contains("מושהה") || workoutStartMs <= 0L) return;
@@ -175,13 +230,15 @@ public class GymyHrService extends Service {
         sessCount++;
         if (sessMin == 0 || bpm < sessMin) sessMin = bpm;
         if (bpm > sessMax) sessMax = bpm;
+        boolean addedPoint = false;
         if (sessSamples.isEmpty() || (nowMs - sessLastSampleMs) >= 5000L) {
             if (sessSamples.size() < 1440) {
                 sessSamples.add(new long[]{nowMs, bpm});
+                addedPoint = true;
             }
             sessLastSampleMs = nowMs;
         }
-        persistWorkoutSession(false);
+        persistWorkoutSession(addedPoint);
     }
 
     private void persistWorkoutSession(boolean force) {
@@ -556,10 +613,11 @@ public class GymyHrService extends Service {
             latestBpm = 0;
             lastUpdateMs = 0L;
             latestDeviceAddress = "";
+            persistWorkoutSession(true);
             workoutTitle = "";
             workoutStartMs = 0L;
             workoutKcal = 0;
-            prefs.edit().remove(KEY_ADDR).remove(KEY_NAME).apply();
+            prefs.edit().remove(KEY_ADDR).remove(KEY_NAME).remove(KEY_W_TITLE).remove(KEY_W_START_MS).apply();
             publishLiveState();
             stopForeground(true);
             stopSelf();
@@ -584,15 +642,21 @@ public class GymyHrService extends Service {
                 workoutTitle = "";
                 workoutStartMs = 0L;
                 workoutKcal = 0;
+                prefs.edit().remove(KEY_W_TITLE).remove(KEY_W_START_MS).apply();
             } else if (wt != null && !wt.trim().isEmpty()) {
                 workoutTitle = wt.trim();
+                prefs.edit().putString(KEY_W_TITLE, workoutTitle).apply();
             }
             boolean forceResetSess = intent.getBooleanExtra(EXTRA_RESET_SESSION, false);
             long sms = intent.getLongExtra(EXTRA_START_MS, 0L);
             if (sms > 0L) {
                 workoutStartMs = sms;
-                if (forceResetSess || sessStartMs == 0L) {
+                prefs.edit().putLong(KEY_W_START_MS, sms).apply();
+                if (forceResetSess) {
                     resetWorkoutSession(sms);
+                } else if (sessStartMs == 0L && sessSamples.isEmpty()) {
+                    sessStartMs = sms;
+                    persistWorkoutSession(true);
                 }
             }
             int wk = intent.getIntExtra(EXTRA_KCAL, -1);
@@ -644,12 +708,16 @@ public class GymyHrService extends Service {
         try {
             SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
             String savedAddr = prefs.getString(KEY_ADDR, "");
+            persistWorkoutSession(true);
             if (shouldStayConnected && workoutTitle != null && !workoutTitle.trim().isEmpty() && savedAddr != null && !savedAddr.isEmpty()) {
                 Intent restart = new Intent(getApplicationContext(), GymyHrService.class);
                 restart.setAction(ACTION_START);
                 restart.putExtra(EXTRA_ADDR, savedAddr);
                 restart.putExtra(EXTRA_NAME, prefs.getString(KEY_NAME, ""));
                 restart.putExtra(EXTRA_BPM, latestBpm);
+                restart.putExtra(EXTRA_WORKOUT_TITLE, workoutTitle);
+                if (workoutStartMs > 0L) restart.putExtra(EXTRA_START_MS, workoutStartMs);
+                restart.putExtra(EXTRA_RESET_SESSION, false);
                 int flags = PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     flags |= PendingIntent.FLAG_IMMUTABLE;
@@ -671,6 +739,7 @@ public class GymyHrService extends Service {
 
     @Override
     public void onDestroy() {
+        persistWorkoutSession(true);
         notifTickRunning = false;
         handler.removeCallbacks(notifTickRunnable);
         handler.removeCallbacks(reconnectRunnable);
