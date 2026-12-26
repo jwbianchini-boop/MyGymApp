@@ -135,7 +135,7 @@ public class GymyHrService extends Service {
         if (sub.length() == 0) sub.append("ג'ימי פועל ברקע");
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(title)
             .setContentText(sub.toString())
             .setOngoing(true)
@@ -145,10 +145,14 @@ public class GymyHrService extends Service {
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setContentIntent(pi);
 
-        if (workoutStartMs > 0L) {
+        boolean isPausedTitle = (workoutTitle != null && workoutTitle.contains("מושהה"));
+        if (workoutStartMs > 0L && !isPausedTitle) {
             b.setWhen(workoutStartMs);
             b.setShowWhen(true);
             b.setUsesChronometer(true);
+        } else {
+            b.setUsesChronometer(false);
+            b.setShowWhen(false);
         }
         return b.build();
     }
@@ -389,7 +393,7 @@ public class GymyHrService extends Service {
 
         Notification notif = buildNotif(latestBpm, latestDeviceName, isConnected);
         if (ACTION_UPDATE.equals(action)) {
-            refreshNotif(false);
+            refreshNotif(true);
             return START_STICKY;
         }
 
