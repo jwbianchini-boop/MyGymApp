@@ -18154,6 +18154,23 @@ actions.appendChild(delBtn);
 
       const showLiveStrength = () => {
         if (!lsState) return;
+        // Guard: if workout has NOT started yet, wipe any stale/ghost reps or rest from prior unfinished test
+        if (!lsState.started) {
+          let cleaned = false;
+          (lsState.exercises || []).forEach((ex) => {
+            (ex.sets || []).forEach((st) => {
+              if (st.reps || st.restSec || st.restDone || st.done) {
+                st.reps = ''; st.restSec = 0; st.restDone = false; st.done = false;
+                cleaned = true;
+              }
+            });
+          });
+          if (lsState.restRunStartTs || lsState.restElapsedSec) {
+            lsState.restRunStartTs = 0; lsState.restTargetSec = 0; lsState.restElapsedSec = 0;
+            cleaned = true;
+          }
+          if (cleaned) saveLs();
+        }
         if (startMeta) startMeta.textContent = lsState.started ? `התחלה: ${lsState.startTime} • ${fmtDateHe(lsState.dateIso)}` : 'מוכן להתחלה — לחץ ▶ התחל';
         if (selPillsEl) {
           selPillsEl.innerHTML = (lsState.muscles || []).map((m) => `<span class="ls-sel-pill">${MUSCLE_META[m]?.label || m}</span>`).join('');
@@ -20731,20 +20748,24 @@ actions.appendChild(delBtn);
           }
           applyGymyHrZoneTheme(connected, bpm);
           // Sync live cardio & live strength HR cards completely
+          const _inBootGrace = !connected && (Date.now() - (window._gymyBootTs || 0) < 3500);
           ['lwHrCard', 'lsHrCard'].forEach((id) => {
             const c = document.getElementById(id);
-            if (c) c.classList.toggle('connected', Boolean(connected));
+            if (!c) return;
+            c.classList.toggle('connected', Boolean(connected));
+            c.classList.toggle('hr-checking', Boolean(_inBootGrace));
           });
           ['lwHrConnectBtn', 'lsHrConnectBtn'].forEach((id) => {
             const b = document.getElementById(id);
-            if (b) {
-              b.classList.toggle('connected', Boolean(connected));
-              const _wantV147Txt = connected ? 'מחובר ✓ • נתק' : 'הוסף שעון'; if (b.textContent !== _wantV147Txt) b.textContent = _wantV147Txt;
-            }
+            if (!b) return;
+            b.classList.toggle('connected', Boolean(connected));
+            b.classList.toggle('hr-checking', Boolean(_inBootGrace));
+            const _wantV147Txt = connected ? 'מחובר ✓ • נתק' : (_inBootGrace ? 'מתחבר...' : 'הוסף שעון');
+            if (b.textContent !== _wantV147Txt) b.textContent = _wantV147Txt;
           });
           const statusMsg = connected
             ? `משדר חי${activeNativeName ? ' • ' + activeNativeName : ''}`
-            : (nativeHrCount > 0 ? `נותק (נשמר ממוצע ${avg})` : 'שעון דופק לא מחובר');
+            : (_inBootGrace ? 'מסנכרן שעון דופק...' : (nativeHrCount > 0 ? `נותק (נשמר ממוצע ${avg})` : 'שעון דופק לא מחובר'));
           ['lwHrStatus', 'lsHrStatus'].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.textContent = statusMsg;
@@ -22230,6 +22251,8 @@ actions.appendChild(delBtn);
           { ov: 'liftAiModalBg', btn: 'liftAiCloseBtn' },
           { ov: 'chartMetricSheet', btn: 'closeChartMetricSheetBtn' },
           { ov: 'aiCalOverlay', btn: 'aiCalCloseBtn' },
+          { ov: 'lsAiTipSheet', btn: 'lsAiCloseBtn' },
+          { ov: 'gymyNotifDrawer', btn: 'gymyNotifCloseBtn' },
           { ov: 'lsPickerSheet', btn: 'lsPickerCloseBtn' },
           { ov: 'lsSummaryOverlay', btn: 'lsSumCloseBtn' },
           { ov: 'smDrillOverlay', btn: 'smDrillCloseBtn' },
@@ -23140,17 +23163,26 @@ actions.appendChild(delBtn);
         const pad = (v) => String(v).padStart(2, '0');
         const tsLabel = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} • ${pad(now.getHours())}:${pad(now.getMinutes())}`;
         const list = loadLog();
+        const dedupTitle = String(entry.title);
+        const dedupBody = String(entry.body || '');
+        const todayTag = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}`;
+        // Deduplicate identical notifications logged today so badge never gets stuck re-counting!
+        const dup = list.find((x) => x.title === dedupTitle && x.body === dedupBody && String(x.tsLabel || '').startsWith(todayTag));
+        if (dup) return;
         list.unshift({
           id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           ts: Date.now(),
           tsLabel,
           type: entry.type || 'info',
-          title: String(entry.title),
-          body: String(entry.body || ''),
+          title: dedupTitle,
+          body: dedupBody,
           meta: entry.meta || null
         });
         saveLog(list);
-        try { localStorage.setItem(UNREAD_KEY, String(Number(localStorage.getItem(UNREAD_KEY) || '0') + 1)); } catch (e) {}
+        const drawerOpen = document.getElementById('gymyNotifDrawer')?.classList.contains('open');
+        if (!drawerOpen) {
+          try { localStorage.setItem(UNREAD_KEY, String(Number(localStorage.getItem(UNREAD_KEY) || '0') + 1)); } catch (e) {}
+        }
         updateBadge();
       };
 
@@ -23232,13 +23264,20 @@ actions.appendChild(delBtn);
         dr.classList.add('open');
       });
 
+      const clearUnreadBadge = () => {
+        try { localStorage.setItem(UNREAD_KEY, '0'); } catch (e) {}
+        updateBadge();
+      };
+
       document.getElementById('gymyNotifCloseBtn')?.addEventListener('click', () => {
         document.getElementById('gymyNotifDrawer')?.classList.remove('open');
+        clearUnreadBadge();
       });
 
       document.getElementById('gymyNotifClearAllBtn')?.addEventListener('click', () => {
         saveLog([]);
         expandedId = '';
+        clearUnreadBadge();
         renderDrawer();
         if (typeof showToast === 'function') showToast('היסטוריית ההתראות נוקתה');
       });
@@ -24015,24 +24054,36 @@ actions.appendChild(delBtn);
         }
       } catch (e) {}
 
-      // 2. Prevent 1-second red flash on watch button when reopening with a saved watch
+      // 2. Prevent 1-second red flash on watch card/button when reopening after swipe-away
+      window._gymyBootTs = window._gymyBootTs || Date.now();
       const applyNeutralWatchInit = () => {
         try {
-          if (!localStorage.getItem('gymy_saved_watch_v1')) return;
+          if (Date.now() - window._gymyBootTs > 3500) return;
+          ['lwHrCard', 'lsHrCard'].forEach((id) => {
+            const c = document.getElementById(id);
+            if (c && !c.classList.contains('connected')) c.classList.add('hr-checking');
+          });
           ['lwHrConnectBtn', 'lsHrConnectBtn'].forEach((id) => {
             const b = document.getElementById(id);
-            if (b && b.textContent.trim() === 'הוסף שעון') {
+            if (b && !b.classList.contains('connected')) {
+              b.classList.add('hr-checking');
               b.textContent = 'מתחבר...';
             }
           });
           ['lwHrStatus', 'lsHrStatus'].forEach((id) => {
             const s = document.getElementById(id);
-            if (s && s.textContent.includes('לא מחובר')) {
-              s.textContent = 'בודק חיבור שעון...';
+            if (s && (s.textContent.includes('לא מחובר') || s.textContent.includes('נותק'))) {
+              s.textContent = 'מסנכרן שעון דופק...';
             }
           });
         } catch (e) {}
       };
+      setTimeout(() => {
+        ['lwHrCard', 'lsHrCard', 'lwHrConnectBtn', 'lsHrConnectBtn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('connected')) el.classList.remove('hr-checking');
+        });
+      }, 3600);
       applyNeutralWatchInit();
       ['liveWorkoutOverlay', 'lsLiveOverlay'].forEach((ovId) => {
         const el = document.getElementById(ovId);
@@ -24387,6 +24438,21 @@ actions.appendChild(delBtn);
       display: none; padding: 10px 12px; border-radius: 12px;
       background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.3);
       font-size: 0.8rem; color: #ccfbf1; line-height: 1.5; white-space: pre-line;
+    }
+
+    /* v69: Zero-Red-Flash neutral watch sync styling on app reopen */
+    #lwHrCard.hr-checking, #lsHrCard.hr-checking {
+      border-color: rgba(45, 212, 191, 0.32) !important;
+      background: linear-gradient(145deg, rgba(13, 30, 44, 0.92), rgba(8, 20, 32, 0.95)) !important;
+    }
+    #lwHrCard.hr-checking .lw-hr-heart, #lsHrCard.hr-checking .lw-hr-heart {
+      background: rgba(45, 212, 191, 0.16) !important;
+      color: #5eead4 !important;
+    }
+    #lwHrConnectBtn.hr-checking, #lsHrConnectBtn.hr-checking {
+      border-color: rgba(45, 212, 191, 0.38) !important;
+      background: rgba(45, 212, 191, 0.14) !important;
+      color: #99f6e4 !important;
     }
   </style>
 

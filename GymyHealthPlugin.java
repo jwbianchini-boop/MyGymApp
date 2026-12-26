@@ -60,28 +60,6 @@ public class GymyHealthPlugin extends Plugin {
     public void load() {
         super.load();
         try {
-            final android.app.Activity act = getActivity();
-            if (act != null && act.getWindow() != null) {
-                act.runOnUiThread(() -> {
-                    try {
-                        android.view.Window w = act.getWindow();
-                        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, true);
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            w.setStatusBarColor(android.graphics.Color.parseColor("#0b1120"));
-                            w.setNavigationBarColor(android.graphics.Color.parseColor("#0b1120"));
-                        }
-                        androidx.core.view.WindowInsetsControllerCompat ctrl =
-                            androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
-                        if (ctrl != null) {
-                            ctrl.setAppearanceLightStatusBars(false);
-                            ctrl.setAppearanceLightNavigationBars(false);
-                        }
-
-                    } catch (Throwable ignored) {}
-                });
-            }
-        } catch (Throwable ignored) {}
-        try {
             hrReceiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context ctx, Intent it) {
@@ -100,6 +78,26 @@ public class GymyHealthPlugin extends Plugin {
                 getContext().registerReceiver(hrReceiver, flt, Context.RECEIVER_NOT_EXPORTED);
             } else {
                 getContext().registerReceiver(hrReceiver, flt);
+            }
+        } catch (Exception ignored) {}
+        // Intercept Android hardware/gesture Back button and route to JS window._gymyHandleBack()
+        try {
+            final androidx.activity.ComponentActivity act = getActivity();
+            if (act != null) {
+                act.runOnUiThread(() -> {
+                    try {
+                        act.getOnBackPressedDispatcher().addCallback(act, new androidx.activity.OnBackPressedCallback(true) {
+                            @Override
+                            public void handleOnBackPressed() {
+                                try {
+                                    if (getBridge() != null) {
+                                        getBridge().eval("if(typeof window._gymyHandleBack==='function'){window._gymyHandleBack();}", null);
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                        });
+                    } catch (Exception ignored) {}
+                });
             }
         } catch (Exception ignored) {}
     }
@@ -1110,6 +1108,13 @@ public class GymyHealthPlugin extends Plugin {
         String name = ipcName;
         String addr = ipcAddr;
         long ts = ipcTs;
+        if (GymyHrService.lastUpdateMs >= ts && GymyHrService.lastUpdateMs > 0L) {
+            conn = GymyHrService.isConnected;
+            bpm = GymyHrService.latestBpm;
+            if (GymyHrService.latestDeviceName != null) name = GymyHrService.latestDeviceName;
+            if (GymyHrService.latestDeviceAddress != null) addr = GymyHrService.latestDeviceAddress;
+            ts = GymyHrService.lastUpdateMs;
+        }
         try {
             File f = new File(getContext().getFilesDir(), "hr_live_state.json");
             if (f.exists() && f.length() > 2 && f.length() < 4096) {
