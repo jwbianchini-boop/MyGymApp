@@ -76,20 +76,7 @@ public class GymyHealthPlugin extends Plugin {
                             ctrl.setAppearanceLightStatusBars(false);
                             ctrl.setAppearanceLightNavigationBars(false);
                         }
-                        android.view.View content = act.findViewById(android.R.id.content);
-                        if (content != null) {
-                            content.setBackgroundColor(android.graphics.Color.parseColor("#0b1120"));
-                            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
-                                androidx.core.graphics.Insets sys = insets.getInsets(
-                                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
-                                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
-                                    | androidx.core.view.WindowInsetsCompat.Type.ime()
-                                );
-                                v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
-                                return insets;
-                            });
-                            androidx.core.view.ViewCompat.requestApplyInsets(content);
-                        }
+
                     } catch (Throwable ignored) {}
                 });
             }
