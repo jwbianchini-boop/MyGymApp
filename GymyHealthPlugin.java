@@ -1472,110 +1472,63 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
-
-    // ---- Live speech to text for the chat input ----
-    private android.speech.SpeechRecognizer speech;
-
-    @PluginMethod
-    public void startSpeech(final PluginCall call) {
-        final String lang = call.getString("lang", "he-IL");
-        getActivity().runOnUiThread(() -> {
-            if (getContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                getActivity().requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 7311);
-                call.reject("אשר הרשאת מיקרופון ולחץ שוב");
-                return;
-            }
-            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(getContext())) {
-                call.reject("זיהוי דיבור לא זמין במכשיר");
-                return;
-            }
-            releaseSpeech();
-            speech = createRecognizer();
-            speech.setRecognitionListener(new android.speech.RecognitionListener() {
-                @Override public void onPartialResults(android.os.Bundle b) { emitSpeech(b, false, null); }
-                @Override public void onResults(android.os.Bundle b) { emitSpeech(b, true, null); }
-                @Override public void onError(int code) { emitSpeech(null, true, "לא נקלט דיבור (" + code + ")"); }
-                @Override public void onReadyForSpeech(android.os.Bundle b) {}
-                @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float v) {}
-                @Override public void onBufferReceived(byte[] b) {}
-                @Override public void onEndOfSpeech() {}
-                @Override public void onEvent(int t, android.os.Bundle b) {}
-            });
-            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            String code = lang.startsWith("he") ? "iw-IL" : lang;
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, code);
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, code);
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            speech.startListening(i);
-            call.resolve();
-        });
-    }
+    // ---- Voice input: record here, Gemini transcribes in the app ----
+    private android.media.MediaRecorder recorder;
+    private File recordFile;
 
     @PluginMethod
-    public void stopSpeech(final PluginCall call) {
-        getActivity().runOnUiThread(() -> {
-            if (speech != null) speech.stopListening();
-            call.resolve();
-        });
-    }
-
-    // Fallback: Google's own speech window, for phones where the live recognizer disconnects
-    @PluginMethod
-    public void speechDialog(final PluginCall call) {
-        String lang = call.getString("lang", "he-IL");
-        String code = lang.startsWith("he") ? "iw-IL" : lang;
-        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, code);
-        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, code);
+    public void startRecording(final PluginCall call) {
+        if (getContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            getActivity().requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 7311);
+            call.reject("אשר הרשאת מיקרופון ולחץ שוב");
+            return;
+        }
+        releaseRecorder();
         try {
-            startActivityForResult(call, i, "speechDialogResult");
+            recordFile = new File(getContext().getCacheDir(), "gymy_voice.aac");
+            recorder = new android.media.MediaRecorder();
+            recorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.AAC_ADTS);
+            recorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+            recorder.setAudioSamplingRate(16000);
+            recorder.setAudioEncodingBitRate(32000);
+            recorder.setOutputFile(recordFile.getAbsolutePath());
+            recorder.prepare();
+            recorder.start();
+            call.resolve();
         } catch (Exception e) {
-            call.reject("אין במכשיר חלון זיהוי דיבור");
+            releaseRecorder();
+            call.reject("ההקלטה לא התחילה: " + e.getMessage());
         }
     }
 
-    @com.getcapacitor.annotation.ActivityCallback
-    private void speechDialogResult(PluginCall call, androidx.activity.result.ActivityResult result) {
-        if (call == null) return;
-        String text = "";
-        Intent data = result.getData();
-        if (result.getResultCode() == android.app.Activity.RESULT_OK && data != null) {
-            java.util.ArrayList<String> list = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
-            if (list != null && !list.isEmpty()) text = list.get(0);
+    @PluginMethod
+    public void stopRecording(final PluginCall call) {
+        if (recorder == null) {
+            call.reject("אין הקלטה פעילה");
+            return;
         }
-        JSObject o = new JSObject();
-        o.put("text", text);
-        call.resolve(o);
-    }
-
-    private void emitSpeech(android.os.Bundle b, boolean done, String error) {
-        JSObject o = new JSObject();
-        java.util.ArrayList<String> list = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-        o.put("text", list == null || list.isEmpty() ? "" : list.get(0));
-        o.put("done", done);
-        if (error != null) o.put("error", error);
-        notifyListeners("speech", o);
-    }
-
-    // The phone's default recognizer may not support Hebrew, so prefer Google's
-    private android.speech.SpeechRecognizer createRecognizer() {
-        for (android.content.pm.ResolveInfo r : getContext().getPackageManager().queryIntentServices(
-                new Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)) {
-            String pkg = r.serviceInfo.packageName;
-            if (pkg.equals("com.google.android.googlequicksearchbox") || pkg.equals("com.google.android.tts")) {
-                return android.speech.SpeechRecognizer.createSpeechRecognizer(getContext(),
-                        new android.content.ComponentName(pkg, r.serviceInfo.name));
+        try {
+            recorder.stop();
+            releaseRecorder();
+            byte[] bytes = new byte[(int) recordFile.length()];
+            try (java.io.DataInputStream in = new java.io.DataInputStream(new FileInputStream(recordFile))) {
+                in.readFully(bytes);
             }
+            JSObject o = new JSObject();
+            o.put("mime", "audio/aac");
+            o.put("base64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP));
+            call.resolve(o);
+        } catch (Exception e) {
+            releaseRecorder();
+            call.reject("ההקלטה קצרה מדי, נסה שוב");
+        } finally {
+            if (recordFile != null) recordFile.delete();
         }
-        return android.speech.SpeechRecognizer.createSpeechRecognizer(getContext());
     }
 
-    private void releaseSpeech() {
-        if (speech != null) { speech.destroy(); speech = null; }
+    private void releaseRecorder() {
+        if (recorder != null) { recorder.release(); recorder = null; }
     }
 }

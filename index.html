@@ -7151,6 +7151,8 @@
 .gy-card{background:#0b2a2f!important;border:1.5px solid #2dd4bf!important;border-radius:16px!important;padding:12px!important;color:#f1f5f9!important;font-size:14px;white-space:normal;text-shadow:none!important}
 .gy-card *{text-shadow:none!important}
 .gy-card .gy-title{font-weight:800;color:#5eead4}
+.gy-card .gy-sum{border-top:2px solid #2dd4bf;padding-top:4px}
+.gy-card .gy-row>span:first-child{flex:1;min-width:0}.gy-card .gy-row>span:last-child{white-space:nowrap}
 .gy-card .gy-big{font-size:32px;font-weight:900}.gy-card .gy-big small{font-size:15px}
 .gy-card .gy-chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
 .gy-card .gy-chips span{border:1px solid;border-radius:10px;padding:3px 7px;font-weight:800;font-size:12px}
@@ -7711,7 +7713,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       <div class="kpi-card" id="kpiProteinCard" data-drill="protein">
         <span class="kpi-label">🥩 סך חלבון</span>
         <span class="kpi-val c-green" id="kpiProtein">0 ג׳</span>
-        <span class="kpi-sub" id="kpiProteinSplit">נקי: 0 | משני: 0</span>
+        <span class="kpi-sub" id="kpiProteinSplit">חלבון נקי: 0 | חלבון משני: 0</span>
       </div>
       <div class="kpi-card kpi-strip-card" id="kpiYesterdayCard">
         <span class="kpi-label">⏪ מאזן קלורי<br>אתמול</span>
@@ -9514,7 +9516,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         ? `<br><span style="font-weight:800; color:${warnColor};">${pEvalKpi.note}</span>`
         : '';
       document.getElementById('kpiProteinSplit').innerHTML =
-        `${ltrSpan(fmtNum(st.proteinTotal, 1))} מתוך ${ltrSpan(fmtNum(pTargetKpi))} ג׳<br>נקי: ${fmtNum(st.proteinClean, 1)} | משני: ${fmtNum(st.proteinOther, 1)} (${pEvalKpi.secPct}%)${warnHtml}`;
+        `${ltrSpan(fmtNum(st.proteinTotal, 1))} מתוך ${ltrSpan(fmtNum(pTargetKpi))} ג׳<br>חלבון נקי: ${fmtNum(st.proteinClean, 1)} | חלבון משני: ${fmtNum(st.proteinOther, 1)} (${pEvalKpi.secPct}%)${warnHtml}`;
 
       document.getElementById('kpiBurn').textContent = fmtNum(st.netBurn);
       const zValEl = document.getElementById('kpiAvgZoneVal');
@@ -9741,7 +9743,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         macros.innerHTML = `
           <span class="macro-pill cal">${fmtNum(meal.calories)} קלוריות</span>
           <span class="macro-pill pro">חלבון: ${fmtNum(meal.proteinTotal, 1)} ג׳</span>
-          <span class="macro-pill other">נקי: ${fmtNum(cleanP, 1)} | משני: ${fmtNum(meal.proteinOther, 1)}</span>
+          <span class="macro-pill other">חלבון נקי: ${fmtNum(cleanP, 1)} | חלבון משני: ${fmtNum(meal.proteinOther, 1)}</span>
           ${meal.isCheat ? '<span class="cheat-badge">🍕 ארוחת צ׳יט</span>' : ''}
         `;
 
@@ -11775,7 +11777,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
             const secBg = otherPct > 30 ? '#fef2f2' : (otherPct > 20 ? '#fff7ed' : '#ecfdf5');
             const pBox = document.createElement('div');
             pBox.style.cssText = `background:${secBg}; border:1px solid ${secCol}44; color:${secCol}; border-radius:10px; padding:7px 10px; font-size:0.74rem; font-weight:800; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;`;
-            pBox.innerHTML = `<span>🎯 עיקרי (נקי): ${cleanPct}% (יעד 80% ומעלה)</span><span>משני: ${otherPct}% (יעד עד 20%)</span>`;
+            pBox.innerHTML = `<span>🎯 עיקרי (נקי): ${cleanPct}% (יעד 80% ומעלה)</span><span>חלבון משני: ${otherPct}% (יעד עד 20%)</span>`;
             card.appendChild(pBox);
           }
         } catch (e) {}
@@ -12132,7 +12134,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
    - חלבון נקי: בשר, עוף, דגים, טונה, ביצים, מוצרי חלב, אבקת חלבון.
    - חלבון משני: פחמימות, לחם/לחמניה/טורטיה, אורז, קוסקוס, ירקות, טחינה, חומוס, אגוזים, קינוחים.
    - proteinTotal = חלבון נקי + חלבון משני (חובה לבדוק פעמיים שהחיבור שווה בדיוק!).
-4. **פורמט:** כתוב משפט קצר אחד או שניים בלבד (הערה, שאלה על כמות חסרה או פרגון). אל תכתוב רשימת פריטים, טבלה או סכומים — האפליקציה מחשבת את הסכומים בעצמה ומציגה אותם בכרטיס. אם שואלים לפי כמה חישבת — ענה בקצרה עם הערכים ל-100 גרם.
+4. **פורמט:** כתוב משפט קצר אחד בלבד (הערה, שאלה על כמות חסרה או פרגון). אל תכתוב שעדכנת או שמרת נתונים — רק לחיצה על הכפתור שומרת. אל תכתוב רשימת פריטים, טבלה או סכומים — האפליקציה מחשבת את הסכומים בעצמה ומציגה אותם בכרטיס. אם שואלים לפי כמה חישבת — ענה בקצרה עם הערכים ל-100 גרם.
 5. **איסור מוחלט על הוספת רכיבים שלא נאכלו (חובה!):**
    - חשב אך ורק את מה שהמשתמש ציין במפורש שהוא אכל! אם המשתמש תיאר איך הסיר/תבשיל בושל (למשל ירקות, תפוחי אדמה או רטבים שהיו בסיר) ואז פירט מה הוא אכל בפועל — **אסור בשום אופן להוסיף או להניח שאכל ירקות/תוספות שלא ציין שאכל!**
 6. **שעה וכמויות:**
@@ -12533,9 +12535,9 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         const sameAsLogged = own && a.logged.calories === t.cal && a.logged.grams === a.items.map((i) => i.grams).join();
         const time = a.editTime || (/^\d{1,2}:\d{2}$/.test(String(a.time || '')) ? String(a.time).padStart(5, '0') : (own ? a.logged.time : (document.getElementById('aiTargetTimeInput')?.value || getNowHHMM())));
         card.innerHTML = `<div class="gy-title">${escapeHtml(a.desc || 'ארוחה מחושבת')}</div>
-          <div class="gy-big">${fmtNum(t.cal)} <small>קלוריות</small></div>
-          <div class="gy-chips"><span class="g">🥩 חלבון ${fmtNum(t.pTot, 1)}</span><span class="v">נקי ${fmtNum(gyR1(t.pTot - t.pOth), 1)} · משני ${fmtNum(t.pOth, 1)}</span><span class="y">🔥 TEF ${fmtNum(t.tef, 1)}</span></div>
           ${a.items.map((it, i) => `<div class="gy-row"><span>${escapeHtml(it.name || '')}</span><span><button type="button" class="gy-g" data-i="${i}">${fmtNum(gyR1(it.grams), 1)} ג׳ ✎</button><b>${fmtNum(Math.round((Number(it.grams) || 0) * (Number(it.kcal100) || 0) / 100))}</b></span></div>`).join('')}
+          <div class="gy-sum"><div class="gy-big">${fmtNum(t.cal)} <small>קלוריות</small></div>
+          <div class="gy-chips"><span class="g">🥩 חלבון ${fmtNum(t.pTot, 1)}</span><span class="v">חלבון נקי ${fmtNum(gyR1(t.pTot - t.pOth), 1)}${t.pTot > 0 ? ` (${Math.round((t.pTot - t.pOth) / t.pTot * 100)}%)` : ''} · חלבון משני ${fmtNum(t.pOth, 1)}</span><span class="y">🔥 TEF ${fmtNum(t.tef, 1)}</span></div></div>
           <div class="gy-row"><span>🕒 שעה להזנה</span><input type="time" class="ai-meal-time-edit gy-num" value="${time}" /></div>
           <button type="button" class="gy-add">${sameAsLogged ? '✔ הוזן ליומן' : (old ? '✅ עדכן את הארוחה שהוזנה' : '✅ הזן כארוחה ליום ולשעה שנבחרו')}</button>`;
         card.querySelectorAll('.gy-g').forEach((b) => b.addEventListener('click', () => {
@@ -12618,7 +12620,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           <div class="meal-macros">
             <span class="macro-pill cal">🔥 ${fmtNum(cal)} קלוריות</span>
             <span class="macro-pill pro">🥩 חלבון: ${fmtNum(pTot, 1)} ג׳</span>
-            <span class="macro-pill other">נקי: ${fmtNum(pCln, 1)} | משני: ${fmtNum(pOth, 1)}</span>
+            <span class="macro-pill other">חלבון נקי: ${fmtNum(pCln, 1)} | חלבון משני: ${fmtNum(pOth, 1)}</span>
             <span class="macro-pill" style="background:#fef3c7; color:#92400e;">🔥 TEF: ${fmtNum(Number(actionData.tef) || estimateMealTefKcal({ desc: actionData.desc, calories: cal, proteinTotal: pTot, proteinOther: pOth }), 1)} קלוריות</span>
           </div>
           <div style="display:flex; align-items:center; gap:6px; font-size:0.76rem; color:#475569; font-weight:700;">
@@ -13332,18 +13334,29 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           if (stopped) throw stopErr();
           ctrl = new AbortController();
           text = '';
+          // סופרים רק זמן שבו האפליקציה פתוחה, כדי לא לבטל תשובה שמגיעה ברקע
           let timer = 0;
-          const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), ms); };
+          const arm = (ms) => {
+            clearInterval(timer);
+            let left = ms;
+            const c = ctrl;
+            timer = setInterval(() => { if (document.visibilityState === 'visible' && (left -= 1000) <= 0) c.abort(); }, 1000);
+          };
+          // באנדרואיד abort לא עוצר את הבקשה עצמה, לכן מפסיקים לחכות לה
+          const orAbort = (p) => Promise.race([p, new Promise((_, rej) => {
+            const no = () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+            if (ctrl.signal.aborted) no(); else ctrl.signal.addEventListener('abort', no, { once: true });
+          })]);
           const generationConfig = { temperature: opt.temperature };
           if (useThinking) generationConfig.thinkingConfig = { thinkingLevel: level };
           try {
-            arm(opt.hasImg ? 40000 : 25000);
-            const resp = await fetch(AI_PROXY_URL, {
+            arm(opt.hasImg ? 90000 : 60000);
+            const resp = await orAbort(fetch(AI_PROXY_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               signal: ctrl.signal,
               body: JSON.stringify({ model, stream: true, body: { system_instruction: { parts: [{ text: systemText }] }, contents, generationConfig } })
-            });
+            }));
             const partsText = (j) => (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
             if (!resp.ok) {
               const j = await resp.json().catch(() => ({}));
@@ -13358,7 +13371,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
               const dec = new TextDecoder();
               let buf = '';
               for (;;) {
-                const { value, done } = await reader.read();
+                const { value, done } = await orAbort(reader.read());
                 buf += done ? dec.decode() + '\n' : dec.decode(value, { stream: true });
                 const lines = buf.split('\n');
                 buf = lines.pop();
@@ -13374,13 +13387,13 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
                 arm(20000);
               }
             } else {
-              text = partsText(await resp.json()); // Worker ישן: תשובה שלמה בבת אחת
+              text = partsText(await orAbort(resp.json())); // Worker ישן: תשובה שלמה בבת אחת
             }
-            clearTimeout(timer);
+            clearInterval(timer);
             if (text) return { text };
             lastErr = new Error('התקבלה תשובה ריקה');
           } catch (e) {
-            clearTimeout(timer);
+            clearInterval(timer);
             if (text) return { text, partial: true };
             if (stopped) throw stopErr();
             if (/api.?key/i.test(e.message || '')) throw e;
@@ -16186,7 +16199,7 @@ const editBtn = document.createElement('button');
         const rem = Math.round(info.budget - info.st.totalCals);
         statsHtml = `<div>יעד: ${fmtNum(info.budget)} קל׳</div><div>${rem >= 0 ? 'נותרו: ' + fmtNum(rem) : 'עודף: +' + fmtNum(Math.abs(rem))}</div><div>TEF: ${fmtNum(Math.round(Math.abs(info.st.tefCals || 0)))} קל׳</div>`;
       } else if (drillMetric === 'protein') {
-        statsHtml = `<div>נקי: ${fmtNum(info.st.proteinClean, 1)} ג׳</div><div>משני: ${fmtNum(info.st.proteinOther, 1)} ג׳ (${info.secPct}%)</div><div>משקל: ${info.wNow} ק״ג</div>`;
+        statsHtml = `<div>חלבון נקי: ${fmtNum(info.st.proteinClean, 1)} ג׳</div><div>חלבון משני: ${fmtNum(info.st.proteinOther, 1)} ג׳ (${info.secPct}%)</div><div>משקל: ${info.wNow} ק״ג</div>`;
       } else if (drillMetric === 'workouts') {
         const w = dObj.workouts || {};
         statsHtml = `<div>צעדים: ${fmtNum(info.steps)}</div><div>כוח+בטן: ${fmtNum((Number(w.strength?.calories) || 0) + (Number(w.abs?.calories) || 0))} קל׳</div><div>אירובי: ${fmtNum((Number(w.cardio1?.calories) || 0) + (Number(w.cardio2?.calories) || 0))} קל׳</div>`;
@@ -30833,40 +30846,63 @@ window._gymyTriggerLastRestTimer = function () {
 (() => {
   const btn = document.getElementById('aiMicBtn'), box = document.getElementById('aiUserInput');
   if (!btn || !box) return;
-  let on = false, base = '', web = null, listening = false;
+  let on = false, base = '', web = null;
   const say = (m) => { box.placeholder = '🎤 ' + m; if (typeof showToast === 'function') showToast(m); };
   const paint = (v) => { on = v; btn.textContent = v ? '⏹' : '🎤'; btn.setAttribute('aria-pressed', String(v)); btn.style.background = v ? '#e11d48' : ''; };
   const write = (t) => { box.value = (base ? base + ' ' : '') + t; box.dispatchEvent(new Event('input', { bubbles: true })); box.scrollTop = box.scrollHeight; };
-  const stop = () => { paint(false); if (web) web.stop(); else window.Capacitor?.Plugins?.GymyHealth?.stopSpeech?.(); };
-  // אם הזיהוי החי נכשל בטלפון הזה, עוברים לחלון הדיבור של Google
-  const dialog = async () => {
-    paint(true);
-    try {
-      const r = await window.Capacitor.Plugins.GymyHealth.speechDialog({ lang: 'he-IL' });
-      if (r?.text) write(r.text);
-    } catch (e) { say(e?.message || String(e)); }
-    paint(false);
+  const native = () => window.Capacitor?.isNativePlatform?.();
+  let autoStop = 0, busy = false;
+  const idle = () => { busy = false; btn.disabled = false; btn.textContent = '🎤'; box.placeholder = hint; };
+  let hint = box.placeholder;
+  const transcribe = async (audio) => {
+    const ctl = new AbortController();
+    let timer;
+    const res = await Promise.race([
+      fetch('https://gymy-ai.jwbianchini.workers.dev', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctl.signal,
+        body: JSON.stringify({ model: 'gemini-3.5-flash-lite', body: {
+          contents: [{ role: 'user', parts: [
+            { text: 'תמלל את ההקלטה בעברית, מילה במילה, ספרות למספרים. החזר רק את התמלול. אם אין דיבור, החזר תשובה ריקה.' },
+            { inline_data: { mime_type: audio.mime, data: audio.base64 } }
+          ] }],
+          generationConfig: { temperature: 0, thinkingConfig: { thinkingLevel: 'minimal' } }
+        } })
+      }),
+      new Promise((_, rej) => { timer = setTimeout(() => { ctl.abort(); rej(new Error('השרת לא ענה בזמן')); }, 60000); })
+    ]);
+    clearTimeout(timer);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(res.status === 429 ? 'נגמרה כרגע המכסה החינמית, נסה בעוד דקה' : 'התמלול נכשל (' + res.status + ')');
+    return (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
   };
-  const start = async () => {
-    base = box.value.trim();
-    if (window.Capacitor?.isNativePlatform?.() && localStorage.getItem('gymy_mic_dialog_v1')) return dialog();
-    paint(true);
+  const finish = async () => {
+    clearTimeout(autoStop);
+    paint(false);
+    busy = true; btn.disabled = true; btn.textContent = '⏳';
+    box.placeholder = 'מתמלל...';
+    let err = '';
     try {
-      if (window.Capacitor?.isNativePlatform?.()) {
-        const p = window.Capacitor.Plugins.GymyHealth;
-        if (!listening) {
-          listening = true;
-          await p.addListener('speech', (e) => {
-            if (!on) return;
-            if (e.text) write(e.text);
-            if (e.done) {
-              paint(false);
-              if (e.error && /\((5|11|12|13)\)/.test(e.error)) { localStorage.setItem('gymy_mic_dialog_v1', '1'); dialog(); }
-              else if (e.error) say(e.error);
-            }
-          });
-        }
-        await p.startSpeech({ lang: 'he-IL' });
+      const audio = await window.Capacitor.Plugins.GymyHealth.stopRecording();
+      const text = await transcribe(audio);
+      if (text) write(text); else err = 'לא נשמע דיבור בהקלטה';
+    } catch (e) { err = e?.message || String(e); }
+    idle();
+    if (err) say(err);
+  };
+  const stop = () => { if (native()) return finish(); paint(false); if (web) web.stop(); };
+  const start = async () => {
+    if (busy) return;
+    base = box.value.trim(); if (!box.placeholder.startsWith('🎤')) hint = box.placeholder;
+    try {
+      if (native()) {
+        busy = true;
+        await window.Capacitor.Plugins.GymyHealth.startRecording();
+        busy = false;
+        paint(true);
+        box.placeholder = '🔴 מקליט... לחץ ⏹ לסיום';
+        autoStop = setTimeout(() => { if (on) finish(); }, 90000);
       } else {
         const R = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!R) throw new Error('הדפדפן לא תומך בזיהוי דיבור');
@@ -30874,12 +30910,14 @@ window._gymyTriggerLastRestTimer = function () {
         web.onresult = (e) => { if (on) write(Array.from(e.results, (r) => r[0].transcript).join('')); };
         web.onerror = (e) => say('זיהוי הדיבור נכשל: ' + e.error);
         web.onend = () => paint(false);
+        paint(true);
         web.start();
       }
-    } catch (e) { paint(false); say(e?.message || String(e)); }
+    } catch (e) { busy = false; paint(false); say(e?.message || String(e)); }
   };
   btn.addEventListener('click', () => (on ? stop() : start()));
-  document.getElementById('aiSendBtn').addEventListener('click', () => { if (on) stop(); }, true);
+  // בזמן הקלטה, "שלח" רק מסיים אותה; אחרי התמלול אפשר לבדוק ולשלוח
+  document.getElementById('aiSendBtn').addEventListener('click', (e) => { if (on || busy) { e.stopImmediatePropagation(); if (on) stop(); } }, true);
 })();
 </script>
 </body>
