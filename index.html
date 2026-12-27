@@ -7010,6 +7010,35 @@
       color: #fda4af;
     }
 
+  
+    /* === v101: Dynamic HR Zone colors on #lsDialHrBox & #lsHrQuickChip === */
+    #lsDialHrBox, #lsHrQuickChip {
+      transition: background 0.55s ease, border-color 0.55s ease, color 0.55s ease !important;
+    }
+    #lsDialHrBox:not(.hr-z1):not(.hr-z2):not(.hr-z3):not(.hr-z4):not(.hr-z5),
+    #lsHrQuickChip:not(.hr-z1):not(.hr-z2):not(.hr-z3):not(.hr-z4):not(.hr-z5) {
+      background: linear-gradient(145deg, rgba(15,41,42,0.88), rgba(11,28,32,0.92)) !important;
+      border-color: rgba(94,234,212,0.32) !important;
+      box-shadow: none !important;
+    }
+    #lsDialHrBox.hr-z1, #lsDialHrBox.hr-z2,
+    #lsHrQuickChip.hr-z1, #lsHrQuickChip.hr-z2 {
+      background: linear-gradient(145deg, rgba(6,78,59,0.82), rgba(4,47,46,0.92)) !important;
+      border-color: rgba(52,211,153,0.72) !important;
+    }
+    #lsDialHrBox.hr-z3, #lsHrQuickChip.hr-z3 {
+      background: linear-gradient(145deg, rgba(12,74,110,0.84), rgba(8,47,73,0.94)) !important;
+      border-color: rgba(56,189,248,0.75) !important;
+    }
+    #lsDialHrBox.hr-z4, #lsHrQuickChip.hr-z4 {
+      background: linear-gradient(145deg, rgba(124,45,18,0.86), rgba(67,20,7,0.94)) !important;
+      border-color: rgba(251,146,60,0.78) !important;
+    }
+    #lsDialHrBox.hr-z5, #lsHrQuickChip.hr-z5 {
+      background: linear-gradient(145deg, rgba(127,29,29,0.88), rgba(69,10,10,0.95)) !important;
+      border-color: rgba(248,113,113,0.82) !important;
+    }
+
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -21313,22 +21342,10 @@ const editBtn = document.createElement('button');
             let lastTs = 0;
             window._jimmyLiveNotif = {
               ensurePermission: ensurePerm,
-              update: async ({ title, body, force = false } = {}) => {
-                const now = Date.now();
-                if (!force && now - lastTs < 4500) return;
-                lastTs = now;
-                try {
-                  await LN.schedule({
-                    notifications: [{
-                      id: 9901,
-                      title: title || "ג'ימי • אימון פעיל",
-                      body: body || '',
-                      ongoing: true,
-                      autoCancel: false,
-                      sound: undefined
-                    }]
-                  });
-                } catch (e) {}
+              update: async () => {
+                // v101: GymyHrService already owns the single native foreground workout notification.
+                // Cancel any leftover 9901 local notification so we never show 2 duplicate notifications.
+                try { await LN.cancel({ notifications: [{ id: 9901 }] }); } catch (e) {}
               },
               notifyRestDone: async (text) => {
                 try {
@@ -21351,11 +21368,12 @@ const editBtn = document.createElement('button');
             const _isWorkoutRunningNow = () => {
               try {
                 if (document.getElementById('liveWorkoutOverlay')?.classList.contains('open')) return true;
+                if (document.getElementById('lsLiveOverlay')?.classList.contains('open')) return true;
                 if (document.getElementById('liveStrengthOverlay')?.classList.contains('open')) return true;
-                const lw = localStorage.getItem('gymy_live_workout_v1');
-                if (lw && lw !== 'null' && lw.length > 5) return true;
-                const ls = localStorage.getItem('gymy_live_strength_v1');
-                if (ls && ls !== 'null' && ls.length > 5) return true;
+                for (const k of ['jimmy_live_workout_v1', 'jimmy_live_strength_v1', 'gymy_live_workout_v1', 'gymy_live_strength_v1']) {
+                  const v = localStorage.getItem(k);
+                  if (v && v !== 'null' && v.length > 5) return true;
+                }
               } catch (e) {}
               return false;
             };
@@ -21730,7 +21748,7 @@ const editBtn = document.createElement('button');
           const live = Boolean(connected && bpm >= 30 && bpm <= 240);
           const meta = live ? getGymyHrZoneMeta(bpm) : null;
           const dur = live ? Math.max(0.32, Math.min(1.4, 60 / bpm)).toFixed(2) + 's' : '0.9s';
-          ['lwHrCard', 'lsHrCard', 'smHrCard'].forEach((id) => {
+          ['lwHrCard', 'lsHrCard', 'smHrCard', 'lsDialHrBox', 'lsHrQuickChip'].forEach((id) => {
             const c = document.getElementById(id);
             if (!c) return;
             zClsList.forEach((cls) => c.classList.remove(cls));
