@@ -16884,7 +16884,7 @@ actions.appendChild(delBtn);
                 window._gymyFgChronoStarted = true;
                 const _payload = { workoutTitle: isPaused ? (_act + ' (מושהה)') : _act, kcal: Math.round(_m.netKcal || 0), bpm: _m.hr || 0 };
                 if (_isBrandNewFg) {
-                  _payload.resetSession = true;
+                  if (_elapsedMs < 15000) _payload.resetSession = true;
                   try {
                     const _swC = JSON.parse(localStorage.getItem('gymy_saved_watch_v1') || 'null');
                     if (_swC && _swC.deviceId) _payload.deviceAddress = _swC.deviceId;
