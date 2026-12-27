@@ -15,7 +15,7 @@ jobs:
     - run: |
         rm -rf www android && mkdir -p www
         cp index.html manifest.json sw.js *.png www/ 2>/dev/null || true
-        npm i --no-audit --no-fund && npm i --no-audit --no-fund @capacitor-firebase/authentication@^6.0.0
+        npm i --no-audit --no-fund && npm i --no-audit --no-fund @capacitor-firebase/authentication@^6.0.0 @capacitor/filesystem@^6 @capacitor/share@^6
         npx cap add android && npx cap sync android
     - run: |
         D=android/app/src/main/java/com/gymy/app && mkdir -p "$D"
@@ -32,9 +32,10 @@ jobs:
          for k,x in [("min",26),("compile",35),("target",35)]:v=re.sub(rf"{k}SdkVersion\s*=\s*\d+",f"{k}SdkVersion = {x}",v)
          open(vp,"w").write(v)
         mp=f"{A}/src/main/AndroidManifest.xml";m=open(mp).read()
-        P="health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_SLEEP health.READ_EXERCISE VIBRATE POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT ACCESS_FINE_LOCATION FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE".split()
+        P="health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_SLEEP health.READ_EXERCISE VIBRATE RECORD_AUDIO POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT ACCESS_FINE_LOCATION FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE".split()
         L=[f'<uses-permission android:name="android.permission.{p}"/>' for p in P if p not in m]
         if "healthdata" not in m:L.append('<queries><package android:name="com.google.android.apps.healthdata"/></queries>')
+        if "speech.RecognitionService" not in m:L.append('<queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>')
         m=m.replace("<application","\n".join(L)+"\n<application",1)
         m=m.replace("</activity>",'<intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/></intent-filter></activity>',1)
         m=m.replace("</application>",'<activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"><intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter></activity-alias><service android:name=".GymyHrService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice"/></application>',1)
