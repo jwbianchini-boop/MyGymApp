@@ -8335,6 +8335,7 @@
           </svg>
         </button>
         <textarea id="aiUserInput" class="ai-textarea" rows="1" placeholder="כתוב כאן בחופשיות..."></textarea>
+        <button type="button" class="ai-hud-photobtn" id="aiMicBtn" title="דבר" aria-label="הקלטה קולית" aria-pressed="false">🎤</button>
         <button type="button" class="ai-send-btn" id="aiSendBtn" aria-label="שלח">
           <span>שלח</span>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -30247,8 +30248,12 @@ const editBtn = document.createElement('button');
         }
       };
 
-      const gyPrev = (name) => loadLifts().filter((e) => e.exercise === name)
-        .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
+      const gyPrev = (name) => {
+        const all = loadLifts().filter((e) => e.exercise === name);
+        if (!all.length) return null;
+        const date = all.map((e) => e.date).sort().pop();
+        return { date, sets: all.filter((e) => e.date === date).sort((x, y) => String(x.time).localeCompare(String(y.time))).flatMap((e) => e.sets || []) };
+      };
       const gyAiCache = {};
       const gyCompare = (ex, useAi) => {
         const now = (ex.sets || []).filter((x) => x.done || Number(x.weight) > 0);
@@ -30260,23 +30265,49 @@ const editBtn = document.createElement('button');
         const Y = (x) => 112 - ((Number(x.weight) || 0) / max) * 90;
         const line = (a, color, dash, below) => !a.length ? '' :
           `<polyline fill="none" stroke="${color}" stroke-width="3" stroke-dasharray="${dash}" points="${a.map((x, i) => X(i) + ',' + Y(x)).join(' ')}"/>` +
-          a.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x)}" r="4" fill="${color}"/><text x="${X(i)}" y="${Y(x) + (below ? 17 : -9)}" fill="${color}" font-size="11" text-anchor="middle" direction="ltr">${Number(x.weight) || 0}×${Number(x.reps) || 0}</text>`).join('');
-        const sum = (a) => a.reduce((t, x) => t + (Number(x.weight) || 0) * (Number(x.reps) || 0), 0);
-        const k = Math.min(now.length, old.length), d = sum(now.slice(0, k)) - sum(old.slice(0, k));
-        let tip = !old.length ? 'אין עדיין ביצוע קודם להשוואה.' : !k ? 'זה הביצוע הקודם שלך. מלא סט כדי להשוות.'
-          : `ב־${k} הסטים המקבילים ${d > 0 ? `הרמת ${d} ק״ג יותר 💪` : d < 0 ? `הרמת ${-d} ק״ג פחות` : 'הרמת אותו נפח'} (משקל × חזרות).`;
-        const key = ex.name + JSON.stringify([now, old]);
+          a.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x)}" r="4" fill="${color}"/>`).join('');
+        const goal = ({ cut: 'cut', maintain: 'str', clean_bulk: 'mass', agg_bulk: 'mass', bulk: 'mass' })[localStorage.getItem('jimmy_goal_mode') || 'cut'] || 'cut';
+        const k = Math.min(now.length, old.length);
+        const w = (x) => Number(x?.weight) || 0;
+        const unit = goal === 'mass' ? 'סה״כ ק״ג' : 'ציון כוח';
+        const val = (x) => x ? `${w(x)} ק״ג × ${Number(x.reps) || 0}${w(x) ? `<br><small style="opacity:.75;">${unit}: ${Math.round(score(x) * 10) / 10}</small>` : ''}` : '—';
+        
+        const score = (x) => { const r = Number(x.reps) || 0; if (!w(x)) return r; return goal === 'mass' ? w(x) * r : (r > 1 ? w(x) * (1 + r / 30) : w(x) * r); };
+        const trend = (a, b) => { if (!a || !b) return 0; const d = score(a) - score(b); if (goal === 'cut') return d > score(b) * 0.01 ? 1 : d < -score(b) * 0.05 - 0.01 ? -1 : 0; return Math.abs(d) <= score(b) * 0.01 ? 0 : Math.sign(d); };
+        const mark = (a, b) => {
+          if (!a || !b) return '—';
+          const t = trend(a, b), dw = w(a) - w(b), dr = (Number(a.reps) || 0) - (Number(b.reps) || 0);
+          const what = w(a) && w(b) ? `${Math.round(Math.abs(score(a) - score(b)) * 10) / 10} ${unit}` : `${Math.abs(dr)} חז׳`;
+          return `<span style="font-weight:900;color:${t > 0 ? '#4ade80' : t < 0 ? '#f87171' : '#94a3b8'};">${t > 0 ? '▲ עלייה' : t < 0 ? '▼ ירידה' : goal === 'cut' ? '✓ שמרת' : '＝ זהה'}${what && t !== 0 ? `<br><small>${what}</small>` : ''}</span>`;
+        };
+        const rows = Array.from({ length: n }, (_, r) => `<tr style="border-top:1px solid rgba(148,163,184,.25);"><td style="padding:5px;">סט ${r + 1}</td><td style="color:#2dd4bf;font-weight:800;">${val(now[r])}</td><td style="color:#fbbf24;font-weight:800;">${val(old[r])}</td><td>${mark(now[r], old[r])}</td></tr>`).join('');
+        const table = `<table style="width:100%;text-align:center;border-collapse:collapse;font-size:0.82rem;color:#e2e8f0;margin:6px 0;"><tr><th></th><th>היום</th><th>קודם</th><th>שינוי</th></tr>${rows}</table>`;
+        const ts = Array.from({ length: k }, (_, r) => trend(now[r], old[r]));
+        const up = ts.filter((t) => t > 0).length, down = ts.filter((t) => t < 0).length;
+        let tip = !old.length ? 'אין עדיין ביצוע קודם להשוואה.' : !k ? 'מלא סט כדי להשוות.'
+          : `${up > down ? '▲ בסך הכול עלייה' : down > up ? '▼ בסך הכול ירידה' : up ? '↕ מעורב' : '＝ ללא שינוי'}: ${up} סטים בעלייה, ${down} בירידה, ${k - up - down} זהים.`;
+        if (goal === 'cut' && k) tip = down ? `▼ ${down === 1 ? 'בסט אחד' : `ב־${down} סטים`} הייתה ירידה של יותר מ־5%. אם זה חוזר, בדוק שינה, חלבון וגודל הגירעון.` : '✓ שמרת על הכוח. בחיטוב זו הצלחה.';
+        const r0 = goal === 'cut' ? -1 : ts.findIndex((t) => t !== 0);
+        if (r0 >= 0 && w(now[r0]) && w(old[r0])) {
+          const hi = ts[r0] > 0 ? now[r0] : old[r0], lo = ts[r0] > 0 ? old[r0] : now[r0];
+          tip += `<br>בסט ${r0 + 1}, ${w(hi)} ק״ג ל־${hi.reps} חזרות ${goal === 'mass' ? 'זו יותר עבודה' : 'מראה יותר כוח'} מ־${w(lo)} ק״ג ל־${lo.reps}. ` +
+            (goal === 'mass' ? '(משקל כפול חזרות).' : 'ציון הכוח משקלל גם משקל וגם חזרות.');
+        }
+        const pName = { cut: 'חיטוב', maintain: 'ניטרלי', clean_bulk: 'מאסה נקייה', agg_bulk: 'מאסה אגרסיבית', bulk: 'מאסה נקייה' }[localStorage.getItem('jimmy_goal_mode') || 'cut'] || 'חיטוב';
+        const goals = `<div style="font-size:0.76rem;color:#fde68a;margin:6px 0;">🎯 לפי המטרה בפרופיל: ${pName}</div>`;
+        if (old.length && old.length < now.length) tip += ` בפעם הקודמת נשמרו סטים: ${old.length}.`;
+        const key = goal + ex.name + JSON.stringify([now, old]);
         if (useAi && k && window._gymyCoachAi) {
           if (gyAiCache[key] === undefined) {
             gyAiCache[key] = '';
-            window._gymyCoachAi('אתה מאמן כוח. ענה בעברית במשפט או שניים.', `${ex.name}. היום: ${JSON.stringify(now)}. קודם: ${JSON.stringify(old)}. השווה ותן תובנה.`)
+            window._gymyCoachAi('אתה מאמן כוח. ענה בעברית במשפט או שניים.', `${ex.name}. היום: ${JSON.stringify(now)}. קודם: ${JSON.stringify(old)}. מטרה: ${goal === 'cut' ? 'חיטוב (שמירה על כוח ושריר, ירידה עד 5% תקינה)' : goal === 'mass' ? 'מסת שריר (השווה נפח)' : 'כוח (השווה לפי ציון כוח)'}. ציונים היום: ${now.map(score).map(Math.round)}, קודם: ${old.map(score).map(Math.round)}. הסבר במשפט אחד, בשפה פשוטה, בלי נוסחאות ובלי מונחים כמו 1RM.`)
               .then((t) => { gyAiCache[key] = String(t || ''); }).catch(() => {});
           }
           if (gyAiCache[key]) tip = '✨ ' + escapeHtml(gyAiCache[key]);
         }
         return `<div style="font-size:0.72rem;color:#cbd5e1;margin-top:6px;"><span style="color:#2dd4bf;">● היום</span> &nbsp; <span style="color:#fbbf24;">● ${prev ? prev.date.split('-').reverse().join('/') : 'קודם'}</span></div>
           <svg viewBox="0 0 320 136" style="width:100%;display:block;">${line(old, '#fbbf24', '6 5', true)}${line(now, '#2dd4bf', '', false)}${Array.from({ length: n }, (_, i) => `<text x="${X(i)}" y="134" fill="#94a3b8" font-size="10" text-anchor="middle">סט ${i + 1}</text>`).join('')}</svg>
-          <div style="font-size:0.78rem;color:#e2e8f0;">${tip}</div>`;
+          ${goals}${table}<div style="font-size:0.78rem;color:#e2e8f0;">${tip}</div>`;
       };
       const gyLive = () => {
         const list = window._gymyLs?.get()?.exercises || [];
@@ -30542,5 +30573,43 @@ window._gymyTriggerLastRestTimer = function () {
   })();
   </script>
 
+<script>
+(() => {
+  const btn = document.getElementById('aiMicBtn'), box = document.getElementById('aiUserInput');
+  if (!btn || !box) return;
+  let on = false, base = '', web = null, listening = false;
+  const say = (m) => { if (typeof showToast === 'function') showToast(m); };
+  const paint = (v) => { on = v; btn.textContent = v ? '⏹' : '🎤'; btn.setAttribute('aria-pressed', String(v)); btn.style.background = v ? '#e11d48' : ''; };
+  const write = (t) => { box.value = (base ? base + ' ' : '') + t; box.dispatchEvent(new Event('input', { bubbles: true })); box.scrollTop = box.scrollHeight; };
+  const stop = () => { paint(false); if (web) web.stop(); else window.Capacitor?.Plugins?.GymyHealth?.stopSpeech?.(); };
+  const start = async () => {
+    base = box.value.trim(); paint(true);
+    try {
+      if (window.Capacitor?.isNativePlatform?.()) {
+        const p = window.Capacitor.Plugins.GymyHealth;
+        if (!listening) {
+          listening = true;
+          await p.addListener('speech', (e) => {
+            if (!on) return;
+            if (e.text) write(e.text);
+            if (e.done) { paint(false); if (e.error) say(e.error); }
+          });
+        }
+        await p.startSpeech({ lang: 'he-IL' });
+      } else {
+        const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!R) throw new Error('הדפדפן לא תומך בזיהוי דיבור');
+        web = new R(); web.lang = 'he-IL'; web.interimResults = true; web.continuous = true;
+        web.onresult = (e) => { if (on) write(Array.from(e.results, (r) => r[0].transcript).join('')); };
+        web.onerror = (e) => say('זיהוי הדיבור נכשל: ' + e.error);
+        web.onend = () => paint(false);
+        web.start();
+      }
+    } catch (e) { paint(false); say(e?.message || String(e)); }
+  };
+  btn.addEventListener('click', () => (on ? stop() : start()));
+  document.getElementById('aiSendBtn').addEventListener('click', () => { if (on) stop(); }, true);
+})();
+</script>
 </body>
 </html>

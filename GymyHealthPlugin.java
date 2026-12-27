@@ -1472,4 +1472,64 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
+
+    // ---- Live speech to text for the chat input ----
+    private android.speech.SpeechRecognizer speech;
+
+    @PluginMethod
+    public void startSpeech(final PluginCall call) {
+        final String lang = call.getString("lang", "he-IL");
+        getActivity().runOnUiThread(() -> {
+            if (getContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                getActivity().requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 7311);
+                call.reject("אשר הרשאת מיקרופון ולחץ שוב");
+                return;
+            }
+            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(getContext())) {
+                call.reject("זיהוי דיבור לא זמין במכשיר");
+                return;
+            }
+            releaseSpeech();
+            speech = android.speech.SpeechRecognizer.createSpeechRecognizer(getContext());
+            speech.setRecognitionListener(new android.speech.RecognitionListener() {
+                @Override public void onPartialResults(android.os.Bundle b) { emitSpeech(b, false, null); }
+                @Override public void onResults(android.os.Bundle b) { emitSpeech(b, true, null); }
+                @Override public void onError(int code) { emitSpeech(null, true, "לא נקלט דיבור (" + code + ")"); }
+                @Override public void onReadyForSpeech(android.os.Bundle b) {}
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onRmsChanged(float v) {}
+                @Override public void onBufferReceived(byte[] b) {}
+                @Override public void onEndOfSpeech() {}
+                @Override public void onEvent(int t, android.os.Bundle b) {}
+            });
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            speech.startListening(i);
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void stopSpeech(final PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (speech != null) speech.stopListening();
+            call.resolve();
+        });
+    }
+
+    private void emitSpeech(android.os.Bundle b, boolean done, String error) {
+        JSObject o = new JSObject();
+        java.util.ArrayList<String> list = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+        o.put("text", list == null || list.isEmpty() ? "" : list.get(0));
+        o.put("done", done);
+        if (error != null) o.put("error", error);
+        notifyListeners("speech", o);
+    }
+
+    private void releaseSpeech() {
+        if (speech != null) { speech.destroy(); speech = null; }
+    }
 }
