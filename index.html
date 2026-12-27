@@ -26452,6 +26452,9 @@ actions.appendChild(delBtn);
       weekPlan = planObj;
       savePlan(planObj);
     }
+    if (typeof window._syncSmartCoachPin === 'function') {
+      setTimeout(() => window._syncSmartCoachPin(), 30);
+    }
   }
   window._v84GetPlanForSunIso = (sunIso) => {
     const map = v84LoadAllPlans();
@@ -27307,29 +27310,137 @@ actions.appendChild(delBtn);
       if (!day) return;
       const wObj = day.workouts || {};
 
-      // Smart Context-Aware Coach Pin (unless manually pinned in Coach Mode)
+      // Smart Dynamic Context-Aware Coach Pin (unless manually pinned in Coach Mode)
       const customPin = localStorage.getItem('gymy_coach_pin_custom_v81');
       const pinEl = document.getElementById('v73CoachPinText');
       if (pinEl && !customPin) {
-        const hasStr = Number(wObj.strength?.calories) > 0;
-        const hasCar = Number(wObj.cardio1?.calories) > 0 || Number(wObj.cardio2?.calories) > 0;
-        let planHasStr = false, planHasCar = false;
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const isToday = day.date === todayIso;
+        const hour = now.getHours();
+
+        // 1. Read planned workouts for this EXACT week & day (v84 per-week plan with legacy fallback)
+        let planItems = [];
         try {
-          const wp = JSON.parse(localStorage.getItem('gymy_week_plan_v78') || '{}');
-          const wd = new Date(day.date + 'T12:00:00').getDay();
-          const items = Array.isArray(wp[wd]) ? wp[wd] : [];
-          planHasStr = items.some((x) => x.kind === 'strength');
-          planHasCar = items.some((x) => x.kind === 'cardio');
+          const dObj = new Date(day.date + 'T12:00:00');
+          const wd = dObj.getDay();
+          const sun = new Date(dObj);
+          sun.setDate(dObj.getDate() - wd);
+          const sunIso = `${sun.getFullYear()}-${String(sun.getMonth() + 1).padStart(2, '0')}-${String(sun.getDate()).padStart(2, '0')}`;
+          let wp = null;
+          if (typeof window._v84GetPlanForSunIso === 'function') {
+            wp = window._v84GetPlanForSunIso(sunIso);
+          } else {
+            const allMap = JSON.parse(localStorage.getItem('gymy_week_plans_by_sun_v84') || '{}');
+            wp = allMap[sunIso] || JSON.parse(localStorage.getItem('gymy_week_plan_v78') || '{}');
+          }
+          if (wp && Array.isArray(wp[wd])) planItems = wp[wd];
         } catch (e) {}
-        if ((hasStr || planHasStr) && (hasCar || planHasCar)) {
-          pinEl.textContent = 'יום משולב (כוח + אירובי): הפרד לפחות 6 שעות בין אימון הכוח לאירובי או בצע כוח קודם, ושמור על 40 ג׳ חלבון אחרי האימון.';
-        } else if (hasStr || planHasStr) {
-          pinEl.textContent = 'יום אימון כוח: הקפד על ירידה מבוקרת ב-2 שניות, טווח תנועה מלא ומנוחה של 90–120 שניות בסטים כבדים.';
-        } else if (hasCar || planHasCar) {
-          pinEl.textContent = 'יום אירובי: שמור על דופק יציב ב-Zone 2–3, השלם נוזלים ואלקטרוליטים, והמתן לפחות 6 שעות בין שני אימוני אירובי.';
-        } else {
-          pinEl.textContent = 'יום התאוששות פעילה: צעדים קלים, שתיית מים מספקת והשלמת יעד החלבון היומי לבניית שריר מיטבית.';
+
+        // 2. Logged workouts & nutrition status
+        const hasStrDone = Number(wObj.strength?.calories) > 0;
+        const hasAbsDone = Number(wObj.abs?.calories) > 0;
+        const hasCar1Done = Number(wObj.cardio1?.calories) > 0;
+        const hasCar2Done = Number(wObj.cardio2?.calories) > 0;
+        const hasCarDone = hasCar1Done || hasCar2Done;
+        const mealsCount = Array.isArray(day.meals) ? day.meals.length : 0;
+
+        let eatenCal = 0, eatenProt = 0, protGoal = 160, calBudget = 0;
+        try {
+          if (typeof computeDayStats === 'function') {
+            const st = computeDayStats(day);
+            eatenCal = Math.round(Number(st?.totalCals) || 0);
+            eatenProt = Math.round(Number(st?.totalProtein) || 0);
+            const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
+            const wt = Number(day.metrics?.weight) || Number(prof?.weight) || 75;
+            const pPerKg = Number(prof?.proteinPerKg) || 2.0;
+            protGoal = Math.round(wt * pPerKg);
+            const sp = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(day) : { target: st?.challengeTarget ?? -500 };
+            const totalOut = Math.round((Math.abs(Number(st?.bmr) || 0) || Math.round(wt * 21)) + (Number(st?.totalWorkouts) || 0) + (Number(st?.stepsCal) || 0) + (Number(st?.tef) || 0));
+            calBudget = Math.max(0, totalOut + (Number(sp?.target) || 0));
+          }
+        } catch (e) {}
+
+        // 3. Classify planned items (pending vs done)
+        const planStrItems = planItems.filter((x) => x.kind === 'strength');
+        const planAbsItems = planItems.filter((x) => x.kind === 'abs' || /בטן|ליבה|abs/i.test(String(x.title || '')));
+        const planCarItems = planItems.filter((x) => x.kind === 'cardio');
+        const pendingStr = planStrItems.filter(() => !hasStrDone);
+        const pendingAbs = planAbsItems.filter((x) => !(x.kind === 'abs' ? hasAbsDone : hasStrDone));
+        const pendingCar = planCarItems.filter((_, i) => i === 0 ? !hasCarDone : !(hasCar1Done && hasCar2Done));
+
+        const getMuscleFocusTip = (titleStr) => {
+          const t = String(titleStr || '');
+          if (/יד קדמית|בייספס|יד אחורית|טרייספס|ידיים|זרוע/i.test(t)) {
+            return `דגש ${t}: שלוט בירידה (2–3 שנ׳), בצע מתיחה מלאה בטרייספס והימנע מתנופה בגב בסטים הכבדים.`;
+          }
+          if (/בטן|ליבה|abs/i.test(t)) {
+            return `דגש ${t}: בצע נשיפה מלאה בכל כיווץ, עבוד לאט ומבוקר בלי למשוך את הצוואר ושמור על גב תחתון יציב.`;
+          }
+          if (/חזה|chest/i.test(t)) {
+            return `דגש ${t}: קבע שכמות לאחור, רד בשליטה מלאה עד מתיחה נקייה ודחוף בעוצמה בלי הקפצה.`;
+          }
+          if (/גב|back|מתח|חתירה/i.test(t)) {
+            return `דגש ${t}: משוך מהמרפקים (לא מהידיים), עצור לשנייה בשיא הכיווץ ושמור על ליבה מהודקת.`;
+          }
+          if (/כתפ|shoulder/i.test(t)) {
+            return `דגש ${t}: שמור על טווח תנועה נקי בלי תנופה מהגב התחתון ושליטה מלאה בהרחקות.`;
+          }
+          if (/רגל|סקוואט|legs/i.test(t)) {
+            return `דגש ${t}: חימום מפרקים יסודי, עומק מבוקר בכל חזרה וארוחה עם פחמימה זמינה לפני האימון.`;
+          }
+          return `דגש ${t || 'אימון כוח'}: ירידה מבוקרת של 2 שניות, טווח תנועה מלא ומנוחה של 90–120 שנ׳ בסטים כבדים.`;
+        };
+
+        const parts = [];
+        const protRem = Math.max(0, protGoal - eatenProt);
+        const calRem = calBudget > 0 ? (calBudget - eatenCal) : 0;
+
+        // Priority A: Nothing logged yet today and it's already late morning/afternoon
+        if (isToday && mealsCount === 0 && !hasStrDone && !hasCarDone && !hasAbsDone && hour >= 11) {
+          parts.push('עוד לא הוזנו ארוחות או אימונים היום — עדכן את ג׳ימי במה שאכלת כדי שהמאזן והיעדים יישארו מדויקים.');
         }
+
+        // Priority B: Dynamic Workout & Schedule Tip (reacts instantly to schedule edits & completions)
+        if (pendingStr.length > 0 && pendingCar.length > 0) {
+          const strTitle = pendingStr.map((x) => x.title).filter(Boolean).join(' + ') || 'כוח';
+          const carTitle = pendingCar.map((x) => x.title).filter(Boolean).join(' + ') || 'אירובי';
+          if (hour < 14) {
+            parts.push(`${getMuscleFocusTip(strTitle)} אחה״צ מחכה לך ${carTitle} — שמור על הפרדה של 6 שעות או תדלוק חלבון ביניהם.`);
+          } else {
+            parts.push(`נשארו ללו״ז היום: ${strTitle} ו-${carTitle}. הקפד על 35–40 ג׳ חלבון והשלמת נוזלים אחרי האימון.`);
+          }
+        } else if (pendingStr.length > 0) {
+          const strTitle = pendingStr.map((x) => x.title).filter(Boolean).join(' + ');
+          parts.push(getMuscleFocusTip(strTitle));
+        } else if (pendingAbs.length > 0) {
+          const absTitle = pendingAbs.map((x) => x.title).filter(Boolean).join(' + ');
+          parts.push(getMuscleFocusTip(absTitle));
+        } else if (pendingCar.length > 0) {
+          const carTitle = pendingCar.map((x) => x.title).filter(Boolean).join(' + ') || 'אירובי';
+          if (hasStrDone) {
+            parts.push(`סחטיין על אימון הכוח! נשאר לך ${carTitle} — שמור על דופק יציב ב-Zone 2–3 והשלם נוזלים.`);
+          } else {
+            parts.push(`לקראת ${carTitle}: שמור על דופק יציב ב-Zone 2–3, השלם נוזלים ואלקטרוליטים, והמתן 6 שעות בין אימוני אירובי.`);
+          }
+        } else if (hasStrDone || hasCarDone || hasAbsDone) {
+          parts.push('כל האימונים להיום הושלמו! זמן להתאוששות איכותית, מים והשלמת חלבון לבניית שריר.');
+        } else {
+          parts.push('יום התאוששות פעילה: צעדים קלים, שתיית מים מספקת והשלמת יעד החלבון היומי.');
+        }
+
+        // Priority C: Live Nutrition / Time-of-Day Nudge
+        if (isToday && mealsCount > 0) {
+          if (hour >= 18 && protRem >= 35) {
+            parts.push(`חסרים עוד ${protRem} ג׳ חלבון ליעד — שלב ארוחת ערב עשירה בחלבון נקי.`);
+          } else if (calBudget > 0 && calRem < -150) {
+            parts.push(`חריגה של ${Math.abs(calRem)} קלוריות מהתקציב — סגור את הערב קל עם חלבון וירקות.`);
+          } else if (hour >= 19 && protRem <= 15 && calRem >= -100) {
+            parts.push('התזונה והחלבון היום בול על היעד — עבודה מעולה!');
+          }
+        }
+
+        pinEl.textContent = parts.slice(0, 2).join(' • ');
       }
 
       // Itemized Activity Breakdown pills inside "שריפת פעילות (סה״כ)" (100% reconciled)
@@ -27539,7 +27650,9 @@ actions.appendChild(delBtn);
     };
   }
   // v94: Removed 1800ms setInterval that caused DOM flicker; updates run cleanly via window.render & user events
+  window._syncSmartCoachPin = syncV81Dashboard;
   setTimeout(() => { syncV81Dashboard(); syncCardioGapMetrics(); }, 250);
+  setInterval(() => { try { syncV81Dashboard(); } catch (e) {} }, 300000);
 })();
 </script>
 
