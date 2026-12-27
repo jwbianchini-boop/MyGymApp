@@ -6978,6 +6978,104 @@
     html.v73-dark #aiWorkoutsSummaryList .ai-wo-row > div > div:nth-child(2) {
       color: #cbd5e1 !important;
     }
+    /* v102: Force readable text in #aiWorkoutsSummaryList regardless of theme class */
+    body:not(.v73-light) #aiWorkoutsSummaryList .ai-wo-row,
+    html:not(.v73-light) #aiWorkoutsSummaryList .ai-wo-row,
+    [data-v73-theme="dark"] #aiWorkoutsSummaryList .ai-wo-row {
+      background: rgba(15, 34, 42, 0.94) !important;
+      border: 1px solid rgba(45, 212, 191, 0.34) !important;
+      color: #f8fafc !important;
+    }
+    body:not(.v73-light) #aiWorkoutsSummaryList .ai-wo-row * ,
+    [data-v73-theme="dark"] #aiWorkoutsSummaryList .ai-wo-row * {
+      color: #f8fafc !important;
+    }
+    body.v73-light #aiWorkoutsSummaryList .ai-wo-row,
+    html.v73-light #aiWorkoutsSummaryList .ai-wo-row {
+      background: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.v73-light #aiWorkoutsSummaryList .ai-wo-row * ,
+    html.v73-light #aiWorkoutsSummaryList .ai-wo-row * {
+      color: #0f172a !important;
+    }
+
+    /* v102: Superset / Triple-Set Round-Based Layout & Charts Badges */
+    .ls-round-group {
+      border-radius: 17px;
+      padding: 9px 10px;
+      background: linear-gradient(155deg, rgba(245, 158, 11, 0.10), rgba(20, 184, 166, 0.07));
+      border: 1.5px solid rgba(251, 191, 36, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ls-round-group.triple {
+      border-color: rgba(168, 85, 247, 0.58);
+      background: linear-gradient(155deg, rgba(168, 85, 247, 0.12), rgba(245, 158, 11, 0.08));
+    }
+    .ls-round-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #fde68a;
+    }
+    .ls-round-row {
+      display: grid;
+      grid-template-columns: 1.35fr 0.72fr 0.72fr 36px;
+      gap: 6px;
+      align-items: center;
+      background: rgba(7, 17, 23, 0.86);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      border-radius: 12px;
+      padding: 7px 8px;
+    }
+    .ls-round-row.done {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(6, 40, 32, 0.72);
+    }
+    .ls-round-ex-name {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #f0fdfa;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ls-round-row input {
+      width: 100%;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      background: rgba(3, 12, 17, 0.92);
+      color: #f0fdfa;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: center;
+      direction: ltr;
+    }
+    .ls-sum-ex-gcard .ls-g-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-right: 6px;
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .ls-sum-ex-gcard .ls-g-badge.triple {
+      background: rgba(168, 85, 247, 0.22);
+      color: #e9d5ff;
+      border-color: rgba(168, 85, 247, 0.45);
+    }
 
   
     /* === v100: Live HR Pill right next to Rotary Rest Dial (always pinned & visible) === */
@@ -30021,7 +30119,153 @@ const editBtn = document.createElement('button');
     }
 
     // Bridge hook for native Android APK Volume Down / screen-off trigger
-    window._gymyTriggerLastRestTimer = function () {
+    
+    /* === v102: Round-Based Superset/Triple-Set Renderer, Post-Workout Graphs & Charts Separation === */
+    (function initV102StrengthEnhancements() {
+      const injectV102Ui = () => {
+        const exList = document.getElementById('lsExList');
+        if (exList && !document.getElementById('lsV102RoundBoard')) {
+          const board = document.createElement('div');
+          board.id = 'lsV102RoundBoard';
+          board.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-bottom:10px;';
+          exList.parentNode.insertBefore(board, exList);
+        }
+        const sumSaveBtn = document.getElementById('lsSumSaveBtn');
+        if (sumSaveBtn && !document.getElementById('lsSumExerciseGraphs')) {
+          const gWrap = document.createElement('div');
+          gWrap.id = 'lsSumExerciseGraphs';
+          gWrap.innerHTML = '<div style="font-size:0.82rem;font-weight:900;color:#5eead4;margin-bottom:4px;">📈 גרפי תרגילים מהאימון (כולל סופר־סט / טריפל־סט)</div><div id="lsSumExerciseGraphsBody"></div>';
+          sumSaveBtn.parentNode.insertBefore(gWrap, sumSaveBtn.nextSibling);
+        }
+      };
+
+      const renderRoundGroups = () => {
+        injectV102Ui();
+        const body = document.getElementById('lsSumExerciseGraphsBody');
+        const board = document.getElementById('lsV102RoundBoard');
+        let state = null;
+        try { state = JSON.parse(localStorage.getItem('jimmy_live_strength_v1') || 'null'); } catch (e) {}
+        const exercises = (state && Array.isArray(state.exercises)) ? state.exercises : [];
+        const groups = new Map();
+        exercises.forEach((ex) => {
+          const gid = ex && ex.groupId;
+          if (!gid) return;
+          if (!groups.has(gid)) groups.set(gid, []);
+          groups.get(gid).push(ex);
+        });
+
+        if (board) {
+          const multiGroups = Array.from(groups.entries()).filter(([, arr]) => arr.length >= 2);
+          if (!multiGroups.length) {
+            board.innerHTML = '';
+          } else {
+            board.innerHTML = multiGroups.map(([gid, arr]) => {
+              const isTriple = arr.length >= 3;
+              const tag = isTriple ? '⚡⚡ טריפל־סט (3 תרגילים)' : '⚡ סופר־סט (2 תרגילים)';
+              const maxSets = Math.max(...arr.map((e) => (e.sets || []).length), 1);
+              let roundsHtml = '';
+              for (let r = 0; r < maxSets; r++) {
+                const rowsHtml = arr.map((ex) => {
+                  const s = (ex.sets && ex.sets[r]) || { kg: '', reps: '', done: false };
+                  return `
+                    <div class="ls-round-row ${s.done ? 'done' : ''}">
+                      <div class="ls-round-ex-name">${ex.name || 'תרגיל'}</div>
+                      <input type="number" step="0.5" placeholder="ק״ג" value="${s.kg ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-f="kg" />
+                      <input type="number" step="1" placeholder="חזרות" value="${s.reps ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-f="reps" />
+                      <button type="button" class="ls-set-chk ${s.done ? 'done' : ''}" data-round-chk="1" data-exid="${ex.id}" data-r="${r}">${s.done ? '✓' : '○'}</button>
+                    </div>
+                  `;
+                }).join('');
+                roundsHtml += `
+                  <div style="background:rgba(2,12,18,0.55);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;">
+                    <div style="font-size:0.72rem;font-weight:800;color:#99f6e4;">סט ${r + 1} (סבב משותף)</div>
+                    ${rowsHtml}
+                  </div>
+                `;
+              }
+              return `
+                <div class="ls-round-group ${isTriple ? 'triple' : ''}">
+                  <div class="ls-round-hdr"><span>${tag}</span><span style="font-size:0.68rem;opacity:0.85;">${maxSets} סטים</span></div>
+                  ${roundsHtml}
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        if (body) {
+          if (!exercises.length) {
+            body.innerHTML = '<div style="font-size:0.76rem;color:#94a3b8;">אין תרגילים להצגה</div>';
+          } else {
+            body.innerHTML = exercises.map((ex) => {
+              const gid = ex && ex.groupId;
+              const gSize = gid ? (groups.get(gid) || []).length : 1;
+              const badge = gSize >= 3 ? '<span class="ls-g-badge triple">טריפל־סט</span>' : (gSize === 2 ? '<span class="ls-g-badge">סופר־סט</span>' : '<span style="font-size:0.68rem;color:#94a3b8;margin-right:6px;">סט רגיל</span>');
+              const pts = (ex.sets || []).map((s, i) => {
+                const vol = (Number(s.kg) || 0) * (Number(s.reps) || 0);
+                return `<span style="display:inline-block;padding:2px 6px;border-radius:7px;background:rgba(45,212,191,0.12);color:#ccfbf1;font-size:0.7rem;margin:2px;">סט ${i+1}: ${s.kg||0}×${s.reps||0} (${vol} ק״ג)</span>`;
+              }).join('');
+              return `<div class="ls-sum-ex-gcard"><div style="font-size:0.82rem;font-weight:800;color:#f8fafc;">${ex.name || 'תרגיל'}${badge}</div><div style="margin-top:4px;">${pts}</div></div>`;
+            }).join('');
+          }
+        }
+      };
+
+      document.addEventListener('click', (ev) => {
+        const chk = ev.target.closest('[data-round-chk="1"]');
+        if (!chk) return;
+        try {
+          const state = JSON.parse(localStorage.getItem('jimmy_live_strength_v1') || 'null');
+          if (!state || !Array.isArray(state.exercises)) return;
+          const ex = state.exercises.find((e) => String(e.id) === String(chk.dataset.exid));
+          const r = Number(chk.dataset.r);
+          if (ex && ex.sets && ex.sets[r]) {
+            ex.sets[r].done = !ex.sets[r].done;
+            localStorage.setItem('jimmy_live_strength_v1', JSON.stringify(state));
+            renderRoundGroups();
+            if (typeof window._gymyTriggerLastRestTimer === 'function' && ex.sets[r].done) {
+              window._gymyTriggerLastRestTimer();
+            }
+          }
+        } catch (e) {}
+      });
+
+      document.addEventListener('input', (ev) => {
+        const inp = ev.target.closest('#lsV102RoundBoard input[data-exid]');
+        if (!inp) return;
+        try {
+          const state = JSON.parse(localStorage.getItem('jimmy_live_strength_v1') || 'null');
+          if (!state || !Array.isArray(state.exercises)) return;
+          const ex = state.exercises.find((e) => String(e.id) === String(inp.dataset.exid));
+          const r = Number(inp.dataset.r);
+          const f = inp.dataset.f;
+          if (ex && ex.sets && ex.sets[r] && f) {
+            ex.sets[r][f] = inp.value;
+            localStorage.setItem('jimmy_live_strength_v1', JSON.stringify(state));
+          }
+        } catch (e) {}
+      });
+
+      const enhanceChartsTab = () => {
+        const sec = document.getElementById('chartsSectionsContainer');
+        if (!sec || sec.dataset.v102Done) return;
+        sec.dataset.v102Done = '1';
+        const obs = new MutationObserver(() => {
+          if (sec.querySelector('.v102-set-legend')) return;
+          const leg = document.createElement('div');
+          leg.className = 'card v102-set-legend';
+          leg.style.cssText = 'padding:10px 12px;font-size:0.78rem;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+          leg.innerHTML = '<strong>מקרא ביצוע:</strong> <span class="ls-g-badge" style="color:#0f172a;">⚡ סופר־סט (2 תרגילים)</span> <span class="ls-g-badge triple" style="color:#0f172a;">⚡⚡ טריפל־סט (3 תרגילים)</span> <span style="opacity:0.8;">○ סט רגיל</span>';
+          sec.prepend(leg);
+        });
+        obs.observe(sec, { childList: true });
+      };
+
+      setInterval(renderRoundGroups, 1200);
+      document.addEventListener('DOMContentLoaded', () => { injectV102Ui(); enhanceChartsTab(); });
+      setTimeout(() => { injectV102Ui(); enhanceChartsTab(); }, 600);
+    })();
+window._gymyTriggerLastRestTimer = function () {
       const sec = _lastRestSec || _fixedRestSec || 90;
       const btn = document.querySelector(`.ls-rest-btn[data-sec="${sec}"]`) || document.querySelector('.ls-rest-btn');
       if (btn) btn.click();
