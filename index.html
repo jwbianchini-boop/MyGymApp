@@ -29143,5 +29143,120 @@ const editBtn = document.createElement('button');
     </div>
   </div>
 
+
+  <script>
+  // === Gymy Keep-Screen-Awake (Wake Lock API + Native Android Flag Bridge) during Active Live Workouts ===
+  (function () {
+    let _wakeLockSentinel = null;
+    let _wakeLockDesired = false;
+    let _wakeLockReacquireTimer = null;
+
+    function isAnyLiveWorkoutOpen() {
+      const cardioOpen = !!document.getElementById('liveWorkoutOverlay')?.classList.contains('open');
+      const strengthOpen = !!document.getElementById('lsLiveOverlay')?.classList.contains('open');
+      const pillShown = !!document.getElementById('lwActivePill')?.classList.contains('show');
+      return cardioOpen || strengthOpen || pillShown;
+    }
+
+    function setNativeKeepScreenOn(active) {
+      try {
+        const hc = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth;
+        if (hc && typeof hc.setKeepScreenOn === 'function') {
+          hc.setKeepScreenOn({ enabled: !!active }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    async function acquireWebWakeLock() {
+      if (!_wakeLockDesired) return;
+      if (document.visibilityState !== 'visible') return;
+      if (!('wakeLock' in navigator) || typeof navigator.wakeLock?.request !== 'function') return;
+      if (_wakeLockSentinel && !_wakeLockSentinel.released) return;
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        _wakeLockSentinel = sentinel;
+        sentinel.addEventListener('release', () => {
+          _wakeLockSentinel = null;
+          if (_wakeLockDesired && document.visibilityState === 'visible') {
+            clearTimeout(_wakeLockReacquireTimer);
+            _wakeLockReacquireTimer = setTimeout(acquireWebWakeLock, 600);
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function releaseWebWakeLock() {
+      clearTimeout(_wakeLockReacquireTimer);
+      _wakeLockReacquireTimer = null;
+      if (_wakeLockSentinel) {
+        try { await _wakeLockSentinel.release(); } catch (e) {}
+        _wakeLockSentinel = null;
+      }
+    }
+
+    function syncKeepAwakeState() {
+      const shouldKeepAwake = isAnyLiveWorkoutOpen();
+      const wasDesired = _wakeLockDesired;
+      _wakeLockDesired = shouldKeepAwake;
+
+      if (shouldKeepAwake) {
+        acquireWebWakeLock();
+        setNativeKeepScreenOn(true);
+      } else if (wasDesired) {
+        releaseWebWakeLock();
+        setNativeKeepScreenOn(false);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && _wakeLockDesired) {
+        clearTimeout(_wakeLockReacquireTimer);
+        _wakeLockReacquireTimer = setTimeout(acquireWebWakeLock, 350);
+        setNativeKeepScreenOn(true);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (_wakeLockDesired) {
+        acquireWebWakeLock();
+        setNativeKeepScreenOn(true);
+      }
+    });
+
+    // Observe overlay / pill class changes so both cardio and strength live screens are covered
+    const observer = new MutationObserver(() => {
+      syncKeepAwakeState();
+    });
+
+    const attachObservers = () => {
+      ['liveWorkoutOverlay', 'lsLiveOverlay', 'lwActivePill'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+        }
+      });
+      syncKeepAwakeState();
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', attachObservers);
+    } else {
+      attachObservers();
+    }
+
+    // Periodic safety check while a workout is active (handles edge cases in WebViews)
+    setInterval(() => {
+      if (isAnyLiveWorkoutOpen()) {
+        _wakeLockDesired = true;
+        if (!_wakeLockSentinel || _wakeLockSentinel.released) {
+          acquireWebWakeLock();
+        }
+      } else if (_wakeLockDesired) {
+        syncKeepAwakeState();
+      }
+    }, 15000);
+  })();
+  </script>
+
 </body>
 </html>
