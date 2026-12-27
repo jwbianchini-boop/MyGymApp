@@ -18,6 +18,12 @@ import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioManager;
+import android.media.VolumeProvider;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import java.io.File;
 import java.io.FileOutputStream;
 import android.content.SharedPreferences;
@@ -43,6 +49,9 @@ public class GymyHrService extends Service {
     public static final String ACTION_STOP = "com.gymy.app.HR_STOP";
     public static final String ACTION_LIVE_UPDATE = "com.gymy.app.HR_LIVE_UPDATE";
     public static final String ACTION_PING = "com.gymy.app.HR_PING";
+    public static final String ACTION_VOL_DOWN_DOUBLE = "com.gymy.app.VOL_DOWN_DOUBLE";
+    private MediaSession volMediaSession = null;
+    private long lastVolDownMs = 0L;
     public static final String SUPP_CHANNEL_ID = "gymy_supp_rem_v1";
     public static final String ACTION_SUPP_REMINDER = "com.gymy.app.SUPP_REMINDER";
     public static final String EXTRA_SUPP_NAME = "suppName";
@@ -248,7 +257,7 @@ public class GymyHrService extends Service {
                     if (n > 0) {
                         org.json.JSONObject obj = new org.json.JSONObject(new String(buf, 0, n, "UTF-8"));
                         long fStart = obj.optLong("startMs", 0L);
-                        if (fStart > 0L && (workoutStartMs <= 0L || fStart == workoutStartMs)) {
+                        if (fStart > 0L && (workoutStartMs <= 0L || Math.abs(fStart - workoutStartMs) < 60000L)) {
                             sessStartMs = fStart;
                             sessSum = obj.optLong("sum", 0L);
                             sessCount = obj.optInt("count", 0);
@@ -610,8 +619,12 @@ public class GymyHrService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         String action = (intent != null && intent.getAction() != null) ? intent.getAction() : ACTION_START;
+        if (ACTION_START.equals(action) || ACTION_LIVE_UPDATE.equals(action)) {
+            startVolDownSession();
+        }
 
         if (ACTION_STOP.equals(action)) {
+            stopVolDownSession();
             notifTickRunning = false;
             handler.removeCallbacks(notifTickRunnable);
             shouldStayConnected = false;
@@ -659,8 +672,11 @@ public class GymyHrService extends Service {
             boolean forceResetSess = intent.getBooleanExtra(EXTRA_RESET_SESSION, false);
             long sms = intent.getLongExtra(EXTRA_START_MS, 0L);
             if (sms > 0L) {
-                workoutStartMs = sms;
-                if (forceResetSess || (sessStartMs != sms && sessCount == 0)) {
+                boolean sameWorkout = (sessStartMs > 0L && Math.abs(sessStartMs - sms) < 60000L);
+                if (!sameWorkout) {
+                    workoutStartMs = sms;
+                }
+                if ((forceResetSess && !(sameWorkout && sessCount > 0)) || (!sameWorkout && sessCount == 0)) {
                     resetWorkoutSession(sms);
                 }
             }
@@ -746,8 +762,69 @@ public class GymyHrService extends Service {
         super.onTaskRemoved(rootIntent);
     }
 
+
+    private void startVolDownSession() {
+        if (volMediaSession != null) return;
+        try {
+            volMediaSession = new MediaSession(this, "GymyRestVolSession");
+            PlaybackState state = new PlaybackState.Builder()
+                    .setState(PlaybackState.STATE_PLAYING, 0, 1.0f)
+                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE)
+                    .build();
+            volMediaSession.setPlaybackState(state);
+            VolumeProvider vp = new VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
+                @Override
+                public void onAdjustVolume(int direction) {
+                    if (direction == AudioManager.ADJUST_LOWER) {
+                        long now = SystemClock.elapsedRealtime();
+                        if (now - lastVolDownMs <= 450L) {
+                            lastVolDownMs = 0L;
+                            try {
+                                Vibrator vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                                if (vib != null && vib.hasVibrator()) {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        vib.vibrate(VibrationEffect.createOneShot(70, VibrationEffect.DEFAULT_AMPLITUDE));
+                                    } else {
+                                        vib.vibrate(70);
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                            try {
+                                Intent bi = new Intent(ACTION_VOL_DOWN_DOUBLE);
+                                bi.setPackage(getPackageName());
+                                sendBroadcast(bi);
+                            } catch (Exception ignored) {}
+                            return;
+                        }
+                        lastVolDownMs = now;
+                    }
+                    // Single press passes through to normal music volume
+                    try {
+                        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                        if (am != null) {
+                            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            };
+            volMediaSession.setPlaybackToRemote(vp);
+            volMediaSession.setActive(true);
+        } catch (Exception ignored) {}
+    }
+
+    private void stopVolDownSession() {
+        try {
+            if (volMediaSession != null) {
+                volMediaSession.setActive(false);
+                volMediaSession.release();
+                volMediaSession = null;
+            }
+        } catch (Exception ignored) {}
+    }
+
     @Override
     public void onDestroy() {
+        stopVolDownSession();
         notifTickRunning = false;
         handler.removeCallbacks(notifTickRunnable);
         handler.removeCallbacks(reconnectRunnable);

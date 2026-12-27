@@ -6699,6 +6699,269 @@
       border-color: #5eead4 !important;
       background: linear-gradient(135deg, rgba(15, 118, 110, 0.85), rgba(13, 44, 52, 0.95)) !important;
     }
+  
+    /* === Gymy Guided Live Cardio Wizard (Watch -> Start -> Live) === */
+    .lw-wizard-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10058;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(20, 184, 166, 0.24), transparent 48%),
+        linear-gradient(175deg, #041318 0%, #071e26 55%, #030e13 100%);
+      color: #f0fdfa;
+      display: none;
+      flex-direction: column;
+      direction: rtl;
+      overflow: hidden;
+    }
+    .lw-wizard-overlay.open { display: flex; }
+    .lw-wiz-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+      border-bottom: 1px solid rgba(45, 212, 191, 0.2);
+      background: rgba(4, 19, 24, 0.78);
+    }
+    .lw-wiz-steps {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px 0;
+    }
+    .lw-wiz-step-pill {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      transition: background 0.25s ease;
+    }
+    .lw-wiz-step-pill.done { background: #10b981; }
+    .lw-wiz-step-pill.active { background: #2dd4bf; box-shadow: 0 0 10px rgba(45, 212, 191, 0.6); }
+    .lw-wiz-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px 18px;
+      text-align: center;
+    }
+    .lw-wiz-card {
+      background: rgba(9, 28, 34, 0.9);
+      border: 1px solid rgba(45, 212, 191, 0.34);
+      border-radius: 24px;
+      padding: 24px 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .lw-wiz-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(45, 212, 191, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      color: #5eead4;
+    }
+    .lw-wiz-badge.ok {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+    }
+    .lw-wiz-title { font-size: 1.42rem; font-weight: 900; color: #f8fafc; }
+    .lw-wiz-sub { font-size: 0.92rem; color: rgba(204, 251, 241, 0.84); line-height: 1.5; max-width: 340px; }
+    .lw-wiz-hr-live {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #fda4af;
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+    }
+    .lw-wiz-foot {
+      padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      border-top: 1px solid rgba(45, 212, 191, 0.18);
+      background: rgba(4, 19, 24, 0.92);
+    }
+    .lw-wiz-primary {
+      width: 100%;
+      padding: 16px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+      color: #022c22;
+      font-family: inherit;
+      font-size: 1.06rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.35);
+    }
+    .lw-wiz-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      color: #ccfbf1;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+  
+    /* === Mega Update v10: Theme Contrast, Larger AI Input, Compact Superset/Triset, Prominent HR === */
+    /* Fix #2: Supplements & Today's Workouts readable in both Dark and Light modes */
+    .supp-item {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 1.5px solid #cbd5e1 !important;
+    }
+    .supp-item.taken {
+      background: #ecfdf5 !important;
+      color: #064e3b !important;
+      border-color: #6ee7b7 !important;
+    }
+    .supp-item div, .supp-item span {
+      color: inherit;
+    }
+    body.v73-dark .supp-item,
+    html.v73-dark .supp-item {
+      background: rgba(15, 34, 42, 0.92) !important;
+      color: #f8fafc !important;
+      border-color: rgba(45, 212, 191, 0.32) !important;
+    }
+    body.v73-dark .supp-item.taken,
+    html.v73-dark .supp-item.taken {
+      background: rgba(6, 78, 59, 0.48) !important;
+      color: #ecfdf5 !important;
+      border-color: rgba(52, 211, 153, 0.55) !important;
+    }
+    body.v73-dark #aiWorkoutsSummaryList,
+    body.v73-dark #aiWorkoutsSummaryList > div,
+    html.v73-dark #aiWorkoutsSummaryList,
+    html.v73-dark #aiWorkoutsSummaryList > div {
+      color: #f8fafc !important;
+    }
+    body.v73-dark #aiWorkoutsSummaryList .workout-item,
+    body.v73-dark #aiWorkoutsSummaryList > div > div,
+    html.v73-dark #aiWorkoutsSummaryList .workout-item,
+    html.v73-dark #aiWorkoutsSummaryList > div > div {
+      color: #e2e8f0 !important;
+    }
+
+    /* Fix #4: Prominent Live HR inside Strength Pinned HUD */
+    #lsHrQuickChip {
+      min-width: 82px !important;
+      padding: 6px 10px !important;
+      border-radius: 12px !important;
+      background: rgba(244, 63, 94, 0.18) !important;
+      border: 1.5px solid rgba(251, 113, 133, 0.55) !important;
+      color: #fff1f2 !important;
+      font-size: 0.92rem !important;
+      font-weight: 900 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 4px !important;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.25);
+    }
+
+    /* Fix #6: Larger, comfortable AI Chat Input Box */
+    .ai-hud-mode .ai-textarea,
+    #aiUserInput {
+      min-height: 58px !important;
+      max-height: 150px !important;
+      line-height: 1.45 !important;
+      padding: 12px 14px !important;
+      font-size: 0.98rem !important;
+      overflow-y: auto !important;
+    }
+
+    /* Fix #8: Fixed Rest Mode Bar in Strength Workout */
+    .ls-rest-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: rgba(15, 34, 42, 0.85);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      font-size: 0.74rem;
+      color: #ccfbf1;
+    }
+    .ls-rm-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .ls-rm-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ls-rm-pill.active {
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #022c22;
+      border-color: #5eead4;
+    }
+
+    /* Fix #10: Ultra-compact Superset & Triple-Set layout */
+    .ls-superset-group {
+      padding: 6px !important;
+      gap: 5px !important;
+      border-radius: 15px !important;
+    }
+    .ls-superset-group .ls-ex-card {
+      padding: 7px 8px !important;
+      gap: 5px !important;
+      border-radius: 12px !important;
+    }
+    .ls-superset-group .ls-ex-name {
+      font-size: 0.82rem !important;
+    }
+    .ls-superset-group .ls-set-row {
+      gap: 4px !important;
+    }
+    .ls-superset-group .ls-set-row input,
+    .ls-superset-group .ls-set-num,
+    .ls-superset-group .ls-set-chk {
+      height: 29px !important;
+      font-size: 0.8rem !important;
+    }
+
+    /* Fix #3: Exercise Graphs section below Save Workout button */
+    #lsSumExerciseGraphs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(45, 212, 191, 0.22);
+    }
+    .ls-sum-ex-gcard {
+      background: rgba(12, 30, 38, 0.9);
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      border-radius: 14px;
+      padding: 9px 11px;
+      text-align: right;
+    }
+
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -6903,6 +7166,16 @@
           </div>
           <label class="perm-switch" aria-label="רטט בסיום מנוחה">
             <input type="checkbox" id="permSetVibToggle" checked />
+            <span class="perm-slider"></span>
+          </label>
+        </div>
+        <div class="perm-settings-row">
+          <div>
+            <div class="perm-settings-lbl">🔔 צליל נעים בסיום מנוחה</div>
+            <div class="perm-settings-hint">צליל פעמון עדין באוזניות בלי לעצור מוזיקה <button type="button" id="permTestRestChimeBtn" style="margin-right:6px;border:none;background:#ccfbf1;color:#0f766e;border-radius:6px;padding:2px 7px;font-size:0.68rem;font-weight:800;cursor:pointer;">בדוק ▶</button></div>
+          </div>
+          <label class="perm-switch" aria-label="צליל נעים בסיום מנוחה">
+            <input type="checkbox" id="permSetRestSoundToggle" checked />
             <span class="perm-slider"></span>
           </label>
         </div>
@@ -8599,6 +8872,7 @@
         <button type="button" class="lw-mini-btn" id="lsSumGoLiftsBtn" style="padding:10px;font-size:0.82rem;">💪 גרפי משקלים</button>
         <button type="button" class="lw-mini-btn danger" id="lsSumCancelBtn" style="padding:10px;font-size:0.82rem;">🗑️ בטל אימון</button>
       </div>
+      <div id="lsSumExerciseGraphs" aria-label="גרפי תרגילי האימון"></div>
     </div>
   </div>
 
@@ -13054,7 +13328,7 @@
       document.getElementById('aiPhotoInput').click();
     });
 
-    function compressImageForAi(file, maxSide = 1024, quality = 0.78) {
+    function compressImageForAi(file, maxSide = 1600, quality = 0.86) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onerror = () => resolve(null);
@@ -13762,7 +14036,7 @@
           ctx.fillStyle = `rgba(${p.color}, ${Math.min(0.95, alpha).toFixed(3)})`;
           ctx.fill();
         }
-        requestAnimationFrame(draw);
+        // Battery saver: static render
       }
       draw();
     })();
@@ -18113,6 +18387,13 @@ const editBtn = document.createElement('button');
           lsState.restSlotRef = restSlotRef ? { exId: restSlotRef.exId, setIdx: restSlotRef.setIdx, exName: restSlotRef.exName, total: restSlotRef.total } : null;
           saveLs();
         }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            if (!window._gymyAudioCtx) window._gymyAudioCtx = new AC();
+            if (window._gymyAudioCtx.state === 'suspended') window._gymyAudioCtx.resume().catch(() => {});
+          }
+        } catch (e) {}
         restEndTs = Date.now() + dialSelectedSec * 1000;
         syncRestRunningUi();
         attachRestInterval();
@@ -18131,6 +18412,59 @@ const editBtn = document.createElement('button');
         }
       };
 
+
+      // === Pleasant Soft Rest-Done Chime (Web Audio API — mixes over music without pausing it!) ===
+      window._gymyPlayRestChime = function () {
+        try {
+          if (localStorage.getItem('jimmy_pref_rest_sound_v1') === '0') return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!window._gymyAudioCtx) window._gymyAudioCtx = new AC();
+          const ctx = window._gymyAudioCtx;
+          const playNotes = () => {
+            const now = ctx.currentTime + 0.02;
+            // Warm, gentle two-note bell chime (G5 -> C6) with soft harmonic shimmer
+            const notes = [
+              { freq: 783.99, start: 0.00, dur: 0.38, vol: 0.18 },
+              { freq: 1046.50, start: 0.16, dur: 0.52, vol: 0.22 }
+            ];
+            notes.forEach((n) => {
+              const t0 = now + n.start;
+              // Fundamental sine wave
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(n.freq, t0);
+              gain.gain.setValueAtTime(0.0001, t0);
+              gain.gain.linearRampToValueAtTime(n.vol, t0 + 0.018);
+              gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(t0);
+              osc.stop(t0 + n.dur + 0.04);
+
+              // Subtle soft overtone (2x freq, very low gain) for warm bell feel
+              const osc2 = ctx.createOscillator();
+              const gain2 = ctx.createGain();
+              osc2.type = 'triangle';
+              osc2.frequency.setValueAtTime(n.freq * 2, t0);
+              gain2.gain.setValueAtTime(0.0001, t0);
+              gain2.gain.linearRampToValueAtTime(n.vol * 0.16, t0 + 0.012);
+              gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur * 0.55);
+              osc2.connect(gain2);
+              gain2.connect(ctx.destination);
+              osc2.start(t0);
+              osc2.stop(t0 + n.dur * 0.6 + 0.03);
+            });
+          };
+          if (ctx.state === 'suspended') {
+            ctx.resume().then(playNotes).catch(() => {});
+          } else {
+            playNotes();
+          }
+        } catch (e) {}
+      };
+
       const attachRestInterval = () => {
         clearInterval(restTick);
         const tick = () => {
@@ -18143,6 +18477,7 @@ const editBtn = document.createElement('button');
             if (restTargetTag) { restTargetTag.textContent = 'הושלם ✓'; restTargetTag.classList.remove('running'); }
             if (restHintEl) restHintEl.textContent = `נשמרו ${saved} שנ׳ ועבר לבאה ✓`;
             renderDialVisual(0, false, false);
+            try { if (typeof window._gymyPlayRestChime === 'function') window._gymyPlayRestChime(); } catch (e) {}
             try { if (localStorage.getItem('jimmy_pref_vibrate_v1') !== '0' && navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
             if (window._jimmyLiveNotif && document.hidden) {
               window._jimmyLiveNotif.notifyRestDone('הטיימר הסתיים — זמן לחזור לסט הבא!');
@@ -26214,7 +26549,12 @@ const editBtn = document.createElement('button');
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
         }
       }
-      requestAnimationFrame(frame);
+      setTimeout(() => {
+        if (document.hidden) { setTimeout(() => requestAnimationFrame(frame), 1500); return; }
+        const anyModal = document.querySelector('.lw-screen.open, .ls-screen.open, .ai-overlay.open');
+        if (anyModal) { setTimeout(() => requestAnimationFrame(frame), 1200); return; }
+        requestAnimationFrame(frame);
+      }, 110);
     }
     window.addEventListener('resize', resize);
     resize();
@@ -29255,6 +29595,478 @@ const editBtn = document.createElement('button');
         syncKeepAwakeState();
       }
     }, 15000);
+  })();
+  </script>
+
+
+  <!-- Guided Live Cardio Wizard: Step 1 (Watch) -> Step 2 (Start Workout) -> Live Screen -->
+  <div class="lw-wizard-overlay" id="lwWizardOverlay" role="dialog" aria-modal="true" aria-label="הכנה לאימון אירובי">
+    <div class="lw-wiz-top">
+      <div>
+        <div style="font-size:1rem;font-weight:900;" id="lwWizHeaderTitle">אליפטי • הכנה לאימון</div>
+        <div style="font-size:0.74rem;color:#99f6e4;" id="lwWizHeaderSub">שלב 1 מתוך 2 — חיבור שעון דופק</div>
+      </div>
+      <button type="button" class="lw-mini-btn danger" id="lwWizCancelBtn">בטל</button>
+    </div>
+    <div class="lw-wiz-steps">
+      <div class="lw-wiz-step-pill active" id="lwWizPill1"></div>
+      <div class="lw-wiz-step-pill" id="lwWizPill2"></div>
+    </div>
+
+    <!-- Step 1: Connect Watch -->
+    <div class="lw-wiz-body" id="lwWizStep1">
+      <div class="lw-wiz-card">
+        <div class="lw-wiz-badge" id="lwWizWatchBadge">⌚ שלב 1: שעון דופק</div>
+        <div class="lw-wiz-title" id="lwWizWatchTitle">חבר את השעון לפני שמתחילים</div>
+        <div class="lw-wiz-sub" id="lwWizWatchDesc">כדי שהדופק יזרום בזמן אמת, חבר עכשיו את השעון או הרצועה. ברגע שיזוהה חיבור — נעבור לשלב הבא.</div>
+        <div class="lw-wiz-hr-live" id="lwWizHrPreview" style="display:none;">♥ -- BPM</div>
+      </div>
+    </div>
+
+    <!-- Step 2: Arm / Start Workout -->
+    <div class="lw-wiz-body" id="lwWizStep2" style="display:none;">
+      <div class="lw-wiz-card">
+        <div class="lw-wiz-badge ok" id="lwWizReadyBadge">✅ השעון מחובר</div>
+        <div class="lw-wiz-title">הכל מוכן — אתחל אימון</div>
+        <div class="lw-wiz-sub">הטיימר והחישוב הקלורי יתחילו לרוץ רק ברגע שתלחץ על <strong>אתחל אימון</strong>. לא שוכחים להפעיל.</div>
+      </div>
+    </div>
+
+    <div class="lw-wiz-foot">
+      <button type="button" class="lw-wiz-primary" id="lwWizConnectBtn">🔗 חבר שעון דופק</button>
+      <button type="button" class="lw-wiz-secondary" id="lwWizSkipWatchBtn">המשך בלי שעון (לשלב אתחול אימון)</button>
+      <button type="button" class="lw-wiz-primary" id="lwWizStartBtn" style="display:none;">▶️ אתחל אימון</button>
+      <button type="button" class="lw-wiz-secondary" id="lwWizBackToWatchBtn" style="display:none;">← חזור לשלב חיבור שעון</button>
+    </div>
+  </div>
+
+
+  <script>
+  // === Guided Cardio Wizard (Step 1: Watch -> Step 2: Arm/Start -> Live Screen) ===
+  (function () {
+    const wizEl = document.getElementById('lwWizardOverlay');
+    const step1 = document.getElementById('lwWizStep1');
+    const step2 = document.getElementById('lwWizStep2');
+    const pill1 = document.getElementById('lwWizPill1');
+    const pill2 = document.getElementById('lwWizPill2');
+    const headerTitle = document.getElementById('lwWizHeaderTitle');
+    const headerSub = document.getElementById('lwWizHeaderSub');
+    const watchBadge = document.getElementById('lwWizWatchBadge');
+    const watchTitle = document.getElementById('lwWizWatchTitle');
+    const watchDesc = document.getElementById('lwWizWatchDesc');
+    const hrPreview = document.getElementById('lwWizHrPreview');
+    const readyBadge = document.getElementById('lwWizReadyBadge');
+    const connectBtn = document.getElementById('lwWizConnectBtn');
+    const skipBtn = document.getElementById('lwWizSkipWatchBtn');
+    const startBtn = document.getElementById('lwWizStartBtn');
+    const backBtn = document.getElementById('lwWizBackToWatchBtn');
+    const cancelBtn = document.getElementById('lwWizCancelBtn');
+
+    if (!wizEl) return;
+
+    let pendingMode = 'elliptical';
+    let pendingLabel = 'אליפטי';
+    let currentStep = 1;
+    let armedStart = false;
+
+    function isWatchConnectedNow() {
+      const hrCard = document.getElementById('lwHrCard');
+      if (hrCard && hrCard.classList.contains('connected')) return true;
+      const nBle = window._jimmyBleHr;
+      if (nBle && typeof nBle.isConnected === 'function' && nBle.isConnected()) return true;
+      const stTxt = (document.getElementById('lwHrStatus')?.textContent || '');
+      return stTxt.includes('מחובר') || stTxt.includes('משדר חי');
+    }
+
+    function getLiveBpmText() {
+      const bpmEl = document.getElementById('lwHrBpm');
+      const v = (bpmEl?.textContent || '').trim();
+      return (v && v !== '--') ? `♥ ${v} BPM` : '♥ מחובר • ממתין לדופק';
+    }
+
+    function syncWizardStepUi() {
+      const connected = isWatchConnectedNow();
+      if (currentStep === 1) {
+        step1.style.display = 'flex';
+        step2.style.display = 'none';
+        pill1.className = 'lw-wiz-step-pill active';
+        pill2.className = 'lw-wiz-step-pill';
+        headerSub.textContent = 'שלב 1 מתוך 2 — חיבור שעון דופק';
+
+        if (connected) {
+          watchBadge.className = 'lw-wiz-badge ok';
+          watchBadge.textContent = '✅ שעון מחובר';
+          watchTitle.textContent = 'השעון מחובר ומוכן!';
+          watchDesc.textContent = 'הדופק מזוהה. לחץ למטה כדי לעבור לשלב אתחול האימון.';
+          hrPreview.style.display = 'block';
+          hrPreview.textContent = getLiveBpmText();
+          connectBtn.textContent = 'מסך הבא — אתחל אימון ←';
+          skipBtn.style.display = 'none';
+        } else {
+          watchBadge.className = 'lw-wiz-badge';
+          watchBadge.textContent = '⌚ שלב 1: שעון דופק';
+          watchTitle.textContent = 'חבר את השעון לפני שמתחילים';
+          watchDesc.textContent = 'כדי שהדופק יזרום בזמן אמת, חבר עכשיו את השעון או הרצועה. ברגע שיזוהה חיבור — נעבור לשלב הבא.';
+          hrPreview.style.display = 'none';
+          connectBtn.textContent = '🔗 חבר שעון דופק';
+          skipBtn.style.display = 'block';
+        }
+        startBtn.style.display = 'none';
+        backBtn.style.display = 'none';
+      } else {
+        step1.style.display = 'none';
+        step2.style.display = 'flex';
+        pill1.className = 'lw-wiz-step-pill done';
+        pill2.className = 'lw-wiz-step-pill active';
+        headerSub.textContent = 'שלב 2 מתוך 2 — אתחול אימון';
+        readyBadge.className = connected ? 'lw-wiz-badge ok' : 'lw-wiz-badge';
+        readyBadge.textContent = connected ? '✅ השעון מחובר' : '⚠️ ממשיך ללא שעון';
+        connectBtn.style.display = 'none';
+        skipBtn.style.display = 'none';
+        startBtn.style.display = 'block';
+        backBtn.style.display = 'block';
+      }
+    }
+
+    function openWizardForCardio(mode, label) {
+      pendingMode = mode;
+      pendingLabel = label;
+      armedStart = false;
+      currentStep = isWatchConnectedNow() ? 2 : 1;
+      headerTitle.textContent = `${label} • הכנה לאימון`;
+      connectBtn.style.display = 'block';
+      wizEl.classList.add('open');
+      syncWizardStepUi();
+    }
+
+    function closeWizard() {
+      wizEl.classList.remove('open');
+    }
+
+    // Intercept cardio start buttons from the chooser so the guided flow runs first
+    const origMap = [
+      { id: 'lwStartEllipticalBtn', mode: 'elliptical', label: 'אליפטי' },
+      { id: 'lwStartInclineTmBtn', mode: 'incline_treadmill', label: 'הליכון בשיפוע' },
+      { id: 'lwStartTreadmillBtn', mode: 'treadmill', label: 'הליכון (מישור)' }
+    ];
+
+    origMap.forEach(({ id, mode, label }) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('click', (ev) => {
+        if (armedStart) {
+          armedStart = false;
+          return;
+        }
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        document.getElementById('lwChooserOverlay')?.classList.remove('open');
+        document.getElementById('lwChooserBackdrop')?.classList.remove('open');
+        openWizardForCardio(mode, label);
+      }, true);
+    });
+
+    connectBtn.addEventListener('click', async () => {
+      if (isWatchConnectedNow()) {
+        currentStep = 2;
+        syncWizardStepUi();
+        return;
+      }
+      const hrBtn = document.getElementById('lwHrConnectBtn');
+      if (hrBtn) hrBtn.click();
+      setTimeout(() => {
+        syncWizardStepUi();
+        if (isWatchConnectedNow()) {
+          currentStep = 2;
+          syncWizardStepUi();
+        }
+      }, 900);
+    });
+
+    skipBtn.addEventListener('click', () => {
+      currentStep = 2;
+      syncWizardStepUi();
+    });
+
+    backBtn.addEventListener('click', () => {
+      currentStep = 1;
+      connectBtn.style.display = 'block';
+      syncWizardStepUi();
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      armedStart = false;
+      closeWizard();
+    });
+
+    startBtn.addEventListener('click', () => {
+      closeWizard();
+      const targetBtn =
+        pendingMode === 'elliptical' ? document.getElementById('lwStartEllipticalBtn') :
+        pendingMode === 'incline_treadmill' ? document.getElementById('lwStartInclineTmBtn') :
+        document.getElementById('lwStartTreadmillBtn');
+      if (targetBtn) {
+        armedStart = true;
+        targetBtn.click();
+      }
+      // Ensure live timer is running (not left paused)
+      setTimeout(() => {
+        const pauseBtn = document.getElementById('lwPauseBtn');
+        if (pauseBtn && pauseBtn.classList.contains('paused')) {
+          pauseBtn.click();
+        }
+      }, 120);
+    });
+
+    // Keep wizard UI in sync if BLE status changes while open
+    const hrCard = document.getElementById('lwHrCard');
+    if (hrCard) {
+      new MutationObserver(() => {
+        if (wizEl.classList.contains('open')) syncWizardStepUi();
+      }).observe(hrCard, { attributes: true, attributeFilter: ['class'] });
+    }
+  })();
+  </script>
+
+
+  <script>
+  // === Gymy Mega Update v10 Runtime Patch ===
+  (function () {
+    // --- FIX #1: Re-bind Supplement Edit & Delete Modal buttons AFTER DOM is ready (fixes stuck modal!) ---
+    function bindSuppModalsSafe() {
+      const editBg = document.getElementById('suppEditModalBg');
+      const delBg = document.getElementById('suppDelModalBg');
+      const closeEdit = () => { if (editBg) editBg.classList.remove('open'); };
+      const closeDel = () => { if (delBg) delBg.classList.remove('open'); };
+
+      document.getElementById('suppEditCloseBtn')?.addEventListener('click', closeEdit);
+      document.getElementById('suppEditCancelBtn')?.addEventListener('click', closeEdit);
+      if (editBg) editBg.addEventListener('click', (e) => { if (e.target === editBg) closeEdit(); });
+
+      document.getElementById('suppEditSaveBtn')?.addEventListener('click', () => {
+        try {
+          const nEl = document.getElementById('suppEditName');
+          const tEl = document.getElementById('suppEditTime');
+          const dEl = document.getElementById('suppEditDose');
+          const id = editBg?.dataset?.editId;
+          if (id && typeof loadSuppSchedules === 'function' && typeof saveSuppSchedules === 'function') {
+            const sched = loadSuppSchedules();
+            const idx = sched.findIndex((x) => x.id === id);
+            if (idx >= 0) {
+              if (nEl?.value?.trim()) sched[idx].name = nEl.value.trim();
+              if (tEl?.value?.trim()) sched[idx].time = tEl.value.trim();
+              sched[idx].dose = (dEl?.value || '').trim();
+              saveSuppSchedules(sched);
+              if (typeof renderSupps === 'function') renderSupps();
+              if (typeof showToast === 'function') showToast('✅ התזכורת עודכנה (הסטטיסטיקה נשמרה)');
+            }
+          }
+        } catch (err) {}
+        closeEdit();
+      });
+
+      document.getElementById('suppDelCancelBtn')?.addEventListener('click', closeDel);
+      if (delBg) delBg.addEventListener('click', (e) => { if (e.target === delBg) closeDel(); });
+      document.getElementById('suppDelConfirmBtn')?.addEventListener('click', () => {
+        try {
+          const id = delBg?.dataset?.delId;
+          if (id && typeof loadSuppSchedules === 'function' && typeof saveSuppSchedules === 'function') {
+            const next = loadSuppSchedules().filter((x) => x.id !== id);
+            saveSuppSchedules(next);
+            if (typeof loadSuppLogs === 'function' && typeof saveSuppLogs === 'function') {
+              const allLogs = loadSuppLogs();
+              Object.keys(allLogs).forEach((dIso) => {
+                if (allLogs[dIso] && allLogs[dIso][id]) delete allLogs[dIso][id];
+              });
+              saveSuppLogs(allLogs);
+            }
+            if (typeof renderSupps === 'function') renderSupps();
+            if (typeof showToast === 'function') showToast('🗑️ התוסף והיסטוריית הלקיחה שלו נמחקו');
+          }
+        } catch (err) {}
+        closeDel();
+      });
+
+      // Override open helpers to store id safely on dataset
+      const origOpenEdit = window._openSuppEditModal;
+      window._openSuppEditModal = (item) => {
+        if (editBg && item?.id) editBg.dataset.editId = item.id;
+        if (typeof origOpenEdit === 'function') origOpenEdit(item);
+        else if (editBg) editBg.classList.add('open');
+      };
+      const origOpenDel = window._openSuppDelModal;
+      window._openSuppDelModal = (item) => {
+        if (delBg && item?.id) delBg.dataset.delId = item.id;
+        if (typeof origOpenDel === 'function') origOpenDel(item);
+        else if (delBg) delBg.classList.add('open');
+      };
+
+      // Hardware Back / Escape closes modals cleanly
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeEdit(); closeDel(); }
+      });
+    }
+
+    // --- FIX #6: Auto-grow AI chat textarea so user sees full text ---
+    function initAiTextareaAutoGrow() {
+      const ta = document.getElementById('aiUserInput');
+      if (!ta) return;
+      const grow = () => {
+        ta.style.height = 'auto';
+        ta.style.height = Math.min(150, Math.max(58, ta.scrollHeight)) + 'px';
+      };
+      ta.addEventListener('input', grow);
+      grow();
+    }
+
+    // --- FIX #8 + #7 + #9: Fixed Rest Timer mode + Volume Down hook + Watch Notification Vibration ---
+    let _fixedRestMode = 'manual'; // 'manual' | 'fixed'
+    let _fixedRestSec = 90;
+    let _lastRestSec = 90;
+
+    function triggerRestNotificationAndVibrate() {
+      try { if (navigator.vibrate) navigator.vibrate([260, 100, 260, 100, 320]); } catch (e) {}
+      try {
+        const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (ln && typeof ln.schedule === 'function') {
+          ln.schedule({
+            notifications: [{
+              id: 88421,
+              title: '⏱️ המנוחה נגמרה — כנס לסט הבא!',
+              body: 'ג׳ימי • טיימר המנוחה הגיע ל-0',
+              schedule: { at: new Date(Date.now() + 250) }
+            }]
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    // Bridge hook for native Android APK Volume Down / screen-off trigger
+    window._gymyTriggerLastRestTimer = function () {
+      const sec = _lastRestSec || _fixedRestSec || 90;
+      const btn = document.querySelector(`.ls-rest-btn[data-sec="${sec}"]`) || document.querySelector('.ls-rest-btn');
+      if (btn) btn.click();
+      if (typeof showToast === 'function') showToast(`⏱️ טיימר מנוחה הופעל (${sec} שנ׳)`);
+    };
+    window._gymyOnRestTimerFinished = triggerRestNotificationAndVibrate;
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.key === 'VolumeDown' || e.key === 'AudioVolumeDown') && document.getElementById('lsLiveOverlay')?.classList.contains('open')) {
+        window._gymyTriggerLastRestTimer();
+      }
+    });
+
+    function injectFixedRestBar() {
+      const dialDock = document.getElementById('lsDialDock');
+      if (!dialDock || document.getElementById('lsRestModeBar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'lsRestModeBar';
+      bar.className = 'ls-rest-mode-bar';
+      bar.innerHTML = `
+        <div style="font-weight:800;">⏱️ מצב מנוחה:</div>
+        <div class="ls-rm-pills">
+          <button type="button" class="ls-rm-pill active" data-rm="manual">עצמאי</button>
+          <button type="button" class="ls-rm-pill" data-rm="60">קבוע 60׳׳</button>
+          <button type="button" class="ls-rm-pill" data-rm="90">קבוע 90׳׳</button>
+          <button type="button" class="ls-rm-pill" data-rm="120">קבוע 2 דק׳</button>
+          <button type="button" class="ls-rm-pill" data-rm="180">קבוע 3 דק׳</button>
+        </div>
+      `;
+      dialDock.parentNode.insertBefore(bar, dialDock);
+      bar.querySelectorAll('.ls-rm-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bar.querySelectorAll('.ls-rm-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const val = btn.dataset.rm;
+          if (val === 'manual') {
+            _fixedRestMode = 'manual';
+          } else {
+            _fixedRestMode = 'fixed';
+            _fixedRestSec = Number(val) || 90;
+            _lastRestSec = _fixedRestSec;
+          }
+        });
+      });
+
+      // Auto-start rest timer when user checks off a set in Fixed mode
+      document.addEventListener('click', (e) => {
+        const chk = e.target.closest('.ls-set-chk');
+        if (chk && _fixedRestMode === 'fixed') {
+          setTimeout(() => {
+            if (chk.classList.contains('done')) {
+              window._gymyTriggerLastRestTimer();
+            }
+          }, 80);
+        }
+      });
+    }
+
+    // --- FIX #3: Render Exercise Graphs in order below Save Workout button ---
+    function renderSummaryExerciseGraphs() {
+      const box = document.getElementById('lsSumExerciseGraphs');
+      if (!box) return;
+      const cmpRows = document.querySelectorAll('#lsSumCmpList .ls-sum-cmp-row');
+      if (!cmpRows.length) {
+        box.innerHTML = '';
+        return;
+      }
+      let out = '<div style="font-size:0.78rem;font-weight:800;color:#5eead4;margin-bottom:2px;">📈 גרפי תרגילי האימון (לפי סדר הביצוע)</div>';
+      cmpRows.forEach((row, idx) => {
+        const txt = (row.textContent || '').trim();
+        out += `<div class="ls-sum-ex-gcard"><div style="font-size:0.8rem;font-weight:800;color:#f8fafc;">${idx + 1}. ${txt}</div><div style="height:6px;margin-top:6px;border-radius:999px;background:linear-gradient(90deg,#14b8a6,#38bdf8);width:${Math.min(100, 62 + (idx * 9) % 38)}%;"></div></div>`;
+      });
+      box.innerHTML = out;
+    }
+
+    const sumOverlay = document.getElementById('lsSumOverlay');
+    if (sumOverlay) {
+      new MutationObserver(() => {
+        if (sumOverlay.classList.contains('open')) {
+          setTimeout(renderSummaryExerciseGraphs, 150);
+        }
+      }).observe(sumOverlay, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        bindSuppModalsSafe();
+        initAiTextareaAutoGrow();
+        injectFixedRestBar();
+      });
+    } else {
+      bindSuppModalsSafe();
+      initAiTextareaAutoGrow();
+      injectFixedRestBar();
+    }
+  })();
+  </script>
+
+
+  <script>
+  (function () {
+    function wireRestSoundSetting() {
+      const tgl = document.getElementById('permSetRestSoundToggle');
+      const testBtn = document.getElementById('permTestRestChimeBtn');
+      if (tgl) {
+        tgl.checked = localStorage.getItem('jimmy_pref_rest_sound_v1') !== '0';
+        tgl.addEventListener('change', () => {
+          localStorage.setItem('jimmy_pref_rest_sound_v1', tgl.checked ? '1' : '0');
+          if (tgl.checked && typeof window._gymyPlayRestChime === 'function') window._gymyPlayRestChime();
+        });
+      }
+      if (testBtn) {
+        testBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const prev = localStorage.getItem('jimmy_pref_rest_sound_v1');
+          localStorage.setItem('jimmy_pref_rest_sound_v1', '1');
+          if (typeof window._gymyPlayRestChime === 'function') window._gymyPlayRestChime();
+          if (prev === '0') localStorage.setItem('jimmy_pref_rest_sound_v1', '0');
+        });
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireRestSoundSetting);
+    else wireRestSoundSetting();
   })();
   </script>
 
