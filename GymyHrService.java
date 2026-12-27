@@ -556,10 +556,11 @@ public class GymyHrService extends Service {
             latestBpm = 0;
             lastUpdateMs = 0L;
             latestDeviceAddress = "";
+            persistWorkoutSession(true);
             workoutTitle = "";
             workoutStartMs = 0L;
             workoutKcal = 0;
-            prefs.edit().remove(KEY_ADDR).remove(KEY_NAME).apply();
+            // v88: Keep KEY_ADDR and KEY_NAME saved so next workout auto-connects immediately!
             publishLiveState();
             stopForeground(true);
             stopSelf();

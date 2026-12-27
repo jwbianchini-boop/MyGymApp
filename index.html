@@ -7020,21 +7020,27 @@
         </div>
       </div>
 
-      <!-- v88: Compact Weekly Schedule Card (actual workout names per day, zero ugly X circles!) + "הרחב ↗" to full 4x7 Matrix -->
-      <div class="v82-sched-card v88-compact-card" id="v88CompactSchedCard" aria-label="סידור אימונים שבועי">
-        <div class="v88-compact-head">
+      <!-- v93: Compact 7-Day Weekly Schedule Card on Home Screen + "הרחב ↗" to Full-Screen #v89FullSchedulePage (NO popup!) -->
+      <div class="v82-sched-card v93-compact-card" id="v82WeeklyScheduleCard" aria-label="אימונים מתוכננים">
+        <div class="v93-comp-head">
           <div style="min-width:0;">
-            <div class="v82-sched-title">📅 סידור אימונים שבועי</div>
-            <div class="v82-sched-sub" id="v88CompactRange">שבוע נוכחי</div>
+            <div class="v82-sched-title">📅 אימונים מתוכננים</div>
+            <div class="v82-sched-sub" id="v93CompRangeSub">שבוע נוכחי</div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-            <span class="v82-sched-ratio" id="v88CompactRatio">0/0 הושלמו</span>
-            <button type="button" class="v88-expand-btn" id="v88OpenExpandedBtn">הרחב ↗</button>
+            <span class="v82-sched-ratio" id="v89HcRatio">0/0 הושלמו</span>
+            <button type="button" class="v93-expand-btn" id="v89OpenFullSchedBtn">הרחב ↗</button>
           </div>
         </div>
-        <div class="v88-compact-days" id="v88CompactDaysRow"></div>
-        <div class="v88-compact-cats" id="v88CompactCatsRow"></div>
-        <div class="v88-compact-ai" id="v88CompactAiText">מנתח את השבוע שלך...</div>
+        <div class="v93-7col-strip" id="v93Comp7Strip"></div>
+        <div class="v93-cat-pills">
+          <div class="v93-cat-pill str">💪 כוח <span id="v89HcKpiStr">0/0</span></div>
+          <div class="v93-cat-pill car">🏃 אירובי <span id="v89HcKpiCar">0/0</span></div>
+          <div class="v93-cat-pill abs">🔥 בטן <span id="v89HcKpiAbs">0/0</span></div>
+        </div>
+        <div class="v82-ai-adapt-box v93-comp-ai" id="v93CompAiBox">
+          <div class="v82-ai-adapt-text" id="v89HcAiStrip">מנתח את עמידתך בתכנית השבועית...</div>
+        </div>
       </div>
 
       <!-- v80: Futuristic PS5 Dynamic Daily Target Battery (matches PWA preview 1:1 with 100% live reconciled data) -->
@@ -16877,7 +16883,14 @@ actions.appendChild(delBtn);
                 const _fn = _isBrandNewFg ? 'startHrService' : 'updateHrService';
                 window._gymyFgChronoStarted = true;
                 const _payload = { workoutTitle: isPaused ? (_act + ' (מושהה)') : _act, kcal: Math.round(_m.netKcal || 0), bpm: _m.hr || 0 };
-                if (_isBrandNewFg) _payload.resetSession = true;
+                if (_isBrandNewFg) {
+                  _payload.resetSession = true;
+                  try {
+                    const _swC = JSON.parse(localStorage.getItem('gymy_saved_watch_v1') || 'null');
+                    if (_swC && _swC.deviceId) _payload.deviceAddress = _swC.deviceId;
+                    if (_swC && _swC.name) _payload.deviceName = _swC.name;
+                  } catch (e) {}
+                }
                 if (_needStart) _payload.startEpochMs = isPaused ? 0 : _startEpoch;
                 _hc[_fn](_payload);
               }
@@ -16931,6 +16944,9 @@ actions.appendChild(delBtn);
         renderHrUi();
         saveLwState();
         showLiveScreen();
+        if (typeof window._jimmyBleAutoReconnect === 'function') {
+          try { window._jimmyBleAutoReconnect(true); } catch (e) {}
+        }
       };
 
       const endCleanup = () => {
@@ -25122,47 +25138,6 @@ actions.appendChild(delBtn);
   </div>
 </div>
 
-<!-- v91: Restored Full Expanded 4x7 RTL Cube Matrix Overlay opened by "הרחב ↗" -->
-<div class="v73-overlay" id="v88SchedExpandedOverlay" role="dialog" aria-modal="true" aria-label="סידור אימונים מלא" style="z-index:10040;">
-  <div class="v73-sheet" style="max-width:560px;width:96%;padding:14px 12px 16px;">
-    <div class="v73-sheet-head" style="margin-bottom:10px;align-items:center;">
-      <div>
-        <div style="font-size:1.05rem;font-weight:900;">📅 אימונים מתוכננים • טבלה מלאה</div>
-        <div style="font-size:0.74rem;opacity:0.78;margin-top:2px;">תכנית מול ביצוע בפועל • גלול מימין לשמאל בתוך הטבלה</div>
-      </div>
-      <button type="button" class="v73-close-btn" id="v88SchedExpandedCloseBtn" aria-label="סגור">✕</button>
-    </div>
-
-    <div class="v82-sched-card" id="v82WeeklyScheduleCard" aria-label="אימונים מתוכננים" style="margin-bottom:0;">
-      <div class="v82-sched-head" style="flex-wrap:wrap;">
-        <div>
-          <div class="v82-sched-title">📅 אימונים מתוכננים</div>
-          <div class="v82-sched-sub" id="v82SchedSub">מתעדכן אוטומטית לפי האימונים שבוצעו בפועל</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-          <div class="v84-home-wk-seg" id="v84HomeWkSeg">
-            <button type="button" class="v84-home-wk-btn" data-hwk="-1">שבוע קודם</button>
-            <button type="button" class="v84-home-wk-btn active" data-hwk="0">שבוע נוכחי</button>
-            <button type="button" class="v84-home-wk-btn" data-hwk="1">שבוע הבא</button>
-          </div>
-          <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
-          <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
-        </div>
-      </div>
-      <div class="v82-sched-grid-wrap">
-        <div class="v82-sched-grid" id="v82SchedGrid"></div>
-      </div>
-      <div class="v82-ai-adapt-box" id="v82WeekAiBox">
-        <div class="v82-ai-adapt-head">
-          <span>✨ דגשי AI לשבוע הנוכחי</span>
-          <button type="button" class="v82-ai-ask-btn" id="v82AskAiAdaptBtn">שאל את ג׳ימי</button>
-        </div>
-        <div class="v82-ai-adapt-text" id="v82WeekAiText">מנתח את עמידתך בתכנית השבועית...</div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="v73-overlay" id="gymyCoachOverlay" role="dialog" aria-modal="true" aria-label="מצב מאמן">
   <div class="v73-sheet">
     <div class="v73-sheet-head" style="align-items:center;">
@@ -27829,7 +27804,60 @@ actions.appendChild(delBtn);
   }
 </style>
 
+<!-- v89 Full-Screen Weekly Schedule Page (Edge-to-Edge, NOT a Popup Modal!) -->
+<div class="v89-full-page" id="v89FullSchedulePage" role="region" aria-label="סידור אימונים שבועי">
+  <div class="v89-fp-inner">
+    <div class="v89-fp-topbar">
+      <button type="button" class="v89-fp-navbtn" id="v89FullCloseBtn">→ חזרה</button>
+      <div class="v89-fp-titlewrap">
+        <div class="v89-fp-title">📅 סידור אימונים שבועי</div>
+        <div class="v89-fp-range" id="v89FpRange">—</div>
+      </div>
+      <button type="button" class="v89-fp-navbtn" id="v89FullEditBtn">✏️ תכנן</button>
+    </div>
+
+    <div class="v89-fp-wk-seg" id="v84HomeWkSeg" role="tablist" aria-label="בחירת שבוע">
+      <button type="button" class="v89-fp-wk-btn" data-hwk="-1">שבוע קודם</button>
+      <button type="button" class="v89-fp-wk-btn active" data-hwk="0">שבוע נוכחי</button>
+      <button type="button" class="v89-fp-wk-btn" data-hwk="1">שבוע הבא</button>
+    </div>
+
+    <div class="v89-fp-kpis">
+      <div class="v89-fp-kpi-cube">
+        <div class="v89-fp-kpi-ico">💪</div>
+        <div class="v89-fp-kpi-num str" id="v89FpKpiStr">0/0</div>
+        <div class="v89-fp-kpi-lbl">אימוני כוח השבוע</div>
+      </div>
+      <div class="v89-fp-kpi-cube">
+        <div class="v89-fp-kpi-ico">🏃</div>
+        <div class="v89-fp-kpi-num car" id="v89FpKpiCar">0/0</div>
+        <div class="v89-fp-kpi-lbl">אימוני אירובי השבוע</div>
+      </div>
+      <div class="v89-fp-kpi-cube">
+        <div class="v89-fp-kpi-ico">🔥</div>
+        <div class="v89-fp-kpi-num abs" id="v89FpKpiAbs">0/0</div>
+        <div class="v89-fp-kpi-lbl">אימוני בטן השבוע</div>
+      </div>
+    </div>
+
+    <div class="v89-fp-matrix-card" id="v89FpMatrixCard">
+      <div class="v82-sched-grid-wrap" id="v89FpScrollWrap">
+        <div id="v82SchedGrid"></div>
+      </div>
+    </div>
+
+    <div class="v82-ai-adapt-box" id="v82WeekAiBox">
+      <div class="v82-ai-adapt-head">
+        <span>✨ דגשי AI לשבוע הנבחר</span>
+        <button type="button" class="v82-ai-ask-btn" id="v82AskAiAdaptBtn">שאל את ג׳ימי</button>
+      </div>
+      <div class="v82-ai-adapt-text" id="v82WeekAiText">מנתח את עמידתך בתכנית השבועית...</div>
+    </div>
+  </div>
+</div>
+
 <style id="gymyV84Styles">
+  /* Planner Current/Next Week Switcher */
   .v84-week-seg {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -27863,194 +27891,325 @@ actions.appendChild(delBtn);
     color: #ffffff;
   }
 
-  .v84-home-wk-seg {
-    display: inline-flex;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(148, 185, 255, 0.28);
-    border-radius: 10px;
-    padding: 2px;
-    gap: 2px;
-  }
-  html[data-gymy-theme="light"] .v84-home-wk-seg {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
-  }
-  .v84-home-wk-btn {
-    border: none;
-    background: transparent;
-    color: #94a3b8;
-    font-family: inherit;
-    font-size: 0.68rem;
-    font-weight: 800;
-    padding: 4px 7px;
-    border-radius: 8px;
+  /* v89 Compact Home Card (Sleek, Clean, Zero Clutter) */
+  .v89-home-sched-card {
+    background: linear-gradient(155deg, rgba(13, 22, 42, 0.94), rgba(9, 16, 32, 0.96));
+    border: 1.5px solid rgba(148, 185, 255, 0.24);
+    border-radius: 22px;
+    padding: 14px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+    color: #f1f5f9;
     cursor: pointer;
   }
-  .v84-home-wk-btn.active {
-    background: linear-gradient(135deg, #0d9488, #0284c7);
-    color: #ffffff;
+  html[data-gymy-theme="light"] .v89-home-sched-card {
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+  }
+  .v89-hc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .v89-hc-title { font-size: 1.02rem; font-weight: 900; }
+  .v89-hc-sub { font-size: 0.72rem; opacity: 0.74; margin-top: 2px; }
+  .v89-hc-open-btn {
+    border: 1px solid rgba(45, 212, 191, 0.45);
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.28), rgba(2, 132, 199, 0.28));
+    color: #99f6e4;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  html[data-gymy-theme="light"] .v89-hc-open-btn {
+    background: #ccfbf1;
+    color: #0f766e;
+    border-color: #5eead4;
+  }
+  .v89-hc-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .v89-hc-kpi {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 9px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 185, 255, 0.2);
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+  html[data-gymy-theme="light"] .v89-hc-kpi {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+  .v89-hc-kpi.str strong { color: #38bdf8; font-size: 0.84rem; }
+  .v89-hc-kpi.car strong { color: #34d399; font-size: 0.84rem; }
+  .v89-hc-kpi.abs strong { color: #fbbf24; font-size: 0.84rem; }
+  html[data-gymy-theme="light"] .v89-hc-kpi.str strong { color: #0284c7; }
+  html[data-gymy-theme="light"] .v89-hc-kpi.car strong { color: #059669; }
+  html[data-gymy-theme="light"] .v89-hc-kpi.abs strong { color: #d97706; }
+
+  .v89-hc-today-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .v89-hc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 10px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    border: 1px solid transparent;
+  }
+  .v89-hc-pill.done { background: rgba(16,185,129,0.18); border-color: rgba(52,211,153,0.45); color: #a7f3d0; }
+  .v89-hc-pill.shortfall, .v89-hc-pill.missed { background: rgba(239,68,68,0.18); border-color: rgba(248,113,113,0.5); color: #fecaca; }
+  .v89-hc-pill.upcoming { background: rgba(99,102,241,0.18); border-color: rgba(129,140,248,0.4); color: #e0e7ff; }
+  html[data-gymy-theme="light"] .v89-hc-pill.done { background: #d1fae5; border-color: #34d399; color: #065f46; }
+  html[data-gymy-theme="light"] .v89-hc-pill.shortfall,
+  html[data-gymy-theme="light"] .v89-hc-pill.missed { background: #fee2e2; border-color: #f87171; color: #991b1b; }
+  html[data-gymy-theme="light"] .v89-hc-pill.upcoming { background: #e0e7ff; border-color: #818cf8; color: #312e81; }
+
+  .v89-hc-ai-strip {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(99, 102, 241, 0.14);
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    color: #e2e8f0;
+  }
+  html[data-gymy-theme="light"] .v89-hc-ai-strip {
+    background: #eef2ff;
+    border-color: #a5b4fc;
+    color: #1e293b;
   }
 
-  /* v85: 4x7 RTL Cube Matrix Schedule Table */
+  /* v89 FULL-SCREEN PAGE (Edge-to-Edge, ZERO Popup Modal!) */
+  .v89-full-page {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1250;
+    background: #070d1a;
+    color: #f1f5f9;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    direction: rtl;
+  }
+  .v89-full-page.open { display: block; }
+  html[data-gymy-theme="light"] .v89-full-page {
+    background: #dbe4f0;
+    color: #0f172a;
+  }
+  .v89-fp-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 10px) + 12px) 14px calc(env(safe-area-inset-bottom, 16px) + 28px);
+  }
+  .v89-fp-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(148, 185, 255, 0.18);
+  }
+  html[data-gymy-theme="light"] .v89-fp-topbar { border-bottom-color: #cbd5e1; }
+  .v89-fp-navbtn {
+    border: 1.5px solid rgba(148, 185, 255, 0.3);
+    background: rgba(15, 23, 42, 0.88);
+    color: #f1f5f9;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 8px 12px;
+    border-radius: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  html[data-gymy-theme="light"] .v89-fp-navbtn {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+  .v89-fp-titlewrap { text-align: center; flex: 1; min-width: 0; }
+  .v89-fp-title { font-size: 1.06rem; font-weight: 900; }
+  .v89-fp-range { font-size: 0.74rem; opacity: 0.76; font-weight: 700; margin-top: 2px; }
+
+  .v89-fp-wk-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid rgba(148, 185, 255, 0.24);
+    margin-bottom: 12px;
+  }
+  html[data-gymy-theme="light"] .v89-fp-wk-seg {
+    background: #ffffff;
+    border-color: #cbd5e1;
+  }
+  .v89-fp-wk-btn {
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 9px 6px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+  }
+  html[data-gymy-theme="light"] .v89-fp-wk-btn { color: #334155; }
+  .v89-fp-wk-btn.active {
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+  }
+
+  .v89-fp-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  .v89-fp-kpi-cube {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 14px 8px;
+    border-radius: 18px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid rgba(148, 185, 255, 0.22);
+    gap: 4px;
+  }
+  html[data-gymy-theme="light"] .v89-fp-kpi-cube {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+  }
+  .v89-fp-kpi-ico { font-size: 1.25rem; }
+  .v89-fp-kpi-num { font-size: 1.38rem; font-weight: 900; letter-spacing: -0.3px; }
+  .v89-fp-kpi-num.str { color: #38bdf8; }
+  .v89-fp-kpi-num.car { color: #34d399; }
+  .v89-fp-kpi-num.abs { color: #fbbf24; }
+  html[data-gymy-theme="light"] .v89-fp-kpi-num.str { color: #0284c7; }
+  html[data-gymy-theme="light"] .v89-fp-kpi-num.car { color: #059669; }
+  html[data-gymy-theme="light"] .v89-fp-kpi-num.abs { color: #d97706; }
+  .v89-fp-kpi-lbl { font-size: 0.72rem; font-weight: 700; opacity: 0.82; line-height: 1.25; }
+
+  .v89-fp-matrix-card {
+    background: rgba(13, 22, 42, 0.92);
+    border: 1.5px solid rgba(148, 185, 255, 0.22);
+    border-radius: 20px;
+    padding: 10px 8px;
+    margin-bottom: 12px;
+  }
+  html[data-gymy-theme="light"] .v89-fp-matrix-card {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  }
+
+  /* 4x7 RTL Cube Matrix Table */
   .v85-matrix-table {
     width: 100%;
     border-collapse: separate;
-    border-spacing: 5px;
+    border-spacing: 6px;
     direction: rtl;
     table-layout: fixed;
   }
-  .v85-matrix-table th,
-  .v85-matrix-table td {
+  .v85-matrix-table th, .v85-matrix-table td {
     vertical-align: middle;
     text-align: center;
     padding: 0;
   }
   .v85-corner-th {
-    width: 58px;
-    min-width: 58px;
-    position: sticky;
-    right: 0;
-    z-index: 4;
+    width: 60px; min-width: 60px;
+    position: sticky; right: 0; z-index: 4;
     background: #0b1426;
     border-radius: 10px;
-    font-size: 0.62rem;
-    font-weight: 800;
-    color: #94a3b8;
-    padding: 4px 2px !important;
+    font-size: 0.62rem; font-weight: 800; color: #94a3b8;
+    padding: 5px 2px !important;
   }
-  html[data-gymy-theme="light"] .v85-corner-th {
-    background: #f1f5f9;
-    color: #475569;
-  }
+  html[data-gymy-theme="light"] .v85-corner-th { background: #f1f5f9; color: #475569; }
   .v85-day-th {
-    width: 78px;
-    min-width: 78px;
-    background: rgba(15, 23, 42, 0.85);
+    width: 86px; min-width: 86px;
+    background: rgba(15, 23, 42, 0.88);
     border: 1.5px solid rgba(148, 185, 255, 0.2);
-    border-radius: 11px;
-    padding: 5px 3px !important;
+    border-radius: 12px;
+    padding: 6px 4px !important;
     cursor: pointer;
   }
-  .v85-day-th.is-today {
-    border-color: #2dd4bf !important;
-    background: rgba(13, 148, 136, 0.22);
-  }
-  .v85-day-th.is-selected {
-    border-color: #818cf8 !important;
-  }
-  html[data-gymy-theme="light"] .v85-day-th {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-    color: #0f172a;
-  }
-  html[data-gymy-theme="light"] .v85-day-th.is-today {
-    background: #ccfbf1;
-    border-color: #0d9488 !important;
-  }
+  .v85-day-th.is-today { border-color: #2dd4bf !important; background: rgba(13, 148, 136, 0.22); }
+  .v85-day-th.is-selected { border-color: #818cf8 !important; }
+  html[data-gymy-theme="light"] .v85-day-th { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+  html[data-gymy-theme="light"] .v85-day-th.is-today { background: #ccfbf1; border-color: #0d9488 !important; }
   .v85-row-th {
-    width: 58px;
-    min-width: 58px;
-    position: sticky;
-    right: 0;
-    z-index: 3;
+    width: 60px; min-width: 60px;
+    position: sticky; right: 0; z-index: 3;
     background: #0c172b;
     border: 1.5px solid rgba(148, 185, 255, 0.22);
-    border-radius: 11px;
-    padding: 6px 3px !important;
-    font-size: 0.66rem;
-    font-weight: 900;
-    color: #cbd5e1;
-    line-height: 1.2;
+    border-radius: 12px;
+    padding: 8px 3px !important;
+    font-size: 0.68rem; font-weight: 900; color: #cbd5e1; line-height: 1.2;
   }
-  html[data-gymy-theme="light"] .v85-row-th {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
-    color: #1e293b;
-  }
+  html[data-gymy-theme="light"] .v85-row-th { background: #f1f5f9; border-color: #cbd5e1; color: #1e293b; }
   .v85-cube-cell {
-    width: 78px;
-    min-width: 78px;
-    height: 66px;
+    width: 86px; min-width: 86px; height: 74px;
     background: rgba(15, 23, 42, 0.56);
     border: 1.5px solid rgba(148, 185, 255, 0.14);
-    border-radius: 12px;
-    padding: 4px !important;
+    border-radius: 13px;
+    padding: 5px !important;
     cursor: pointer;
     vertical-align: top !important;
   }
-  .v85-cube-cell.is-today-col {
-    border-color: rgba(45, 212, 191, 0.36);
-    background: rgba(13, 148, 136, 0.08);
-  }
-  html[data-gymy-theme="light"] .v85-cube-cell {
-    background: #f8fafc;
-    border-color: #e2e8f0;
-  }
-  html[data-gymy-theme="light"] .v85-cube-cell.is-today-col {
-    background: #f0fdfa;
-    border-color: #5eead4;
-  }
-  .v85-empty-dot {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 54px;
-    font-size: 0.78rem;
-    opacity: 0.22;
-  }
+  .v85-cube-cell.is-today-col { border-color: rgba(45, 212, 191, 0.38); background: rgba(13, 148, 136, 0.08); }
+  html[data-gymy-theme="light"] .v85-cube-cell { background: #f8fafc; border-color: #e2e8f0; }
+  html[data-gymy-theme="light"] .v85-cube-cell.is-today-col { background: #f0fdfa; border-color: #5eead4; }
+  .v85-empty-dot { display: flex; align-items: center; justify-content: center; height: 60px; font-size: 0.8rem; opacity: 0.22; }
   .v85-cube-pill {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    padding: 4px 4px;
-    border-radius: 9px;
-    font-size: 0.64rem;
-    line-height: 1.22;
-    margin-bottom: 3px;
-    border: 1px solid transparent;
-    text-align: center;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 5px 5px; border-radius: 10px; font-size: 0.67rem; line-height: 1.24;
+    margin-bottom: 4px; border: 1px solid transparent; text-align: center;
   }
   .v85-cube-pill:last-child { margin-bottom: 0; }
-  .v85-cube-pill.done {
-    background: rgba(16, 185, 129, 0.2);
-    border-color: rgba(52, 211, 153, 0.52);
-    color: #a7f3d0;
-  }
-  .v85-cube-pill.shortfall,
-  .v85-cube-pill.missed {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(248, 113, 113, 0.58);
-    color: #fecaca;
-  }
-  .v85-cube-pill.upcoming {
-    background: rgba(99, 102, 241, 0.2);
-    border-color: rgba(129, 140, 248, 0.42);
-    color: #e0e7ff;
-  }
-  html[data-gymy-theme="light"] .v85-cube-pill.done {
-    background: #d1fae5; border-color: #34d399; color: #065f46;
-  }
+  .v85-cube-pill.done { background: rgba(16, 185, 129, 0.2); border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+  .v85-cube-pill.shortfall, .v85-cube-pill.missed { background: rgba(239, 68, 68, 0.2); border-color: rgba(248, 113, 113, 0.58); color: #fecaca; }
+  .v85-cube-pill.upcoming { background: rgba(99, 102, 241, 0.2); border-color: rgba(129, 140, 248, 0.44); color: #e0e7ff; }
+  html[data-gymy-theme="light"] .v85-cube-pill.done { background: #d1fae5; border-color: #34d399; color: #065f46; }
   html[data-gymy-theme="light"] .v85-cube-pill.shortfall,
-  html[data-gymy-theme="light"] .v85-cube-pill.missed {
-    background: #fee2e2; border-color: #f87171; color: #991b1b;
-  }
-  html[data-gymy-theme="light"] .v85-cube-pill.upcoming {
-    background: #e0e7ff; border-color: #818cf8; color: #312e81;
-  }
-  .v85-cube-title {
-    font-weight: 900;
-    word-break: break-word;
-  }
-  .v85-cube-actual {
-    font-size: 0.59rem;
-    font-weight: 800;
-    opacity: 0.95;
-  }
+  html[data-gymy-theme="light"] .v85-cube-pill.missed { background: #fee2e2; border-color: #f87171; color: #991b1b; }
+  html[data-gymy-theme="light"] .v85-cube-pill.upcoming { background: #e0e7ff; border-color: #818cf8; color: #312e81; }
+  .v85-cube-title { font-weight: 900; word-break: break-word; }
+  .v85-cube-actual { font-size: 0.6rem; font-weight: 800; opacity: 0.95; }
 </style>
 
 <script id="gymyV82Engine">
-(function initGymyV85CubeMatrix() {
+(function initGymyV89ScheduleSystem() {
   'use strict';
   const HE_FULL = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
   const HE_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -28062,15 +28221,14 @@ actions.appendChild(delBtn);
   ];
   let lastWeekContextForAi = '';
   let lastAutoScrolledKey = '';
-  let homeWeekOffset = 0;
+  let homeWeekOffset = 0; // -1 prev, 0 current, 1 next
 
   function isoFromDate(dt) {
-    const y = dt.getFullYear();
-    const m = String(dt.getMonth() + 1).padStart(2, '0');
-    const d = String(dt.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
   }
-
+  function fmtDM(dt) {
+    return `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}`;
+  }
   function extractMins(obj, text) {
     if (obj && Number(obj.mins || obj.minutes || obj.durationMin) > 0) {
       return Math.round(Number(obj.mins || obj.minutes || obj.durationMin));
@@ -28079,7 +28237,6 @@ actions.appendChild(delBtn);
     const m = s.match(/(\d{1,3})\s*(?:דק|דקות|'|׳)/);
     return m ? Number(m[1]) : 0;
   }
-
   function inferTimeSlot(obj, fallback) {
     const rawSlot = String(obj?.timeSlot || '').trim();
     if (['בוקר', 'צהריים', 'אחה״צ', 'ערב'].includes(rawSlot)) return rawSlot;
@@ -28094,7 +28251,6 @@ actions.appendChild(delBtn);
     }
     return fallback || 'בוקר';
   }
-
   function cleanShortCardio(w, fallback) {
     const raw = String(w?.desc || w?.details || fallback || 'אירובי');
     let name = 'אירובי';
@@ -28107,7 +28263,6 @@ actions.appendChild(delBtn);
     const mins = extractMins(w, raw);
     return { name, mins, label: mins > 0 ? `${name} ${mins}׳` : name, timeSlot: inferTimeSlot(w, 'בוקר') };
   }
-
   function cleanShortStrength(w, fallback) {
     const raw = String(w?.desc || w?.details || fallback || 'כוח')
       .replace(/\s*\([^)]*\)/g, '')
@@ -28116,35 +28271,40 @@ actions.appendChild(delBtn);
       .replace(/,.*/g, '')
       .trim();
     const short = raw.length > 16 ? raw.slice(0, 16).trim() : (raw || 'כוח');
-    return { name: short, label: short, timeSlot: inferTimeSlot(w, 'אחה״צ') };
+    const hasAbs = raw.includes('בטן') || raw.includes('ליבה') || Number(w?.part2 || 0) > 0;
+    return { name: short, label: short, hasAbs, timeSlot: inferTimeSlot(w, 'אחה״צ') };
   }
-
   function shortPlannedTitle(title) {
     return String(title || '')
       .replace(/^אימון כוח\s*[—\-:]\s*/i, '')
       .replace(/\s*דק׳/g, '׳')
       .trim() || 'אימון';
   }
-
+  function isAbsTitle(title) {
+    const s = String(title || '');
+    return s.includes('בטן') || s.includes('ליבה');
+  }
   function getPlanForSundayIso(sunIso) {
-    if (typeof window._v84GetPlanForSunIso === 'function') {
-      return window._v84GetPlanForSunIso(sunIso);
-    }
+    if (typeof window._v84GetPlanForSunIso === 'function') return window._v84GetPlanForSunIso(sunIso);
     try {
       const raw = localStorage.getItem('gymy_week_plan_v78');
       if (raw) return JSON.parse(raw) || {};
     } catch (e) {}
     return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
   }
-
   function detectDayLoggedLists(dayObj) {
     const w = dayObj?.workouts || {};
     const strengths = [];
     const cardios = [];
+    let absDone = false;
     if (w.strength && (Number(w.strength.calories) > 0 || (w.strength.desc || '').trim())) {
-      strengths.push(cleanShortStrength(w.strength, 'כוח'));
-    } else if (w.abs && Number(w.abs.calories) > 0) {
-      strengths.push({ name: 'בטן', label: 'בטן', timeSlot: 'אחה״צ' });
+      const sObj = cleanShortStrength(w.strength, 'כוח');
+      if (sObj.hasAbs) absDone = true;
+      strengths.push(sObj);
+    }
+    if (w.abs && (Number(w.abs.calories) > 0 || (w.abs.desc || '').trim())) {
+      absDone = true;
+      if (strengths.length === 0) strengths.push({ name: 'בטן / ליבה', label: 'בטן / ליבה', hasAbs: true, timeSlot: 'אחה״צ' });
     }
     if (w.cardio1 && (Number(w.cardio1.calories) > 0 || (w.cardio1.desc || '').trim())) {
       cardios.push(cleanShortCardio(w.cardio1, 'אירובי'));
@@ -28154,33 +28314,25 @@ actions.appendChild(delBtn);
       if (!w.cardio2.startTime && !w.cardio2.endTime && c2.timeSlot === 'בוקר') c2.timeSlot = 'ערב';
       cardios.push(c2);
     }
-    return { strengths, cardios };
+    return { strengths, cardios, absDone };
   }
 
   function buildAiAdaptationAdvice(weekDaysInfo, todayIso) {
-    const missed = [];
-    const shortfalls = [];
-    const upcoming = [];
-    let totalPlanned = 0;
-    let totalDone = 0;
+    const missed = [], shortfalls = [], upcoming = [];
+    let totalPlanned = 0, totalDone = 0;
 
     weekDaysInfo.forEach((info) => {
       info.items.forEach((it) => {
         totalPlanned++;
         if (it.status === 'done') totalDone++;
-        else if (it.status === 'shortfall') {
-          totalDone++;
-          shortfalls.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx] });
-        } else if (it.status === 'missed') {
-          missed.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
-        } else if (it.status === 'upcoming') {
-          upcoming.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
-        }
+        else if (it.status === 'shortfall') { totalDone++; shortfalls.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx] }); }
+        else if (it.status === 'missed') missed.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
+        else if (it.status === 'upcoming') upcoming.push({ ...it, dayIdx: info.dayIdx, dayName: HE_FULL[info.dayIdx], iso: info.iso });
       });
     });
 
     lastWeekContextForAi = [
-      `תמונת מצב שבועית ("אימונים מתוכננים"): הושלמו ${totalDone} מתוך ${totalPlanned} אימונים מתוכננים.`,
+      `תמונת מצב שבועית ("סידור אימונים שבועי"): הושלמו ${totalDone} מתוך ${totalPlanned} אימונים מתוכננים.`,
       missed.length ? `אימונים שהתפספסו: ${missed.map((m) => `יום ${m.dayName} — ${m.title} (${m.timeSlot || 'בוקר'})`).join(' | ')}.` : 'אין אימונים שהתפספסו.',
       shortfalls.length ? `פערים שליליים: ${shortfalls.map((s) => `יום ${s.dayName} — ${s.title} (בפועל ${s.actualMins}׳, פער ${s.gapMins}׳)`).join(' | ')}.` : '',
       upcoming.length ? `נותרו השבוע: ${upcoming.map((u) => `יום ${u.dayName} — ${u.title} (${u.timeSlot || 'בוקר'})`).join(' | ')}.` : '',
@@ -28242,15 +28394,21 @@ actions.appendChild(delBtn);
     const baseDt = new Date((homeWeekOffset !== 0 ? todayIso : anchorIso) + 'T12:00:00');
     const sundayDt = new Date(baseDt);
     sundayDt.setDate(baseDt.getDate() - baseDt.getDay() + homeWeekOffset * 7);
+    const satDt = new Date(sundayDt); satDt.setDate(sundayDt.getDate() + 6);
     const sunIso = isoFromDate(sundayDt);
+
+    const rangeEl = document.getElementById('v89FpRange');
+    if (rangeEl) rangeEl.textContent = `${fmtDM(sundayDt)}–${fmtDM(satDt)}`;
 
     const dayByIso = new Map();
     arr.forEach((d, i) => { if (d && d.date) dayByIso.set(d.date, { d, idx: i }); });
 
     const weekPlan = getPlanForSundayIso(sunIso);
     const weekDaysInfo = [];
-    let totalPlanned = 0;
-    let totalDone = 0;
+    let totalPlanned = 0, totalDone = 0;
+    let strPlan = 0, strDone = 0;
+    let carPlan = 0, carDone = 0;
+    let absPlan = 0, absDone = 0;
 
     for (let i = 0; i < 7; i++) {
       const dt = new Date(sundayDt);
@@ -28262,18 +28420,23 @@ actions.appendChild(delBtn);
 
       const remStr = [...logged.strengths];
       const remCar = [...logged.cardios];
+      let dayAbsPlanned = false;
 
       const resolvedItems = planArr.map((it) => {
         totalPlanned++;
         const slot = ['בוקר', 'צהריים', 'אחה״צ', 'ערב'].includes(it.timeSlot) ? it.timeSlot : 'בוקר';
+        if (isAbsTitle(it.title)) { absPlan++; dayAbsPlanned = true; }
         if (it.kind === 'strength') {
+          strPlan++;
           if (remStr.length > 0) {
             remStr.shift();
-            totalDone++;
+            totalDone++; strDone++;
+            if (isAbsTitle(it.title) || logged.absDone) absDone++;
             return { ...it, timeSlot: slot, status: 'done', actualText: 'בוצע ✓' };
           }
           return { ...it, timeSlot: slot, status: iso < todayIso ? 'missed' : 'upcoming', actualText: iso < todayIso ? '✕ לא בוצע' : '⏳' };
         } else {
+          carPlan++;
           const plannedMins = extractMins(it, it.title);
           if (remCar.length > 0) {
             const act = remCar.shift();
@@ -28282,7 +28445,7 @@ actions.appendChild(delBtn);
             if (plannedMins > 0 && actualMins > 0 && gapMins < 0) {
               return { ...it, timeSlot: slot, status: 'shortfall', plannedMins, actualMins, gapMins, actualText: `בפועל ${actualMins}׳ (${gapMins}׳)` };
             }
-            totalDone++;
+            totalDone++; carDone++;
             const gTag = gapMins > 0 ? ` (+${gapMins}׳) ✓` : ' ✓';
             return { ...it, timeSlot: slot, status: 'done', plannedMins, actualMins, gapMins, actualText: actualMins > 0 ? `בפועל ${actualMins}׳${gTag}` : 'בוצע ✓' };
           }
@@ -28290,35 +28453,59 @@ actions.appendChild(delBtn);
         }
       });
 
+      if (!dayAbsPlanned && logged.absDone) absDone++;
+
       const bonus = [];
-      remStr.forEach((s) => bonus.push({ icon: '💪', title: s.label, timeSlot: s.timeSlot || 'אחה״צ', status: 'done', actualText: 'בפועל ✓', bonus: true }));
-      remCar.forEach((c) => bonus.push({ icon: '🏃', title: c.label, timeSlot: c.timeSlot || 'בוקר', status: 'done', actualText: 'בפועל ✓', bonus: true }));
+      remStr.forEach((s) => { strDone++; bonus.push({ icon: '💪', title: s.label, timeSlot: s.timeSlot || 'אחה״צ', status: 'done', actualText: 'בפועל ✓', bonus: true }); });
+      remCar.forEach((c) => { carDone++; bonus.push({ icon: '🏃', title: c.label, timeSlot: c.timeSlot || 'בוקר', status: 'done', actualText: 'בפועל ✓', bonus: true }); });
 
       weekDaysInfo.push({
-        dayIdx: i,
-        iso,
-        shortDate: `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`,
+        dayIdx: i, iso, shortDate: fmtDM(dt),
         isToday: iso === todayIso,
         isSelected: iso === anchorIso && homeWeekOffset === 0,
-        items: resolvedItems,
-        bonus
+        items: resolvedItems, bonus
       });
     }
 
-    const ratioEl = document.getElementById('v82SchedRatio');
-    if (ratioEl) ratioEl.textContent = `${totalDone}/${totalPlanned} הושלמו`;
+    // Update 3 KPI cubes in BOTH Full-Screen Page and Compact Home Card
+    const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    setTxt('v89FpKpiStr', `${strDone}/${strPlan}`);
+    setTxt('v89FpKpiCar', `${carDone}/${carPlan}`);
+    setTxt('v89FpKpiAbs', `${absDone}/${absPlan}`);
+    setTxt('v89HcKpiStr', `${strDone}/${strPlan}`);
+    setTxt('v89HcKpiCar', `${carDone}/${carPlan}`);
+    setTxt('v89HcKpiAbs', `${absDone}/${absPlan}`);
+    setTxt('v89HcRatio', `${totalDone}/${totalPlanned} הושלמו`);
 
-    // Render 4x7 RTL Cube Matrix Table!
-    gridEl.style.display = 'block';
+    // v93: Update Compact 7-Day Home Card (all 7 days visible side-by-side, zero horizontal scroll)
+    const compSub = document.getElementById('v93CompRangeSub');
+    if (compSub && weekDaysInfo.length === 7) {
+      const wkLbl = homeWeekOffset === 1 ? 'שבוע הבא' : (homeWeekOffset === -1 ? 'שבוע קודם' : 'שבוע נוכחי');
+      compSub.textContent = `${wkLbl} • ${weekDaysInfo[0].shortDate}–${weekDaysInfo[6].shortDate}`;
+    }
+    const stripEl = document.getElementById('v93Comp7Strip');
+    if (stripEl) {
+      stripEl.innerHTML = weekDaysInfo.map((d) => {
+        const all = [...d.items, ...d.bonus];
+        const pills = all.length === 0
+          ? `<div class="v93-cday-rest">מנוחה</div>`
+          : all.map((p) => `<div class="v93-cpill ${p.status}">${shortPlannedTitle(p.title)}</div>`).join('');
+        return `<div class="v93-cday ${d.isToday ? 'is-today' : ''}" data-v93-iso="${d.iso}">
+          <div class="v93-cday-lbl">${HE_SHORT[d.dayIdx]}</div>
+          ${pills}
+        </div>`;
+      }).join('');
+    }
+
+    // Render 4x7 RTL Cube Matrix inside Full-Screen Page
     const headerRow = `
       <tr>
         <th class="v85-corner-th">זמן \\ יום</th>
         ${weekDaysInfo.map((d) => `
           <th class="v85-day-th ${d.isToday ? 'is-today' : ''} ${d.isSelected ? 'is-selected' : ''}" data-v82-iso="${d.iso}">
-            <div style="font-size:0.76rem;font-weight:900;">${HE_SHORT[d.dayIdx]}${d.isToday ? ' •' : ''}</div>
-            <div style="font-size:0.6rem;opacity:0.72;font-weight:700;">${d.shortDate}</div>
-          </th>
-        `).join('')}
+            <div style="font-size:0.78rem;font-weight:900;">${HE_SHORT[d.dayIdx]}${d.isToday ? ' •' : ''}</div>
+            <div style="font-size:0.62rem;opacity:0.74;font-weight:700;">${d.shortDate}</div>
+          </th>`).join('')}
       </tr>`;
 
     const bodyRows = TIME_ROWS.map((row) => `
@@ -28339,9 +28526,10 @@ actions.appendChild(delBtn);
 
     gridEl.innerHTML = `<table class="v85-matrix-table"><thead>${headerRow}</thead><tbody>${bodyRows}</tbody></table>`;
 
-    // Dynamic RTL auto-scroll to selected / today column
-    const scrollKey = `${homeWeekOffset}_${anchorIso}`;
-    if (lastAutoScrolledKey !== scrollKey) {
+    // Dynamic RTL auto-scroll inside Full-Screen Page when open
+    const fullPage = document.getElementById('v89FullSchedulePage');
+    const scrollKey = `${homeWeekOffset}_${anchorIso}_${fullPage?.classList.contains('open') ? '1' : '0'}`;
+    if (fullPage?.classList.contains('open') && lastAutoScrolledKey !== scrollKey) {
       lastAutoScrolledKey = scrollKey;
       requestAnimationFrame(() => {
         const targetTh = homeWeekOffset === 1
@@ -28353,133 +28541,51 @@ actions.appendChild(delBtn);
       });
     }
 
-    gridEl.querySelectorAll('[data-v82-iso]').forEach((el) => {
-      el.addEventListener('click', () => {
-        if (homeWeekOffset === 1) {
-          document.getElementById('v73OpenPlannerBtn')?.click();
-          return;
-        }
-        const iso = el.dataset.v82Iso;
-        const inp = document.getElementById('v73DateInput');
-        if (inp && iso) {
-          inp.value = iso;
-          inp.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      });
-    });
-
-    const adviceHtml = buildAiAdaptationAdvice(weekDaysInfo, todayIso);
+    const aiHtml = buildAiAdaptationAdvice(weekDaysInfo, todayIso);
     const aiTextEl = document.getElementById('v82WeekAiText');
-    if (aiTextEl) aiTextEl.innerHTML = adviceHtml;
-
-    // v88: Render Compact Home Card (actual short workout names instead of ugly X icons!)
-    try {
-      const cRange = document.getElementById('v88CompactRange');
-      const cRatio = document.getElementById('v88CompactRatio');
-      const cDays = document.getElementById('v88CompactDaysRow');
-      const cCats = document.getElementById('v88CompactCatsRow');
-      const cAi = document.getElementById('v88CompactAiText');
-
-      const wkLbl = homeWeekOffset === 1 ? 'שבוע הבא' : (homeWeekOffset === -1 ? 'שבוע קודם' : 'שבוע נוכחי');
-      const firstD = weekDaysInfo[0]?.shortDate || '';
-      const lastD = weekDaysInfo[6]?.shortDate || '';
-      if (cRange) cRange.textContent = `${wkLbl} • ${firstD}–${lastD}`;
-      if (cRatio) cRatio.textContent = `${totalDone}/${totalPlanned} הושלמו`;
-
-      const ultraShortName = (p) => {
-        const raw = shortPlannedTitle(p.title || '');
-        if (raw.includes('הליכון') && raw.includes('שיפוע')) return 'שיפוע';
-        if (raw.includes('הליכון')) return 'הליכון';
-        if (raw.includes('אליפטי')) return 'אליפטי';
-        if (raw.includes('הליכה')) return 'הליכה';
-        if (raw.includes('ריצה')) return 'ריצה';
-        if (raw.includes('אופניים')) return 'אופניים';
-        if (raw.includes('בטן') || raw.includes('ליבה')) return 'בטן';
-        // Take first muscle word cleanly (e.g., "חזה + יד אחורית" -> "חזה+")
-        const parts = raw.split(/\s*\+\s*/).filter(Boolean);
-        if (parts.length > 1) return parts[0].slice(0, 6) + '+';
-        return raw.replace(/\s*\d+\s*׳?/g, '').trim().slice(0, 8) || 'אימון';
-      };
-
-      if (cDays) {
-        cDays.innerHTML = weekDaysInfo.map((d) => {
-          const allP = [...d.items, ...d.bonus];
-          const tagsHtml = allP.length === 0
-            ? `<div class="v88-ctag rest">מנוחה</div>`
-            : allP.slice(0, 3).map((p) => {
-                const nm = ultraShortName(p);
-                const mark = p.status === 'done' ? '✓' : '';
-                return `<div class="v88-ctag ${p.status}" title="${shortPlannedTitle(p.title)}">${nm}${mark ? ' ' + mark : ''}</div>`;
-              }).join('');
-          return `
-            <div class="v88-cday ${d.isToday ? 'is-today' : ''}" data-v88-open-exp="1">
-              <div class="v88-cday-lbl">${HE_SHORT[d.dayIdx]}</div>
-              <div class="v88-cday-tags">${tagsHtml}</div>
-            </div>`;
-        }).join('');
-      }
-
-      // Category breakdown pills: Strength, Cardio, Core/Abs
-      let strTot = 0, strDone = 0, carTot = 0, carDone = 0, absTot = 0, absDone = 0;
-      weekDaysInfo.forEach((d) => {
-        d.items.forEach((it) => {
-          const t = String(it.title || '');
-          const isAbs = t.includes('בטן') || t.includes('ליבה');
-          if (isAbs) { absTot++; if (it.status === 'done') absDone++; }
-          else if (it.kind === 'cardio') { carTot++; if (it.status === 'done') carDone++; }
-          else { strTot++; if (it.status === 'done') strDone++; }
-        });
-      });
-      if (cCats) {
-        cCats.innerHTML = `
-          <div class="v88-cat-pill str">💪 כוח ${strDone}/${strTot}</div>
-          <div class="v88-cat-pill car">🏃 אירובי ${carDone}/${carTot}</div>
-          <div class="v88-cat-pill abs">🔥 בטן ${absDone}/${absTot}</div>
-        `;
-      }
-      if (cAi) cAi.innerHTML = `✨ ${adviceHtml}`;
-    } catch (e) {}
+    if (aiTextEl) aiTextEl.innerHTML = aiHtml;
+    const hcAiEl = document.getElementById('v89HcAiStrip');
+    if (hcAiEl) hcAiEl.innerHTML = `✨ ${aiHtml.split('<br>')[0]}`;
   }
 
-  // Wire Expanded Modal open/close
-  const _expOv = document.getElementById('v88SchedExpandedOverlay');
-  const _openExp = () => {
-    if (!_expOv) return;
-    _expOv.classList.add('open');
+  // Open & Close Full-Screen Page (NO popup!)
+  const fullPageEl = document.getElementById('v89FullSchedulePage');
+  const openFullSched = () => {
+    if (!fullPageEl) return;
     lastAutoScrolledKey = '';
-    setTimeout(renderV82WeeklySchedule, 40);
+    fullPageEl.classList.add('open');
+    renderV82WeeklySchedule();
   };
-  document.getElementById('v88OpenExpandedBtn')?.addEventListener('click', _openExp);
-  document.getElementById('v88CompactDaysRow')?.addEventListener('click', (e) => {
-    if (e.target.closest('[data-v88-open-exp]')) _openExp();
-  });
-  document.getElementById('v88SchedExpandedCloseBtn')?.addEventListener('click', () => _expOv?.classList.remove('open'));
-  _expOv?.addEventListener('click', (e) => { if (e.target === _expOv) _expOv.classList.remove('open'); });
+  const closeFullSched = () => {
+    fullPageEl?.classList.remove('open');
+  };
 
-  // v86: Hard-isolate #v82WeeklyScheduleCard from global document touch-swipe handlers
-  const _schedCardEl = document.getElementById('v82WeeklyScheduleCard');
-  if (_schedCardEl) {
+  document.getElementById('v89OpenFullSchedBtn')?.addEventListener('click', (e) => { e.stopPropagation(); openFullSched(); });
+  document.getElementById('v82WeeklyScheduleCard')?.addEventListener('click', openFullSched);
+  document.getElementById('v89FullCloseBtn')?.addEventListener('click', closeFullSched);
+  document.getElementById('v89FullEditBtn')?.addEventListener('click', () => {
+    document.getElementById('v73OpenPlannerBtn')?.click();
+  });
+
+  // Hard-isolate matrix table & full-screen page from ALL global document touch-swipe handlers
+  [document.getElementById('v82WeeklyScheduleCard'), fullPageEl, document.getElementById('v89FpMatrixCard')].forEach((el) => {
+    if (!el) return;
     ['touchstart', 'touchmove', 'touchend'].forEach((evName) => {
-      _schedCardEl.addEventListener(evName, (ev) => {
-        ev.stopPropagation();
-      }, { passive: true });
+      el.addEventListener(evName, (ev) => { ev.stopPropagation(); }, { passive: true });
     });
-  }
+  });
 
   document.getElementById('v84HomeWkSeg')?.addEventListener('click', (e) => {
-    const b = e.target.closest('.v84-home-wk-btn');
+    const b = e.target.closest('.v89-fp-wk-btn');
     if (!b) return;
     homeWeekOffset = Number(b.dataset.hwk || 0);
-    document.querySelectorAll('#v84HomeWkSeg .v84-home-wk-btn').forEach((x) => x.classList.toggle('active', Number(x.dataset.hwk) === homeWeekOffset));
+    document.querySelectorAll('#v84HomeWkSeg .v89-fp-wk-btn').forEach((x) => x.classList.toggle('active', Number(x.dataset.hwk) === homeWeekOffset));
     lastAutoScrolledKey = '';
     renderV82WeeklySchedule();
   });
 
-  document.getElementById('v82SchedEditBtn')?.addEventListener('click', () => {
-    document.getElementById('v73OpenPlannerBtn')?.click();
-  });
-
   document.getElementById('v82AskAiAdaptBtn')?.addEventListener('click', () => {
+    closeFullSched();
     try {
       if (typeof activeAiChannel !== 'undefined') activeAiChannel = 'insights';
       if (typeof window.openAiOverlay === 'function') window.openAiOverlay();
@@ -28575,51 +28681,18 @@ actions.appendChild(delBtn);
 </style>
 
 
-<!-- v88: Full Expanded 4x7 Weekly Cube Matrix Overlay (1:1 preserved!) -->
-<div class="v73-overlay" id="v88SchedExpandedOverlay" role="dialog" aria-modal="true" aria-label="סידור אימונים שבועי מורחב">
-  <div class="v73-sheet v88-exp-sheet">
-    <div class="v73-sheet-head" style="margin-bottom:10px;">
-      <div>
-        <div style="font-size:1.05rem;font-weight:900;">📅 אימונים מתוכננים</div>
-        <div class="v82-sched-sub" id="v82SchedSub">מתעדכן אוטומטית לפי האימונים שבוצעו בפועל</div>
-      </div>
-      <button type="button" class="v73-close-btn" id="v88SchedExpandedCloseBtn" aria-label="סגור">✕</button>
-    </div>
-    <div id="v82WeeklyScheduleCard" class="v88-exp-inner">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-        <div class="v84-home-wk-seg" id="v84HomeWkSeg">
-          <button type="button" class="v84-home-wk-btn" data-hwk="-1">שבוע קודם</button>
-          <button type="button" class="v84-home-wk-btn active" data-hwk="0">שבוע נוכחי</button>
-          <button type="button" class="v84-home-wk-btn" data-hwk="1">שבוע הבא</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span class="v82-sched-ratio" id="v82SchedRatio">0/0</span>
-          <button type="button" class="v82-sched-edit-btn" id="v82SchedEditBtn" title="ערוך תכנית שבועית">✏️ תכנן</button>
-        </div>
-      </div>
-      <div class="v82-sched-grid-wrap">
-        <div class="v82-sched-grid" id="v82SchedGrid"></div>
-      </div>
-      <div class="v82-ai-adapt-box" id="v82WeekAiBox">
-        <div class="v82-ai-adapt-head">
-          <span>✨ דגשי AI לשבוע הנוכחי</span>
-          <button type="button" class="v82-ai-ask-btn" id="v82AskAiAdaptBtn">שאל את ג׳ימי</button>
-        </div>
-        <div class="v82-ai-adapt-text" id="v82WeekAiText">מנתח את עמידתך בתכנית השבועית...</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<style id="gymyV88CompactStyles">
-  .v88-compact-head {
+<style id="gymyV93CompactCardStyles">
+  .v93-compact-card {
+    cursor: pointer;
+  }
+  .v93-comp-head {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
-  .v88-expand-btn {
+  .v93-expand-btn {
     border: none;
     background: linear-gradient(135deg, #0d9488, #0284c7);
     color: #ffffff;
@@ -28629,183 +28702,127 @@ actions.appendChild(delBtn);
     padding: 6px 12px;
     border-radius: 999px;
     cursor: pointer;
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.38);
     white-space: nowrap;
-    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
   }
-  .v88-expand-btn:active { transform: scale(0.95); }
+  .v93-expand-btn:active { transform: scale(0.95); }
 
-  .v88-compact-days {
+  /* 7 columns simultaneously visible on mobile — zero horizontal scroll */
+  .v93-7col-strip {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
     direction: rtl;
     margin-bottom: 10px;
   }
-  .v88-cday {
+  .v93-cday {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 7px 2px 6px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1.5px solid rgba(148, 185, 255, 0.16);
     border-radius: 13px;
-    background: rgba(15, 23, 42, 0.78);
-    border: 1.5px solid rgba(148, 185, 255, 0.18);
-    min-height: 78px;
+    padding: 6px 2px 7px;
+    min-height: 92px;
     cursor: pointer;
     overflow: hidden;
   }
-  .v88-cday.is-today {
+  .v93-cday.is-today {
     border-color: #2dd4bf !important;
-    background: rgba(13, 148, 136, 0.18);
-    box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.16);
+    background: rgba(13, 148, 136, 0.14);
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.25);
   }
-  html[data-gymy-theme="light"] .v88-cday {
-    background: #f8fafc;
+  html[data-gymy-theme="light"] .v93-cday {
+    background: #f1f5f9;
     border-color: #cbd5e1;
   }
-  html[data-gymy-theme="light"] .v88-cday.is-today {
+  html[data-gymy-theme="light"] .v93-cday.is-today {
     background: #ccfbf1;
     border-color: #0d9488 !important;
   }
-  .v88-cday-lbl {
-    font-size: 0.72rem;
+  .v93-cday-lbl {
+    font-size: 0.74rem;
     font-weight: 900;
-    opacity: 0.92;
+    margin-bottom: 2px;
   }
-  .v88-cday-tags {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    width: 100%;
-    padding: 0 2px;
-    align-items: stretch;
+  .v93-cday-rest {
+    margin: auto 0;
+    font-size: 0.6rem;
+    opacity: 0.55;
+    font-weight: 700;
   }
-  .v88-ctag {
-    font-size: 0.58rem;
-    font-weight: 800;
-    line-height: 1.15;
+  .v93-cpill {
+    width: 92%;
     padding: 3px 2px;
     border-radius: 7px;
+    font-size: 0.6rem;
+    font-weight: 800;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     border: 1px solid transparent;
   }
-  .v88-ctag.done {
+  .v93-cpill.done {
     background: rgba(16, 185, 129, 0.22);
-    border-color: rgba(52, 211, 153, 0.5);
+    border-color: rgba(52, 211, 153, 0.52);
     color: #a7f3d0;
   }
-  .v88-ctag.missed,
-  .v88-ctag.shortfall {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(248, 113, 113, 0.52);
+  .v93-cpill.shortfall,
+  .v93-cpill.missed {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(248, 113, 113, 0.55);
     color: #fecaca;
   }
-  .v88-ctag.upcoming {
-    background: rgba(99, 102, 241, 0.2);
+  .v93-cpill.upcoming {
+    background: rgba(99, 102, 241, 0.22);
     border-color: rgba(129, 140, 248, 0.42);
     color: #e0e7ff;
   }
-  .v88-ctag.rest {
-    background: transparent;
-    color: rgba(148, 163, 184, 0.65);
-    font-weight: 700;
-  }
-  html[data-gymy-theme="light"] .v88-ctag.done {
+  html[data-gymy-theme="light"] .v93-cpill.done {
     background: #d1fae5; border-color: #34d399; color: #065f46;
   }
-  html[data-gymy-theme="light"] .v88-ctag.missed,
-  html[data-gymy-theme="light"] .v88-ctag.shortfall {
+  html[data-gymy-theme="light"] .v93-cpill.shortfall,
+  html[data-gymy-theme="light"] .v93-cpill.missed {
     background: #fee2e2; border-color: #f87171; color: #991b1b;
   }
-  html[data-gymy-theme="light"] .v88-ctag.upcoming {
+  html[data-gymy-theme="light"] .v93-cpill.upcoming {
     background: #e0e7ff; border-color: #818cf8; color: #312e81;
   }
-  html[data-gymy-theme="light"] .v88-ctag.rest {
-    color: #94a3b8;
-  }
 
-  .v88-compact-cats {
+  .v93-cat-pills {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
-    margin-bottom: 9px;
+    margin-bottom: 10px;
   }
-  .v88-cat-pill {
+  .v93-cat-pill {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    padding: 6px 4px;
+    padding: 7px 6px;
     border-radius: 12px;
-    font-size: 0.72rem;
-    font-weight: 900;
-    background: rgba(15, 23, 42, 0.78);
+    background: rgba(15, 23, 42, 0.82);
     border: 1.5px solid rgba(148, 185, 255, 0.2);
+    font-size: 0.74rem;
+    font-weight: 900;
     white-space: nowrap;
   }
-  html[data-gymy-theme="light"] .v88-cat-pill {
-    background: #f1f5f9;
+  html[data-gymy-theme="light"] .v93-cat-pill {
+    background: #f8fafc;
     border-color: #cbd5e1;
   }
-  .v88-cat-pill.str { color: #60a5fa; }
-  .v88-cat-pill.car { color: #34d399; }
-  .v88-cat-pill.abs { color: #fbbf24; }
-  html[data-gymy-theme="light"] .v88-cat-pill.str { color: #1d4ed8; }
-  html[data-gymy-theme="light"] .v88-cat-pill.car { color: #047857; }
-  html[data-gymy-theme="light"] .v88-cat-pill.abs { color: #b45309; }
+  .v93-cat-pill.str { color: #60a5fa; }
+  .v93-cat-pill.car { color: #34d399; }
+  .v93-cat-pill.abs { color: #fbbf24; }
+  html[data-gymy-theme="light"] .v93-cat-pill.str { color: #1d4ed8; }
+  html[data-gymy-theme="light"] .v93-cat-pill.car { color: #047857; }
+  html[data-gymy-theme="light"] .v93-cat-pill.abs { color: #b45309; }
 
-  .v88-compact-ai {
-    padding: 9px 11px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(45, 212, 191, 0.1));
-    border: 1.5px solid rgba(129, 140, 248, 0.35);
-    font-size: 0.77rem;
-    line-height: 1.48;
-    font-weight: 600;
-  }
-  html[data-gymy-theme="light"] .v88-compact-ai {
-    background: linear-gradient(135deg, #eef2ff, #f0fdfa);
-    border-color: #a5b4fc;
-    color: #0f172a;
-  }
-  .v88-exp-sheet {
-    max-width: 680px !important;
-    width: 96vw !important;
-    max-height: 92vh !important;
-    overflow-y: auto !important;
-  }
-  .v88-exp-inner {
-    background: transparent !important;
-    border: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-  }
-</style>
-
-
-<style id="gymyV91ExpandedFix">
-  #v88SchedExpandedOverlay.open {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  #v88SchedExpandedOverlay .v73-sheet {
-    max-height: 92vh;
-    overflow-y: auto;
-  }
-  html[data-gymy-theme="dark"] #v88SchedExpandedOverlay .v73-sheet {
-    background: #0a1222 !important;
-    border: 1.5px solid rgba(148, 185, 255, 0.28) !important;
-    color: #f1f5f9 !important;
-  }
-  html[data-gymy-theme="light"] #v88SchedExpandedOverlay .v73-sheet {
-    background: #ffffff !important;
-    border: 1.5px solid #cbd5e1 !important;
-    color: #0f172a !important;
+  .v93-comp-ai {
+    margin-top: 0 !important;
   }
 </style>
 
