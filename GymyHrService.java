@@ -619,8 +619,11 @@ public class GymyHrService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         String action = (intent != null && intent.getAction() != null) ? intent.getAction() : ACTION_START;
-        if (ACTION_START.equals(action) || ACTION_LIVE_UPDATE.equals(action)) {
-            startVolDownSession();
+        if (ACTION_START.equals(action) && intent != null) {
+            String _wtCheck = intent.getStringExtra(EXTRA_WORKOUT_TITLE);
+            if (_wtCheck != null && !_wtCheck.trim().isEmpty() && !"__IDLE__".equals(_wtCheck)) {
+                startVolDownSession();
+            }
         }
 
         if (ACTION_STOP.equals(action)) {

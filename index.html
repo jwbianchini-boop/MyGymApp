@@ -6962,6 +6962,54 @@
       text-align: right;
     }
 
+  
+    /* v99 Hotfix #1: Crisp readable text in Today's Workouts (dark & light) */
+    body.v73-dark #aiWorkoutsSummaryList .ai-wo-row,
+    html.v73-dark #aiWorkoutsSummaryList .ai-wo-row {
+      background: rgba(15, 34, 42, 0.92) !important;
+      border: 1px solid rgba(45, 212, 191, 0.28) !important;
+      color: #f8fafc !important;
+    }
+    body.v73-dark #aiWorkoutsSummaryList .ai-wo-row > div > div:first-child,
+    html.v73-dark #aiWorkoutsSummaryList .ai-wo-row > div > div:first-child {
+      color: #f8fafc !important;
+    }
+    body.v73-dark #aiWorkoutsSummaryList .ai-wo-row > div > div:nth-child(2),
+    html.v73-dark #aiWorkoutsSummaryList .ai-wo-row > div > div:nth-child(2) {
+      color: #cbd5e1 !important;
+    }
+
+  
+    /* === v100: Live HR Pill right next to Rotary Rest Dial (always pinned & visible) === */
+    .ls-dial-time-hr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .ls-dial-hr-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1.5px solid rgba(251, 113, 133, 0.58);
+      color: #fff1f2;
+      font-weight: 900;
+      font-size: 1.05rem;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      white-space: nowrap;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.22);
+    }
+    .ls-dial-hr-box .ls-dial-hr-unit {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #fda4af;
+    }
+
   </style>
   <!-- Firebase Cloud Auth & Firestore (Compat SDK for zero-build PWA) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -8696,7 +8744,12 @@
             </button>
           </div>
           <div class="ls-dial-info">
-            <div class="ls-dial-time" id="lsRestVal" dir="ltr">01:30</div>
+            <div class="ls-dial-time-hr-row">
+              <div class="ls-dial-time" id="lsRestVal" dir="ltr">01:30</div>
+              <div class="ls-dial-hr-box" id="lsDialHrBox" title="דופק חי">
+                <span>❤️</span><span id="lsDialHrVal">--</span><span class="ls-dial-hr-unit">BPM</span>
+              </div>
+            </div>
             <div class="ls-dial-hint" id="lsRestHint">נעול עד לחיצה על ▶ התחל</div>
             <div class="ls-dial-cap-bar"><div class="ls-dial-cap-fill" id="lsDialCapFill"></div></div>
             <div class="ls-dial-cap-lbl">חלון אקטיבי: עד 90 שנ׳ (1.5 NET MET)</div>
@@ -18266,6 +18319,8 @@ const editBtn = document.createElement('button');
         }
         const hrLive = (window._jimmyBleHr && window._jimmyBleHr.getLiveBpm) ? window._jimmyBleHr.getLiveBpm() : 0;
         if (hrQuickVal) hrQuickVal.textContent = hrLive > 0 ? String(hrLive) : '--';
+        const dialHrVal = document.getElementById('lsDialHrVal');
+        if (dialHrVal) dialHrVal.textContent = hrLive > 0 ? String(hrLive) : '--';
 
         const est = calcStrengthEstimate();
         if (estKcalEl) estKcalEl.textContent = `~${fmtNum(est.totalKcal)} קלוריות`;
@@ -19862,7 +19917,13 @@ const editBtn = document.createElement('button');
         });
       }
 
-      window._jimmyLiveNotif = { ensurePermission, update, notifyRestDone, clear };
+      const _origUpdate = update;
+      const safeUpdate = (opts) => {
+        // In native Android APK, GymyHrService already displays the single persistent workout notification
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth) return;
+        return _origUpdate(opts);
+      };
+      window._jimmyLiveNotif = { ensurePermission, update: safeUpdate, notifyRestDone, clear };
     })();
 
   
@@ -29957,13 +30018,14 @@ const editBtn = document.createElement('button');
     });
 
     function injectFixedRestBar() {
-      const dialDock = document.getElementById('lsDialDock');
-      if (!dialDock || document.getElementById('lsRestModeBar')) return;
+      const preFoot = document.querySelector('#lsSelectOverlay .ls-foot');
+      if (!preFoot || document.getElementById('lsRestModeBar')) return;
       const bar = document.createElement('div');
       bar.id = 'lsRestModeBar';
       bar.className = 'ls-rest-mode-bar';
+      bar.style.marginBottom = '10px';
       bar.innerHTML = `
-        <div style="font-weight:800;">⏱️ מצב מנוחה:</div>
+        <div style="font-weight:800;">⏱️ מצב מנוחה לאימון:</div>
         <div class="ls-rm-pills">
           <button type="button" class="ls-rm-pill active" data-rm="manual">עצמאי</button>
           <button type="button" class="ls-rm-pill" data-rm="60">קבוע 60׳׳</button>
@@ -29972,7 +30034,7 @@ const editBtn = document.createElement('button');
           <button type="button" class="ls-rm-pill" data-rm="180">קבוע 3 דק׳</button>
         </div>
       `;
-      dialDock.parentNode.insertBefore(bar, dialDock);
+      preFoot.insertBefore(bar, preFoot.firstChild);
       bar.querySelectorAll('.ls-rm-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
           bar.querySelectorAll('.ls-rm-pill').forEach((b) => b.classList.remove('active'));

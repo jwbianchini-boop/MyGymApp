@@ -66,6 +66,19 @@ public class GymyHealthPlugin extends Plugin {
             hrReceiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context ctx, Intent it) {
+                    if (it != null && GymyHrService.ACTION_VOL_DOWN_DOUBLE.equals(it.getAction())) {
+                        try {
+                            if (getBridge() != null && getBridge().getWebView() != null) {
+                                getBridge().getWebView().post(() ->
+                                    getBridge().getWebView().evaluateJavascript(
+                                        "if (typeof window._gymyTriggerLastRestTimer === 'function') window._gymyTriggerLastRestTimer();",
+                                        null
+                                    )
+                                );
+                            }
+                        } catch (Exception ignored) {}
+                        return;
+                    }
                     if (it == null) return;
                     ipcConn = it.getBooleanExtra(GymyHrService.EXTRA_CONN, false);
                     ipcBpm = it.getIntExtra(GymyHrService.EXTRA_BPM, 0);
@@ -77,6 +90,7 @@ public class GymyHealthPlugin extends Plugin {
                 }
             };
             IntentFilter flt = new IntentFilter(GymyHrService.ACTION_LIVE_UPDATE);
+            flt.addAction(GymyHrService.ACTION_VOL_DOWN_DOUBLE);
             if (Build.VERSION.SDK_INT >= 33) {
                 getContext().registerReceiver(hrReceiver, flt, Context.RECEIVER_NOT_EXPORTED);
             } else {
