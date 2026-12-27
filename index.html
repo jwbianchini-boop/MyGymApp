@@ -15823,11 +15823,19 @@ actions.appendChild(delBtn);
 
       const getProfileDefaultTarget = () => {
         const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
-        if (prof && Number.isFinite(Number(prof.dailyTarget)) && Number(prof.dailyTarget) !== 0) return Number(prof.dailyTarget);
-        if (prof && prof.goal === 'bulk') return 250;
-        if (prof && prof.goal === 'maintain') return 0;
+        const mode = prof?.goal || (typeof getGoalMode === 'function' ? getGoalMode() : 'cut');
+        if (prof && prof.dailyTarget !== null && prof.dailyTarget !== undefined && Number.isFinite(Number(prof.dailyTarget))) {
+          if (mode === 'maintain' || Number(prof.dailyTarget) !== 0) return Number(prof.dailyTarget);
+        }
+        if (typeof GOAL_TARGETS !== 'undefined' && GOAL_TARGETS[mode] && Number.isFinite(Number(GOAL_TARGETS[mode].daily))) {
+          return Number(GOAL_TARGETS[mode].daily);
+        }
+        if (mode === 'clean_bulk' || mode === 'bulk') return 275;
+        if (mode === 'agg_bulk') return 600;
+        if (mode === 'maintain') return 0;
         return -500;
       };
+      let _qmTargetTouched = false;
 
       const renderStepperVal = (num) => {
         const n = Math.round(Number(num) || 0);
@@ -15839,6 +15847,7 @@ actions.appendChild(delBtn);
       };
       if (tgtVal) {
         tgtVal.addEventListener('input', () => {
+          _qmTargetTouched = true;
           const parsed = Number(tgtVal.value);
           if (Number.isFinite(parsed)) {
             tgtInp.value = String(Math.round(parsed));
@@ -15879,12 +15888,10 @@ actions.appendChild(delBtn);
         wfInp.value = (m.waistFlexed !== null && m.waistFlexed !== undefined) ? m.waistFlexed : '';
         armInp.value = (m.arm !== null && m.arm !== undefined) ? m.arm : '';
 
-        const _gs = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(day) : null;
-        const defT = (_gs && Number.isFinite(Number(_gs.target)))
-          ? Number(_gs.target)
-          : ((day.challengeTarget !== null && day.challengeTarget !== undefined && Number.isFinite(Number(day.challengeTarget)))
-              ? Number(day.challengeTarget)
-              : getProfileDefaultTarget());
+        _qmTargetTouched = false;
+        const defT = (day.manualTargetOverride === true && Number.isFinite(Number(day.goalTarget)))
+          ? Number(day.goalTarget)
+          : getProfileDefaultTarget();
         renderStepperVal(defT);
         if (typeof renderCustomMeasInputs === 'function') renderCustomMeasInputs(day);
       };
@@ -15900,8 +15907,8 @@ actions.appendChild(delBtn);
       };
       wInp.addEventListener('input', calcAutoBmi);
 
-      if (tgtMinus) tgtMinus.addEventListener('click', () => renderStepperVal((Number(tgtInp.value) || 0) - 50));
-      if (tgtPlus) tgtPlus.addEventListener('click', () => renderStepperVal((Number(tgtInp.value) || 0) + 50));
+      if (tgtMinus) tgtMinus.addEventListener('click', () => { _qmTargetTouched = true; renderStepperVal((Number(tgtInp.value) || 0) - 50); });
+      if (tgtPlus) tgtPlus.addEventListener('click', () => { _qmTargetTouched = true; renderStepperVal((Number(tgtInp.value) || 0) + 50); });
 
       if (timeInp) {
         timeInp.addEventListener('input', () => {
@@ -15970,12 +15977,22 @@ actions.appendChild(delBtn);
           });
           m.custom = customVals;
           if (typeof syncCustomMetricsToCharts === 'function') syncCustomMetricsToCharts();
-          // Day-only target override (sync ALL target fields used by battery, rings, KPIs, weekly & charts!)
+          // Day-only target override (only lock override if user explicitly changed it, otherwise sync with profile)
           const _newT = Number(tgtInp.value);
-          day.challengeTarget = _newT;
-          day.goalTarget = _newT;
-          day.dailyTarget = _newT;
-          day.goalMode = _newT < -50 ? 'cut' : (_newT > 50 ? (_newT >= 500 ? 'agg_bulk' : 'clean_bulk') : 'maintain');
+          const _profDefT = getProfileDefaultTarget();
+          if (_qmTargetTouched && _newT !== _profDefT) {
+            day.manualTargetOverride = true;
+            day.challengeTarget = _newT;
+            day.goalTarget = _newT;
+            day.dailyTarget = _newT;
+            day.goalMode = _newT < -50 ? 'cut' : (_newT > 50 ? (_newT >= 500 ? 'agg_bulk' : 'clean_bulk') : 'maintain');
+          } else if (_qmTargetTouched && _newT === _profDefT) {
+            day.manualTargetOverride = false;
+            day.challengeTarget = _profDefT;
+            day.goalTarget = _profDefT;
+            day.dailyTarget = _profDefT;
+            day.goalMode = _profDefT < -50 ? 'cut' : (_profDefT > 50 ? (_profDefT >= 500 ? 'agg_bulk' : 'clean_bulk') : 'maintain');
+          }
           currentIndex = targetIdx;
           if (typeof saveDays === 'function') saveDays();
           if (typeof syncAiTargetDaySelect === 'function') syncAiTargetDaySelect();
