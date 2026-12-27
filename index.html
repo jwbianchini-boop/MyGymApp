@@ -15824,16 +15824,19 @@ actions.appendChild(delBtn);
       const getProfileDefaultTarget = () => {
         const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
         const mode = prof?.goal || (typeof getGoalMode === 'function' ? getGoalMode() : 'cut');
+        const modeDef = (typeof GOAL_TARGETS !== 'undefined' && GOAL_TARGETS[mode] && Number.isFinite(Number(GOAL_TARGETS[mode].daily)))
+          ? Number(GOAL_TARGETS[mode].daily)
+          : ((mode === 'clean_bulk' || mode === 'bulk') ? 275 : (mode === 'agg_bulk' ? 600 : (mode === 'maintain' ? 0 : -500)));
         if (prof && prof.dailyTarget !== null && prof.dailyTarget !== undefined && Number.isFinite(Number(prof.dailyTarget))) {
-          if (mode === 'maintain' || Number(prof.dailyTarget) !== 0) return Number(prof.dailyTarget);
+          const dt = Number(prof.dailyTarget);
+          const validForMode =
+            (mode === 'cut' && dt <= -100) ||
+            ((mode === 'clean_bulk' || mode === 'bulk') && dt >= 100 && dt <= 500) ||
+            (mode === 'agg_bulk' && dt >= 400) ||
+            (mode === 'maintain' && Math.abs(dt) <= 100);
+          if (validForMode) return dt;
         }
-        if (typeof GOAL_TARGETS !== 'undefined' && GOAL_TARGETS[mode] && Number.isFinite(Number(GOAL_TARGETS[mode].daily))) {
-          return Number(GOAL_TARGETS[mode].daily);
-        }
-        if (mode === 'clean_bulk' || mode === 'bulk') return 275;
-        if (mode === 'agg_bulk') return 600;
-        if (mode === 'maintain') return 0;
-        return -500;
+        return modeDef;
       };
       let _qmTargetTouched = false;
 
@@ -28476,9 +28479,23 @@ actions.appendChild(delBtn);
     }
     if (missed.length === 0 && shortfalls.length === 0) {
       const next = upcoming[0];
-      return next
-        ? `🔥 <strong>עמידה של 100% בתכנית!</strong> (${totalDone}/${totalPlanned}). הבא בתור: <strong>יום ${next.dayName} (${next.timeSlot || 'בוקר'}) — ${shortPlannedTitle(next.title)}</strong>.`
-        : `🏆 <strong>אלוף! השלמת ${totalDone} מתוך ${totalPlanned} אימונים מתוכננים!</strong>`;
+      const pct = totalPlanned > 0 ? Math.min(100, Math.round((totalDone / totalPlanned) * 100)) : 0;
+      const nextTxt = next
+        ? ` הבא בתור: <strong>יום ${next.dayName} (${next.timeSlot || 'בוקר'}) — ${shortPlannedTitle(next.title)}</strong>.`
+        : '';
+      if (totalDone === 0) {
+        return `🚀 <strong>שבוע חדש יוצא לדרך!</strong> (0/${totalPlanned}).${nextTxt}`;
+      }
+      if (!next || totalDone >= totalPlanned) {
+        return `🏆 <strong>אלוף! השלמת ${totalDone} מתוך ${totalPlanned} אימונים מתוכננים השבוע (100%)!</strong>`;
+      }
+      if (pct < 35) {
+        return `💪 <strong>פתיחה חזקה!</strong> הושלמו ${totalDone}/${totalPlanned} (${pct}%) ללא פספוסים.${nextTxt}`;
+      }
+      if (pct < 75) {
+        return `🔥 <strong>קצב מצוין!</strong> הושלמו ${totalDone}/${totalPlanned} (${pct}%) • בול על התכנית.${nextTxt}`;
+      }
+      return `🏁 <strong>בישורת האחרונה!</strong> הושלמו ${totalDone}/${totalPlanned} (${pct}%) ללא פספוסים.${nextTxt}`;
     }
 
     const tips = [];
