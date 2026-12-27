@@ -19,7 +19,7 @@ jobs:
         npx cap add android && npx cap sync android
     - run: |
         D=android/app/src/main/java/com/gymy/app && mkdir -p "$D"
-        cp GymyHealthPlugin.java GymyHrService.java "$D/"
+        cp GymyHealthPlugin.java GymyHrService.java GymyWalkService.java GymyDayService.java "$D/"
         cp gymy-debug.keystore android/app/
         pip install -q pillow || true
         python3 - << 'PY'
@@ -32,13 +32,17 @@ jobs:
          for k,x in [("min",26),("compile",35),("target",35)]:v=re.sub(rf"{k}SdkVersion\s*=\s*\d+",f"{k}SdkVersion = {x}",v)
          open(vp,"w").write(v)
         mp=f"{A}/src/main/AndroidManifest.xml";m=open(mp).read()
-        P="health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_SLEEP health.READ_EXERCISE VIBRATE RECORD_AUDIO POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT ACCESS_FINE_LOCATION FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE".split()
+        P="health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_SLEEP health.READ_EXERCISE VIBRATE RECORD_AUDIO POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE FOREGROUND_SERVICE_LOCATION WAKE_LOCK ACTIVITY_RECOGNITION ACCESS_BACKGROUND_LOCATION".split()
         L=[f'<uses-permission android:name="android.permission.{p}"/>' for p in P if p not in m]
+        # location for the outdoor walk map (replace any library limit such as maxSdkVersion)
+        m=re.sub(r'<uses-permission[^>]*android\.permission\.ACCESS_(FINE|COARSE)_LOCATION[^>]*/>','',m)
+        if "xmlns:tools" not in m:m=m.replace("<manifest ",'<manifest xmlns:tools="http://schemas.android.com/tools" ',1)
+        L+=[f'<uses-permission android:name="android.permission.ACCESS_{k}_LOCATION" tools:node="replace"/>' for k in ("FINE","COARSE")]
         if "healthdata" not in m:L.append('<queries><package android:name="com.google.android.apps.healthdata"/></queries>')
         if "speech.RecognitionService" not in m:L.append('<queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>')
         m=m.replace("<application","\n".join(L)+"\n<application",1)
         m=m.replace("</activity>",'<intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/></intent-filter></activity>',1)
-        m=m.replace("</application>",'<activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"><intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter></activity-alias><service android:name=".GymyHrService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice"/></application>',1)
+        m=m.replace("</application>",'<activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"><intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter></activity-alias><service android:name=".GymyHrService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice"/><service android:name=".GymyWalkService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="location"/><service android:name=".GymyDayService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="location"/></application>',1)
         open(mp,"w").write(m)
         gp=f"{A}/build.gradle";g=open(gp).read()
         g=g.replace("dependencies {","dependencies {\n implementation 'androidx.health.connect:connect-client:1.1.0-alpha07'\n implementation 'com.google.android.gms:play-services-auth:21.2.0'",1)
