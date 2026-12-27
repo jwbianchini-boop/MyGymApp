@@ -1491,7 +1491,7 @@ public class GymyHealthPlugin extends Plugin {
                 return;
             }
             releaseSpeech();
-            speech = android.speech.SpeechRecognizer.createSpeechRecognizer(getContext());
+            speech = createRecognizer();
             speech.setRecognitionListener(new android.speech.RecognitionListener() {
                 @Override public void onPartialResults(android.os.Bundle b) { emitSpeech(b, false, null); }
                 @Override public void onResults(android.os.Bundle b) { emitSpeech(b, true, null); }
@@ -1505,7 +1505,10 @@ public class GymyHealthPlugin extends Plugin {
             });
             Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
+            String code = lang.startsWith("he") ? "iw-IL" : lang;
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, code);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, code);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
             i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             speech.startListening(i);
             call.resolve();
@@ -1527,6 +1530,19 @@ public class GymyHealthPlugin extends Plugin {
         o.put("done", done);
         if (error != null) o.put("error", error);
         notifyListeners("speech", o);
+    }
+
+    // The phone's default recognizer may not support Hebrew, so prefer Google's
+    private android.speech.SpeechRecognizer createRecognizer() {
+        for (android.content.pm.ResolveInfo r : getContext().getPackageManager().queryIntentServices(
+                new Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)) {
+            String pkg = r.serviceInfo.packageName;
+            if (pkg.equals("com.google.android.googlequicksearchbox") || pkg.equals("com.google.android.tts")) {
+                return android.speech.SpeechRecognizer.createSpeechRecognizer(getContext(),
+                        new android.content.ComponentName(pkg, r.serviceInfo.name));
+            }
+        }
+        return android.speech.SpeechRecognizer.createSpeechRecognizer(getContext());
     }
 
     private void releaseSpeech() {
