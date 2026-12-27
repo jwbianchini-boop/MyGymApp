@@ -7632,8 +7632,12 @@
             <select id="suppSelect"></select>
           </div>
           <div class="field">
-            <label for="suppTimeInput">שעה</label>
-            <input type="time" id="suppTimeInput" value="09:00" />
+            <label for="suppTimeInput">שעה (אפשר להוסיף כמה שעות ביום)</label>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <input type="time" id="suppTimeInput" value="09:00" style="flex:1;" />
+              <button type="button" class="pill-btn" id="suppAddExtraTimeBtn" title="הוסף שעה נוספת לאותו תוסף" style="padding:7px 9px; font-size:0.74rem; white-space:nowrap;">+ שעה</button>
+            </div>
+            <div id="suppExtraTimesWrap" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:5px;"></div>
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end;">
@@ -8704,8 +8708,11 @@
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <div>
-              <span class="sm-qbig" id="smHrBpm" style="font-size:1.85rem;color:#fff;">--</span>
-              <span style="font-size:0.68rem;font-weight:800;color:#fda4af;">BPM</span>
+              <div>
+                <span class="sm-qbig" id="smHrBpm" style="font-size:1.85rem;color:#fff;">--</span>
+                <span style="font-size:0.68rem;font-weight:800;color:#fda4af;">BPM</span>
+              </div>
+              <div id="smHrSourceLbl" style="font-size:0.64rem;font-weight:700;color:#99f6e4;margin-top:2px;">מדידה אחרונה (Health Connect)</div>
             </div>
             <div class="sm-hr-heart" id="smHrHeart" style="width:34px;height:34px;border-radius:11px;">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 21s-6.7-4.35-9.33-8.04C.64 10.12 1.15 6.4 4.1 4.58A5.18 5.18 0 0 1 12 6.24a5.18 5.18 0 0 1 7.9-1.66c2.95 1.82 3.46 5.54 1.43 8.38C18.7 16.65 12 21 12 21z"/></svg>
@@ -14882,19 +14889,27 @@
               renderSupps();
             });
 
-const delBtn = document.createElement('button');
+const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'icon-btn';
+            editBtn.title = 'ערוך שעה / מינון';
+            editBtn.textContent = '✏️';
+            editBtn.addEventListener('click', () => {
+              if (typeof window._openSuppEditModal === 'function') window._openSuppEditModal(item);
+            });
+
+            const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'icon-btn del';
             delBtn.title = 'מחק תזכורת';
             delBtn.textContent = '🗑️';
             delBtn.addEventListener('click', () => {
-              const next = loadSuppSchedules().filter((x) => x.id !== item.id);
-              saveSuppSchedules(next);
-              renderSupps();
+              if (typeof window._openSuppDelModal === 'function') window._openSuppDelModal(item);
             });
 
             actions.appendChild(toggleBtn);
-actions.appendChild(delBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
             row.appendChild(info);
             row.appendChild(actions);
             listEl.appendChild(row);
@@ -14966,23 +14981,123 @@ actions.appendChild(delBtn);
       showToast(`נוסף לרשימה: ${name}`);
     });
 
+    let _suppExtraTimes = [];
+    const renderExtraTimeChips = () => {
+      const wrap = document.getElementById('suppExtraTimesWrap');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      _suppExtraTimes.forEach((t, idx) => {
+        const sp = document.createElement('span');
+        sp.className = 'supp-chip';
+        sp.innerHTML = `<span>⏰ ${t}</span>`;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.textContent = '✕';
+        rm.style.cssText = 'border:none;background:none;color:#64748b;cursor:pointer;font-size:0.72rem;padding:0 2px;';
+        rm.addEventListener('click', () => { _suppExtraTimes.splice(idx, 1); renderExtraTimeChips(); });
+        sp.appendChild(rm);
+        wrap.appendChild(sp);
+      });
+    };
+    document.getElementById('suppAddExtraTimeBtn')?.addEventListener('click', () => {
+      const timeEl = document.getElementById('suppTimeInput');
+      const t = (timeEl?.value || '').trim();
+      if (!t) return;
+      if (!_suppExtraTimes.includes(t)) {
+        _suppExtraTimes.push(t);
+        _suppExtraTimes.sort();
+        renderExtraTimeChips();
+      }
+      showToast(`נוספה שעה ${t} — אפשר להוסיף עוד שעה או ללחוץ הוסף תזכורת`);
+    });
+
     document.getElementById('suppScheduleAddBtn')?.addEventListener('click', () => {
       const sel = document.getElementById('suppSelect');
       const timeEl = document.getElementById('suppTimeInput');
       const doseEl = document.getElementById('suppDoseInput');
       const catId = sel?.value || '';
-      const time = (timeEl?.value || '09:00').trim();
+      const mainTime = (timeEl?.value || '09:00').trim();
       if (!catId) { showToast('יש להוסיף ולבחור תוסף מהרשימה קודם'); return; }
       const catalog = loadSuppCatalog();
       const cat = catalog.find((x) => x.id === catId);
       if (!cat) return;
       const dose = (doseEl?.value || '').trim() || cat.dose || '';
+      const timesToAdd = Array.from(new Set([..._suppExtraTimes, mainTime])).filter(Boolean).sort();
       const sched = loadSuppSchedules();
-      sched.push({ id: 'ss_' + Date.now() + '_' + Math.floor(Math.random() * 999), catId, name: cat.name, dose, time });
+      timesToAdd.forEach((t, i) => {
+        sched.push({ id: 'ss_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 999), catId, name: cat.name, dose, time: t });
+      });
       saveSuppSchedules(sched);
+      _suppExtraTimes = [];
+      renderExtraTimeChips();
       if (doseEl) doseEl.value = '';
       renderSupps();
-      showToast(`⏰ נקבעה תזכורת יומית ל־${cat.name} בשעה ${time}`);
+      showToast(timesToAdd.length > 1 ? `⏰ נקבעו ${timesToAdd.length} תזכורות יומיות ל־${cat.name} (${timesToAdd.join(', ')})` : `⏰ נקבעה תזכורת יומית ל־${cat.name} בשעה ${timesToAdd[0]}`);
+    });
+
+    // Edit & Delete Confirm Modal logic
+    let _editingSuppId = null;
+    let _deletingSuppId = null;
+    window._openSuppEditModal = (item) => {
+      _editingSuppId = item.id;
+      const bg = document.getElementById('suppEditModalBg');
+      const nEl = document.getElementById('suppEditName');
+      const tEl = document.getElementById('suppEditTime');
+      const dEl = document.getElementById('suppEditDose');
+      if (nEl) nEl.value = item.name || '';
+      if (tEl) tEl.value = item.time || '09:00';
+      if (dEl) dEl.value = item.dose || '';
+      if (bg) bg.classList.add('open');
+    };
+    const closeSuppEdit = () => {
+      _editingSuppId = null;
+      document.getElementById('suppEditModalBg')?.classList.remove('open');
+    };
+    document.getElementById('suppEditCloseBtn')?.addEventListener('click', closeSuppEdit);
+    document.getElementById('suppEditCancelBtn')?.addEventListener('click', closeSuppEdit);
+    document.getElementById('suppEditSaveBtn')?.addEventListener('click', () => {
+      if (!_editingSuppId) return;
+      const sched = loadSuppSchedules();
+      const idx = sched.findIndex((x) => x.id === _editingSuppId);
+      if (idx >= 0) {
+        const newName = (document.getElementById('suppEditName')?.value || '').trim();
+        const newTime = (document.getElementById('suppEditTime')?.value || '09:00').trim();
+        const newDose = (document.getElementById('suppEditDose')?.value || '').trim();
+        if (newName) sched[idx].name = newName;
+        sched[idx].time = newTime;
+        sched[idx].dose = newDose;
+        saveSuppSchedules(sched);
+        renderSupps();
+        showToast('✅ התזכורת עודכנה (הסטטיסטיקה נשמרה)');
+      }
+      closeSuppEdit();
+    });
+
+    window._openSuppDelModal = (item) => {
+      _deletingSuppId = item.id;
+      const bg = document.getElementById('suppDelModalBg');
+      const msg = document.getElementById('suppDelMsg');
+      if (msg) msg.innerHTML = `האם אתה בטוח שברצונך למחוק את <strong>${escapeHtml(item.name)} (${escapeHtml(item.time || '')})</strong>?<br>פעולה זו תמחק גם את כל הסטטיסטיקה והיסטוריית הלקיחה של תזכורת זו.`;
+      if (bg) bg.classList.add('open');
+    };
+    const closeSuppDel = () => {
+      _deletingSuppId = null;
+      document.getElementById('suppDelModalBg')?.classList.remove('open');
+    };
+    document.getElementById('suppDelCancelBtn')?.addEventListener('click', closeSuppDel);
+    document.getElementById('suppDelConfirmBtn')?.addEventListener('click', () => {
+      if (!_deletingSuppId) return;
+      const next = loadSuppSchedules().filter((x) => x.id !== _deletingSuppId);
+      saveSuppSchedules(next);
+      // Also clean up logs for this deleted schedule id
+      const allLogs = loadSuppLogs();
+      Object.keys(allLogs).forEach((dIso) => {
+        if (allLogs[dIso] && allLogs[dIso][_deletingSuppId]) delete allLogs[dIso][_deletingSuppId];
+      });
+      saveSuppLogs(allLogs);
+      renderSupps();
+      showToast('🗑️ התוסף והיסטוריית הלקיחה שלו נמחקו');
+      closeSuppDel();
     });
 
 
@@ -15343,7 +15458,7 @@ actions.appendChild(delBtn);
         const barPct = Math.max(0, Math.min(100, Math.abs(info.pct || 0)));
         const hero = document.getElementById('kpiDrillHeroCard');
         const rightStats = drillMetric === 'balance'
-          ? `<div>${info.status.emoji} ${info.status.label} (${Math.round(info.pct)}%)</div><div>ימים מתועדים: ${info.loggedCount}</div><div>מטרה: ${GOAL_TARGETS[info.domMode]?.label || ''}</div>`
+          ? `<div style="font-size:0.9rem;font-weight:900;">${info.status.emoji} ${Math.round(info.pct)}% מהיעד (${info.status.label})</div><div>יעד שבועי: <strong dir="ltr" style="display:inline-block;unicode-bidi:isolate;">${fmtSigned(info.target)}</strong></div><div>נסגר בפועל: <strong dir="ltr" style="display:inline-block;unicode-bidi:isolate;">${info.label}</strong></div><div>ימים מתועדים: ${info.loggedCount} • ${GOAL_TARGETS[info.domMode]?.label || ''}</div>`
           : `<div>ימים מתועדים: ${info.loggedCount}</div><div>${Math.round(info.pct)}% מהיעד</div>`;
         hero.innerHTML = `
           <div class="kpi-drill-hero-top">
@@ -19836,6 +19951,8 @@ actions.appendChild(delBtn);
         const connected = Boolean(info.connected);
         const bpm = Number(info.bpm) || 0;
         hrBpmEl.textContent = bpm > 0 ? String(bpm) : '--';
+        const hrSrcLbl = document.getElementById('smHrSourceLbl');
+        if (hrSrcLbl) hrSrcLbl.textContent = (connected && bpm > 0) ? 'דופק חי מהשעון (Bluetooth)' : 'מדידה אחרונה (Health Connect)';
         if (hrHeartEl) hrHeartEl.classList.toggle('live', connected && bpm > 0);
         if (hrBtn) {
           hrBtn.classList.toggle('connected', connected);
@@ -26310,7 +26427,8 @@ actions.appendChild(delBtn);
       const elMeta = document.getElementById('v80BattMeta');
       const elBar = document.getElementById('v80BattBarFill');
       if (elPct) elPct.textContent = `${overallPct}%`;
-      if (elMeta) elMeta.textContent = `${eaten.toLocaleString('he-IL')}/${goal.toLocaleString('he-IL')} קלוריות • ${realLogged.length} אימונים`;
+      const _tSigned = (Number(spSpec?.target) > 0 ? '+' : '') + Math.round(Number(spSpec?.target) || 0).toLocaleString('he-IL');
+      if (elMeta) elMeta.innerHTML = `<div style="font-size:0.95rem;font-weight:900;color:#2dd4bf;margin-bottom:2px;">🎯 יעד יומי: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate;">${_tSigned}</span> קלוריות</div><div>${eaten.toLocaleString('he-IL')}/${goal.toLocaleString('he-IL')} קלוריות • ${realLogged.length} אימונים</div>`;
       if (elBar) elBar.style.width = `${overallPct}%`;
 
       const elCalVal = document.getElementById('v80CalVal');
@@ -26357,8 +26475,11 @@ actions.appendChild(delBtn);
     const ySub = document.getElementById('v73YestSub');
     if (prevDay && typeof computeDayStats === 'function') {
       const pst = computeDayStats(prevDay);
-      if (yVal) yVal.textContent = `${Math.round(pst.totalCals || 0).toLocaleString('he-IL')} קלוריות`;
-      if (ySub) ySub.textContent = `חלבון ${Math.round(pst.proteinTotal || 0)} ג׳ • פעילות ${Math.round(pst.netBurn || 0)} קלוריות`;
+      const psp = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(prevDay) : { target: -500 };
+      const pTgtSigned = (Number(psp?.target) > 0 ? '+' : '') + Math.round(Number(psp?.target) || 0).toLocaleString('he-IL');
+      const pBalSigned = (Number(pst.dailyBalance) > 0 ? '+' : '') + Math.round(Number(pst.dailyBalance) || 0).toLocaleString('he-IL');
+      if (yVal) yVal.innerHTML = `<span dir="ltr" style="display:inline-block;unicode-bidi:isolate;">${pBalSigned}</span> <span style="font-size:0.74rem;color:#2dd4bf;font-weight:800;">(יעד <span dir="ltr" style="display:inline-block;unicode-bidi:isolate;">${pTgtSigned}</span>)</span>`;
+      if (ySub) ySub.textContent = `${Math.round(pst.totalCals || 0).toLocaleString('he-IL')} קל׳ • חלבון ${Math.round(pst.proteinTotal || 0)} ג׳ • פעילות ${Math.round(pst.netBurn || 0)}`;
     } else {
       if (yVal) yVal.textContent = 'אין תיעוד';
       if (ySub) ySub.textContent = 'לחץ למעבר לאתמול';
@@ -28978,6 +29099,49 @@ actions.appendChild(delBtn);
     margin-top: 0 !important;
   }
 </style>
+
+
+  <!-- Supplement Edit Modal -->
+  <div class="v20-modal-bg" id="suppEditModalBg" role="dialog" aria-modal="true" aria-label="עריכת תזכורת תוסף">
+    <div class="v20-modal-card" style="max-width:360px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:1rem; font-weight:800;">✏️ עריכת תוסף (שומר היסטוריה)</div>
+        <button type="button" id="suppEditCloseBtn" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field">
+          <label style="color:#99f6e4;">שם התוסף</label>
+          <input type="text" id="suppEditName" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(45,212,191,0.35);" />
+        </div>
+        <div class="field">
+          <label style="color:#99f6e4;">שעה</label>
+          <input type="time" id="suppEditTime" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(45,212,191,0.35);" />
+        </div>
+        <div class="field">
+          <label style="color:#99f6e4;">מינון / הערה</label>
+          <input type="text" id="suppEditDose" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(45,212,191,0.35);" />
+        </div>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <button type="button" id="suppEditSaveBtn" class="btn-primary" style="flex:1; padding:10px;">שמור שינויים</button>
+          <button type="button" id="suppEditCancelBtn" class="btn-secondary" style="padding:10px;">ביטול</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplement Delete Confirmation Modal -->
+  <div class="v20-modal-bg" id="suppDelModalBg" role="dialog" aria-modal="true" aria-label="אישור מחיקת תוסף">
+    <div class="v20-modal-card" style="max-width:360px;">
+      <div style="font-size:1rem; font-weight:800; color:#fca5a5; margin-bottom:8px;">🗑️ מחיקת תוסף</div>
+      <div id="suppDelMsg" style="font-size:0.86rem; line-height:1.5; color:#e2e8f0; margin-bottom:14px;">
+        האם אתה בטוח שברצונך למחוק? פעולה זו תמחק את כל הסטטיסטיקה והיסטוריית הלקיחה של תוסף זה.
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="suppDelConfirmBtn" class="btn-danger" style="flex:1; padding:10px;">כן, מחק כולל סטטיסטיקה</button>
+        <button type="button" id="suppDelCancelBtn" class="btn-secondary" style="padding:10px;">ביטול</button>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>
