@@ -27352,7 +27352,8 @@ actions.appendChild(delBtn);
         if (wObj.abs && Number(wObj.abs.calories) > 0) addPill('בטן', wObj.abs.calories);
         if (wObj.steps && Number(wObj.steps.calories) > 0) addPill('צעדים', wObj.steps.calories);
         if (pills.length > 0) {
-          burnBreak.innerHTML = `<div class="v81-act-pills">${pills.join('')}</div>`;
+          const _nextPillsHtml = `<div class="v81-act-pills">${pills.join('')}</div>`;
+          if (burnBreak.dataset.v94Sig !== _nextPillsHtml) { burnBreak.dataset.v94Sig = _nextPillsHtml; burnBreak.innerHTML = _nextPillsHtml; }
         }
       }
     } catch (e) {}
@@ -27537,7 +27538,7 @@ actions.appendChild(delBtn);
       return r;
     };
   }
-  setInterval(() => { syncV81Dashboard(); syncCardioGapMetrics(); }, 1800);
+  // v94: Removed 1800ms setInterval that caused DOM flicker; updates run cleanly via window.render & user events
   setTimeout(() => { syncV81Dashboard(); syncCardioGapMetrics(); }, 250);
 })();
 </script>
@@ -28524,7 +28525,11 @@ actions.appendChild(delBtn);
         }).join('')}
       </tr>`).join('');
 
-    gridEl.innerHTML = `<table class="v85-matrix-table"><thead>${headerRow}</thead><tbody>${bodyRows}</tbody></table>`;
+    const _nextGridHtml = `<table class="v85-matrix-table"><thead>${headerRow}</thead><tbody>${bodyRows}</tbody></table>`;
+    if (gridEl.dataset.v94Sig !== _nextGridHtml) {
+      gridEl.dataset.v94Sig = _nextGridHtml;
+      gridEl.innerHTML = _nextGridHtml;
+    }
 
     // Dynamic RTL auto-scroll inside Full-Screen Page when open
     const fullPage = document.getElementById('v89FullSchedulePage');
@@ -28605,8 +28610,9 @@ actions.appendChild(delBtn);
       return r;
     };
   }
-  setInterval(renderV82WeeklySchedule, 2000);
+  // v94: Removed 2000ms setInterval that caused weekly table & compact strip to blink/flicker every 2s
   setTimeout(renderV82WeeklySchedule, 220);
+  window.addEventListener('storage', () => renderV82WeeklySchedule());
 })();
 </script>
 
