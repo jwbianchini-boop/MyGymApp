@@ -7147,6 +7147,29 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style id="gy-v103">
+.gy-card{background:#0b2a2f!important;border:1.5px solid #2dd4bf!important;border-radius:16px!important;padding:12px!important;color:#f1f5f9!important;font-size:14px;white-space:normal;text-shadow:none!important}
+.gy-card *{text-shadow:none!important}
+.gy-card .gy-title{font-weight:800;color:#5eead4}
+.gy-card .gy-big{font-size:32px;font-weight:900}.gy-card .gy-big small{font-size:15px}
+.gy-card .gy-chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
+.gy-card .gy-chips span{border:1px solid;border-radius:10px;padding:3px 7px;font-weight:800;font-size:12px}
+.gy-card .gy-chips .g{color:#4ade80}.gy-card .gy-chips .v{color:#c4b5fd}.gy-card .gy-chips .y{color:#fbbf24}
+.gy-card .gy-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid rgba(148,163,184,.25);padding:5px 0}
+.gy-card .gy-g{background:none;border:1px solid #2dd4bf;border-radius:8px;color:#f1f5f9;font:inherit;padding:3px 8px}
+.gy-card .gy-row b{display:inline-block;min-width:40px;text-align:left}
+.gy-card .gy-add{width:100%;margin-top:6px;background:#14b8a6;color:#04201d;font:inherit;font-weight:900;border:0;border-radius:12px;padding:12px}
+.gy-card .gy-add:disabled{opacity:.6}
+.gy-num{width:80px;border-radius:8px;border:1px solid #2dd4bf;background:#1e293b;color:#fff;font:inherit;font-weight:800;padding:3px 6px}
+input[type=time].gy-num{width:auto}
+.gy-how{font-size:.72rem;color:#64748b;line-height:1.4}
+.gy-fix{display:flex;gap:6px}.gy-fix:empty{display:none}
+.gy-fix button,.gy-stop{background:none;border:1px solid #14b8a6;border-radius:10px;color:inherit;font:inherit;font-size:.8rem;padding:4px 10px;margin-top:6px}
+#aiStreamText{white-space:pre-wrap}
+.gy-live .ai-quote-thinking{display:none}
+body.v73-dark .lift-session,html.v73-dark .lift-session{background:rgba(255,255,255,.07)!important;border-color:rgba(148,163,184,.35)!important;color:#e2e8f0!important}
+body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5eead4!important}
+</style>
 </head>
 <body>
   <canvas id="gymyPs5GalaxyBg" aria-hidden="true"></canvas>
@@ -10922,6 +10945,24 @@
           render();
           showToast('השורה נמחקה');
         });
+        if (it.slot !== 'steps' && it.slot !== 'strength_p2') {
+          calSpan.textContent = `${fmtNum(it.cal)} קלוריות ✎`;
+          calSpan.style.cursor = 'pointer';
+          calSpan.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            gyEditNumber(calSpan, Math.round(Number(it.cal) || 0), (n) => {
+              const curW = days[currentIndex].workouts || {};
+              const t = curW[it.slot];
+              if (n !== null && t) {
+                t.calories = n;
+                if (it.slot === 'strength') { t.part1 = ''; t.part2 = ''; }
+                saveDays();
+                showToast('הקלוריות עודכנו');
+              }
+              render();
+            });
+          });
+        }
         right.appendChild(calSpan);
         if (it.slot === 'cardio1' || it.slot === 'cardio2' || it.slot === 'strength') {
           const editBtn = document.createElement('button');
@@ -11901,6 +11942,7 @@
       if (m.actionData && typeof m.actionData === 'object') {
         out.actionData = m.actionData;
       }
+      if (m.retry) out.retry = true;
       if (imgCount > 0) out.hadImages = imgCount;
       return out;
     }
@@ -11993,9 +12035,9 @@
           days.slice(-14).forEach((d) => {
             const meals = d && Array.isArray(d.meals) ? d.meals : [];
             meals.forEach((ml) => {
-              const nm = cleanSnippet(ml.name || ml.label || '', 45);
+              const nm = cleanSnippet(ml.desc || ml.name || '', 45);
               const cal = Number(ml.calories || ml.cal || 0);
-              const pro = Number(ml.protein || 0);
+              const pro = Number(ml.proteinTotal || ml.protein || 0);
               if (nm && cal > 0 && !mealMap.has(nm)) {
                 mealMap.set(nm, `${nm}: ${Math.round(cal)} קלוריות${pro > 0 ? `, ${Math.round(pro)}ג חלבון` : ''}`);
               }
@@ -12005,20 +12047,6 @@
             lines.push(`- [יומן] ${entry}`);
           });
         }
-
-        // Cross-channel recent highlights (preferences, corrections, goals mentioned in other tabs)
-        const chLabels = { nutrition: 'תזונה', strength: 'כוח', cardio: 'אירובי', insights: 'תובנות', tef: 'TEF' };
-        AI_CHANNEL_KEYS.forEach((ch) => {
-          if (ch === channel) return;
-          const arr = Array.isArray(aiHistories[ch]) ? aiHistories[ch] : [];
-          const recentU = arr
-            .filter((m) => m && m.role === 'user' && m.text && m.text.trim().length >= 6)
-            .slice(-2);
-          recentU.forEach((m) => {
-            const snip = cleanSnippet(m.text, 75);
-            if (snip) lines.push(`- [${chLabels[ch] || ch}] ${snip}`);
-          });
-        });
 
         if (!lines.length) return '';
         let block = '\n\n[זיכרון רטרואקטיבי ועקביות חישוב מהיסטוריית השיחות והיומן — כלל ברזל: אם מאכל או ארוחה דומים כבר חושבו בעבר, שמור על עקביות מלאה והשתמש באותם ערכי קלוריות וחלבון בדיוק בהתאמה יחסית לכמות]:\n';
@@ -12104,19 +12132,15 @@
    - חלבון נקי: בשר, עוף, דגים, טונה, ביצים, מוצרי חלב, אבקת חלבון.
    - חלבון משני: פחמימות, לחם/לחמניה/טורטיה, אורז, קוסקוס, ירקות, טחינה, חומוס, אגוזים, קינוחים.
    - proteinTotal = חלבון נקי + חלבון משני (חובה לבדוק פעמיים שהחיבור שווה בדיוק!).
-4. **פורמט קצר ונקי בכל תשובה:**
-   - קבץ פריטים קצר לפי קבוצות עם אימוג'ים (למשל: 🥚 ביצים וגבינות, 🥖 פחמימות, 🥑 שומנים וירקות), שורה קצרה לכל פריט: שם (כמות): קלוריות | חלבון.
-   - בסיום הצג סיכום קצר עם 📊 (קלוריות סה"כ, חלבון סה"כ, חלבון נקי, חלבון משני) — ודא שהסכום תואם בדיוק ל-JSON!
-   - פתח או סיים במשפט קצר אחד של פרגון/מחמאה למשתמש.
+4. **פורמט:** כתוב משפט קצר אחד או שניים בלבד (הערה, שאלה על כמות חסרה או פרגון). אל תכתוב רשימת פריטים, טבלה או סכומים — האפליקציה מחשבת את הסכומים בעצמה ומציגה אותם בכרטיס. אם שואלים לפי כמה חישבת — ענה בקצרה עם הערכים ל-100 גרם.
 5. **איסור מוחלט על הוספת רכיבים שלא נאכלו (חובה!):**
    - חשב אך ורק את מה שהמשתמש ציין במפורש שהוא אכל! אם המשתמש תיאר איך הסיר/תבשיל בושל (למשל ירקות, תפוחי אדמה או רטבים שהיו בסיר) ואז פירט מה הוא אכל בפועל — **אסור בשום אופן להוסיף או להניח שאכל ירקות/תוספות שלא ציין שאכל!**
 6. **שעה וכמויות:**
    - אם המשתמש ציין שעה — חלץ אותה בפורמט HH:MM לשדה time; אחרת השאר "".
    - אם חסרות כמויות בגרמים — תן הערכה שמרנית ומדויקת ושאל בסוף בקצרה כדי לדייק.
-6. חשב בשקט מאחורי הקלעים גם את ה-TEF המדויק של הארוחה (חלבון: 30% בקר/סטייק, 26% כבד/עוף/דגים, 20% חלבי/ביצים/חלבון משני | פחמימות: 7% | שומן: 1.5%) והכנס אותו לשדה tef ב-JSON בלבד — אל תפרט את חישוב ה-TEF בטקסט!
-7. בכל תשובה עם ארוחה, הוסף בסוף בדיוק את הבלוק הבא (חובה 3 גרשיים \`\`\` בהתחלה ובסוף!):
+7. בכל תשובה עם ארוחה הוסף בסוף את הבלוק הבא (חובה 3 גרשיים בהתחלה ובסוף). לכל מרכיב: grams = הכמות שנאכלה בגרמים (יחידות כמו ביצים או פרוסות — המר לגרמים), kcal100 ו-protein100 = ערכים ל-100 גרם, clean = true לחלבון נקי (בשר, עוף, דג, ביצים, חלבי, אבקה) ו-false לחלבון משני. אם זה תיקון לארוחה מההודעות הקודמות — החזר את כל מרכיבי הארוחה המעודכנת ושים update: true. אל תחבר ואל תסכם בעצמך.
 \`\`\`action_json
-{"kind": "meal", "desc": "תיאור קצר", "time": "", "calories": 644, "proteinTotal": 36.0, "proteinOther": 11.3, "tef": 56.2}
+{"kind": "meal", "desc": "תיאור קצר", "time": "", "update": false, "items": [{"name": "טונה במים", "grams": 100, "kcal100": 116, "protein100": 26, "clean": true}]}
 \`\`\``
       },
       strength: {
@@ -12316,12 +12340,20 @@
 - כלל ברזל על התאמה מוחלטת: המספרים בתוך כפתור העדכון של האפליקציה (action_json) חייבים להיות זהים בדיוק (עד הספרה!) למספרים שחישבת וכתבת בטקסט ההסבר. אם המשתמש מתקן סכום קלוריות, משקל או חלבון — חובה לעדכן מיד את המספרים החדשים בפועל גם בטקסט וגם בכפתור!
 - אסור בהחלט להשתמש בסימני דולר ($), LaTeX, כותרות עם #, קווים מפרידים (---) או כוכביות כפולות (**)!]`;
 
+    const APP_CALC_RULES = {
+      strength: `
+
+[כלל אחרון שגובר על כל כלל קודם: את הקלוריות מחשבת האפליקציה ומציגה אותן בכרטיס עם הנוסחה. אל תכתוב בטקסט מכפלות או סכום קלוריות. כתוב עד 3 שורות: מה הבנת, הערה מקצועית אם יש. בבלוק חובה לתת strengthWorkMins, strengthWorkMet, strengthRestMins (דקות מנוחה אחרי תקרת 90 שניות), absWorkMins, absWorkMet, absRestMins, וגם avgHr אם צוין דופק. רק אם המשתמש נתן בעצמו מספר קלוריות לרישום, הוסף strengthUserCalories או absUserCalories.]`,
+      cardio: `
+
+[כלל אחרון שגובר על כל כלל קודם: את הקלוריות ואת הזון מחשבת האפליקציה ומציגה בכרטיס. אל תכתוב בטקסט משוואות או סכומים, רק עד 3 שורות קצרות. בכל cardio1/cardio2 ציין type ("elliptical" / "treadmill" / "other"), minutes, strides, resistance, speedKmh, inclinePct, avgHr לפי מה שנמסר. ב-steps מספיק count. רק אם המשתמש נתן בעצמו מספר קלוריות לרישום, הוסף userCalories.]`
+    };
     function buildChannelSystemPrompt(channel, basePrompt) {
       const activePersona = getAiPersona() || 'male';
       const prof = getUserProfile();
       const profLine = prof ? `\n[פרטי משתמש: שם=${prof.name || ''}, מין=${prof.sex === 'female' ? 'נקבה' : 'זכר'}, גובה=${prof.height || ''} ס"מ, מטרה=${prof.goal || ''}, יעד יומי=${prof.dailyTarget} קלוריות]` : '';
       const ANTI_SYCOPHANCY_RULE = '\n[חוק מקצוענות ואמינות — חובה]: לעולם אל "תתקפל" ואל תשנה אוטומטית הערכת קלוריות או נתון מדעי רק בגלל שהמשתמש אומר "בדרך כלל יוצא לי X" או זורק מספר. במיוחד באימוני כוח (הוצאה אקטיבית נטו היא לרוב ~120–260 קלוריות לשעה ללא BMR; 500–600 קלוריות נטו לשעה של כוח לא מציאותי ונובע לרוב משעון שסופר ברוטו/מנוחות). אם המשתמש מציע מספר שחורג מהטווח המציאותי, עצור, הסבר ישירות וברגוע למה ההערכה שלך היא כזו (נטו מול ברוטו/דופק), אל תחזיר action JSON שמשנה את הנתון ואל תעדכן את היום, ושאל רק אם הוא רוצה דריסה ידנית מודעת אחרי שהבין את ההבדל.';
-      const styledPrompt = getPersonaPromptRule(activePersona) + profLine + '\n\n' + basePrompt + GLOBAL_STYLE_RULE + ANTI_SYCOPHANCY_RULE;
+      const styledPrompt = getPersonaPromptRule(activePersona) + profLine + '\n\n' + basePrompt + GLOBAL_STYLE_RULE + ANTI_SYCOPHANCY_RULE + (APP_CALC_RULES[channel] || '');
       if (channel === 'insights') {
         const recent = days.slice(-14);
         const wdNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
@@ -12440,10 +12472,138 @@
       return { cleanText: raw.replace(/\baction_json\b\s*/ig, '').trim(), actionData: null };
     }
 
+    /* v103: הסכומים מחושבים באפליקציה, לא ע"י ה-AI */
+    const gyR1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+    function gyWeightKg() {
+      const w = getLatestKnownWeightKg(getAiTargetDayIndex());
+      return w ? Number(w.weight) : 79;
+    }
+    function gyMealTotals(items) {
+      let cal = 0, pro = 0, oth = 0, tef = 0;
+      items.forEach((it) => {
+        const g = Math.max(0, Number(it.grams) || 0);
+        const c = g * (Number(it.kcal100) || 0) / 100;
+        const p = g * (Number(it.protein100) || 0) / 100;
+        const other = (it.clean === false || it.clean === 'false') ? p : 0;
+        cal += c; pro += p; oth += other;
+        if (c > 0 || p > 0) tef += estimateMealTefKcal({ desc: it.name, calories: c, proteinTotal: p, proteinOther: other });
+      });
+      return { cal: Math.round(cal), pTot: gyR1(pro), pOth: gyR1(oth), tef: gyR1(tef) };
+    }
+    function gyFindLogged(ref) {
+      if (!ref) return null;
+      const d = days.find((x) => x.date === ref.date);
+      const i = d && Array.isArray(d.meals) ? d.meals.findIndex((m) => m.time === ref.time && m.desc === ref.desc && Number(m.calories) === ref.calories) : -1;
+      return i >= 0 ? { d, i } : null;
+    }
+    function gyEditNumber(el, value, onSave) {
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.inputMode = 'decimal';
+      inp.min = '0';
+      inp.value = value;
+      inp.className = 'gy-num';
+      el.replaceWith(inp);
+      inp.focus();
+      inp.select();
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        const n = Number(inp.value);
+        if (Number.isFinite(n) && n >= 0 && inp.value !== '') onSave(n); else onSave(null);
+      };
+      inp.addEventListener('blur', finish);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+      inp.addEventListener('click', (e) => e.stopPropagation());
+    }
+    function buildFoodCard(a) {
+      const card = document.createElement('div');
+      card.className = 'ai-meal-card gy-card';
+      const hist = aiHistories.nutrition || [];
+      const pos = hist.findIndex((m) => m.actionData === a);
+      let prevRef = null;
+      if (a.update) {
+        for (let i = pos - 1; i >= 0 && !prevRef; i--) prevRef = hist[i].actionData && hist[i].actionData.logged;
+      }
+      const draw = () => {
+        const t = gyMealTotals(a.items);
+        const own = gyFindLogged(a.logged);
+        const old = own || gyFindLogged(prevRef);
+        const sameAsLogged = own && a.logged.calories === t.cal && a.logged.grams === a.items.map((i) => i.grams).join();
+        const time = a.editTime || (/^\d{1,2}:\d{2}$/.test(String(a.time || '')) ? String(a.time).padStart(5, '0') : (own ? a.logged.time : (document.getElementById('aiTargetTimeInput')?.value || getNowHHMM())));
+        card.innerHTML = `<div class="gy-title">${escapeHtml(a.desc || 'ארוחה מחושבת')}</div>
+          <div class="gy-big">${fmtNum(t.cal)} <small>קלוריות</small></div>
+          <div class="gy-chips"><span class="g">🥩 חלבון ${fmtNum(t.pTot, 1)}</span><span class="v">נקי ${fmtNum(gyR1(t.pTot - t.pOth), 1)} · משני ${fmtNum(t.pOth, 1)}</span><span class="y">🔥 TEF ${fmtNum(t.tef, 1)}</span></div>
+          ${a.items.map((it, i) => `<div class="gy-row"><span>${escapeHtml(it.name || '')}</span><span><button type="button" class="gy-g" data-i="${i}">${fmtNum(gyR1(it.grams), 1)} ג׳ ✎</button><b>${fmtNum(Math.round((Number(it.grams) || 0) * (Number(it.kcal100) || 0) / 100))}</b></span></div>`).join('')}
+          <div class="gy-row"><span>🕒 שעה להזנה</span><input type="time" class="ai-meal-time-edit gy-num" value="${time}" /></div>
+          <button type="button" class="gy-add">${sameAsLogged ? '✔ הוזן ליומן' : (old ? '✅ עדכן את הארוחה שהוזנה' : '✅ הזן כארוחה ליום ולשעה שנבחרו')}</button>`;
+        card.querySelectorAll('.gy-g').forEach((b) => b.addEventListener('click', () => {
+          const it = a.items[Number(b.dataset.i)];
+          gyEditNumber(b, gyR1(it.grams), (n) => { if (n !== null) { it.grams = n; saveAiHistories(); } draw(); });
+        }));
+        card.querySelector('.ai-meal-time-edit').addEventListener('change', (e) => { a.editTime = e.target.value; });
+        const btn = card.querySelector('.gy-add');
+        btn.disabled = Boolean(sameAsLogged);
+        btn.addEventListener('click', () => {
+          const timeVal = card.querySelector('.ai-meal-time-edit').value || getNowHHMM();
+          const meal = { time: timeVal, desc: String(a.desc || 'ארוחה מ-AI').trim(), calories: t.cal, proteinTotal: t.pTot, proteinOther: t.pOth, tef: t.tef };
+          let d;
+          if (old) {
+            d = old.d;
+            d.meals[old.i] = Object.assign({}, d.meals[old.i], meal);
+            currentIndex = days.indexOf(d);
+          } else {
+            const idx = getAiTargetDayIndex();
+            d = days[idx];
+            d.meals.push(Object.assign({ slot: d.meals.length + 1 }, meal));
+            currentIndex = idx;
+          }
+          a.logged = { date: d.date, time: timeVal, desc: meal.desc, calories: meal.calories, grams: a.items.map((i) => i.grams).join() };
+          saveDays();
+          saveAiHistories();
+          render();
+          draw();
+          showToast(old ? 'הארוחה עודכנה' : `הוזן ל-${fmtDateHe(d.date)} בשעה ${timeVal}!`);
+        });
+      };
+      draw();
+      return card;
+    }
+    function gyHrZone(hr) { return 2 + (Number(hr) - 110) * 0.05; }
+    function gyStrength(a, pre) {
+      const user = Number(a[pre + 'UserCalories']) || 0;
+      const wm = Number(a[pre + 'WorkMins']) || 0, rm = Number(a[pre + 'RestMins']) || 0;
+      if (user > 0) return { cal: Math.round(user), how: 'לפי המספר שנתת' };
+      if (!(wm > 0 || rm > 0)) return { cal: Math.round(Number(a[pre + 'Calories']) || 0), how: '' };
+      const met = Number(a[pre + 'WorkMet']) || 5, kg = gyWeightKg();
+      const hrF = Number(a.avgHr) > 0 ? Math.min(1.25, Math.max(0.85, 1 + (gyHrZone(a.avgHr) - 1.8) * 0.22)) : 1;
+      const cal = Math.round((met * kg * wm / 60 + 1.5 * kg * rm / 60) * hrF);
+      return { cal, how: `עבודה ${gyR1(wm)} דק׳ (MET ${met}) + מנוחה ${gyR1(rm)} דק׳ (MET 1.5) · ${kg} ק״ג${hrF !== 1 ? ` · דופק ×${hrF.toFixed(2)}` : ''}` };
+    }
+    function gyCardio(c) {
+      if (!c) return '';
+      const kg = gyWeightKg();
+      if (Number(c.avgHr) > 0) c.zone = Math.round(gyHrZone(c.avgHr) * 100) / 100;
+      const res = Number(c.resistance) || 0;
+      if (Number(c.userCalories) > 0) { c.calories = Number(c.userCalories); return 'לפי המספר שנתת'; }
+      if (c.type === 'elliptical' && Number(c.strides) > 0 && (!res || res === 13 || res === 14)) {
+        c.calories = gyR1(Number(c.strides) * kg * 0.001916);
+        return `${fmtNum(Number(c.strides))} strides × ${kg} ק״ג × 0.001916`;
+      }
+      if (c.type === 'treadmill' && Number(c.speedKmh) > 0 && Number(c.minutes) > 0) {
+        const v = Number(c.speedKmh) * 16.67, g = (Number(c.inclinePct) || 0) / 100;
+        c.calories = Math.round((0.1 * v + 1.8 * v * g) * kg / 200 * Number(c.minutes));
+        return `${c.speedKmh} קמ״ש · שיפוע ${Number(c.inclinePct) || 0}% · ${c.minutes} דק׳ · ${kg} ק״ג (ACSM)`;
+      }
+      return 'הערכה';
+    }
+
     function buildActionCard(actionData) {
       const card = document.createElement('div');
       card.className = 'ai-meal-card';
       const kind = actionData.kind || activeAiChannel;
+      if ((kind === 'meal' || kind === 'nutrition') && Array.isArray(actionData.items) && actionData.items.length) return buildFoodCard(actionData);
 
       if (kind === 'meal' || activeAiChannel === 'nutrition') {
         const cal = Math.max(0, Math.round(Number(actionData.calories) || 0));
@@ -12496,33 +12656,29 @@
       }
 
       if (kind === 'strength' || activeAiChannel === 'strength') {
-        const wInfoNow = getLatestKnownWeightKg(getAiTargetDayIndex());
-        const wKg = wInfoNow ? Number(wInfoNow.weight) : 79;
-        const calcStrNet = (wMins, wMet, rMins, fallback) => {
-          const fb = Number(fallback) || 0;
-          if (fb > 0) return Math.round(fb * 10) / 10;
-          const wm = Number(wMins) || 0;
-          const rm = Number(rMins) || 0;
-          if (wm > 0 || rm > 0) {
-            const met = Number(wMet) || 5.0;
-            return Math.round(((met * wKg * (wm / 60)) + (1.5 * wKg * (rm / 60))) * 10) / 10;
-          }
-          return 0;
-        };
-        const sCal = Math.max(0, Math.round(calcStrNet(actionData.strengthWorkMins, actionData.strengthWorkMet, actionData.strengthRestMins, actionData.strengthCalories)));
-        const aCal = Math.max(0, Math.round(calcStrNet(actionData.absWorkMins, actionData.absWorkMet, actionData.absRestMins, actionData.absCalories)));
+        const gS = gyStrength(actionData, 'strength'), gA = gyStrength(actionData, 'abs');
+        const sCal = Math.max(0, gS.cal), aCal = Math.max(0, gA.cal);
         card.innerHTML = `
           <div style="font-size:0.82rem; font-weight:800; color:#0f766e;">${actionData.strengthDesc || actionData.absDesc || 'אימון כוח / בטן'}</div>
           <div class="meal-macros">
             ${sCal > 0 ? `<span class="macro-pill cal">💪 כוח: ${fmtNum(sCal)} קלוריות (${actionData.strengthTotal || ''})</span>` : ''}
             ${aCal > 0 ? `<span class="macro-pill pro">🔥 בטן: ${fmtNum(aCal)} קלוריות</span>` : ''}
           </div>
+          ${sCal > 0 && gS.how ? `<div class="gy-how">כוח: ${gS.how}</div>` : ''}${aCal > 0 && gA.how ? `<div class="gy-how">בטן: ${gA.how}</div>` : ''}
+          <div class="gy-fix">${sCal > 0 ? '<button type="button" data-k="strength">✎ תקן כוח</button>' : ''}${aCal > 0 ? '<button type="button" data-k="abs">✎ תקן בטן</button>' : ''}</div>
         `;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-primary';
         btn.style.padding = '9px';
         btn.textContent = '✅ הזן אימון כוח / בטן ליום הנבחר';
+        card.querySelectorAll('.gy-fix button').forEach((b) => b.addEventListener('click', () => {
+          const k = b.dataset.k;
+          gyEditNumber(b, k === 'abs' ? aCal : sCal, (n) => {
+            if (n !== null && n > 0) { actionData[k + 'UserCalories'] = n; saveAiHistories(); }
+            card.replaceWith(buildActionCard(actionData));
+          });
+        }));
         btn.addEventListener('click', () => {
           const w = days[getAiTargetDayIndex()].workouts;
           if (actionData.strengthDesc || sCal > 0) {
@@ -12557,6 +12713,8 @@
         const c1 = actionData.cardio1;
         const c2 = actionData.cardio2;
         const stp = actionData.steps;
+        const how1 = gyCardio(c1), how2 = gyCardio(c2);
+        if (stp && Number(stp.count) > 0) stp.calories = Number(stp.userCalories) || gyR1(Number(stp.count) * gyWeightKg() * 0.0004035);
         const pills = [];
         if (c1 && (c1.calories || c1.minutes || c1.desc)) pills.push(`<span class="macro-pill cal">🏃 אירובי 1: ${fmtNum(Number(c1.calories) || 0)} קלוריות</span>`);
         if (c2 && (c2.calories || c2.minutes || c2.desc)) pills.push(`<span class="macro-pill cal">🏃 אירובי 2: ${fmtNum(Number(c2.calories) || 0)} קלוריות</span>`);
@@ -12564,12 +12722,21 @@
         card.innerHTML = `
           <div style="font-size:0.82rem; font-weight:800; color:#0f766e;">עדכון אירובי וצעדים</div>
           <div class="meal-macros">${pills.join('') || '<span class="macro-pill other">מוכן להזנה</span>'}</div>
+          ${c1 && how1 ? `<div class="gy-how">אירובי 1: ${how1}</div>` : ''}${c2 && how2 ? `<div class="gy-how">אירובי 2: ${how2}</div>` : ''}
+          <div class="gy-fix">${c1 && c1.calories ? '<button type="button" data-k="cardio1">✎ תקן אירובי 1</button>' : ''}${c2 && c2.calories ? '<button type="button" data-k="cardio2">✎ תקן אירובי 2</button>' : ''}</div>
         `;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-primary';
         btn.style.padding = '9px';
         btn.textContent = '✅ הזן אירובי / צעדים ליום הנבחר';
+        card.querySelectorAll('.gy-fix button').forEach((b) => b.addEventListener('click', () => {
+          const c = actionData[b.dataset.k];
+          gyEditNumber(b, c.calories, (n) => {
+            if (n !== null && n > 0) { c.userCalories = n; saveAiHistories(); }
+            card.replaceWith(buildActionCard(actionData));
+          });
+        }));
         btn.addEventListener('click', () => {
           const w = days[getAiTargetDayIndex()].workouts;
           if (c1 && typeof c1 === 'object') {
@@ -12981,6 +13148,14 @@
           div.appendChild(actRow);
         }
 
+        if (msg.retry && msg === history[history.length - 1] && !aiBusy) {
+          const rb = document.createElement('button');
+          rb.type = 'button';
+          rb.className = 'gy-stop';
+          rb.textContent = '↻ נסה שוב';
+          rb.addEventListener('click', () => gyRetry(msg));
+          div.appendChild(rb);
+        }
         const row = document.createElement('div');
         row.className = 'ai-msg-row ' + msg.role;
         if (msg.role === 'user') {
@@ -12993,7 +13168,7 @@
         box.appendChild(row);
       });
 
-      if (aiBusy) {
+      if (aiBusy && aiBusyChannel === activeAiChannel) {
         const loading = document.createElement('div');
         loading.className = 'ai-bubble model';
         if (!window._gymyMotQuotes) {
@@ -13002,7 +13177,20 @@
         const _quotes = window._gymyMotQuotes;
         let _qi = Math.floor(Math.random() * _quotes.length);
         loading.innerHTML = `<div class="ai-quote-thinking"><span class="ai-pulse-orb" aria-hidden="true"><span class="ai-hourglass-spin" style="font-size:0.95rem; line-height:1;">⏳</span></span><span class="ai-quote-text" id="aiHypeWord">${_quotes[_qi]}</span></div>`;
-        box.appendChild(loading);
+        const liveTxt = document.createElement('div');
+        liveTxt.id = 'aiStreamText';
+        liveTxt.textContent = gyVisibleText(aiStreamText);
+        if (aiStreamText) loading.classList.add('gy-live');
+        const stopBtn = document.createElement('button');
+        stopBtn.type = 'button';
+        stopBtn.className = 'gy-stop';
+        stopBtn.textContent = '■ עצור';
+        stopBtn.addEventListener('click', () => { if (gyStopCurrent) gyStopCurrent(); });
+        loading.append(liveTxt, stopBtn);
+        const loadRow = document.createElement('div');
+        loadRow.className = 'ai-msg-row model';
+        loadRow.append(loading, buildChatAvatarCol('model', activeAiChannel, persona));
+        box.appendChild(loadRow);
         if (window._aiHypeTimer) clearInterval(window._aiHypeTimer);
         if (typeof window._gymyAiReplyHaptic === 'function') window._gymyAiReplyHaptic();
         window._aiHypeTimer = setInterval(() => {
@@ -13060,6 +13248,8 @@
       renderAiPendingPhotos();
       try { localStorage.setItem('gymy_pending_ai_msg_v1', JSON.stringify({ ch: channel, text: userText, ts: Date.now() })); } catch (e) {}
       aiBusy = true;
+      aiBusyChannel = channel;
+      aiStreamText = '';
       document.getElementById('aiSendBtn').disabled = true;
       renderAiMessages();
 
@@ -13083,159 +13273,135 @@
           return { role: m.role === 'user' ? 'user' : 'model', parts };
         });
 
-        const cached = getCachedModel();
-        const isWeakFallback = cached && cached.includes('lite');
-        const candidates = (cached && !isWeakFallback)
-          ? [cached, ...AI_MODEL_LADDER.filter((m) => m !== cached)]
-          : [...AI_MODEL_LADDER];
-
-        // v85: Fast thinkingBudget + Android WebView background-switch auto-recovery
-        let data = null;
-        let lastErr = null;
         const _hasImgInReq = contents.some((c) => c.parts.some((p) => p.inline_data));
-        let _bgRetryCount = 0;
-        window._gymyAiWentBg = false;
-        window._gymyAiBgResumeAbort = false;
-
-        const _onVisBgRecover = () => {
-          if (!aiBusy) return;
-          if (document.visibilityState === 'hidden') {
-            window._gymyAiWentBg = true;
-          } else if (document.visibilityState === 'visible' && window._gymyAiWentBg) {
-            window._gymyAiWentBg = false;
-            window._gymyAiBgResumeAbort = true;
-            try { if (window._gymyActiveAiCtrl) window._gymyActiveAiCtrl.abort(); } catch (e) {}
+        const systemText = buildChannelSystemPrompt(channel, cfg.prompt) + buildRetroChatMemory(channel);
+        const res = await gyAskGemini(systemText, contents, {
+          smart: channel === 'insights' || _hasImgInReq,
+          hasImg: _hasImgInReq,
+          temperature: channel === 'insights' ? 0.35 : 0.15,
+          onText: (t) => {
+            aiStreamText = t;
+            const el = document.getElementById('aiStreamText');
+            if (!el || activeAiChannel !== channel) return;
+            el.textContent = gyVisibleText(t);
+            el.parentElement.classList.add('gy-live');
+            const box = document.getElementById('aiMessages');
+            if (box.scrollHeight - box.scrollTop - box.clientHeight < 160) box.scrollTop = box.scrollHeight;
           }
-        };
-        document.addEventListener('visibilitychange', _onVisBgRecover);
-
-        try {
-          let _attemptPass = 0;
-          while (!data && _attemptPass < 2) {
-            _attemptPass++;
-            window._gymyAiBgResumeAbort = false;
-            const _aiDeadlineAt = Date.now() + (_hasImgInReq ? 32000 : 24000);
-            for (const model of candidates) {
-              const _remainingMs = _aiDeadlineAt - Date.now();
-              if (_remainingMs <= 1200) {
-                if (!lastErr) lastErr = new Error('השרת לא הגיב בזמן (timeout)');
-                break;
-              }
-              const _genCfg = {
-                temperature: channel === 'insights' ? 0.35 : 0.15,
-                thinkingConfig: { thinkingBudget: channel === 'insights' ? 256 : 0 }
-              };
-              let payloadObj = {
-                system_instruction: { parts: [{ text: buildChannelSystemPrompt(channel, cfg.prompt) + buildRetroChatMemory(channel) }] },
-                contents,
-                generationConfig: _genCfg
-              };
-              const useProxy = Boolean(AI_PROXY_URL);
-              const url = useProxy
-                ? AI_PROXY_URL
-                : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-
-              const _runFetch = async (pObj) => {
-                const controller = new AbortController();
-                window._gymyActiveAiCtrl = controller;
-                const perModelMs = Math.min(_hasImgInReq ? 15000 : 10000, Math.max(3000, _aiDeadlineAt - Date.now()));
-                const timeoutId = setTimeout(() => controller.abort(), perModelMs);
-                const bodyStr = JSON.stringify(useProxy ? { model, body: pObj } : pObj);
-                const fetchOpts = {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  signal: controller.signal,
-                  body: bodyStr
-                };
-                if (!_hasImgInReq && bodyStr.length < 55000) fetchOpts.keepalive = true;
-                try {
-                  const resp = await fetch(url, fetchOpts);
-                  clearTimeout(timeoutId);
-                  return resp;
-                } catch (e) {
-                  clearTimeout(timeoutId);
-                  throw e;
-                } finally {
-                  if (window._gymyActiveAiCtrl === controller) window._gymyActiveAiCtrl = null;
-                }
-              };
-
-              try {
-                let resp = await _runFetch(payloadObj);
-                let json = await resp.json().catch(() => ({}));
-                // If this model rejects thinkingConfig (400), immediately retry without thinkingConfig
-                if (resp.status === 400 && /thinking|budget|unknown name/i.test(String(json?.error?.message || ''))) {
-                  delete payloadObj.generationConfig.thinkingConfig;
-                  resp = await _runFetch(payloadObj);
-                  json = await resp.json().catch(() => ({}));
-                }
-                if (resp.ok) {
-                  data = json;
-                  if (!model.includes('lite')) setCachedModel(model);
-                  break;
-                }
-                const status = resp.status;
-                const msg = json?.error?.message || `שגיאה ${status}`;
-                lastErr = new Error(msg);
-                if (status === 400 && /api key/i.test(msg)) {
-                  throw lastErr;
-                }
-                if (status === 503 || status === 429 || /high demand|overloaded|quota/i.test(msg)) {
-                  setCachedModel(null);
-                }
-              } catch (innerErr) {
-                if (window._gymyAiBgResumeAbort && _bgRetryCount < 1) {
-                  _bgRetryCount++;
-                  lastErr = null;
-                  break; // break model loop -> outer while retries cleanly on fresh foreground socket!
-                }
-                if (innerErr && innerErr.name === 'AbortError') {
-                  lastErr = new Error('השרת לא הגיב בזמן (timeout)');
-                  setCachedModel(null);
-                  continue;
-                }
-                if (/api key/i.test(innerErr?.message || '')) {
-                  throw innerErr;
-                }
-                lastErr = innerErr;
-              }
-            }
-            if (data || !window._gymyAiBgResumeAbort) break;
-          }
-        } finally {
-          document.removeEventListener('visibilitychange', _onVisBgRecover);
-          window._gymyActiveAiCtrl = null;
-          window._gymyAiWentBg = false;
-          window._gymyAiBgResumeAbort = false;
-        }
-        if (!data) {
-          const _em = String((lastErr && lastErr.message) || '');
-          if (/unable to resolve host|failed to connect|network|524|timeout|abort/i.test(_em)) {
-            throw new Error('החיבור נקטע לרגע או שהשרת התעכב — חזור לאינטרנט ולחץ שוב');
-          }
-          throw lastErr || new Error('לא הצלחתי להגיע לשרת כרגע');
-        }
-
-        const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'לא התקבלה תשובה.';
-        const { cleanText, actionData } = parseActionJson(rawText);
+        });
+        const rawText = res.text || 'לא התקבלה תשובה.';
+        const parsed = parseActionJson(rawText);
+        const actionData = res.partial ? null : parsed.actionData;
+        const cleanText = res.partial ? gyVisibleText(rawText) + '\n\n(התשובה נעצרה באמצע)' : parsed.cleanText;
         try { localStorage.removeItem('gymy_pending_ai_msg_v1'); } catch (e) {}
-        history.push({ role: 'model', text: cleanText || 'הנה החישוב:', rawModelText: rawText, actionData, ts: Date.now() });
+        history.push({ role: 'model', text: cleanText || 'הנה החישוב:', rawModelText: rawText, actionData, retry: res.partial || undefined, ts: Date.now() });
         saveAiHistories();
         if (typeof window._gymyAiReplyDone === 'function') window._gymyAiReplyDone();
       } catch (err) {
         const em = err?.message || '';
-        const friendly = (/failed to fetch|networkerror/i.test(em) && window.__IS_PRIVATE_PREVIEW__)
-          ? 'התצוגה המקדימה כאן רצה בסביבה סגורה שלא מאפשרת קריאות רשת חיצוניות לצ\'אט AI. בגרסה המלאה (GitHub Pages) הצ\'אט עובד רגיל.'
-          : /high demand|overloaded|temporar|503|429|timeout/i.test(em)
-            ? `יש עומס זמני בשרתים כרגע (${/429|quota|rate/i.test(em) ? '429 - מגבלת מכסה' : (/timeout/i.test(em) ? 'timeout' : '503')}). נסה שוב בעוד כמה שניות.`
-            : `לא הצלחתי להתחבר כרגע (${em}). בדוק חיבור אינטרנט ונסה שוב.`;
-        history.push({ role: 'model', text: friendly });
+        const friendly = err?.name === 'GyStop' ? 'עצרתי.'
+          : /429|quota|rate/i.test(em) ? 'נגמרה כרגע המכסה החינמית של Gemini. נסה שוב בעוד דקה.'
+          : /high demand|overloaded|503/i.test(em) ? 'יש עומס בשרתים של Gemini. נסה שוב בעוד כמה שניות.'
+          : /timeout/i.test(em) ? 'השרת לא ענה בזמן.'
+          : `לא הצלחתי להתחבר (${em}). בדוק את החיבור לאינטרנט.`;
+        history.push({ role: 'model', text: friendly, retry: true, ts: Date.now() });
+        try { localStorage.removeItem('gymy_pending_ai_msg_v1'); } catch (e) {}
+        saveAiHistories();
       } finally {
         aiBusy = false;
+        aiStreamText = '';
         if (window._aiHypeTimer) { clearInterval(window._aiHypeTimer); window._aiHypeTimer = null; }
         document.getElementById('aiSendBtn').disabled = false;
         renderAiMessages();
       }
+    }
+
+    let aiStreamText = '', aiBusyChannel = '', gyStopCurrent = null;
+    const gyVisibleText = (t) => String(t || '').split(/```|\baction_json\b/)[0].replace(/\*\*/g, '').trim();
+
+    // מנסה מודל אחרי מודל; מרגע שהתשובה מתחילה להגיע לא מבטלים אותה
+    async function gyAskGemini(systemText, contents, opt) {
+      const F38 = ['gemini-3.8-flash', 'low'], F36 = ['gemini-3.6-flash', 'low'], LITE = ['gemini-3.5-flash-lite', 'minimal'];
+      const ladder = opt.smart ? [F38, F36, LITE] : [F36, F38, LITE];
+      let lastErr = null, stopped = false, ctrl = null, text = '';
+      gyStopCurrent = () => { stopped = true; if (ctrl) ctrl.abort(); };
+      const stopErr = () => Object.assign(new Error('stopped'), { name: 'GyStop' });
+      for (const [model, level] of ladder) {
+        let useThinking = true;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (stopped) throw stopErr();
+          ctrl = new AbortController();
+          text = '';
+          let timer = 0;
+          const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), ms); };
+          const generationConfig = { temperature: opt.temperature };
+          if (useThinking) generationConfig.thinkingConfig = { thinkingLevel: level };
+          try {
+            arm(opt.hasImg ? 40000 : 25000);
+            const resp = await fetch(AI_PROXY_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ctrl.signal,
+              body: JSON.stringify({ model, stream: true, body: { system_instruction: { parts: [{ text: systemText }] }, contents, generationConfig } })
+            });
+            const partsText = (j) => (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+            if (!resp.ok) {
+              const j = await resp.json().catch(() => ({}));
+              const msg = `${resp.status} ${j?.error?.message || ''}`;
+              lastErr = new Error(msg);
+              if (resp.status === 400 && useThinking && /thinking|unknown name/i.test(msg)) { useThinking = false; continue; }
+              if (/api.?key/i.test(msg)) throw lastErr;
+              break;
+            }
+            if (/event-stream/i.test(resp.headers.get('content-type') || '') && resp.body) {
+              const reader = resp.body.getReader();
+              const dec = new TextDecoder();
+              let buf = '';
+              for (;;) {
+                const { value, done } = await reader.read();
+                buf += done ? dec.decode() + '\n' : dec.decode(value, { stream: true });
+                const lines = buf.split('\n');
+                buf = lines.pop();
+                lines.forEach((line) => {
+                  if (!line.startsWith('data:')) return;
+                  let j;
+                  try { j = JSON.parse(line.slice(5)); } catch (e) { return; }
+                  if (j.error) throw new Error(j.error.message);
+                  text += partsText(j);
+                });
+                if (text) opt.onText(text);
+                if (done) break;
+                arm(20000);
+              }
+            } else {
+              text = partsText(await resp.json()); // Worker ישן: תשובה שלמה בבת אחת
+            }
+            clearTimeout(timer);
+            if (text) return { text };
+            lastErr = new Error('התקבלה תשובה ריקה');
+          } catch (e) {
+            clearTimeout(timer);
+            if (text) return { text, partial: true };
+            if (stopped) throw stopErr();
+            if (/api.?key/i.test(e.message || '')) throw e;
+            lastErr = e.name === 'AbortError' ? new Error('timeout') : e;
+          }
+          break;
+        }
+      }
+      throw lastErr || new Error('timeout');
+    }
+
+    function gyRetry(msg) {
+      if (aiBusy) return;
+      const history = aiHistories[activeAiChannel];
+      const i = history.indexOf(msg);
+      if (i < 1 || history[i - 1].role !== 'user') return;
+      const u = history[i - 1];
+      if (u.hadImages && !(u.images || []).length) return showToast('התמונה כבר לא שמורה, צרף אותה מחדש');
+      history.splice(i - 1, 2);
+      aiPendingImages = (u.images || []).slice();
+      sendAiMessage(u.rawModelText || u.text, u.rawModelText ? u.text : null);
     }
 
     document.querySelectorAll('.ai-persona-btn').forEach((btn) => {
@@ -19725,7 +19891,7 @@ const editBtn = document.createElement('button');
           body: JSON.stringify({
             system_instruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: { temperature: 0.4, maxOutputTokens: 650 }
+            generationConfig: { temperature: 0.4, maxOutputTokens: 1400, thinkingConfig: { thinkingLevel: 'low' } }
           }),
           signal: ctrl.signal
         });
@@ -30672,8 +30838,19 @@ window._gymyTriggerLastRestTimer = function () {
   const paint = (v) => { on = v; btn.textContent = v ? '⏹' : '🎤'; btn.setAttribute('aria-pressed', String(v)); btn.style.background = v ? '#e11d48' : ''; };
   const write = (t) => { box.value = (base ? base + ' ' : '') + t; box.dispatchEvent(new Event('input', { bubbles: true })); box.scrollTop = box.scrollHeight; };
   const stop = () => { paint(false); if (web) web.stop(); else window.Capacitor?.Plugins?.GymyHealth?.stopSpeech?.(); };
+  // אם הזיהוי החי נכשל בטלפון הזה, עוברים לחלון הדיבור של Google
+  const dialog = async () => {
+    paint(true);
+    try {
+      const r = await window.Capacitor.Plugins.GymyHealth.speechDialog({ lang: 'he-IL' });
+      if (r?.text) write(r.text);
+    } catch (e) { say(e?.message || String(e)); }
+    paint(false);
+  };
   const start = async () => {
-    base = box.value.trim(); paint(true);
+    base = box.value.trim();
+    if (window.Capacitor?.isNativePlatform?.() && localStorage.getItem('gymy_mic_dialog_v1')) return dialog();
+    paint(true);
     try {
       if (window.Capacitor?.isNativePlatform?.()) {
         const p = window.Capacitor.Plugins.GymyHealth;
@@ -30682,7 +30859,11 @@ window._gymyTriggerLastRestTimer = function () {
           await p.addListener('speech', (e) => {
             if (!on) return;
             if (e.text) write(e.text);
-            if (e.done) { paint(false); if (e.error) say(e.error); }
+            if (e.done) {
+              paint(false);
+              if (e.error && /\((5|11|12|13)\)/.test(e.error)) { localStorage.setItem('gymy_mic_dialog_v1', '1'); dialog(); }
+              else if (e.error) say(e.error);
+            }
           });
         }
         await p.startSpeech({ lang: 'he-IL' });

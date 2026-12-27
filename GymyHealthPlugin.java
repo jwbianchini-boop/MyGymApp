@@ -1523,6 +1523,36 @@ public class GymyHealthPlugin extends Plugin {
         });
     }
 
+    // Fallback: Google's own speech window, for phones where the live recognizer disconnects
+    @PluginMethod
+    public void speechDialog(final PluginCall call) {
+        String lang = call.getString("lang", "he-IL");
+        String code = lang.startsWith("he") ? "iw-IL" : lang;
+        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, code);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, code);
+        try {
+            startActivityForResult(call, i, "speechDialogResult");
+        } catch (Exception e) {
+            call.reject("אין במכשיר חלון זיהוי דיבור");
+        }
+    }
+
+    @com.getcapacitor.annotation.ActivityCallback
+    private void speechDialogResult(PluginCall call, androidx.activity.result.ActivityResult result) {
+        if (call == null) return;
+        String text = "";
+        Intent data = result.getData();
+        if (result.getResultCode() == android.app.Activity.RESULT_OK && data != null) {
+            java.util.ArrayList<String> list = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (list != null && !list.isEmpty()) text = list.get(0);
+        }
+        JSObject o = new JSObject();
+        o.put("text", text);
+        call.resolve(o);
+    }
+
     private void emitSpeech(android.os.Bundle b, boolean done, String error) {
         JSObject o = new JSObject();
         java.util.ArrayList<String> list = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
