@@ -6944,12 +6944,12 @@
     }
 
     /* Fix #3: Exercise Graphs section below Save Workout button */
-    #lsSumExerciseGraphs {
+    #lsSumExerciseGraphs { flex: 0 0 auto; 
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-top: 10px;
-      max-height: 240px;
+      --old-max-height: 240px;
       overflow-y: auto;
       padding-top: 6px;
       border-top: 1px solid rgba(45, 212, 191, 0.22);
@@ -7109,6 +7109,11 @@
     }
 
   
+    #lsDialHrBox.hr-beating, #lsHrQuickChip.hr-beating { animation: gymyZoneBeat var(--hr-beat-dur, .9s) ease-in-out infinite; }
+    @keyframes gymyZoneBeat { 25% { filter: brightness(1.45); box-shadow: 0 0 14px rgba(255,255,255,.35); } }
+    html body.v73-dark .ai-wo-row, html.v73-dark body .ai-wo-row { background: #111c33 !important; }
+    html body.v73-dark .ai-wo-row div, html.v73-dark body .ai-wo-row div { color: #f1f5f9 !important; }
+    html body.v73-dark .ai-wo-row span, html.v73-dark body .ai-wo-row span { color: #a5b4fc !important; }
     /* === v101: Dynamic HR Zone colors on #lsDialHrBox & #lsHrQuickChip === */
     #lsDialHrBox, #lsHrQuickChip {
       transition: background 0.55s ease, border-color 0.55s ease, color 0.55s ease !important;
@@ -9052,7 +9057,6 @@
         <button type="button" class="lw-mini-btn" id="lsSumGoLiftsBtn" style="padding:10px;font-size:0.82rem;">💪 גרפי משקלים</button>
         <button type="button" class="lw-mini-btn danger" id="lsSumCancelBtn" style="padding:10px;font-size:0.82rem;">🗑️ בטל אימון</button>
       </div>
-      <div id="lsSumExerciseGraphs" aria-label="גרפי תרגילי האימון"></div>
     </div>
   </div>
 
@@ -10031,6 +10035,8 @@
           row.appendChild(del);
           card.appendChild(row);
         });
+        const kind = entries[0]?.sets?.[0]?.note || 'סט רגיל';
+        card.insertAdjacentHTML('afterbegin', `<span class="ls-g-badge ${kind.startsWith('טריפל') ? 'triple' : ''}" style="color:var(--text)">${escapeHtml(kind)}</span>`);
         list.appendChild(card);
       });
     }
@@ -11298,7 +11304,14 @@
       reader.readAsText(file, 'UTF-8');
     });
 
-    function downloadTextFile(filename, content, mime) {
+    async function downloadTextFile(filename, content, mime) {
+      if (window.Capacitor?.isNativePlatform?.()) {
+        const { Filesystem, Share } = window.Capacitor.Plugins;
+        if (!Filesystem) throw new Error('תוסף Filesystem לא מותקן');
+        const { uri } = await Filesystem.writeFile({ path: filename, data: content, directory: Share ? 'CACHE' : 'DOCUMENTS', encoding: 'utf8' });
+        if (Share) await Share.share({ title: filename, files: [uri] });
+        return;
+      }
       const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -11310,10 +11323,9 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    document.getElementById('exportBackupBtn').addEventListener('click', () => {
-      const stamp = new Date().toISOString().slice(0, 10);
-      downloadTextFile(`hitov_backup_${stamp}.json`, JSON.stringify(days, null, 2), 'application/json;charset=utf-8');
-      showToast('קובץ הגיבוי הורד!');
+    document.getElementById('exportBackupBtn').addEventListener('click', async () => { const stamp = new Date().toISOString().slice(0, 10); try { await downloadTextFile(`hitov_backup_${stamp}.json`, JSON.stringify(days, null, 2), 'application/json;charset=utf-8');
+      showToast('הגיבוי יוצא');
+      } catch (e) { showToast('הייצוא נכשל: ' + (e?.message || e)); }
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
@@ -12513,9 +12525,12 @@
         btn.addEventListener('click', () => {
           const w = days[getAiTargetDayIndex()].workouts;
           if (actionData.strengthDesc || sCal > 0) {
-            if (actionData.strengthDesc) w.strength.desc = String(actionData.strengthDesc).trim();
-            if (actionData.strengthTotal) w.strength.total = String(actionData.strengthTotal).trim();
-            if (sCal > 0) w.strength.calories = sCal;
+            const oldDesc = w.strength.desc, newDesc = String(actionData.strengthDesc || '').trim();
+            const adding = Boolean(oldDesc || Number(w.strength.calories) > 0);
+            if (adding && oldDesc.includes(newDesc) && newDesc) return showToast('האימון הזה כבר מוזן');
+            if (newDesc) w.strength.desc = [oldDesc, newDesc].filter(Boolean).join(' | ');
+            if (actionData.strengthTotal && !adding) w.strength.total = String(actionData.strengthTotal).trim();
+            if (sCal > 0) w.strength.calories = (adding ? Number(w.strength.calories) || 0 : 0) + sCal;
           }
           if (actionData.absDesc || actionData.absTotal || aCal > 0) {
             if (!w.abs) w.abs = { desc: '', duration: '', calories: 0 };
@@ -17969,6 +17984,8 @@ const editBtn = document.createElement('button');
         const ref = lsState.pausedAt || Date.now();
         return Math.max(0, ref - lsState.startTs - (lsState.pausedTotalMs || 0));
       };
+      window._gymyLs = { get: () => lsState, save: (redraw) => { saveLs(); if (redraw) renderExercises(); } };
+      const canJoin = (x) => !x.supersetId || lsState.exercises.filter((y) => y.supersetId === x.supersetId).length < 3;
       const saveLs = () => {
         try {
           if (lsState) localStorage.setItem(LS_KEY, JSON.stringify(lsState));
@@ -18872,7 +18889,7 @@ const editBtn = document.createElement('button');
         card.className = 'ls-ex-card ls-lockable' + (allSetsFilled ? ' ex-done' : '');
         if (linkingSourceId) {
           if (linkingSourceId === ex.id) card.classList.add('linking-source');
-          else if (!ex.supersetId) card.classList.add('linking-target');
+          else if (canJoin(ex)) card.classList.add('linking-target');
         }
 
         const head = document.createElement('div');
@@ -18901,8 +18918,7 @@ const editBtn = document.createElement('button');
         });
         actions.appendChild(aiBtn);
 
-        if (!ex.supersetId) {
-          const linkBtn = document.createElement('button');
+        if (canJoin(ex)) { const linkBtn = document.createElement('button');
           linkBtn.type = 'button';
           linkBtn.className = 'ls-ico-btn link' + (linkingSourceId === ex.id ? ' active' : '');
           linkBtn.textContent = linkingSourceId === ex.id ? 'ממתין...' : '🔗';
@@ -18915,10 +18931,14 @@ const editBtn = document.createElement('button');
             } else if (linkingSourceId) {
               const ssId = 'ss_' + Date.now();
               const srcEx = lsState.exercises.find((x) => x.id === linkingSourceId);
-              if (srcEx) { srcEx.supersetId = ssId; ex.supersetId = ssId; }
+              if (srcEx) {
+                const gid = ex.supersetId || srcEx.supersetId || ssId;
+                if (canJoin(ex) && canJoin(srcEx) && !(ex.supersetId && srcEx.supersetId)) { srcEx.supersetId = gid; ex.supersetId = gid; }
+                else showToast('אפשר לחבר עד 3 תרגילים');
+              }
               linkingSourceId = null;
               saveLs();
-              showToast('⚡ 2 התרגילים חוברו כסופר סט!');
+              showToast('⚡ התרגילים חוברו');
             } else {
               linkingSourceId = ex.id;
             }
@@ -18947,12 +18967,20 @@ const editBtn = document.createElement('button');
         head.appendChild(leftInfo);
         head.appendChild(actions);
         card.appendChild(head);
+          const cmpBox = document.createElement('div');
+          cmpBox.className = 'gy-cmp';
+          cmpBox.dataset.exid = String(ex.id);
+          card.appendChild(cmpBox);
 
-        if (linkingSourceId && linkingSourceId !== ex.id && !ex.supersetId) {
+        if (linkingSourceId && linkingSourceId !== ex.id && canJoin(ex)) {
           card.addEventListener('click', () => {
             const ssId = 'ss_' + Date.now();
             const srcEx = lsState.exercises.find((x) => x.id === linkingSourceId);
-            if (srcEx) { srcEx.supersetId = ssId; ex.supersetId = ssId; }
+            if (srcEx) {
+                const gid = ex.supersetId || srcEx.supersetId || ssId;
+                if (canJoin(ex) && canJoin(srcEx) && !(ex.supersetId && srcEx.supersetId)) { srcEx.supersetId = gid; ex.supersetId = gid; }
+                else showToast('אפשר לחבר עד 3 תרגילים');
+              }
             linkingSourceId = null;
             saveLs();
             renderExercises();
@@ -19158,11 +19186,21 @@ const editBtn = document.createElement('button');
             grp.className = 'ls-superset-group';
             const ssHead = document.createElement('div');
             ssHead.className = 'ls-ss-head';
-            ssHead.innerHTML = '<span class="ls-ss-badge">⚡ סופר סט</span>';
+            const members = list.filter((x) => x.supersetId === ex.supersetId);
+          ssHead.innerHTML = `<span class="ls-ss-badge">${members.length > 2 ? '⚡⚡ טריפל־סט' : '⚡ סופר־סט'}</span>`;
+          if (members.length < 3) {
+            const addEx = document.createElement('button');
+            addEx.type = 'button'; addEx.className = 'ls-ss-unlink'; addEx.textContent = '🔗 צרף תרגיל שלישי';
+            addEx.addEventListener('click', () => {
+              if (!requireLsStarted()) return;
+              linkingSourceId = members[0].id; showToast('לחץ על התרגיל שתרצה לצרף'); renderExercises();
+            });
+            ssHead.appendChild(addEx);
+          }
             const unlinkBtn = document.createElement('button');
             unlinkBtn.type = 'button';
             unlinkBtn.className = 'ls-ss-unlink';
-            unlinkBtn.textContent = 'פרק סופר סט';
+            unlinkBtn.textContent = 'פרק';
             unlinkBtn.addEventListener('click', () => {
               list.forEach((x) => { if (x.supersetId === ex.supersetId) x.supersetId = null; });
               saveLs();
@@ -19170,9 +19208,68 @@ const editBtn = document.createElement('button');
             });
             ssHead.appendChild(unlinkBtn);
             grp.appendChild(ssHead);
-            list.filter((x) => x.supersetId === ex.supersetId).forEach((member) => {
-              grp.appendChild(makeExCard(member));
+            const el = (tag, css, text) => { const n = document.createElement(tag); n.style.cssText = css || ''; if (text) n.textContent = text; return n; };
+          const rounds = Math.max(1, ...members.map((m) => (m.sets || []).length));
+          members.forEach((m) => { while (m.sets.length < rounds) m.sets.push({ weight: '', reps: '', done: false }); });
+          const startRoundRest = (r) => {
+            const sec = Number(members[0].sets[r].restSec) || dialSelectedSec || 90;
+            startRest(sec, { exId: members[0].id, setIdx: r, exName: members.map((x) => x.name).join(' + '), total: rounds });
+          };
+          for (let r = 0; r < rounds; r++) {
+            const box = el('div', 'border:1px solid rgba(94,234,212,.35);border-radius:14px;padding:10px;margin-top:8px;background:rgba(2,20,24,.6);');
+            box.appendChild(el('div', 'font-weight:900;color:#5eead4;', `סט ${r + 1}`));
+            members.forEach((m) => {
+              const set = m.sets[r];
+              box.appendChild(el('div', 'font-weight:800;color:#f8fafc;font-size:.86rem;margin:8px 0 4px;', m.name));
+              const row = el('div', 'display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;');
+              [['weight', 'משקל (ק״ג)'], ['reps', 'חזרות']].forEach(([f, ph]) => {
+                const inp = el('input', 'width:100%;min-width:0;padding:10px;border-radius:10px;text-align:center;font-weight:800;background:#0b2229;color:#f8fafc;border:1px solid rgba(94,234,212,.3);');
+                inp.type = 'number'; inp.inputMode = 'decimal'; inp.placeholder = ph; inp.value = set[f] ?? '';
+                inp.addEventListener('focus', () => { if (!requireLsStarted()) inp.blur(); });
+                inp.addEventListener('input', () => { set[f] = inp.value; saveLs(); updateTick(); });
+                row.appendChild(inp);
+              });
+              const chk = el('button', `border-radius:10px;border:1px solid #2dd4bf;font-weight:900;background:${set.done ? '#2dd4bf' : 'transparent'};color:${set.done ? '#042f2e' : '#2dd4bf'};`, '✓');
+              chk.type = 'button';
+              chk.addEventListener('click', () => {
+                if (!requireLsStarted()) return;
+                if (!set.done && !Number(set.reps)) return showToast('מלא חזרות');
+                set.done = !set.done; saveLs(); renderExercises(); updateTick();
+                if (set.done && members.every((x) => x.sets[r].done)) startRoundRest(r);
+              });
+              row.appendChild(chk);
+              box.appendChild(row);
             });
+            grp.appendChild(box);
+            const lead = members[0].sets[r];
+            const rest = el('div');
+            rest.className = 'ls-rest-half' + (lead.restSec > 0 ? ' has-rest done-full' : '');
+            rest.dataset.exId = members[0].id; rest.dataset.setIdx = String(r);
+            rest.innerHTML = `<span class="ls-rest-half-lbl">↳ ${r === rounds - 1 ? 'מנוחה לתרגיל הבא' : `מנוחה בין סט ${r + 1} לסט ${r + 2}`}</span><span class="ls-rest-status">${lead.restSec > 0 ? '✓' : ''}</span><div class="ls-rest-half-ctrl"><input type="number" inputmode="numeric" class="ls-rest-inp" placeholder="שנ׳" value="${lead.restSec > 0 ? Math.round(lead.restSec) : ''}"><span class="ls-rest-unit">שנ׳</span><button type="button" class="ls-rest-play-mini">⏱</button></div>`;
+            rest.querySelector('input').addEventListener('change', (e) => {
+              if (!requireLsStarted()) return;
+              lead.restSec = Math.max(0, Math.round(Number(e.target.value) || 0)); lead.restDone = lead.restSec > 0; saveLs(); updateTick();
+            });
+            rest.querySelector('button').addEventListener('click', () => { if (requireLsStarted()) startRoundRest(r); });
+            grp.appendChild(rest);
+          }
+          const bar = el('div', 'display:flex;gap:8px;margin-top:8px;');
+          [['+ הוסף סט', 1], ['− הסר סט', -1]].forEach(([label, d]) => {
+            const b = el('button', '', label); b.type = 'button'; b.className = 'ls-ss-unlink'; b.style.flex = '1';
+            b.addEventListener('click', () => {
+              if (!requireLsStarted() || (d < 0 && rounds < 2)) return;
+              members.forEach((m) => { if (d > 0) m.sets.push({ weight: '', reps: '', done: false }); else m.sets.pop(); });
+              saveLs(); renderExercises(); updateTick();
+            });
+            bar.appendChild(b);
+          });
+          grp.appendChild(bar);
+          members.forEach((m) => {
+            const wrap = el('div', 'margin-top:10px;');
+            wrap.appendChild(el('div', 'font-weight:800;color:#f8fafc;font-size:.82rem;', m.name));
+            const cmp = el('div'); cmp.className = 'gy-cmp'; cmp.dataset.exid = String(m.id);
+            wrap.appendChild(cmp); grp.appendChild(wrap);
+          });
             exListEl.appendChild(grp);
           } else {
             exListEl.appendChild(makeExCard(ex));
@@ -19515,7 +19612,8 @@ const editBtn = document.createElement('button');
             const nonAbsMuscles = [...new Set(nonAbsEx.map((e) => MUSCLE_META[e.muscle]?.label || e.muscle))];
             const ssCount = new Set(nonAbsEx.filter((e) => e.supersetId).map((e) => e.supersetId)).size;
 
-            if (nonAbsEx.length > 0 || absEx.length === 0) {
+            const prevStr = { ...day.workouts.strength }, prevAbs = { ...day.workouts.abs };
+      if (nonAbsEx.length > 0 || absEx.length === 0) {
               const titleMuscles = nonAbsMuscles.length > 0 ? nonAbsMuscles.join(' + ') : (snapState.muscles || []).map((m) => MUSCLE_META[m]?.label || m).join(' + ');
               day.workouts.strength.desc = `${titleMuscles || 'אימון כוח'} (${nonAbsEx.length} תרגילים${ssCount > 0 ? `, ${ssCount} סופר-סטים` : ''}${avgHr > 0 ? `, דופק ממוצע ${avgHr}` : ''}${maxHr > 0 ? `, שיא ${maxHr}` : ''}) (${startTime}–${endTime})`;
               day.workouts.strength.total = `${est.totalMins} דק'`;
@@ -19538,14 +19636,26 @@ const editBtn = document.createElement('button');
               day.workouts.abs.duration = `${Math.max(5, Math.round(absEx.reduce((a, e) => a + e.sets.length * 1.6, 0)))} דק'`;
               day.workouts.abs.calories = est.absKcal;
             }
-            if (typeof addLiftEntries === 'function' && (snapState.exercises || []).length > 0) {
+            const st = day.workouts.strength, ab = day.workouts.abs;
+      if ((nonAbsEx.length > 0 || absEx.length === 0) && (prevStr.desc || Number(prevStr.calories) > 0)) {
+        st.desc = [prevStr.desc, st.desc].filter(Boolean).join(' | ');
+        st.calories = (Number(prevStr.calories) || 0) + (Number(st.calories) || 0);
+        st.total = `${(parseInt(prevStr.total, 10) || 0) + (parseInt(st.total, 10) || 0)} דק'`;
+        st.exercisesSnap = [...(prevStr.exercisesSnap || []), ...st.exercisesSnap];
+      }
+      if (absEx.length > 0 && (prevAbs.desc || Number(prevAbs.calories) > 0)) {
+        ab.desc = [prevAbs.desc, ab.desc].filter(Boolean).join(' | ');
+        ab.calories = (Number(prevAbs.calories) || 0) + (Number(ab.calories) || 0);
+        ab.duration = `${(parseInt(prevAbs.duration, 10) || 0) + (parseInt(ab.duration, 10) || 0)} דק'`;
+      }
+      if (typeof addLiftEntries === 'function' && (snapState.exercises || []).length > 0) {
               const liftPayload = snapState.exercises.map((ex) => ({
                 exercise: ex.name,
                 bodyPart: MUSCLE_META[ex.muscle]?.label || ex.muscle,
                 sets: ex.sets.filter((s) => Number(s.weight) > 0 || Number(s.reps) > 0 || s.done).map((s) => ({
                   weight: Number(s.weight) || 0,
                   reps: String(s.reps || '').trim(),
-                  note: ex.supersetId ? 'סופר סט' : ''
+                  note: !ex.supersetId ? 'סט רגיל' : (snapState.exercises.filter((x) => x.supersetId === ex.supersetId).length > 2 ? 'טריפל־סט' : 'סופר־סט')
                 }))
               }));
               try { addLiftEntries(dateIso, startTime, liftPayload); } catch (e) {}
@@ -19600,7 +19710,8 @@ const editBtn = document.createElement('button');
 
   
     /* === Post-Workout AI Summary & Per-Exercise AI Coach (v134) === */
-    async function callCoachAiText(systemPrompt, userPrompt) {
+    window._gymyCoachAi = (a, b) => callCoachAiText(a, b);
+      async function callCoachAiText(systemPrompt, userPrompt) {
       if (typeof AI_PROXY_URL === 'undefined' || !AI_PROXY_URL) {
         throw new Error('NO_PROXY');
       }
@@ -21463,27 +21574,16 @@ const editBtn = document.createElement('button');
             };
           }
           if (pl.BluetoothLe) {
-            const _isWorkoutRunningNow = () => {
-              try {
-                if (document.getElementById('liveWorkoutOverlay')?.classList.contains('open')) return true;
-                if (document.getElementById('lsLiveOverlay')?.classList.contains('open')) return true;
-                if (document.getElementById('liveStrengthOverlay')?.classList.contains('open')) return true;
-                for (const k of ['jimmy_live_workout_v1', 'jimmy_live_strength_v1', 'gymy_live_workout_v1', 'gymy_live_strength_v1']) {
-                  const v = localStorage.getItem(k);
-                  if (v && v !== 'null' && v.length > 5) return true;
-                }
-              } catch (e) {}
-              return false;
-            };
-            setTimeout(() => {
+            window._gymyWorkoutActive = () => ['jimmy_live_workout_v1', 'jimmy_live_strength_v1'].some((k) => {
+          try { const w = JSON.parse(localStorage.getItem(k) || 'null'); return Boolean(w && w.startTs && w.started !== false); }
+          catch (e) { return false; }
+        });
+        const _isWorkoutRunningNow = window._gymyWorkoutActive;
+        setTimeout(() => {
               if (_isWorkoutRunningNow()) {
                 nativeBleAutoReconnect();
-              } else {
-                // Ensure no stale idle HR notification remains running when no workout is active
-                try {
-                  const _hcStop0 = getPlugins().GymyHealth;
-                  if (_hcStop0 && typeof _hcStop0.stopHrService === 'function') _hcStop0.stopHrService();
-                } catch (e) {}
+              } else { try {                  const _hcStop0 = getPlugins().GymyHealth;
+                  if (_hcStop0 && typeof _hcStop0.stopHrService === 'function') _hcStop0.stopHrService(); } catch (e) {}
               }
             }, 2200);
             document.addEventListener('visibilitychange', () => {
@@ -22045,6 +22145,7 @@ const editBtn = document.createElement('button');
                 }
               }
             } catch (e) {}
+            if (!wTitle && window._gymyWorkoutActive?.()) wTitle = 'אימון כוח';
             await hc.startHrService({
               deviceAddress: it.deviceId,
               deviceName: activeNativeName,
@@ -22070,6 +22171,11 @@ const editBtn = document.createElement('button');
             const hc = window.Capacitor?.Plugins?.GymyHealth;
             if (!hc || typeof hc.getLiveHrState !== 'function') return;
             const st = await hc.getLiveHrState();
+            // HR runs only during a workout: 20s grace for pairing, then stop
+            if (st?.connected && !window._gymyWorkoutActive?.()) {
+              window._gymyIdleSince = window._gymyIdleSince || Date.now();
+              if (Date.now() - window._gymyIdleSince > 20000) { window._gymyIdleSince = 0; await hc.stopHrService?.(); }
+            } else window._gymyIdleSince = 0;
             if (!st) return;
             const stTs = Number(st.lastUpdateMs || st.ts) || 0;
             const nowMs = Date.now();
@@ -30124,37 +30230,82 @@ const editBtn = document.createElement('button');
     (function initV102StrengthEnhancements() {
       const injectV102Ui = () => {
         const exList = document.getElementById('lsExList');
-        if (exList && !document.getElementById('lsV102RoundBoard')) {
+        if (false) /* rounds are rendered inside the superset group */ {
           const board = document.createElement('div');
           board.id = 'lsV102RoundBoard';
           board.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-bottom:10px;';
           exList.parentNode.insertBefore(board, exList);
         }
-        const sumSaveBtn = document.getElementById('lsSumSaveBtn');
-        if (sumSaveBtn && !document.getElementById('lsSumExerciseGraphs')) {
+        const sumCard = document.getElementById('lsSumCmpList')?.closest('.ls-sum-ai-card');
+        if (sumCard && !document.getElementById('lsSumExerciseGraphs')) {
           const gWrap = document.createElement('div');
           gWrap.id = 'lsSumExerciseGraphs';
           gWrap.innerHTML = '<div style="font-size:0.82rem;font-weight:900;color:#5eead4;margin-bottom:4px;">📈 גרפי תרגילים מהאימון (כולל סופר־סט / טריפל־סט)</div><div id="lsSumExerciseGraphsBody"></div>';
-          sumSaveBtn.parentNode.insertBefore(gWrap, sumSaveBtn.nextSibling);
+          gWrap.className = 'ls-sum-ai-card';
+          gWrap.style.padding = '12px';
+          sumCard.after(gWrap);
         }
       };
+
+      const gyPrev = (name) => loadLifts().filter((e) => e.exercise === name)
+        .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
+      const gyAiCache = {};
+      const gyCompare = (ex, useAi) => {
+        const now = (ex.sets || []).filter((x) => x.done || Number(x.weight) > 0);
+        const prev = gyPrev(ex.name), old = prev?.sets || [];
+        const n = Math.max(now.length, old.length);
+        if (!n) return '';
+        const max = Math.max(1, ...now.concat(old).map((x) => Number(x.weight) || 0)) * 1.15;
+        const X = (i) => n === 1 ? 160 : 290 - i * (260 / (n - 1));
+        const Y = (x) => 112 - ((Number(x.weight) || 0) / max) * 90;
+        const line = (a, color, dash, below) => !a.length ? '' :
+          `<polyline fill="none" stroke="${color}" stroke-width="3" stroke-dasharray="${dash}" points="${a.map((x, i) => X(i) + ',' + Y(x)).join(' ')}"/>` +
+          a.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x)}" r="4" fill="${color}"/><text x="${X(i)}" y="${Y(x) + (below ? 17 : -9)}" fill="${color}" font-size="11" text-anchor="middle" direction="ltr">${Number(x.weight) || 0}×${Number(x.reps) || 0}</text>`).join('');
+        const sum = (a) => a.reduce((t, x) => t + (Number(x.weight) || 0) * (Number(x.reps) || 0), 0);
+        const k = Math.min(now.length, old.length), d = sum(now.slice(0, k)) - sum(old.slice(0, k));
+        let tip = !old.length ? 'אין עדיין ביצוע קודם להשוואה.' : !k ? 'זה הביצוע הקודם שלך. מלא סט כדי להשוות.'
+          : `ב־${k} הסטים המקבילים ${d > 0 ? `הרמת ${d} ק״ג יותר 💪` : d < 0 ? `הרמת ${-d} ק״ג פחות` : 'הרמת אותו נפח'} (משקל × חזרות).`;
+        const key = ex.name + JSON.stringify([now, old]);
+        if (useAi && k && window._gymyCoachAi) {
+          if (gyAiCache[key] === undefined) {
+            gyAiCache[key] = '';
+            window._gymyCoachAi('אתה מאמן כוח. ענה בעברית במשפט או שניים.', `${ex.name}. היום: ${JSON.stringify(now)}. קודם: ${JSON.stringify(old)}. השווה ותן תובנה.`)
+              .then((t) => { gyAiCache[key] = String(t || ''); }).catch(() => {});
+          }
+          if (gyAiCache[key]) tip = '✨ ' + escapeHtml(gyAiCache[key]);
+        }
+        return `<div style="font-size:0.72rem;color:#cbd5e1;margin-top:6px;"><span style="color:#2dd4bf;">● היום</span> &nbsp; <span style="color:#fbbf24;">● ${prev ? prev.date.split('-').reverse().join('/') : 'קודם'}</span></div>
+          <svg viewBox="0 0 320 136" style="width:100%;display:block;">${line(old, '#fbbf24', '6 5', true)}${line(now, '#2dd4bf', '', false)}${Array.from({ length: n }, (_, i) => `<text x="${X(i)}" y="134" fill="#94a3b8" font-size="10" text-anchor="middle">סט ${i + 1}</text>`).join('')}</svg>
+          <div style="font-size:0.78rem;color:#e2e8f0;">${tip}</div>`;
+      };
+      const gyLive = () => {
+        const list = window._gymyLs?.get()?.exercises || [];
+        document.querySelectorAll('.gy-cmp').forEach((el) => {
+          const ex = list.find((e) => String(e.id) === el.dataset.exid);
+          if (!ex) return;
+          const html = gyCompare(ex, false);
+          if (el.gyHtml !== html) { el.innerHTML = el.gyHtml = html; }
+          if (el.parentNode.lastElementChild !== el) el.parentNode.appendChild(el);
+        });
+      };
+      setInterval(gyLive, 1200);
 
       const renderRoundGroups = () => {
         injectV102Ui();
         const body = document.getElementById('lsSumExerciseGraphsBody');
         const board = document.getElementById('lsV102RoundBoard');
         let state = null;
-        try { state = JSON.parse(localStorage.getItem('jimmy_live_strength_v1') || 'null'); } catch (e) {}
+        try { state = window._gymyLs?.get(); } catch (e) {}
         const exercises = (state && Array.isArray(state.exercises)) ? state.exercises : [];
         const groups = new Map();
         exercises.forEach((ex) => {
-          const gid = ex && ex.groupId;
+          const gid = ex && ex.supersetId;
           if (!gid) return;
           if (!groups.has(gid)) groups.set(gid, []);
           groups.get(gid).push(ex);
         });
 
-        if (board) {
+        if (board && !board.contains(document.activeElement)) {
           const multiGroups = Array.from(groups.entries()).filter(([, arr]) => arr.length >= 2);
           if (!multiGroups.length) {
             board.innerHTML = '';
@@ -30166,11 +30317,11 @@ const editBtn = document.createElement('button');
               let roundsHtml = '';
               for (let r = 0; r < maxSets; r++) {
                 const rowsHtml = arr.map((ex) => {
-                  const s = (ex.sets && ex.sets[r]) || { kg: '', reps: '', done: false };
+                  const s = (ex.sets && ex.sets[r]) || { weight: '', reps: '', done: false };
                   return `
                     <div class="ls-round-row ${s.done ? 'done' : ''}">
                       <div class="ls-round-ex-name">${ex.name || 'תרגיל'}</div>
-                      <input type="number" step="0.5" placeholder="ק״ג" value="${s.kg ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-f="kg" />
+                      <input type="number" step="0.5" placeholder="ק״ג" value="${s.weight ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-f="weight" />
                       <input type="number" step="1" placeholder="חזרות" value="${s.reps ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-f="reps" />
                       <button type="button" class="ls-set-chk ${s.done ? 'done' : ''}" data-round-chk="1" data-exid="${ex.id}" data-r="${r}">${s.done ? '✓' : '○'}</button>
                     </div>
@@ -30198,14 +30349,11 @@ const editBtn = document.createElement('button');
             body.innerHTML = '<div style="font-size:0.76rem;color:#94a3b8;">אין תרגילים להצגה</div>';
           } else {
             body.innerHTML = exercises.map((ex) => {
-              const gid = ex && ex.groupId;
+              const gid = ex && ex.supersetId;
               const gSize = gid ? (groups.get(gid) || []).length : 1;
               const badge = gSize >= 3 ? '<span class="ls-g-badge triple">טריפל־סט</span>' : (gSize === 2 ? '<span class="ls-g-badge">סופר־סט</span>' : '<span style="font-size:0.68rem;color:#94a3b8;margin-right:6px;">סט רגיל</span>');
-              const pts = (ex.sets || []).map((s, i) => {
-                const vol = (Number(s.kg) || 0) * (Number(s.reps) || 0);
-                return `<span style="display:inline-block;padding:2px 6px;border-radius:7px;background:rgba(45,212,191,0.12);color:#ccfbf1;font-size:0.7rem;margin:2px;">סט ${i+1}: ${s.kg||0}×${s.reps||0} (${vol} ק״ג)</span>`;
-              }).join('');
-              return `<div class="ls-sum-ex-gcard"><div style="font-size:0.82rem;font-weight:800;color:#f8fafc;">${ex.name || 'תרגיל'}${badge}</div><div style="margin-top:4px;">${pts}</div></div>`;
+              const pts = gyCompare(ex, true);
+            return `<div class="ls-sum-ex-gcard"><div style="font-size:0.82rem;font-weight:800;color:#f8fafc;">${ex.name || 'תרגיל'}${badge}</div><div style="margin-top:4px;">${pts}</div></div>`;
             }).join('');
           }
         }
@@ -30215,13 +30363,13 @@ const editBtn = document.createElement('button');
         const chk = ev.target.closest('[data-round-chk="1"]');
         if (!chk) return;
         try {
-          const state = JSON.parse(localStorage.getItem('jimmy_live_strength_v1') || 'null');
+          const state = window._gymyLs?.get();
           if (!state || !Array.isArray(state.exercises)) return;
           const ex = state.exercises.find((e) => String(e.id) === String(chk.dataset.exid));
           const r = Number(chk.dataset.r);
           if (ex && ex.sets && ex.sets[r]) {
             ex.sets[r].done = !ex.sets[r].done;
-            localStorage.setItem('jimmy_live_strength_v1', JSON.stringify(state));
+            window._gymyLs.save(true);
             renderRoundGroups();
             if (typeof window._gymyTriggerLastRestTimer === 'function' && ex.sets[r].done) {
               window._gymyTriggerLastRestTimer();
@@ -30234,14 +30382,14 @@ const editBtn = document.createElement('button');
         const inp = ev.target.closest('#lsV102RoundBoard input[data-exid]');
         if (!inp) return;
         try {
-          const state = JSON.parse(localStorage.getItem('jimmy_live_strength_v1') || 'null');
+          const state = window._gymyLs?.get();
           if (!state || !Array.isArray(state.exercises)) return;
           const ex = state.exercises.find((e) => String(e.id) === String(inp.dataset.exid));
           const r = Number(inp.dataset.r);
           const f = inp.dataset.f;
           if (ex && ex.sets && ex.sets[r] && f) {
             ex.sets[r][f] = inp.value;
-            localStorage.setItem('jimmy_live_strength_v1', JSON.stringify(state));
+            window._gymyLs.save(false);
           }
         } catch (e) {}
       });

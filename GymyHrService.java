@@ -761,6 +761,16 @@ public class GymyHrService extends Service {
                     am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 800L, pi);
                 }
             }
+            // No active workout: do not keep HR running after swipe-away
+            if (workoutTitle == null || workoutTitle.trim().isEmpty()) {
+                shouldStayConnected = false;
+                handler.removeCallbacks(reconnectRunnable);
+                closeGatt();
+                isConnected = false;
+                publishLiveState();
+                stopForeground(true);
+                stopSelf();
+            }
         } catch (Exception ignored) {}
         super.onTaskRemoved(rootIntent);
     }
