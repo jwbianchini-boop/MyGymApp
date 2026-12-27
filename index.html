@@ -6243,7 +6243,7 @@
     }
     /* v20: Dark Glass Modals (HR History & 4-Option Supp Popup) */
     .v20-modal-bg {
-      position: fixed; inset: 0; z-index: 99990;
+      position: fixed; inset: 0; z-index: 10050;
       background: rgba(2, 8, 12, 0.80);
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       display: none; align-items: center; justify-content: center; padding: 16px;
@@ -7164,6 +7164,22 @@
 .gy-card .gy-add:disabled{opacity:.6}
 .gy-num{width:80px;border-radius:8px;border:1px solid #2dd4bf;background:#1e293b;color:#fff;font:inherit;font-weight:800;padding:3px 6px}
 input[type=time].gy-num{width:auto}
+#gyStrEdit{position:fixed;inset:0;z-index:2147483000;background:#0b1f22;color:#f1f5f9;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#gyStrEdit .gy-se-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #1f4d52}
+#gyStrEdit .gy-se-body{flex:1;overflow:auto;padding:12px 16px}
+#gyStrEdit label{display:block;font-size:.8rem;color:#99f6e4;margin-bottom:10px}
+#gyStrEdit input{display:block;width:100%;box-sizing:border-box;background:#132f34!important;color:#fff!important;border:1px solid #2dd4bf;border-radius:10px;padding:9px;font:inherit;font-weight:800;margin-top:3px}
+#gyStrEdit .gy-se-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#gyStrEdit .gy-se-ex{border:1px solid #1f4d52;border-radius:14px;padding:10px;margin-bottom:10px}
+#gyStrEdit .gy-se-set{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.8rem}
+#gyStrEdit .gy-se-set input{flex:1;min-width:0;margin:0;text-align:center}
+#gyStrEdit button{background:none;border:1px solid #2dd4bf;border-radius:10px;color:inherit;font:inherit;padding:6px 12px;margin-top:6px}
+#gyStrEdit .gy-se-set button{margin:0;padding:6px 8px}
+#gyStrEdit button[data-a="save"]{margin:10px 16px;background:#14b8a6;color:#04201d;font-weight:900;padding:14px}
+#gymyNotifBellBtn{left:12px!important;right:auto!important;width:40px!important;height:40px!important;border-radius:14px!important;color:#7ff5e1!important;
+  background:linear-gradient(160deg,rgba(20,64,70,.94),rgba(7,24,30,.94))!important;border:1px solid rgba(127,245,225,.5)!important;box-shadow:0 0 16px rgba(46,230,197,.3)!important}
+#gymyNotifBellBtn.gy-covered{visibility:hidden}
+#gymyNotifBadge{left:auto!important;right:-4px!important;background:#ff5d7d!important}
 .gy-how{font-size:.72rem;color:#64748b;line-height:1.4}
 .gy-fix{display:flex;gap:6px}.gy-fix:empty{display:none}
 .gy-fix button,.gy-stop{background:none;border:1px solid #14b8a6;border-radius:10px;color:inherit;font:inherit;font-size:.8rem;padding:4px 10px;margin-top:6px}
@@ -7802,7 +7818,26 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       <button type="button" class="tab-btn" data-tab="metrics" role="tab"><span>📏</span><span>מדדים</span></button>
       <button type="button" class="tab-btn" data-tab="weekly" role="tab"><span>📊</span><span>שבועי</span></button>
       <button type="button" class="tab-btn" data-tab="charts" role="tab"><span>📈</span><span>גרפים</span></button>
+      <button type="button" class="tab-btn" data-tab="daymap" role="tab"><span>🗺️</span><span>מפה</span></button>
     </nav>
+
+    <!-- STEP MAP PANEL -->
+    <section class="panel" id="panel-daymap">
+      <div class="gyd">
+        <div class="gyd-head">
+          <div><b>👣 איפה הלכתי</b><span id="gydState">כבוי</span></div>
+          <button type="button" class="gyd-toggle" id="gydToggle" aria-pressed="false">הפעל</button>
+        </div>
+        <div class="gyd-msg" id="gydMsg"></div>
+        <div class="gyd-nav"><button type="button" id="gydPrev">‹ יום קודם</button><b id="gydDate">היום</b><button type="button" id="gydNext">יום הבא ›</button></div>
+        <div class="gyd-chips" id="gydChips"><button type="button" data-p="all" class="on">כל היום</button><button type="button" data-p="0">בוקר</button><button type="button" data-p="1">צהריים</button><button type="button" data-p="2">ערב</button></div>
+        <div class="gyw-map" id="gydMap"></div>
+        <div class="gyd-sum"><div><b id="gydSteps">0</b><span>צעדים</span></div><div><b id="gydKm">0.0</b><span>ק״מ על המפה</span></div><div><b id="gydNoLoc">0</b><span>צעדים בלי מיקום</span></div></div>
+        <div id="gydPlaces"></div>
+        <div id="gydHours"></div>
+        <button type="button" class="gyd-link" id="gydAlways">המפה נעצרת מעצמה? פתח הגדרות ← הרשאות ← מיקום ← "כל הזמן"</button>
+      </div>
+    </section>
 
     <!-- MEALS PANEL -->
     <section class="panel active" id="panel-meals">
@@ -8626,6 +8661,16 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
             <div>
               <div class="lw-opt-title">הליכון בשיפוע</div>
               <div class="lw-opt-desc">אירובי עצימות גבוהה • שיפוע (%), מהירות ודופק (נכלל בכלל 6 שעות)</div>
+            </div>
+          </div>
+          <span class="lw-opt-badge">התחל</span>
+        </button>
+        <button type="button" class="lw-opt-card" id="lwStartWalkBtn">
+          <div class="lw-opt-left">
+            <span class="lw-opt-ico">🗺️</span>
+            <div>
+              <div class="lw-opt-title">הליכה בחוץ (עם מפה)</div>
+              <div class="lw-opt-desc">מסלול על המפה • מרחק, מהירות ודופק</div>
             </div>
           </div>
           <span class="lw-opt-badge">התחל</span>
@@ -9834,6 +9879,128 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
     const LIFT_BODY_PARTS = ['הכל', 'חזה', 'גב', 'כתפיים', 'יד קדמית', 'יד אחורית', 'אמות', 'רגליים', 'בטן / ליבה', 'אחר'];
     let activeLiftFilter = 'הכל';
 
+    function gyEditStrength(dayIdx) {
+      const d = days[dayIdx];
+      const s = d && d.workouts && d.workouts.strength;
+      if (!s) return;
+      document.getElementById('gyStrEdit')?.remove();
+      const entries = JSON.parse(JSON.stringify(loadLifts().filter((e) => e.date === d.date)));
+      const cal0 = Math.round(Number(s.calories) || (Number(s.part1) || 0) + (Number(s.part2) || 0));
+      const min0 = parseInt(s.total, 10) || 0;
+      const ov = document.createElement('div');
+      ov.id = 'gyStrEdit';
+      ov.dir = 'rtl';
+      ov.innerHTML = `<div class="gy-se-head"><b>✏️ עריכת אימון כוח • ${fmtDateHe(d.date)}</b><button type="button" data-a="close">✕</button></div>
+        <div class="gy-se-body">
+          <label>שם האימון<input data-f="desc" type="text" /></label>
+          <div class="gy-se-two"><label>משך (דקות)<input data-f="mins" type="number" inputmode="numeric" min="0" value="${min0 || ''}" /></label>
+          <label>קלוריות<input data-f="cal" type="number" inputmode="decimal" min="0" value="${cal0 || ''}" /></label></div>
+          <div class="gy-se-ex"><b>❤️ דופק</b>
+            <label>דופק ממוצע<input data-f="hr" type="number" inputmode="numeric" min="0" value="${Number(s.avgHr) || ''}" /></label>
+            <div class="gy-se-two"><label>האימון התחיל<input data-f="from" type="time" value="${s.startTime || ''}" /></label>
+            <label>והסתיים<input data-f="to" type="time" value="${s.endTime || ''}" /></label></div>
+            <button type="button" data-a="hr">⌚ משוך דופק מהשעון</button>
+            <p data-hrmsg></p>
+          </div>
+          <div data-list></div>
+          <button type="button" data-a="summary">📊 סיכום, דופק ודירוג</button>
+        </div>
+        <button type="button" data-a="save">✓ שמור שינויים</button>`;
+      ov.querySelector('[data-f="desc"]').value = s.desc || '';
+      const list = ov.querySelector('[data-list]');
+      const draw = () => {
+        list.innerHTML = entries.length ? '' : '<p>לאימון הזה לא נשמרו תרגילים ומשקלים.</p>';
+        entries.forEach((en) => {
+          const box = document.createElement('div');
+          box.className = 'gy-se-ex';
+          box.innerHTML = `<b>${escapeHtml(en.exercise)}</b>`;
+          en.sets.forEach((st, i) => {
+            const row = document.createElement('div');
+            row.className = 'gy-se-set';
+            row.innerHTML = `<span>סט ${i + 1}</span><input type="number" inputmode="decimal" aria-label="משקל" /><span>ק״ג ×</span><input type="text" inputmode="numeric" aria-label="חזרות" /><span>חזרות</span><button type="button" aria-label="מחק סט">🗑️</button>`;
+            const [w, r] = row.querySelectorAll('input');
+            w.value = st.weight;
+            r.value = st.reps;
+            w.addEventListener('input', () => { st.weight = Number(w.value) || 0; });
+            r.addEventListener('input', () => { st.reps = r.value.trim(); });
+            row.querySelector('button').addEventListener('click', () => { en.sets.splice(i, 1); draw(); });
+            box.appendChild(row);
+          });
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.textContent = '+ סט';
+          add.addEventListener('click', () => { en.sets.push(Object.assign({ weight: 0, reps: '', note: '' }, en.sets[en.sets.length - 1])); draw(); });
+          box.appendChild(add);
+          list.appendChild(box);
+        });
+      };
+      draw();
+      let pulled = null;
+      ov.querySelector('[data-a="hr"]').addEventListener('click', async () => {
+        const msg = ov.querySelector('[data-hrmsg]');
+        const val = (f) => ov.querySelector(`[data-f="${f}"]`).value;
+        const from = new Date(`${d.date}T${val('from')}`).getTime(), to = new Date(`${d.date}T${val('to')}`).getTime();
+        if (!(to > from)) { msg.textContent = 'הזן שעת התחלה ושעת סיום'; return; }
+        const hc = window.Capacitor?.Plugins?.GymyHealth;
+        if (!hc?.getHeartRate24h) { msg.textContent = 'זמין רק באפליקציה בטלפון'; return; }
+        msg.textContent = 'מושך נתונים...';
+        try {
+          const res = await hc.getHeartRate24h({ hours: Math.max(1, Math.ceil((Date.now() - from) / 3600000) + 1) });
+          const pts = (res?.samples || []).filter((p) => p.t >= from && p.t <= to).map((p) => [p.t, p.b]);
+          if (!pts.length) { msg.textContent = 'לא נמצאו מדידות בשעות האלה. ודא שהשעון הסתנכרן.'; return; }
+          const b = pts.map((p) => p[1]);
+          const step = Math.ceil(pts.length / 180);
+          pulled = { hrSamples: pts.filter((_, i) => i % step === 0), minHr: Math.min(...b), maxHr: Math.max(...b), avgHr: Math.round(b.reduce((a, x) => a + x, 0) / b.length), startTs: from };
+          ov.querySelector('[data-f="hr"]').value = pulled.avgHr;
+          msg.textContent = `נמצאו ${pts.length} מדידות · ממוצע ${pulled.avgHr} · שיא ${pulled.maxHr}. לחץ "שמור".`;
+        } catch (e) { msg.textContent = 'לא הצלחתי לקרוא דופק: ' + (e?.message || e); }
+      });
+      ov.querySelector('[data-a="close"]').addEventListener('click', () => ov.remove());
+      ov.querySelector('[data-a="summary"]').addEventListener('click', () => {
+        ov.remove();
+        if (typeof window._openSavedStrengthSummary === 'function') window._openSavedStrengthSummary(dayIdx);
+      });
+      ov.querySelector('[data-a="save"]').addEventListener('click', () => {
+        const val = (f) => ov.querySelector(`[data-f="${f}"]`).value.trim();
+        s.desc = val('desc');
+        const mins = Number(val('mins')) || 0, cal = Number(val('cal')) || 0;
+        if (mins !== min0) {
+          s.total = mins ? `${mins} דק'` : '';
+          if (s.estSnap) { s.estSnap.totalMins = mins; s.estSnap.totalSessionSec = mins * 60; }
+        }
+        if (cal !== cal0) {
+          s.calories = cal;
+          s.part1 = '';
+          s.part2 = '';
+          if (s.estSnap) { s.estSnap.totalKcal = cal; s.estSnap.strengthKcal = cal; }
+        }
+        if (pulled) Object.assign(s, pulled);
+        const hr = Number(val('hr')) || 0;
+        if (hr !== (Number(s.avgHr) || 0) || pulled) {
+          s.avgHr = hr;
+          s.zone = hr > 0 && typeof hrToZone === 'function' ? hrToZone(hr) : 0;
+        }
+        s.startTime = val('from');
+        s.endTime = val('to');
+        const ids = new Set(entries.map((e) => e.id));
+        saveLifts(loadLifts().map((e) => (ids.has(e.id) ? entries.find((x) => x.id === e.id) : e)).filter((e) => e.sets.length));
+        // מסנכרן גם את התרגילים שנשמרו עם האימון החי
+        const seen = {};
+        entries.forEach((en) => {
+          const k = seen[en.exercise] || 0;
+          seen[en.exercise] = k + 1;
+          const ex = (s.exercisesSnap || []).filter((x) => x.name === en.exercise)[k];
+          if (ex) ex.sets = en.sets.map((st, i) => Object.assign({}, ex.sets?.[i], { weight: st.weight, reps: st.reps }));
+        });
+        saveDays();
+        render();
+        if (typeof renderLifts === 'function') renderLifts();
+        ov.remove();
+        showToast('האימון עודכן');
+      });
+      document.body.appendChild(ov);
+    }
+
     function loadLifts() {
       try {
         const raw = localStorage.getItem(LIFTS_STORAGE_KEY);
@@ -10975,9 +11142,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           editBtn.textContent = '✏️';
           editBtn.addEventListener('click', () => {
             if (it.slot === 'strength') {
-              if (typeof window._openSavedStrengthSummary === 'function') {
-                window._openSavedStrengthSummary(currentIndex);
-              }
+              gyEditStrength(currentIndex);
             } else if (typeof window._openSavedCardioEditor === 'function') {
               window._openSavedCardioEditor(currentIndex, it.slot);
             }
@@ -21754,7 +21919,7 @@ const editBtn = document.createElement('button');
             };
           }
           if (pl.BluetoothLe) {
-            window._gymyWorkoutActive = () => ['jimmy_live_workout_v1', 'jimmy_live_strength_v1'].some((k) => {
+            window._gymyWorkoutActive = () => ['jimmy_live_workout_v1', 'jimmy_live_strength_v1', 'gymy_walk_v1'].some((k) => {
           try { const w = JSON.parse(localStorage.getItem(k) || 'null'); return Boolean(w && w.startTs && w.started !== false); }
           catch (e) { return false; }
         });
@@ -22325,6 +22490,7 @@ const editBtn = document.createElement('button');
                 }
               }
             } catch (e) {}
+            if (!wTitle && localStorage.getItem('gymy_walk_v1')) wTitle = 'הליכה';
             if (!wTitle && window._gymyWorkoutActive?.()) wTitle = 'אימון כוח';
             await hc.startHrService({
               deviceAddress: it.deviceId,
@@ -24577,7 +24743,7 @@ const editBtn = document.createElement('button');
     .gymy-nlog-card.expanded .gymy-nlog-drill { display: block; }
   </style>
   <button type="button" id="gymyNotifBellBtn" aria-label="יומן התראות ותזכורות">
-    🔔<span id="gymyNotifBadge">0</span>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="gymyNotifBadge">0</span>
   </button>
   <div id="gymyNotifDrawer" role="dialog" aria-modal="true" aria-label="יומן התראות ותזכורות">
     <div style="width:100%;max-width:460px;max-height:85vh;background:linear-gradient(170deg,#0b2229,#061318);border-top:1px solid rgba(45,212,191,0.42);border-radius:22px 22px 0 0;padding:16px;color:#e2e8f0;display:flex;flex-direction:column;">
@@ -24832,7 +24998,7 @@ const editBtn = document.createElement('button');
   <style>
     .lw-hr-btn, #lwHrConnectBtn, #lsHrConnectBtn { white-space: nowrap !important; flex-shrink: 0 !important; }
     #lwSummaryOverlay {
-      position: fixed; inset: 0; z-index: 99980; display: none;
+      position: fixed; inset: 0; z-index: 9000; display: none;
       background: rgba(7, 11, 22, 0.84); backdrop-filter: blur(8px);
       overflow-y: auto; padding: 14px 12px 28px; direction: rtl;
     }
@@ -28397,11 +28563,11 @@ const editBtn = document.createElement('button');
           if (v > 0) pills.push(`<span class="v81-act-pill">${lbl} ${v}</span>`);
         };
         if (wObj.cardio1 && Number(wObj.cardio1.calories) > 0) {
-          const nm = String(wObj.cardio1.desc || '').includes('הליכון') ? 'הליכון' : 'אליפטי';
+          const nm = wObj.cardio1.act === 'walk' ? 'הליכה' : (String(wObj.cardio1.desc || '').includes('הליכון') ? 'הליכון' : 'אליפטי');
           addPill(nm, wObj.cardio1.calories);
         }
         if (wObj.cardio2 && Number(wObj.cardio2.calories) > 0) {
-          const nm2 = String(wObj.cardio2.desc || '').includes('הליכון') ? 'הליכון 2' : 'אליפטי 2';
+          const nm2 = wObj.cardio2.act === 'walk' ? 'הליכה 2' : (String(wObj.cardio2.desc || '').includes('הליכון') ? 'הליכון 2' : 'אליפטי 2');
           addPill(nm2, wObj.cardio2.calories);
         }
         if (wObj.strength && Number(wObj.strength.calories) > 0) addPill('כוח', wObj.strength.calories);
@@ -30843,6 +31009,23 @@ window._gymyTriggerLastRestTimer = function () {
   </script>
 
 <script>
+// הפעמון יושב בפינה השמאלית, שם נמצאים כפתורי "סגור" של חלונות - לכן מוסתר כשחלון פתוח
+setInterval(() => {
+  const bell = document.getElementById('gymyNotifBellBtn');
+  if (!bell || document.hidden) return;
+  const r = bell.getBoundingClientRect();
+  let covered = false;
+  for (const e of document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)) {
+    if (e === bell || bell.contains(e) || e === document.body || e === document.documentElement) continue;
+    for (let n = e; n && n !== document.body; n = n.parentElement) {
+      if (getComputedStyle(n).position === 'fixed' && n.offsetWidth >= innerWidth * 0.8 && n.offsetHeight >= innerHeight * 0.7) covered = true;
+    }
+    break;
+  }
+  bell.classList.toggle('gy-covered', covered);
+}, 300);
+</script>
+<script>
 (() => {
   const btn = document.getElementById('aiMicBtn'), box = document.getElementById('aiUserInput');
   if (!btn || !box) return;
@@ -30920,5 +31103,742 @@ window._gymyTriggerLastRestTimer = function () {
   document.getElementById('aiSendBtn').addEventListener('click', (e) => { if (on || busy) { e.stopImmediatePropagation(); if (on) stop(); } }, true);
 })();
 </script>
+  <style id="gyWalkStyles">
+    #lwCountdownOverlay { z-index: 100000; }
+    #gyWalk, #gyWalkSum { position: fixed; inset: 0; z-index: 10050; display: none; flex-direction: column;
+      background: #0b1220; color: #f8fafc; direction: rtl; box-sizing: border-box; font-family: inherit; }
+    #gyWalk.open, #gyWalkSum.open { display: flex; }
+    html.is-native-android #gyWalk, html.is-native-android #gyWalkSum {
+      padding-top: max(env(safe-area-inset-top, 0px), 34px); padding-bottom: max(env(safe-area-inset-bottom, 0px), 52px); }
+    .gyw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; }
+    .gyw-title { font-weight: 900; font-size: 1.05rem; }
+    .gyw-sub { font-size: .72rem; color: #94a3b8; margin-top: 2px; }
+    .gyw-mini { border: 1px solid rgba(148,163,184,.3); background: rgba(255,255,255,.06); color: #e2e8f0; border-radius: 10px;
+      padding: 7px 12px; font: 800 .78rem inherit; font-family: inherit; }
+    .gyw-mini.danger { color: #fda4af; border-color: rgba(244,63,94,.4); }
+    .gyw-map { position: relative; overflow: hidden; direction: ltr; background-color: #16233a;
+      background-image: linear-gradient(rgba(148,163,184,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.09) 1px, transparent 1px);
+      background-size: 40px 40px; }
+    #gyWalk .gyw-map { flex: 1; min-height: 180px; touch-action: none; }
+    #gyWalkSum .gyw-map { height: 270px; border-radius: 18px; touch-action: pan-y; }
+    .gyw-tiles, .gyw-svg { position: absolute; inset: 0; }
+    .gyw-tiles img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+    .gyw-svg { width: 100%; height: 100%; pointer-events: none; }
+    .gyw-zoom { position: absolute; left: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .gyw-zoom button { width: 36px; height: 36px; border-radius: 11px; border: 1px solid rgba(45,212,191,.45); background: rgba(11,18,32,.88);
+      color: #5eead4; font-size: 1.15rem; font-weight: 900; padding: 0; }
+    .gyw-attr { position: absolute; right: 0; bottom: 0; font-size: .56rem; background: rgba(255,255,255,.82); color: #334155; padding: 1px 5px; border-radius: 6px 0 0 0; }
+    .gyw-msg { position: absolute; right: 10px; left: 58px; top: 10px; background: rgba(11,18,32,.9); border: 1px solid rgba(251,191,36,.45);
+      color: #fde68a; border-radius: 12px; padding: 8px 10px; font-size: .76rem; font-weight: 800; direction: rtl; display: none; }
+    .gyw-panel { padding: 10px 14px 12px; border-top: 1px solid rgba(45,212,191,.22); background: linear-gradient(160deg,#0f172a,#111c2d); }
+    .gyw-time { text-align: center; font-size: 2.3rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .gyw-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin-top: 8px; }
+    .gyw-cell { background: rgba(255,255,255,.05); border: 1px solid rgba(148,163,184,.16); border-radius: 12px; padding: 7px 4px; text-align: center; }
+    .gyw-cell b { display: block; font-size: 1.22rem; font-weight: 900; color: #5eead4; font-variant-numeric: tabular-nums; }
+    .gyw-cell span { font-size: .66rem; color: #94a3b8; font-weight: 700; }
+    .gyw-cell.hr b { color: #fda4af; }
+    .gyw-btns { display: flex; gap: 8px; margin-top: 10px; }
+    .gyw-btn { flex: 1; border: none; border-radius: 14px; padding: 14px 8px; font-family: inherit; font-size: .92rem; font-weight: 900;
+      background: linear-gradient(135deg,#14b8a6,#0d9488); color: #042f2e; }
+    .gyw-btn.sec { background: rgba(255,255,255,.08); color: #e2e8f0; border: 1px solid rgba(148,163,184,.28); }
+    .gyw-btn.end { background: linear-gradient(135deg,#f43f5e,#be123c); color: #fff; }
+    .gyw-link { display: block; width: 100%; background: none; border: none; color: #fda4af; font: 800 .76rem inherit; font-family: inherit; margin-top: 8px; }
+    .gyw-scroll { flex: 1; overflow-y: auto; padding: 0 14px 16px; }
+    .gyw-hero { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin: 10px 0; }
+    .gyw-hero .gyw-cell b { font-size: 1.5rem; color: #f8fafc; }
+    .gyw-sec { margin-top: 14px; font-weight: 900; font-size: .86rem; color: #cbd5e1; margin-bottom: 6px; }
+    .gyw-chart { background: rgba(255,255,255,.04); border: 1px solid rgba(148,163,184,.14); border-radius: 14px; padding: 6px; direction: ltr; }
+    .gyw-split { display: flex; justify-content: space-between; padding: 7px 10px; border-bottom: 1px solid rgba(148,163,184,.14); font-size: .8rem; font-weight: 800; }
+    .gyw-rate { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+    .gyw-rate button { font-size: 1.55rem; background: rgba(255,255,255,.05); border: 1px solid transparent; border-radius: 12px; padding: 4px 8px; opacity: .55; }
+    .gyw-rate button.on { opacity: 1; border-color: #2dd4bf; background: rgba(45,212,191,.16); }
+    .gyw-kcal { width: 90px; text-align: center; background: rgba(2,6,23,.6); border: 1px solid rgba(148,163,184,.3); border-radius: 10px; color: #f8fafc; font: 900 1rem inherit; font-family: inherit; padding: 6px; }
+    #gyWalkPill { position: fixed; z-index: 9000; bottom: 92px; right: 14px; display: none; border: 1px solid rgba(45,212,191,.5); background: #0f172a;
+      color: #5eead4; border-radius: 999px; padding: 10px 16px; font: 900 .82rem inherit; font-family: inherit; direction: rtl; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+    html.is-native-android #gyWalkPill { bottom: 145px; }
+    #gyWalkPill.show { display: block; }
+  </style>
+
+  <div id="gyWalk" role="dialog" aria-label="הליכה בחוץ">
+    <div class="gyw-top">
+      <div><div class="gyw-title">🚶 הליכה בחוץ</div><div class="gyw-sub" id="gywMeta">מוכן להתחלה</div></div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="gyw-mini" id="gywMin">מזער</button>
+        <button type="button" class="gyw-mini danger" id="gywCancel">בטל</button>
+      </div>
+    </div>
+    <div class="gyw-map" id="gywLiveMap"><div class="gyw-msg" id="gywMsg"></div></div>
+    <div class="gyw-panel">
+      <div class="gyw-time" id="gywTime">00:00</div>
+      <div class="gyw-grid">
+        <div class="gyw-cell"><b id="gywDist">0.00</b><span>ק״מ</span></div>
+        <div class="gyw-cell"><b id="gywSpeed">0.0</b><span>מהירות עכשיו</span></div>
+        <div class="gyw-cell"><b id="gywAvg">--</b><span>מהירות ממוצעת</span></div>
+        <div class="gyw-cell hr"><b id="gywHr">--</b><span>❤️ דופק</span></div>
+        <div class="gyw-cell"><b id="gywPace">--</b><span>דק׳ לק״מ</span></div>
+        <div class="gyw-cell"><b id="gywKcal">0</b><span>קלוריות</span></div>
+      </div>
+      <div class="gyw-btns">
+        <button type="button" class="gyw-btn" id="gywMain">▶ התחל הליכה</button>
+        <button type="button" class="gyw-btn end" id="gywEnd" style="display:none;">✅ סיים</button>
+      </div>
+      <button type="button" class="gyw-link" id="gywWatch">❤️ חבר שעון דופק</button>
+    </div>
+  </div>
+
+  <div id="gyWalkSum" role="dialog" aria-label="סיכום הליכה">
+    <div class="gyw-top">
+      <div><div class="gyw-title">סיכום הליכה</div><div class="gyw-sub" id="gywsSub"></div></div>
+      <button type="button" class="gyw-mini" id="gywsClose">✕</button>
+    </div>
+    <div class="gyw-scroll" id="gywsBody"></div>
+  </div>
+  <button type="button" id="gyWalkPill"></button>
+
+  <script>
+  /* === Outdoor walk with GPS map === */
+  (function initGyWalk() {
+    const KEY = 'gymy_walk_v1', PEND = 'gymy_walk_pending';
+    const $ = (id) => document.getElementById(id);
+    const plug = () => window.Capacitor?.Plugins?.GymyHealth;
+    const getJ = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    const setJ = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) {} };
+    const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+    const fmtT = (ms) => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600); return (h ? h + ':' + pad((s % 3600) / 60) : pad(s / 60)) + ':' + pad(s % 60); };
+    const fmtPace = (kmh) => { if (!(kmh > 1)) return '--'; const s = Math.round(3600 / kmh); return Math.floor(s / 60) + ':' + pad(s % 60); };
+    const hhmm = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    const toast = (m) => { try { showToast(m); } catch (e) {} };
+
+    /* ---------- geometry & stats ---------- */
+    const hav = (a, b) => {
+      const R = 6371000, r = Math.PI / 180;
+      const x = Math.sin((b.la - a.la) * r / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin((b.lo - a.lo) * r / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(x));
+    };
+    const parseLine = (l) => {
+      const p = String(l).trim().split(',').map(Number);
+      return (p.length >= 7 && isFinite(p[1]) && isFinite(p[2])) ? { t: p[0], la: p[1], lo: p[2], acc: p[3], alt: p[4], spd: p[5], g: p[6] } : null;
+    };
+    const computeStats = (raw, wKg) => {
+      const segs = [], splits = [], series = [];
+      let cum = 0, activeSec = 0, moveSec = 0, kcal = 0, max = 0, min = 0, cur = null, anchor = null, kmStart = 0, gain = 0;
+      for (const p of raw) {
+        if (p.acc > 35) continue;
+        if (!cur || p.g !== anchor.g) { cur = [{ ...p, cum, at: activeSec }]; segs.push(cur); anchor = p; continue; }
+        const d = hav(anchor, p), dt = (p.t - anchor.t) / 1000;
+        if (dt <= 0 || d < Math.max(4, Math.min(p.acc, 25) * 0.6) || d / dt > 12) continue;
+        if (p.spd >= 0 && p.spd < 0.35 && d < 15) continue; // standing still: ignore GPS drift
+        const moving = d / dt >= 0.5, mv = moving ? dt : Math.min(dt, d / 1.2);
+        const mMin = d / (mv / 60);
+        kcal += ((mMin > 117 ? 0.2 : 0.1) * mMin * (wKg || 79) / 200) * (mv / 60) * 0.925;
+        const prevCum = cum, prevAt = activeSec;
+        cum += d; activeSec += dt; moveSec += mv; anchor = p;
+        while (cum >= (splits.length + 1) * 1000) {
+          const f = ((splits.length + 1) * 1000 - prevCum) / d;
+          const at = prevAt + f * dt;
+          splits.push(at - kmStart); kmStart = at;
+        }
+        cur.push({ ...p, cum, at: activeSec });
+        // speed over the last ~20 seconds (much less noisy than point to point)
+        let j = cur.length - 2;
+        while (j > 0 && (p.t - cur[j].t) < 20000) j--;
+        const win = (p.t - cur[j].t) / 1000;
+        if (win >= 15) {
+          const v = (cum - cur[j].cum) / win * 3.6;
+          series.push([Math.round(activeSec), Math.round(v * 10) / 10]);
+          if (v > max) max = v;
+          if (v >= 1.5 && (!min || v < min)) min = v;
+        }
+      }
+      // elevation gain: smoothed, 5 m hysteresis (GPS altitude is noisy)
+      segs.forEach((s) => {
+        const a = s.map((p) => p.alt).filter((v) => v > -9000);
+        if (a.length < 9) return;
+        let ref = null;
+        for (let i = 4; i < a.length - 4; i++) {
+          let m = 0; for (let k = i - 4; k <= i + 4; k++) m += a[k]; m /= 9;
+          if (ref === null || m < ref) ref = m;
+          else if (m - ref >= 5) { gain += m - ref; ref = m; }
+        }
+      });
+      const avg = moveSec > 0 ? cum / moveSec * 3.6 : 0;
+      if (!max && avg) max = avg;
+      return { segs, dist: cum, moveSec, avg, max, min: min || 0, gain: Math.round(gain), splits, series, kcal: Math.round(kcal) };
+    };
+    window._gyWalkStats = computeStats;
+    setTimeout(() => { window._gyMakeMap = makeMap; window._gyHav = hav; }, 0);
+
+    /* ---------- compact route encoding (saved inside the workout, ~1KB) ---------- */
+    const enc = (pts) => {
+      let o = '', pa = 0, po = 0;
+      const one = (v) => { v = v < 0 ? ~(v << 1) : (v << 1); while (v >= 0x20) { o += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } o += String.fromCharCode(v + 63); };
+      pts.forEach((p) => { const a = Math.round(p.la * 1e5), b = Math.round(p.lo * 1e5); one(a - pa); one(b - po); pa = a; po = b; });
+      return o;
+    };
+    const dec = (s) => {
+      const out = []; let i = 0, a = 0, b = 0;
+      const one = () => { let r = 0, sh = 0, c; do { c = s.charCodeAt(i++) - 63; r |= (c & 0x1f) << sh; sh += 5; } while (c >= 0x20); return (r & 1) ? ~(r >> 1) : (r >> 1); };
+      while (i < s.length) { a += one(); b += one(); out.push({ la: a / 1e5, lo: b / 1e5 }); }
+      return out;
+    };
+    const packRoute = (segs) => {
+      const total = segs.reduce((n, s) => n + s.length, 0), step = Math.max(1, Math.ceil(total / 320));
+      return segs.map((s) => enc(s.filter((_, i) => i % step === 0 || i === s.length - 1)));
+    };
+
+    /* ---------- tiny tile map (OpenStreetMap, no key, no library) ---------- */
+    const px = (lo) => (lo + 180) / 360;
+    const py = (la) => { const s = Math.sin(la * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+    const makeMap = (el) => {
+      const tiles = document.createElement('div'); tiles.className = 'gyw-tiles';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'gyw-svg');
+      const ctr = document.createElement('div'); ctr.className = 'gyw-zoom';
+      ctr.innerHTML = '<button type="button" data-z="1">+</button><button type="button" data-z="-1">−</button><button type="button" data-z="0" title="מרכז">◎</button>';
+      const attr = document.createElement('div'); attr.className = 'gyw-attr'; attr.textContent = '© OpenStreetMap';
+      el.prepend(tiles, svg); el.append(ctr, attr);
+      const cache = new Map();
+      const m = { x: px(34.85), y: py(31.9), z: 8, segs: [], follow: true, fitMode: false, me: null };
+      m.draw = () => {
+        const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+        const sc = 256 * 2 ** m.z, x0 = m.x * sc - w / 2, y0 = m.y * sc - h / 2, n = 2 ** m.z, used = new Set();
+        for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + w) / 256); tx++) {
+          for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + h) / 256); ty++) {
+            if (ty < 0 || ty >= n) continue;
+            const k = m.z + '/' + (((tx % n) + n) % n) + '/' + ty, id = k + '@' + tx;
+            used.add(id);
+            let img = cache.get(id);
+            if (!img) {
+              img = new Image(); img.referrerPolicy = 'origin'; img.alt = '';
+              img.onerror = () => { img.style.display = 'none'; };
+              img.src = 'https://tile.openstreetmap.org/' + k + '.png';
+              tiles.appendChild(img); cache.set(id, img);
+            }
+            img.style.left = Math.round(tx * 256 - x0) + 'px'; img.style.top = Math.round(ty * 256 - y0) + 'px';
+          }
+        }
+        cache.forEach((img, id) => { if (!used.has(id)) { img.remove(); cache.delete(id); } });
+        const xy = (p) => (px(p.lo) * sc - x0).toFixed(1) + ',' + (py(p.la) * sc - y0).toFixed(1);
+        let out = '';
+        m.segs.forEach((s) => {
+          if (s.length < 2) return;
+          const col = s.color || '#14b8a6';
+          const pts = s.map(xy).join(' ');
+          out += `<polyline points="${pts}" fill="none" stroke="#042f2e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>` +
+                 `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        });
+        (m.spots || []).forEach((p) => { const [a, b] = xy(p).split(','); out += `<circle cx="${a}" cy="${b}" r="${p.r}" fill="${p.color}" fill-opacity=".38" stroke="${p.color}" stroke-width="2.5"/><text x="${a}" y="${+b + 4}" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${p.label}</text>`; });
+        if (m.noEnds) { svg.innerHTML = out; return; }
+        const first = m.segs[0]?.[0], lastSeg = m.segs[m.segs.length - 1], last = m.me || lastSeg?.[lastSeg.length - 1];
+        const dot = (p, c, r) => { const [a, b] = xy(p).split(','); return `<circle cx="${a}" cy="${b}" r="${r}" fill="${c}" stroke="#fff" stroke-width="3"/>`; };
+        if (first) out += dot(first, '#22c55e', 7);
+        if (last) out += dot(last, m.fitMode ? '#f43f5e' : '#2563eb', 8);
+        svg.innerHTML = out;
+      };
+      m.fit = () => {
+        const all = m.segs.flat().concat(m.spots || []); if (!all.length) return;
+        const xs = all.map((p) => px(p.lo)), ys = all.map((p) => py(p.la));
+        const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+        const pd = m.noEnds ? 130 : 60, w = Math.max(100, el.clientWidth - pd), h = Math.max(100, el.clientHeight - 60);
+        let z = 17; while (z > 3 && ((maxx - minx) * 256 * 2 ** z > w || (maxy - miny) * 256 * 2 ** z > h)) z--;
+        m.x = (minx + maxx) / 2; m.y = (miny + maxy) / 2; m.z = z; m.draw();
+      };
+      m.center = (p) => { m.x = px(p.lo); m.y = py(p.la); };
+      const zoom = (d) => { m.z = Math.max(3, Math.min(19, m.z + d)); m.draw(); };
+      ctr.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const d = Number(b.dataset.z);
+        if (d) { zoom(d); return; }
+        if (m.fitMode) { m.fit(); return; }
+        m.follow = true; if (m.me) { m.center(m.me); m.z = 17; } m.draw();
+      });
+      const ptr = new Map(); let pinch = 0;
+      el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+      el.addEventListener('pointermove', (e) => {
+        const o = ptr.get(e.pointerId); if (!o) return;
+        const nx = { x: e.clientX, y: e.clientY }; ptr.set(e.pointerId, nx);
+        if (ptr.size === 2) {
+          const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (!pinch) pinch = d; else if (d > pinch * 1.4) { zoom(1); pinch = d; } else if (d < pinch / 1.4) { zoom(-1); pinch = d; }
+          return;
+        }
+        const sc = 256 * 2 ** m.z; m.x -= (nx.x - o.x) / sc; m.y -= (nx.y - o.y) / sc; m.follow = false; m.draw();
+      });
+      const up = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      return m;
+    };
+
+    /* ---------- live walk ---------- */
+    let st = getJ(KEY), raw = [], stats = computeStats([], 79), map = null, timer = null, tickN = 0, busy = false, lastBpm = 0, endArm = 0, cancelArm = 0;
+    const elapsed = () => (!st || st.notStarted) ? 0 : Math.max(0, (st.pausedAt || Date.now()) - st.startTs - (st.pausedTotalMs || 0));
+    const weight = () => {
+      try { const i = window.ensureDayByIso ? window.ensureDayByIso(st?.dateIso || getLocalTodayIso()) : currentIndex;
+        const w = getLatestKnownWeightKg(i); if (w) return Number(w.weight); } catch (e) {}
+      try { return Number(getUserProfile()?.weight) || 79; } catch (e) { return 79; }
+    };
+    const msg = (t, action) => { const el = $('gywMsg'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; el.onclick = action || null; };
+    const hrService = (fresh) => {
+      const hc = plug(); if (!hc || !st) return;
+      const paused = Boolean(st.pausedAt);
+      const p = { workoutTitle: paused ? 'הליכה (מושהה)' : 'הליכה', kcal: stats.kcal, bpm: lastBpm || 0 };
+      if (!paused && !st.notStarted) p.startEpochMs = Date.now() - elapsed();
+      if (fresh) {
+        p.resetSession = true;
+        const sw = getJ('gymy_saved_watch_v1');
+        if (sw?.deviceId) p.deviceAddress = sw.deviceId;
+        if (sw?.name) p.deviceName = sw.name;
+      }
+      try { (fresh ? hc.startHrService : hc.updateHrService)?.call(hc, p); window._gymyFgChronoStarted = !fresh ? window._gymyFgChronoStarted : true; } catch (e) {}
+    };
+    const pull = async () => {
+      const hc = plug(); if (!hc?.walkGetTrack || busy) return;
+      busy = true;
+      try {
+        const r = await hc.walkGetTrack({ from: raw.length });
+        const add = (r?.lines || []).map(parseLine).filter(Boolean);
+        if (add.length) { raw = raw.concat(add); stats = computeStats(raw, weight()); drawLive(); msg(''); }
+      } catch (e) {} finally { busy = false; }
+    };
+    const drawLive = () => {
+      if (!map) return;
+      map.segs = stats.segs; map.me = raw.length ? raw[raw.length - 1] : null;
+      if (map.follow && map.me) { if (map.z < 14) map.z = 17; map.center(map.me); }
+      map.draw();
+    };
+    const paint = () => {
+      const running = st && !st.notStarted, paused = Boolean(st?.pausedAt);
+      $('gywTime').textContent = fmtT(elapsed());
+      $('gywDist').textContent = (stats.dist / 1000).toFixed(2);
+      const last = raw[raw.length - 1];
+      const fresh = last && Date.now() - last.t < 15000 && running && !paused;
+      const nowV = fresh ? (last.spd >= 0 ? last.spd * 3.6 : (stats.series.length ? stats.series[stats.series.length - 1][1] : 0)) : 0;
+      $('gywSpeed').textContent = nowV.toFixed(1);
+      $('gywAvg').textContent = stats.avg ? stats.avg.toFixed(1) : '--';
+      $('gywPace').textContent = fmtPace(stats.avg);
+      $('gywKcal').textContent = stats.kcal;
+      $('gywHr').textContent = lastBpm || '--';
+      $('gywMain').textContent = !running ? '▶ התחל הליכה' : (paused ? '▶ המשך' : '⏸ השהה');
+      $('gywMain').classList.toggle('sec', Boolean(running && !paused));
+      $('gywEnd').style.display = running ? '' : 'none';
+      if (Date.now() - endArm > 3000) $('gywEnd').textContent = '✅ סיים';
+      $('gywMeta').textContent = !running ? 'מוכן להתחלה' : (paused ? 'מושהה' : `התחלה ${st.startTime} • מקליט גם כשהמסך כבוי`);
+      $('gyWalkPill').textContent = `🚶 ${fmtT(elapsed())} • ${(stats.dist / 1000).toFixed(2)} ק״מ`;
+    };
+    const tick = async () => {
+      if (!st) return;
+      tickN++;
+      const hc = plug();
+      if (document.visibilityState === 'visible') {
+        if (!st.notStarted && tickN % 3 === 0) await pull();
+        try {
+          const h = await hc?.getLiveHrState?.();
+          const ts = Number(h?.lastUpdateMs || h?.ts) || 0;
+          lastBpm = (h && h.bpm > 0 && Date.now() - ts < 12000) ? h.bpm : 0;
+        } catch (e) {}
+        if (!st) return;
+        if (!st.notStarted && !raw.length && !st.pausedAt && elapsed() > 8000) msg('מחפש אות GPS... צא לשמיים פתוחים');
+        if (tickN % 8 === 0) hrService(false);
+      }
+      paint();
+    };
+    const open = () => {
+      if (!st) return;
+      $('gyWalk').classList.add('open'); $('gyWalkPill').classList.remove('show');
+      document.getElementById('fabSpeedDial')?.classList.add('hidden-by-modal');
+      if (!map) map = makeMap($('gywLiveMap'));
+      clearInterval(timer); timer = setInterval(tick, 1000);
+      setTimeout(() => { drawLive(); paint(); if (!st?.notStarted) pull(); }, 60);
+    };
+    const hide = () => {
+      $('gyWalk').classList.remove('open');
+      document.getElementById('fabSpeedDial')?.classList.remove('hidden-by-modal');
+      if (st) $('gyWalkPill').classList.add('show');
+    };
+    const clearLive = () => {
+      st = null; setJ(KEY, null); clearInterval(timer); raw = []; stats = computeStats([], 79); lastBpm = 0; msg('');
+      if (map) { map.segs = []; map.me = null; map.follow = true; }
+      $('gyWalk').classList.remove('open'); $('gyWalkPill').classList.remove('show');
+      document.getElementById('fabSpeedDial')?.classList.remove('hidden-by-modal');
+      try { window._gymyFgChronoStarted = false; plug()?.stopHrService?.(); } catch (e) {}
+    };
+    const ensureGps = async () => {
+      const hc = plug();
+      if (!hc?.walkStart) { msg('הגרסה המותקנת לא כוללת הקלטת GPS — צריך לבנות APK חדש עם כל הקבצים'); return false; }
+      let s = await hc.walkStatus();
+      if (!s.granted) {
+        await hc.walkRequestPermission();
+        msg('אשר גישה למיקום ("מדויק" + "בזמן השימוש") ולחץ שוב על התחל');
+        return false;
+      }
+      if (!s.gps) { msg('המיקום בטלפון כבוי — לחץ כאן להדלקה', () => hc.walkOpenLocationSettings()); return false; }
+      msg('');
+      return true;
+    };
+
+    const startNew = () => {
+      if (getJ('jimmy_live_workout_v1') || (getJ('jimmy_live_strength_v1')?.startTs && getJ('jimmy_live_strength_v1').started !== false)) { toast('יש כבר אימון Live פעיל — סיים אותו קודם'); return; }
+      if (getJ(PEND)) { openSummary(getJ(PEND)); toast('קודם שמור או מחק את ההליכה הקודמת'); return; }
+      st = { startTs: Date.now(), notStarted: true, pausedAt: null, pausedTotalMs: 0, dateIso: getLocalTodayIso() };
+      setJ(KEY, st); raw = []; stats = computeStats([], 79);
+      if (map) { map.segs = []; map.me = null; map.follow = true; }
+      open(); ensureGps();
+      try { navigator.geolocation?.getCurrentPosition((g) => { if (map && st && !raw.length) { map.me = { la: g.coords.latitude, lo: g.coords.longitude }; map.center(map.me); map.z = 17; map.draw(); } }, () => {}, { timeout: 8000, maximumAge: 60000 }); } catch (e) {}
+    };
+
+    $('gywMain').addEventListener('click', async () => {
+      if (!st) return;
+      const hc = plug();
+      if (st.notStarted) {
+        if (!(await ensureGps())) return;
+        const go = async () => {
+          if (!st) return;
+          const r = await hc.walkStart({ reset: true });
+          if (!r?.ok) { msg('לא הצלחתי להפעיל את ה-GPS. נסה שוב'); return; }
+          raw = []; st.notStarted = false; st.startTs = Date.now(); st.startTime = hhmm(); st.dateIso = getLocalTodayIso(); setJ(KEY, st);
+          if (map) map.follow = true;
+          hrService(true); paint();
+        };
+        if (window._gymyRunStartCountdown) window._gymyRunStartCountdown(go); else go();
+        return;
+      }
+      if (st.pausedAt) {
+        st.pausedTotalMs += Date.now() - st.pausedAt; st.pausedAt = null; setJ(KEY, st);
+        await hc?.walkResume?.();
+      } else {
+        await pull();
+        st.pausedAt = Date.now(); setJ(KEY, st);
+        await hc?.walkPause?.();
+      }
+      hrService(false); paint();
+    });
+    $('gywMin').addEventListener('click', hide);
+    $('gyWalkPill').addEventListener('click', open);
+    $('gywCancel').addEventListener('click', () => {
+      if (st && !st.notStarted && Date.now() - cancelArm > 3000) { cancelArm = Date.now(); toast('לחץ שוב על "בטל" כדי למחוק את ההליכה'); return; }
+      try { plug()?.walkStop?.(); } catch (e) {}
+      clearLive();
+    });
+    $('gywWatch').addEventListener('click', () => { $('lwHrConnectBtn')?.click(); });
+    $('gywEnd').addEventListener('click', async () => {
+      if (!st || st.notStarted) return;
+      if (Date.now() - endArm > 3000) { endArm = Date.now(); $('gywEnd').textContent = 'לחץ שוב לסיום'; return; }
+      endArm = 0;
+      const hc = plug(), dur = elapsed(), meta = { ...st };
+      busy = false; await pull();
+      try { await hc?.walkStop?.(); } catch (e) {}
+      let avgHr = 0, maxHr = 0, minHr = 0, hrSeries = [];
+      try {
+        const s = await hc?.getWorkoutHrSession?.();
+        if (s && Number(s.count) > 0) {
+          avgHr = Number(s.avg) || 0; maxHr = Number(s.max) || 0; minHr = Number(s.min) || 0;
+          hrSeries = JSON.parse(s.samplesJson || '[]').filter((x) => x[0] >= meta.startTs - 5000);
+        }
+      } catch (e) {}
+      const k = Math.max(1, Math.ceil(hrSeries.length / 180));
+      const sp = Math.max(1, Math.ceil(stats.series.length / 120));
+      const rec = {
+        dateIso: meta.dateIso, startTime: meta.startTime, endTime: hhmm(), startTs: meta.startTs, durSec: Math.round(dur / 1000),
+        dist: Math.round(stats.dist), moveSec: Math.round(stats.moveSec), avg: +stats.avg.toFixed(1), max: +stats.max.toFixed(1), min: +stats.min.toFixed(1),
+        gain: stats.gain, splits: stats.splits.map(Math.round), series: stats.series.filter((_, i) => i % sp === 0),
+        route: packRoute(stats.segs), kcal: stats.kcal, avgHr, maxHr, minHr, hrSeries: hrSeries.filter((_, i) => i % k === 0), rating: 0
+      };
+      setJ(PEND, rec);
+      clearLive();
+      openSummary(rec);
+    });
+
+    /* ---------- summary ---------- */
+    let sum = null, sumMap = null, sumRef = null, replaceArm = 0;
+    const chart = (series, color, unit) => {
+      if (!series || series.length < 2) return '';
+      const W = 340, H = 110, xs = series.map((p) => p[0]), ys = series.map((p) => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), lo = Math.floor(Math.min(...ys) * 0.9), hi = Math.ceil(Math.max(...ys) * 1.05) || 1;
+      const X = (v) => 28 + (v - x0) / (x1 - x0 || 1) * (W - 34), Y = (v) => H - 8 - (v - lo) / (hi - lo || 1) * (H - 18);
+      const line = series.map((p) => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+      const grid = [lo, (lo + hi) / 2, hi].map((v) => `<line x1="28" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(148,163,184,.18)"/><text x="2" y="${Y(v) + 3}" font-size="9" fill="#94a3b8">${Math.round(v)}</text>`).join('');
+      return `<div class="gyw-chart"><svg viewBox="0 0 ${W} ${H}" width="100%" aria-label="${unit}">${grid}<polyline points="${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/></svg></div>`;
+    };
+    const cell = (v, l, c) => `<div class="gyw-cell ${c || ''}"><b>${v}</b><span>${l}</span></div>`;
+    const openSummary = (rec, ref) => {
+      sum = { ...rec }; sumRef = ref || null; replaceArm = 0;
+      const dash = (v) => v ? v : '--';
+      $('gywsSub').textContent = `${rec.startTime || ''}–${rec.endTime || ''} • ${fmtDateHe(rec.dateIso)}`;
+      $('gywsBody').innerHTML =
+        `<div class="gyw-map" id="gywSumMap"></div>` +
+        `<div class="gyw-hero">${cell((rec.dist / 1000).toFixed(2), 'ק״מ')}${cell(fmtT(rec.durSec * 1000), 'זמן')}${cell(rec.kcal, 'קלוריות')}</div>` +
+        `<div class="gyw-sec">מהירות</div><div class="gyw-grid">` +
+          cell(dash(rec.avg), 'ממוצעת (קמ״ש)') + cell(dash(rec.max), 'הכי גבוהה') + cell(dash(rec.min), 'הכי נמוכה') +
+          cell(fmtPace(rec.avg), 'דק׳ לק״מ') + cell(fmtT(rec.moveSec * 1000), 'זמן בתנועה') + cell(fmtT(Math.max(0, rec.durSec - rec.moveSec) * 1000), 'עמידה') +
+        `</div>` + chart((rec.series || []).map((p) => [p[0], p[1]]), '#2dd4bf', 'מהירות') +
+        `<div class="gyw-sec">❤️ דופק</div><div class="gyw-grid">` +
+          cell(dash(rec.avgHr), 'ממוצע', 'hr') + cell(dash(rec.maxHr), 'שיא', 'hr') + cell(dash(rec.minHr), 'נמוך', 'hr') +
+        `</div>` + (rec.hrSeries?.length > 1 ? chart(rec.hrSeries, '#fb7185', 'דופק') : `<div class="gyw-sub">לא נקלט דופק מהשעון בהליכה הזאת</div>`) +
+        (rec.gain ? `<div class="gyw-sec">⛰️ עלייה מצטברת: כ-${rec.gain} מ׳</div>` : '') +
+        (rec.splits?.length ? `<div class="gyw-sec">כל קילומטר</div>` + rec.splits.map((s, i) => `<div class="gyw-split"><span>ק״מ ${i + 1}</span><span>${fmtT(s * 1000)}</span></div>`).join('') : '') +
+        `<div class="gyw-sec">איך הייתה ההליכה?</div><div class="gyw-rate">${['😫', '😕', '😐', '🙂', '🤩'].map((e, i) => `<button type="button" data-r="${i + 1}">${e}</button>`).join('')}</div>` +
+        `<div class="gyw-sec">קלוריות (אפשר לתקן) <input type="number" class="gyw-kcal" id="gywsKcal" value="${rec.kcal}"></div>` +
+        `<div class="gyw-btns"><button type="button" class="gyw-btn" id="gywsSave">💾 שמור</button>${ref ? '' : '<button type="button" class="gyw-btn sec" id="gywsDrop" style="flex:0 0 90px;">מחק</button>'}</div>`;
+      const paintRate = () => $('gywsBody').querySelectorAll('.gyw-rate button').forEach((b) => b.classList.toggle('on', Number(b.dataset.r) === sum.rating));
+      $('gywsBody').querySelectorAll('.gyw-rate button').forEach((b) => b.addEventListener('click', () => { sum.rating = Number(b.dataset.r); paintRate(); }));
+      paintRate();
+      $('gywsSave').addEventListener('click', save);
+      const drop = $('gywsDrop');
+      if (drop) drop.addEventListener('click', () => {
+        if (drop.dataset.arm !== '1') { drop.dataset.arm = '1'; drop.textContent = 'בטוח?'; return; }
+        setJ(PEND, null); closeSummary();
+      });
+      $('gyWalkSum').classList.add('open');
+      $('gywsBody').scrollTop = 0;
+      sumMap = makeMap($('gywSumMap'));
+      sumMap.fitMode = true;
+      sumMap.segs = (rec.route || []).map(dec);
+      setTimeout(() => sumMap.fit(), 60);
+    };
+    const closeSummary = () => { $('gyWalkSum').classList.remove('open'); $('gywsBody').innerHTML = ''; };
+    $('gywsClose').addEventListener('click', () => { closeSummary(); if (!sumRef && getJ(PEND)) toast('ההליכה נשמרה בצד — תוכל לשמור אותה מכפתור ההתחלה של הליכה'); });
+
+    const save = () => {
+      if (!sum) return;
+      const kcal = Math.max(0, Math.round(Number($('gywsKcal').value) || 0));
+      let idx = sumRef ? sumRef.dayIdx : (window.ensureDayByIso ? window.ensureDayByIso(sum.dateIso) : currentIndex);
+      const day = days[idx]; if (!day) return;
+      if (!day.workouts) day.workouts = {};
+      const used = (s) => s && ((Number(s.calories) || 0) > 0 || String(s.desc || '').trim());
+      let slotName = sumRef?.slotName;
+      if (!slotName) {
+        slotName = !used(day.workouts.cardio1) ? 'cardio1' : 'cardio2';
+        if (used(day.workouts[slotName]) && Date.now() - replaceArm > 6000) {
+          replaceArm = Date.now();
+          $('gywsSave').textContent = 'כבר יש 2 אירובי היום — לחץ שוב להחלפת השני';
+          return;
+        }
+      }
+      const walk = { ...sum, kcal };
+      ['rating', 'avgHr', 'maxHr', 'minHr', 'hrSeries', 'startTs'].forEach((k) => delete walk[k]);
+      const mins = Math.max(1, Math.round(sum.durSec / 60));
+      day.workouts[slotName] = {
+        act: 'walk',
+        desc: `${mins} דק' הליכה בחוץ, ${(sum.dist / 1000).toFixed(2)} ק״מ` + (sum.avg ? `, מהירות ${sum.avg} קמ״ש` : '') + (sum.avgHr ? `, דופק ${sum.avgHr}` : '') + ` (${sum.startTime}–${sum.endTime})`,
+        minutes: mins, strides: 0, calories: kcal, zone: (sum.avgHr && typeof hrToZone === 'function') ? hrToZone(sum.avgHr) : 0,
+        startTime: sum.startTime, endTime: sum.endTime, startTs: sum.startTs, avgHr: sum.avgHr, maxHr: sum.maxHr, minHr: sum.minHr,
+        hrSeries: sum.hrSeries, rating: sum.rating, walk
+      };
+      currentIndex = idx;
+      saveDays();
+      if (!sumRef) setJ(PEND, null);
+      closeSummary();
+      if (typeof render === 'function') render();
+      document.querySelector('[data-tab="workouts"]')?.click();
+      toast('✅ ההליכה נשמרה');
+    };
+
+    const openSaved = (dayIdx, slotName) => {
+      const s = days[dayIdx]?.workouts?.[slotName];
+      if (!s || s.act !== 'walk' || !s.walk) return false;
+      openSummary({ ...s.walk, dateIso: days[dayIdx].date, startTs: s.startTs, avgHr: s.avgHr, maxHr: s.maxHr, minHr: s.minHr, hrSeries: s.hrSeries || [], rating: s.rating || 0, kcal: s.calories }, { dayIdx, slotName });
+      return true;
+    };
+    window._gyWalkOpenSaved = openSaved;
+    const origEditor = window._openSavedCardioEditor;
+    window._openSavedCardioEditor = (dayIdx, slotName) => { if (!openSaved(dayIdx, slotName)) origEditor?.(dayIdx, slotName); };
+    const origLws = window._openLwSummaryModal;
+    window._openLwSummaryModal = (data) => {
+      if (data?.mode === 'edit' && data.slot && !('dayIdx' in data) && openSaved(currentIndex, data.slot)) return;
+      origLws?.(data);
+    };
+
+    /* ---------- entry points ---------- */
+    $('lwStartWalkBtn')?.addEventListener('click', () => {
+      $('lwChooserOverlay')?.classList.remove('open'); $('lwChooserBackdrop')?.classList.remove('open');
+      startNew();
+    });
+    $('fabStartWorkoutBtn')?.addEventListener('click', (e) => {
+      if (!st) return;
+      e.stopImmediatePropagation();
+      try { window.closeFabMenu?.(); } catch (x) {}
+      open();
+    }, true);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && st) { busy = false; pull(); } });
+    if (st) setTimeout(() => { open(); }, 500);
+    else if (getJ(PEND)) setTimeout(() => openSummary(getJ(PEND)), 900);
+  })();
+  </script>
+
+  <style id="gyDayStyles">
+    nav.tabs { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 2px !important; }
+    nav.tabs .tab-btn { padding-left: 0 !important; padding-right: 0 !important; min-width: 0; }
+    .gyd { background: #0b1220; color: #f8fafc; border-radius: 20px; padding: 12px; direction: rtl; }
+    .gyd button { font-family: inherit; }
+    .gyd-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .gyd-head b { display: block; font-size: 1.05rem; } .gyd-head span { font-size: .72rem; color: #94a3b8; }
+    .gyd-toggle { margin-left: 52px; border: none; border-radius: 12px; padding: 10px 18px; font-weight: 900; font-size: .85rem; background: #14b8a6; color: #042f2e; }
+    .gyd-toggle.on { background: rgba(255,255,255,.08); color: #fda4af; border: 1px solid rgba(244,63,94,.4); }
+    .gyd-msg { display: none; margin-top: 8px; border: 1px solid rgba(251,191,36,.45); color: #fde68a; border-radius: 12px; padding: 8px 10px; font-size: .76rem; font-weight: 800; }
+    .gyd-nav { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 8px; }
+    .gyd-nav button { background: rgba(255,255,255,.06); border: 1px solid #334155; color: #e2e8f0; border-radius: 10px; padding: 7px 10px; font-size: .74rem; font-weight: 800; }
+    .gyd-nav button:disabled { opacity: .3; }
+    .gyd-chips { display: flex; gap: 6px; margin-bottom: 8px; }
+    .gyd-chips button { background: none; border: 1px solid #334155; color: #cbd5e1; border-radius: 99px; padding: 6px 12px; font-size: .74rem; font-weight: 800; }
+    .gyd-chips button.on { background: #14b8a6; color: #042f2e; border-color: #14b8a6; }
+    #gydMap { height: 360px; border-radius: 16px; touch-action: pan-y; }
+    .gyd-sum { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin: 10px 0; }
+    .gyd-sum div { background: #151f30; border: 1px solid #243247; border-radius: 12px; text-align: center; padding: 9px 3px; }
+    .gyd-sum b { display: block; font-size: 1.3rem; color: #5eead4; } .gyd-sum span { font-size: .66rem; color: #94a3b8; }
+    .gyd-row { display: flex; align-items: center; gap: 10px; background: #151f30; border-radius: 12px; padding: 9px 12px; margin-bottom: 7px; }
+    .gyd-row i { width: 6px; align-self: stretch; border-radius: 4px; }
+    .gyd-row div { flex: 1; min-width: 0; } .gyd-row b { display: block; font-size: .84rem; } .gyd-row span { font-size: .7rem; color: #94a3b8; }
+    .gyd-row em { font-style: normal; font-weight: 900; font-size: 1.05rem; }
+    .gyd-row input { width: 100%; background: rgba(2,6,23,.6); border: 1px solid #334155; border-radius: 8px; color: #f8fafc; font-family: inherit; font-size: .82rem; padding: 5px 8px; box-sizing: border-box; }
+    .gyd-link { display: block; width: 100%; background: none; border: none; color: #94a3b8; font-size: .68rem; margin-top: 6px; text-decoration: underline; }
+  </style>
+  <script>
+  /* === Passive step map ("איפה הלכתי") === */
+  (function initGyDayMap() {
+    const ON = 'gymy_daymap_on', PL = 'gymy_places_v1';
+    const $ = (id) => document.getElementById(id);
+    const plug = () => window.Capacitor?.Plugins?.GymyHealth;
+    const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+    const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const COLORS = ['#f59e0b', '#14b8a6', '#8b5cf6', '#64748b'];
+    const period = (h) => h >= 5 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : h >= 17 && h < 23 ? 2 : 3;
+    const pad = (n) => String(n).padStart(2, '0');
+    const isoBack = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    let back = 0, filter = 'all', map = null, data = null, loadId = 0;
+    const msg = (t, act) => { const el = $('gydMsg'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; el.onclick = act || null; };
+
+    const build = (lines, hc) => {
+      const locs = [], steps = [];
+      for (const l of lines) {
+        const p = String(l).split(',');
+        if (p[0] === 'S') steps.push({ t: +p[1], n: +p[2] });
+        else if (p[0] === 'L') locs.push({ t: +p[1], la: +p[2], lo: +p[3], acc: +p[4] });
+      }
+      locs.sort((a, b) => a.t - b.t); steps.sort((a, b) => a.t - b.t);
+      // route: only walking pace, broken on long gaps or vehicle speed
+      const segs = []; let cur = null, prev = null, dist = 0; const km = [0, 0, 0, 0];
+      for (const p of locs) {
+        const per = period(new Date(p.t).getHours());
+        const d = prev ? window._gyHav(prev, p) : 0, dt = prev ? (p.t - prev.t) / 1000 : 0;
+        const jump = !prev || dt > 300 || d / Math.max(1, dt) > 3;
+        if (!jump && d < Math.max(12, p.acc * 0.8)) continue; // indoor drift
+        if (jump || cur.per !== per) {
+          const start = (!jump && prev) ? [prev] : [];
+          cur = start.concat([p]); cur.per = per; cur.color = COLORS[per]; segs.push(cur);
+        } else cur.push(p);
+        if (!jump) { dist += d; km[per] += d; }
+        prev = p;
+      }
+      // attach each step burst to the nearest location in time
+      const hours = Array.from({ length: 24 }, () => ({ sensor: 0, located: 0 }));
+      const spots = []; let j = 0;
+      for (const s of steps) {
+        const h = new Date(s.t).getHours();
+        hours[h].sensor += s.n;
+        while (j < locs.length - 1 && Math.abs(locs[j + 1].t - s.t) <= Math.abs(locs[j].t - s.t)) j++;
+        const at = locs[j];
+        if (!at || Math.abs(at.t - s.t) > 150000) continue;
+        hours[h].located += s.n;
+        const per = period(h);
+        let c = spots.find((x) => window._gyHav(x, at) < 80);
+        if (!c) { c = { la: at.la, lo: at.lo, n: 0, per: [0, 0, 0, 0] }; spots.push(c); }
+        c.n += s.n; c.per[per] += s.n;
+      }
+      hours.forEach((o, h) => { o.total = Math.max(o.sensor, Number(hc?.[h]) || 0); });
+      return { segs, spots, hours, dist, km };
+    };
+    window._gyDayBuild = build;
+
+    const inFilter = (per) => filter === 'all' || String(per) === filter;
+    const paint = () => {
+      if (!data) return;
+      const places = get(PL, []);
+      const nameAt = (p) => places.find((x) => window._gyHav(x, p) < 100)?.name || '';
+      let total = 0, noLoc = 0, rows = '';
+      data.hours.forEach((o, h) => {
+        if (!inFilter(period(h)) || o.total < 20) return;
+        const miss = Math.max(0, o.total - o.located);
+        total += o.total; noLoc += miss;
+        rows += `<div class="gyd-row"><i style="background:${COLORS[period(h)]}"></i><div><b dir="ltr" style="text-align:right">${pad(h)}:00–${pad((h + 1) % 24)}:00</b><span>${miss >= 50 ? (o.located ? `${miss.toLocaleString()} בלי מיקום` : 'בלי מיקום') : 'על המפה'}</span></div><em>${o.total.toLocaleString()}</em></div>`;
+      });
+      $('gydSteps').textContent = total.toLocaleString();
+      $('gydNoLoc').textContent = noLoc.toLocaleString();
+      $('gydKm').textContent = ((filter === 'all' ? data.dist : data.km[+filter]) / 1000).toFixed(1);
+      $('gydHours').innerHTML = rows || '<div class="gyd-row"><div><span>אין עדיין צעדים ביום הזה</span></div></div>';
+      const spots = data.spots.map((c) => ({ ...c, show: filter === 'all' ? c.n : c.per[+filter], main: c.per.indexOf(Math.max(...c.per)) }))
+        .filter((c) => c.show >= 120).sort((a, b) => b.show - a.show).slice(0, 8);
+      $('gydPlaces').innerHTML = (spots.length ? '<div style="font-weight:900;font-size:.84rem;margin:2px 0 7px">איפה עשית הכי הרבה צעדים</div>' : '') + spots.slice(0, 3).map((c, i) =>
+        `<div class="gyd-row"><i style="background:${COLORS[filter === 'all' ? c.main : +filter]}"></i><div><input type="text" data-i="${i}" maxlength="20" placeholder="תן שם למקום" value="${nameAt(c).replace(/[<>"&]/g, '')}"></div><em>${c.show.toLocaleString()}</em></div>`).join('') + (spots.length ? '<div style="font-weight:900;font-size:.84rem;margin:10px 0 7px">לפי שעות</div>' : '');
+      $('gydPlaces').querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
+        const c = spots[+inp.dataset.i], name = inp.value.trim().replace(/[<>"&]/g, '');
+        const list = get(PL, []).filter((x) => window._gyHav(x, c) >= 100);
+        if (name) list.push({ la: c.la, lo: c.lo, name });
+        set(PL, list); paint();
+      }));
+      if (!map) { map = window._gyMakeMap($('gydMap')); map.fitMode = true; map.noEnds = true; }
+      map.segs = data.segs.filter((s) => inFilter(s.per));
+      map.spots = spots.map((c) => ({
+        la: c.la, lo: c.lo, r: Math.min(34, 13 + Math.sqrt(c.show) / 3), color: COLORS[filter === 'all' ? c.main : +filter],
+        label: (nameAt(c) || (c.show >= 1000 ? (c.show / 1000).toFixed(1) + 'K' : String(c.show))).replace(/[<>&]/g, '')
+      }));
+      if (map.segs.length || map.spots.length) map.fit(); else map.draw();
+    };
+
+    const load = async () => {
+      const id = ++loadId, date = isoBack(back);
+      $('gydDate').textContent = back === 0 ? 'היום' : (back === 1 ? 'אתמול' : fmtDateHe(date));
+      $('gydNext').disabled = back === 0; $('gydPrev').disabled = back >= 13;
+      let lines = [], hc = null;
+      try { lines = (await plug()?.daymapGet?.({ date }))?.lines || []; } catch (e) {}
+      try { const r = await plug()?.getStepsByHour?.({ date }); if (r?.available) hc = r.hours; } catch (e) {}
+      if (id !== loadId) return;
+      data = build(lines, hc); paint();
+    };
+    const paintState = (on) => {
+      $('gydToggle').textContent = on ? 'כבה' : 'הפעל';
+      $('gydToggle').classList.toggle('on', on);
+      $('gydToggle').setAttribute('aria-pressed', String(on));
+      $('gydState').textContent = on ? 'פעיל • נרשם לבד כשאתה הולך' : 'כבוי';
+    };
+    const start = async (ask) => {
+      const hcp = plug();
+      if (!hcp?.daymapStart) { if (ask) msg('הגרסה המותקנת לא כוללת מפת צעדים — צריך לבנות APK חדש עם כל הקבצים'); return false; }
+      const s = await hcp.daymapStatus();
+      if (!s.location || !s.activity) {
+        if (ask) { await hcp.daymapRequestPermissions(); msg('אשר מיקום ("מדויק") ופעילות גופנית, ואז לחץ שוב על הפעל'); }
+        return false;
+      }
+      if (!s.gps) { if (ask) msg('המיקום בטלפון כבוי — לחץ כאן להדלקה', () => hcp.walkOpenLocationSettings()); return false; }
+      const r = await hcp.daymapStart();
+      if (!r?.ok) { if (ask) msg('לא הצלחתי להפעיל. נסה שוב'); return false; }
+      msg('');
+      return true;
+    };
+    $('gydToggle').addEventListener('click', async () => {
+      if (get(ON, false)) {
+        set(ON, false); paintState(false); msg('');
+        try { await plug()?.daymapStop?.(); } catch (e) {}
+        return;
+      }
+      if (await start(true)) { set(ON, true); paintState(true); }
+    });
+    $('gydPrev').addEventListener('click', () => { back = Math.min(13, back + 1); load(); });
+    $('gydNext').addEventListener('click', () => { back = Math.max(0, back - 1); load(); });
+    $('gydChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      filter = b.dataset.p;
+      $('gydChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      paint();
+    });
+    $('gydAlways').addEventListener('click', () => { plug()?.openAppSettings?.(); });
+    document.querySelector('.tab-btn[data-tab="daymap"]')?.addEventListener('click', () => setTimeout(load, 40));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (get(ON, false)) start(false);
+      if ($('panel-daymap').classList.contains('active')) load();
+    });
+    paintState(get(ON, false));
+    if (get(ON, false)) setTimeout(() => start(false), 1500);
+  })();
+  </script>
 </body>
 </html>

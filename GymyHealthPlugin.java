@@ -1085,6 +1085,247 @@ public class GymyHealthPlugin extends Plugin {
         });
     }
 
+    // ---------- Passive step map ----------
+    private boolean hasActivityPermission() {
+        return Build.VERSION.SDK_INT < 29 || getContext().checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    @PluginMethod
+    public void daymapStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        boolean gps = false;
+        try {
+            android.location.LocationManager lm = (android.location.LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+            gps = lm != null && lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER);
+        } catch (Exception ignored) {}
+        ret.put("location", hasFineLocation());
+        ret.put("activity", hasActivityPermission());
+        ret.put("gps", gps);
+        ret.put("running", GymyDayService.running);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void daymapRequestPermissions(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 23 && getActivity() != null) {
+            java.util.List<String> need = new ArrayList<>();
+            if (!hasFineLocation()) {
+                need.add(android.Manifest.permission.ACCESS_FINE_LOCATION);
+                need.add(android.Manifest.permission.ACCESS_COARSE_LOCATION);
+            }
+            if (!hasActivityPermission()) need.add(android.Manifest.permission.ACTIVITY_RECOGNITION);
+            if (!need.isEmpty()) getActivity().requestPermissions(need.toArray(new String[0]), 7313);
+        }
+        call.resolve();
+    }
+
+    private void sendDaymap(PluginCall call, String action, boolean foreground) {
+        JSObject ret = new JSObject();
+        try {
+            Intent it = new Intent(getContext(), GymyDayService.class);
+            it.setAction(action);
+            if (foreground && Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(it);
+            else getContext().startService(it);
+            ret.put("ok", true);
+        } catch (Exception e) {
+            ret.put("ok", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void daymapStart(PluginCall call) {
+        if (!hasFineLocation() || !hasActivityPermission()) {
+            JSObject ret = new JSObject();
+            ret.put("ok", false);
+            ret.put("error", "no_permission");
+            call.resolve(ret);
+            return;
+        }
+        sendDaymap(call, GymyDayService.ACTION_START, true);
+    }
+
+    @PluginMethod
+    public void daymapStop(PluginCall call) { sendDaymap(call, GymyDayService.ACTION_STOP, false); }
+
+    @PluginMethod
+    public void daymapGet(PluginCall call) {
+        String date = call.getString("date", "");
+        JSArray arr = new JSArray();
+        if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            File f = GymyDayService.dayFile(getContext(), date);
+            if (f.exists()) {
+                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+                    String line;
+                    while ((line = r.readLine()) != null) arr.put(line);
+                } catch (Exception ignored) {}
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("lines", arr);
+        call.resolve(ret);
+    }
+
+    /** Health Connect steps of one day per hour (phone + watch: the larger source per hour, never summed). */
+    @PluginMethod
+    public void getStepsByHour(PluginCall call) {
+        try {
+            if (HealthConnectClient.getSdkStatus(getContext()) != HealthConnectClient.SDK_AVAILABLE) {
+                call.resolve(new JSObject().put("available", false));
+                return;
+            }
+            ZoneId zone = ZoneId.systemDefault();
+            LocalDate date = LocalDate.parse(call.getString("date", LocalDate.now(zone).toString()));
+            final long dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli();
+            final long dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+            ReadRecordsRequest<StepsRecord> req = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(StepsRecord.class),
+                TimeRangeFilter.between(Instant.ofEpochMilli(dayStart), Instant.ofEpochMilli(dayEnd)),
+                Collections.emptySet(), true, 5000, null);
+            HealthConnectClient.getOrCreate(getContext()).readRecords(req, new Continuation<ReadRecordsResponse<StepsRecord>>() {
+                @Override
+                public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                @Override
+                public void resumeWith(Object result) {
+                    if (result instanceof kotlin.Result.Failure) {
+                        call.resolve(new JSObject().put("available", false));
+                        return;
+                    }
+                    ReadRecordsResponse<StepsRecord> resp = (ReadRecordsResponse<StepsRecord>) result;
+                    Map<String, double[]> byOrigin = new HashMap<>();
+                    if (resp != null && resp.getRecords() != null) {
+                        for (StepsRecord r : resp.getRecords()) {
+                            String pkg = r.getMetadata() != null && r.getMetadata().getDataOrigin() != null
+                                ? r.getMetadata().getDataOrigin().getPackageName() : "";
+                            double[] h = byOrigin.get(pkg);
+                            if (h == null) { h = new double[24]; byOrigin.put(pkg, h); }
+                            long a = r.getStartTime().toEpochMilli();
+                            long b = Math.max(a + 1, r.getEndTime().toEpochMilli());
+                            for (int i = 0; i < 24; i++) {
+                                long ov = Math.min(b, dayStart + (i + 1) * 3600000L) - Math.max(a, dayStart + i * 3600000L);
+                                if (ov > 0) h[i] += (double) r.getCount() * ov / (b - a);
+                            }
+                        }
+                    }
+                    JSArray hours = new JSArray();
+                    for (int i = 0; i < 24; i++) {
+                        double best = 0;
+                        for (double[] h : byOrigin.values()) best = Math.max(best, h[i]);
+                        hours.put(Math.round(best));
+                    }
+                    JSObject ret = new JSObject();
+                    ret.put("available", true);
+                    ret.put("hours", hours);
+                    call.resolve(ret);
+                }
+            });
+        } catch (Exception e) {
+            call.resolve(new JSObject().put("available", false));
+        }
+    }
+
+    // ---------- Outdoor walk (GPS route) ----------
+    private boolean hasFineLocation() {
+        return Build.VERSION.SDK_INT < 23 || getContext().checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    @PluginMethod
+    public void walkStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        boolean gps = false;
+        try {
+            android.location.LocationManager lm = (android.location.LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+            gps = lm != null && lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER);
+        } catch (Exception ignored) {}
+        ret.put("granted", hasFineLocation());
+        ret.put("gps", gps);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void walkRequestPermission(PluginCall call) {
+        if (!hasFineLocation() && Build.VERSION.SDK_INT >= 23 && getActivity() != null) {
+            getActivity().requestPermissions(new String[]{
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION}, 7312);
+        }
+        JSObject ret = new JSObject();
+        ret.put("granted", hasFineLocation());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void walkOpenLocationSettings(PluginCall call) {
+        try {
+            Intent it = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(it);
+        } catch (Exception ignored) {}
+        call.resolve();
+    }
+
+    private void sendWalk(PluginCall call, String action, boolean reset, boolean foreground) {
+        JSObject ret = new JSObject();
+        try {
+            Intent it = new Intent(getContext(), GymyWalkService.class);
+            it.setAction(action);
+            it.putExtra("reset", reset);
+            if (foreground && Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(it);
+            else getContext().startService(it);
+            ret.put("ok", true);
+        } catch (Exception e) {
+            ret.put("ok", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void walkStart(PluginCall call) {
+        if (!hasFineLocation()) {
+            JSObject ret = new JSObject();
+            ret.put("ok", false);
+            ret.put("error", "no_permission");
+            call.resolve(ret);
+            return;
+        }
+        Boolean reset = call.getBoolean("reset", false);
+        sendWalk(call, GymyWalkService.ACTION_START, reset != null && reset, true);
+    }
+
+    @PluginMethod
+    public void walkPause(PluginCall call) { sendWalk(call, GymyWalkService.ACTION_PAUSE, false, false); }
+
+    @PluginMethod
+    public void walkResume(PluginCall call) { sendWalk(call, GymyWalkService.ACTION_RESUME, false, true); }
+
+    @PluginMethod
+    public void walkStop(PluginCall call) { sendWalk(call, GymyWalkService.ACTION_STOP, false, false); }
+
+    @PluginMethod
+    public void walkGetTrack(PluginCall call) {
+        int from = call.getInt("from", 0);
+        JSArray arr = new JSArray();
+        int total = 0;
+        File f = new File(getContext().getFilesDir(), GymyWalkService.TRACK_FILE);
+        if (f.exists()) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    if (total >= from) arr.put(line);
+                    total++;
+                }
+            } catch (Exception ignored) {}
+        }
+        JSObject ret = new JSObject();
+        ret.put("lines", arr);
+        ret.put("total", total);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void startHrService(PluginCall call) {
         try {
