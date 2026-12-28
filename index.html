@@ -7818,26 +7818,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       <button type="button" class="tab-btn" data-tab="metrics" role="tab"><span>📏</span><span>מדדים</span></button>
       <button type="button" class="tab-btn" data-tab="weekly" role="tab"><span>📊</span><span>שבועי</span></button>
       <button type="button" class="tab-btn" data-tab="charts" role="tab"><span>📈</span><span>גרפים</span></button>
-      <button type="button" class="tab-btn" data-tab="daymap" role="tab"><span>🗺️</span><span>מפה</span></button>
     </nav>
-
-    <!-- STEP MAP PANEL -->
-    <section class="panel" id="panel-daymap">
-      <div class="gyd">
-        <div class="gyd-head">
-          <div><b>👣 איפה הלכתי</b><span id="gydState">כבוי</span></div>
-          <button type="button" class="gyd-toggle" id="gydToggle" aria-pressed="false">הפעל</button>
-        </div>
-        <div class="gyd-msg" id="gydMsg"></div>
-        <div class="gyd-nav"><button type="button" id="gydPrev">‹ יום קודם</button><b id="gydDate">היום</b><button type="button" id="gydNext">יום הבא ›</button></div>
-        <div class="gyd-chips" id="gydChips"><button type="button" data-p="all" class="on">כל היום</button><button type="button" data-p="0">בוקר</button><button type="button" data-p="1">צהריים</button><button type="button" data-p="2">ערב</button></div>
-        <div class="gyw-map" id="gydMap"></div>
-        <div class="gyd-sum"><div><b id="gydSteps">0</b><span>צעדים</span></div><div><b id="gydKm">0.0</b><span>ק״מ על המפה</span></div><div><b id="gydNoLoc">0</b><span>צעדים בלי מיקום</span></div></div>
-        <div id="gydPlaces"></div>
-        <div id="gydHours"></div>
-        <button type="button" class="gyd-link" id="gydAlways">המפה נעצרת מעצמה? פתח הגדרות ← הרשאות ← מיקום ← "כל הזמן"</button>
-      </div>
-    </section>
 
     <!-- MEALS PANEL -->
     <section class="panel active" id="panel-meals">
@@ -31289,18 +31270,59 @@ setInterval(() => {
     /* ---------- tiny tile map (OpenStreetMap, no key, no library) ---------- */
     const px = (lo) => (lo + 180) / 360;
     const py = (la) => { const s = Math.sin(la * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+    /* vector basemap (OpenFreeMap, no key). If it cannot load, the raster map stays. */
+    let glPromise = null;
+    const loadGL = () => glPromise || (glPromise = new Promise((res) => {
+      if (window.maplibregl) return res(window.maplibregl);
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+      const js = document.createElement('script'); js.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+      js.onload = () => {
+        try { const p = window.maplibregl.setRTLTextPlugin('https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', true); p?.catch?.(() => {}); } catch (e) {}
+        res(window.maplibregl || null);
+      };
+      js.onerror = () => { glPromise = null; res(null); };
+      document.head.appendChild(js);
+    }));
+    let stylePromise = null;
+    const googleLike = (st) => {
+      (st.layers || []).forEach((l) => {
+        const id = String(l.id), p = l.paint || (l.paint = {});
+        if (l.type === 'background') p['background-color'] = '#f2f0eb';
+        else if (l.type === 'fill' && /water/.test(id)) p['fill-color'] = '#9fd6ee';
+        else if (l.type === 'fill' && /park|wood|grass|forest/.test(id)) p['fill-color'] = '#cdebd3';
+        else if (l.type === 'line' && /^(highway|road|bridge|tunnel)/.test(id) && !/path|rail|track|steps|oneway/.test(id)) {
+          const big = /motorway|trunk/.test(id);
+          p['line-color'] = /casing/.test(id) ? (big ? '#8ea0bd' : '#d5d8de') : (big ? '#b4c2d8' : '#ffffff');
+        }
+        if (l.type === 'symbol' && l.layout?.['text-field'] && JSON.stringify(l.layout['text-field']).includes('name')) {
+          l.layout['text-field'] = ['coalesce', ['get', 'name:he'], ['get', 'name']];
+        }
+      });
+      return st;
+    };
+    const loadStyle = () => stylePromise || (stylePromise = fetch('https://tiles.openfreemap.org/styles/bright')
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then(googleLike)
+      .catch(() => { stylePromise = null; return null; }));
+
     const makeMap = (el) => {
       const tiles = document.createElement('div'); tiles.className = 'gyw-tiles';
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'gyw-svg');
       const ctr = document.createElement('div'); ctr.className = 'gyw-zoom';
       ctr.innerHTML = '<button type="button" data-z="1">+</button><button type="button" data-z="-1">−</button><button type="button" data-z="0" title="מרכז">◎</button>';
       const attr = document.createElement('div'); attr.className = 'gyw-attr'; attr.textContent = '© OpenStreetMap';
-      el.prepend(tiles, svg); el.append(ctr, attr);
+      const glDiv = document.createElement('div'); glDiv.style.cssText = 'position:absolute;inset:0;';
+      el.prepend(glDiv, tiles, svg); el.append(ctr, attr);
+      let glMap = null, glReady = false, glW = 0, glH = 0, dead = false;
       const cache = new Map();
       const m = { x: px(34.85), y: py(31.9), z: 8, segs: [], follow: true, fitMode: false, me: null };
       m.draw = () => {
         const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
         const sc = 256 * 2 ** m.z, x0 = m.x * sc - w / 2, y0 = m.y * sc - h / 2, n = 2 ** m.z, used = new Set();
+        if (glReady) {
+          if (w !== glW || h !== glH) { glW = w; glH = h; glMap.resize(); }
+          glMap.jumpTo({ center: [m.x * 360 - 180, Math.atan(Math.sinh((0.5 - m.y) * 2 * Math.PI)) * 180 / Math.PI], zoom: m.z - 1 });
+        } else {
+          startGL();
         for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + w) / 256); tx++) {
           for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + h) / 256); ty++) {
             if (ty < 0 || ty >= n) continue;
@@ -31315,6 +31337,7 @@ setInterval(() => {
             }
             img.style.left = Math.round(tx * 256 - x0) + 'px'; img.style.top = Math.round(ty * 256 - y0) + 'px';
           }
+        }
         }
         cache.forEach((img, id) => { if (!used.has(id)) { img.remove(); cache.delete(id); } });
         const xy = (p) => (px(p.lo) * sc - x0).toFixed(1) + ',' + (py(p.la) * sc - y0).toFixed(1);
@@ -31334,6 +31357,20 @@ setInterval(() => {
         if (last) out += dot(last, m.fitMode ? '#f43f5e' : '#2563eb', 8);
         svg.innerHTML = out;
       };
+      let starting = false;
+      const startGL = async () => {
+        if (starting || glMap || dead) return;
+        starting = true;
+        const [lib, style] = await Promise.all([loadGL(), loadStyle()]);
+        starting = false;
+        if (!lib || !style || dead || glMap) return;
+        try {
+          glMap = new lib.Map({ container: glDiv, style: JSON.parse(JSON.stringify(style)), interactive: false, attributionControl: false, fadeDuration: 0,
+            center: [m.x * 360 - 180, Math.atan(Math.sinh((0.5 - m.y) * 2 * Math.PI)) * 180 / Math.PI], zoom: m.z - 1 });
+          glMap.once('load', () => { glReady = true; tiles.style.display = 'none'; attr.textContent = '© OpenStreetMap • OpenFreeMap'; m.draw(); });
+        } catch (e) { glMap = null; dead = true; }
+      };
+      m.destroy = () => { dead = true; glReady = false; try { glMap?.remove(); } catch (e) {} glMap = null; };
       m.fit = () => {
         const all = m.segs.flat().concat(m.spots || []); if (!all.length) return;
         const xs = all.map((p) => px(p.lo)), ys = all.map((p) => py(p.la));
@@ -31589,12 +31626,13 @@ setInterval(() => {
       });
       $('gyWalkSum').classList.add('open');
       $('gywsBody').scrollTop = 0;
+      sumMap?.destroy();
       sumMap = makeMap($('gywSumMap'));
       sumMap.fitMode = true;
       sumMap.segs = (rec.route || []).map(dec);
       setTimeout(() => sumMap.fit(), 60);
     };
-    const closeSummary = () => { $('gyWalkSum').classList.remove('open'); $('gywsBody').innerHTML = ''; };
+    const closeSummary = () => { sumMap?.destroy(); sumMap = null; $('gyWalkSum').classList.remove('open'); $('gywsBody').innerHTML = ''; };
     $('gywsClose').addEventListener('click', () => { closeSummary(); if (!sumRef && getJ(PEND)) toast('ההליכה נשמרה בצד — תוכל לשמור אותה מכפתור ההתחלה של הליכה'); });
 
     const save = () => {
@@ -31664,9 +31702,40 @@ setInterval(() => {
   })();
   </script>
 
+  <div id="gySteps" role="dialog" aria-label="הצעדים שלי">
+      <div class="gyd">
+        <div class="gyd-head">
+          <button type="button" class="gyd-ic" id="gydClose" aria-label="סגור">✕</button>
+          <div style="text-align:center;"><b>👣 הצעדים שלי</b><span id="gydState">כבוי</span></div>
+          <button type="button" class="gyd-ic" id="gydGear" aria-label="הגדרות">⚙️</button>
+        </div>
+        <div class="gyd-off" id="gydOff">מפת הצעדים כבויה, ולכן המסלול לא נרשם.<br><button type="button" id="gydToSettings">להפעלה בהגדרות</button></div>
+        <div class="gyd-msg" id="gydMsg"></div>
+        <div class="gyd-nav"><button type="button" id="gydPrev">‹ יום קודם</button><b id="gydDate">היום</b><button type="button" id="gydNext">יום הבא ›</button></div>
+        <div class="gyd-chips" id="gydChips"><button type="button" data-p="all" class="on">כל היום</button><button type="button" data-p="0">בוקר</button><button type="button" data-p="1">צהריים</button><button type="button" data-p="2">ערב</button></div>
+        <div class="gyw-map" id="gydMap"></div>
+        <div class="gyd-sum"><div><b id="gydSteps">0</b><span>צעדים</span></div><div><b id="gydKm">0.0</b><span>ק״מ על המפה</span></div><div><b id="gydNoLoc">0</b><span>צעדים בלי מיקום</span></div></div>
+        <div id="gydPlaces"></div>
+        <div id="gydHours"></div>
+        <button type="button" class="gyd-link" id="gydAlways">המפה נעצרת מעצמה? פתח הגדרות ← הרשאות ← מיקום ← "כל הזמן"</button>
+      </div>
+  </div>
+  <div id="gyAsk" role="dialog" aria-label="הפעלת מפת צעדים"><div><h3>👣 מפת צעדים</h3>
+    האפליקציה תסמן על מפה איפה הלכת לאורך היום. המיקום נשמר רק בטלפון שלך, ותופיע התראה קבועה קטנה. מפעילים פעם אחת, ואפשר לשנות בפרופיל.
+    <button type="button" class="gyd-go" id="gyAskYes">הפעל</button>
+    <button type="button" class="gyd-link" id="gyAskNo">לא עכשיו</button></div></div>
   <style id="gyDayStyles">
-    nav.tabs { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 2px !important; }
-    nav.tabs .tab-btn { padding-left: 0 !important; padding-right: 0 !important; min-width: 0; }
+    #gySteps { position: fixed; inset: 0; z-index: 10050; display: none; overflow-y: auto; background: #0b1220; }
+    #gySteps.open { display: block; }
+    html.is-native-android #gySteps { padding-top: max(env(safe-area-inset-top, 0px), 34px); padding-bottom: max(env(safe-area-inset-bottom, 0px), 52px); }
+    #gySteps .gyd { border-radius: 0; }
+    .gyd-ic { background: rgba(255,255,255,.07); border: 1px solid #334155; color: #e2e8f0; border-radius: 11px; width: 40px; height: 40px; font-size: 1.05rem; }
+    .gyd-off { display: none; margin: 10px 0 0; border: 1px solid rgba(45,212,191,.4); border-radius: 14px; padding: 12px; text-align: center; font-size: .82rem; font-weight: 800; }
+    .gyd-off button, .gyd-go { border: none; border-radius: 12px; padding: 11px 18px; font-weight: 900; font-size: .85rem; background: #14b8a6; color: #042f2e; margin-top: 8px; }
+    #gyAsk { position: fixed; inset: 0; z-index: 10065; display: none; align-items: center; justify-content: center; background: rgba(2,6,23,.72); padding: 22px; direction: rtl; }
+    #gyAsk > div { background: #0f172a; color: #f8fafc; border: 1px solid rgba(45,212,191,.4); border-radius: 20px; padding: 20px; max-width: 340px; text-align: center; font-weight: 700; font-size: .86rem; line-height: 1.6; }
+    #gyAsk h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    #gyAsk button { display: block; width: 100%; font-family: inherit; }
     .gyd { background: #0b1220; color: #f8fafc; border-radius: 20px; padding: 12px; direction: rtl; }
     .gyd button { font-family: inherit; }
     .gyd-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -31704,7 +31773,7 @@ setInterval(() => {
     const pad = (n) => String(n).padStart(2, '0');
     const isoBack = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
     let back = 0, filter = 'all', map = null, data = null, loadId = 0;
-    const msg = (t, act) => { const el = $('gydMsg'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; el.onclick = act || null; };
+    const msg = (t, act) => { const el = $('gydMsg'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; el.onclick = act || null; const n = $('gydProfMsg'); if (n) n.textContent = t || ''; };
 
     const build = (lines, hc) => {
       const locs = [], steps = [];
@@ -31793,34 +31862,96 @@ setInterval(() => {
       if (id !== loadId) return;
       data = build(lines, hc); paint();
     };
-    const paintState = (on) => {
-      $('gydToggle').textContent = on ? 'כבה' : 'הפעל';
-      $('gydToggle').classList.toggle('on', on);
-      $('gydToggle').setAttribute('aria-pressed', String(on));
+    const paintState = () => {
+      const on = get(ON, false);
       $('gydState').textContent = on ? 'פעיל • נרשם לבד כשאתה הולך' : 'כבוי';
+      $('gydOff').style.display = on ? 'none' : 'block';
+      const b = $('gydProfBtn');
+      if (b) { b.textContent = on ? 'פעיל ✓ (לחץ לכיבוי)' : 'הפעל'; b.style.background = on ? '#e2e8f0' : '#14b8a6'; }
     };
+    let waiting = 0;
     const start = async (ask) => {
       const hcp = plug();
-      if (!hcp?.daymapStart) { if (ask) msg('הגרסה המותקנת לא כוללת מפת צעדים — צריך לבנות APK חדש עם כל הקבצים'); return false; }
+      if (!hcp?.daymapStart) { if (ask) msg('הגרסה המותקנת לא כוללת מפת צעדים — צריך לבנות APK חדש'); return false; }
       const s = await hcp.daymapStatus();
       if (!s.location || !s.activity) {
-        if (ask) { await hcp.daymapRequestPermissions(); msg('אשר מיקום ("מדויק") ופעילות גופנית, ואז לחץ שוב על הפעל'); }
+        if (ask) {
+          await hcp.daymapRequestPermissions();
+          msg('אשר מיקום ("מדויק") ופעילות גופנית');
+          // once the system dialogs are approved, start by itself
+          clearInterval(waiting);
+          let n = 0;
+          waiting = setInterval(async () => {
+            const now = await hcp.daymapStatus();
+            if (now.location && now.activity) { clearInterval(waiting); if (await start(true)) { set(ON, true); paintState(); window._gyCoachWeather?.(); } }
+            else if (++n > 90) clearInterval(waiting);
+          }, 1000);
+        }
         return false;
       }
-      if (!s.gps) { if (ask) msg('המיקום בטלפון כבוי — לחץ כאן להדלקה', () => hcp.walkOpenLocationSettings()); return false; }
+      if (!s.gps) { if (ask) msg('המיקום בטלפון כבוי — לחץ כאן להדלקה, ואז הפעל שוב', () => hcp.walkOpenLocationSettings()); return false; }
       const r = await hcp.daymapStart();
       if (!r?.ok) { if (ask) msg('לא הצלחתי להפעיל. נסה שוב'); return false; }
       msg('');
       return true;
     };
-    $('gydToggle').addEventListener('click', async () => {
-      if (get(ON, false)) {
-        set(ON, false); paintState(false); msg('');
-        try { await plug()?.daymapStop?.(); } catch (e) {}
-        return;
-      }
-      if (await start(true)) { set(ON, true); paintState(true); }
-    });
+    const enable = async () => { if (await start(true)) { set(ON, true); paintState(); window._gyCoachWeather?.(); } };
+    const disable = async () => { clearInterval(waiting); set(ON, false); paintState(); msg(''); try { await plug()?.daymapStop?.(); } catch (e) {} };
+
+    /* current position: only if location was already allowed, so nothing pops up by surprise */
+    window._gyGetPos = async () => {
+      let ok = false;
+      try { ok = (await plug()?.walkStatus?.())?.granted; } catch (e) {}
+      if (!ok || !navigator.geolocation) return get('gymy_last_pos', null);
+      return new Promise((res) => navigator.geolocation.getCurrentPosition(
+        (g) => { const p = { la: g.coords.latitude, lo: g.coords.longitude }; set('gymy_last_pos', p); res(p); },
+        () => res(get('gymy_last_pos', null)), { timeout: 8000, maximumAge: 120000 }));
+    };
+    const centerOnMe = async () => {
+      if (!map || map.segs.length || map.spots?.length) return;
+      const p = await window._gyGetPos();
+      if (p && map && !map.segs.length && !map.spots?.length) { map.me = p; map.center(p); map.z = 16; map.draw(); }
+    };
+    const openScreen = () => {
+      $('gySteps').classList.add('open');
+      document.getElementById('fabSpeedDial')?.classList.add('hidden-by-modal');
+      paintState(); setTimeout(async () => { await load(); centerOnMe(); }, 60);
+    };
+    const closeScreen = () => { $('gySteps').classList.remove('open'); document.getElementById('fabSpeedDial')?.classList.remove('hidden-by-modal'); };
+    const openSettings = () => {
+      closeScreen();
+      document.getElementById('openProfileBtn')?.click();
+      setTimeout(() => $('gydProfRow')?.scrollIntoView({ block: 'center' }), 150);
+    };
+
+    // home button, next to the other quick actions
+    const quick = document.querySelector('.v73-quick-actions');
+    if (quick) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'v73-chip-btn'; b.id = 'gyStepsBtn'; b.textContent = '👣 הצעדים שלי';
+      quick.appendChild(b); b.addEventListener('click', openScreen);
+    }
+    // one-time switch inside the profile screen
+    const submit = document.getElementById('profSubmitBtn');
+    if (submit) {
+      const row = document.createElement('div');
+      row.className = 'profile-field'; row.id = 'gydProfRow';
+      row.innerHTML = '<label>👣 מפת צעדים (מסמנת איפה הלכת)</label><button type="button" id="gydProfBtn" style="width:100%;border:none;border-radius:12px;padding:12px;font-family:inherit;font-weight:900;color:#042f2e;"></button><div id="gydProfMsg" style="font-size:.74rem;font-weight:700;color:#b45309;margin-top:5px;text-align:center;"></div>';
+      submit.parentNode.insertBefore(row, submit);
+      $('gydProfBtn').addEventListener('click', () => (get(ON, false) ? disable() : enable()));
+    }
+    $('gydClose').addEventListener('click', closeScreen);
+    $('gydGear').addEventListener('click', openSettings);
+    $('gydToSettings').addEventListener('click', openSettings);
+    $('gyAskYes').addEventListener('click', () => { set('gymy_daymap_asked', true); $('gyAsk').style.display = 'none'; enable(); });
+    $('gyAskNo').addEventListener('click', () => { set('gymy_daymap_asked', true); $('gyAsk').style.display = 'none'; });
+    // first launch: ask once, after the welcome screens are closed
+    const askTimer = setInterval(() => {
+      if (get('gymy_daymap_asked', false) || get(ON, false) || !plug()?.daymapStart) { if (get('gymy_daymap_asked', false) || get(ON, false)) clearInterval(askTimer); return; }
+      if (document.querySelector('#disclaimerOverlay.open, #profileOverlay.open, #permModalBg.open')) return;
+      clearInterval(askTimer); $('gyAsk').style.display = 'flex';
+    }, 4000);
+
     $('gydPrev').addEventListener('click', () => { back = Math.min(13, back + 1); load(); });
     $('gydNext').addEventListener('click', () => { back = Math.max(0, back - 1); load(); });
     $('gydChips').addEventListener('click', (e) => {
@@ -31830,14 +31961,212 @@ setInterval(() => {
       paint();
     });
     $('gydAlways').addEventListener('click', () => { plug()?.openAppSettings?.(); });
-    document.querySelector('.tab-btn[data-tab="daymap"]')?.addEventListener('click', () => setTimeout(load, 40));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
       if (get(ON, false)) start(false);
-      if ($('panel-daymap').classList.contains('active')) load();
+      if ($('gySteps').classList.contains('open')) load();
     });
-    paintState(get(ON, false));
+    paintState();
     if (get(ON, false)) setTimeout(() => start(false), 1500);
+  })();
+  </script>
+  <style id="gyCoachStyles">
+    #v73AiBanner, #v73CoachPinCard { display: none !important; }
+    .gyco { border: 1px solid rgba(45,212,191,.38); border-radius: 20px; padding: 14px 16px; margin: 0 0 12px; direction: rtl; text-align: right;
+      background: linear-gradient(160deg,#0c1d30,#171436); color: #f1f5f9; }
+    .gyco-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .gyco-h b { font-size: 1.22rem; font-weight: 900; color: #2dd4bf; }
+    .gyco-h span { font-size: .98rem; font-weight: 800; background: rgba(255,255,255,.08); border-radius: 99px; padding: 4px 11px; white-space: nowrap; }
+    .gyco p { margin: 0; font-size: .88rem; font-weight: 600; line-height: 1.6; white-space: pre-line; }
+    .gyco-n { margin-top: 9px; font-size: .72rem; font-weight: 800; color: #94a3b8; }
+    .gyco-f { margin-top: 6px; font-size: .68rem; font-weight: 800; color: #a78bfa; }
+    #gyStepsBtn { grid-column: 1 / -1; justify-content: center; }
+  </style>
+  <script>
+  /* === One smart coach card (greeting + weather + insight) === */
+  (function initGyCoach() {
+    const CACHE = 'gymy_coach_cache_v1', WX = 'gymy_weather_v1';
+    const PROXY = 'https://gymy-ai.jwbianchini.workers.dev';
+    const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const pin = document.getElementById('v73CoachPinCard');
+    const anchor = document.getElementById('v73AiBanner') || pin;
+    if (!anchor) return;
+    const card = document.createElement('div');
+    card.className = 'gyco'; card.id = 'gyCoach';
+    card.innerHTML = '<div class="gyco-h"><b id="gycoHi"></b><span id="gycoWx" style="display:none"></span></div><p id="gycoText"></p><div class="gyco-n" id="gycoNums"></div><div class="gyco-f" id="gycoTag"></div>';
+    anchor.parentNode.insertBefore(card, anchor);
+    const $ = (id) => document.getElementById(id);
+    const iso = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const RATE = ['', 'קשה מאוד', 'לא משהו', 'ככה ככה', 'טוב', 'מעולה'];
+    const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+    const part = (h) => h >= 5 && h < 12 ? 'בוקר' : h >= 12 && h < 17 ? 'צהריים' : h >= 17 && h < 22 ? 'ערב' : 'לילה';
+    const greet = { 'בוקר': 'בוקר טוב', 'צהריים': 'צהריים טובים', 'ערב': 'ערב טוב', 'לילה': 'לילה טוב' };
+
+    const planFor = (date) => {
+      try {
+        const d = new Date(date + 'T12:00:00'), wd = d.getDay(), sun = new Date(d);
+        sun.setDate(d.getDate() - wd);
+        const s = `${sun.getFullYear()}-${String(sun.getMonth() + 1).padStart(2, '0')}-${String(sun.getDate()).padStart(2, '0')}`;
+        let wp = window._v84GetPlanForSunIso ? window._v84GetPlanForSunIso(s) : (get('gymy_week_plans_by_sun_v84') || {})[s];
+        wp = wp || get('gymy_week_plan_v78') || {};
+        return (wp[wd] || []).map((x) => ({ kind: x.kind, title: String(x.title || '').slice(0, 60) }));
+      } catch (e) { return []; }
+    };
+    const dayOf = (date) => (typeof days !== 'undefined' ? days.find((d) => d.date === date) : null);
+    const workoutsOf = (day) => {
+      const w = day?.workouts || {}, out = [];
+      [['strength', 'strength'], ['cardio1', 'cardio'], ['cardio2', 'cardio'], ['abs', 'abs']].forEach(([k, kind]) => {
+        const x = w[k];
+        if (!x || !(Number(x.calories) > 0)) return;
+        out.push({ kind, title: String(x.title || x.desc || x.details || '').replace(/\s*\([^)]*\)/g, '').trim().slice(0, 60) || (kind === 'strength' ? 'אימון כוח' : kind === 'abs' ? 'אימון בטן' : 'אירובי'), rating: RATE[Number(x.rating) || 0] || '' });
+      });
+      return out;
+    };
+    const statsOf = (day) => {
+      const prof = (typeof getUserProfile === 'function' ? getUserProfile() : null) || {};
+      let st = {};
+      try { st = day ? computeDayStats(day) : {}; } catch (e) {}
+      const wt = Number(day?.metrics?.weight) || Number(prof.weight) || 75;
+      let perKg = Number(prof.proteinPerKg) || 2;
+      try { perKg = getProteinPerKg(prof, prof.goal) || perKg; } catch (e) {}
+      const protGoal = Math.max(60, Math.round(Number(prof.proteinGoal) || wt * perKg));
+      let target = -500;
+      try { target = Number(getDayGoalSpec(day).target) || 0; } catch (e) {}
+      const bmr = Math.abs(Number(st.bmr) || 0) || Math.round(wt * 21);
+      const calGoal = Math.max(0, Math.round(bmr * 1.1 + (Number(st.netBurn) || 0) + target));
+      return { eaten: Math.round(Number(st.totalCals) || 0), protein: Math.round(Number(st.proteinTotal) || 0), protGoal, calGoal, goal: prof.goal || 'cut', name: prof.name || '' };
+    };
+
+    const facts = () => {
+      const now = new Date(), today = iso(0), day = dayOf(today), yest = dayOf(iso(1));
+      const s = statsOf(day), done = workoutsOf(day), plan = planFor(today);
+      const has = (kind) => done.filter((d) => d.kind === kind).length;
+      const used = { strength: has('strength'), cardio: has('cardio'), abs: has('abs') };
+      const pending = plan.filter((p) => { if (used[p.kind] > 0) { used[p.kind]--; return false; } return true; });
+      const week = [];
+      for (let i = 1; i <= 4; i++) {
+        const d = iso(-i);
+        week.push({ day: (i === 1 ? 'מחר, ' : '') + 'יום ' + DAYS[new Date(d + 'T12:00:00').getDay()], plan: planFor(d).map((p) => p.title) });
+      }
+      const recent = [1, 2, 3].map((i) => ({ daysAgo: i, workouts: workoutsOf(dayOf(iso(i))).map((w) => w.title + (w.rating ? ` (${w.rating})` : '')) }));
+      const y = statsOf(yest);
+      let custom = '';
+      try { if (localStorage.getItem('gymy_coach_pin_custom_v81')) custom = localStorage.getItem('gymy_coach_pin_v73') || ''; } catch (e) {}
+      return {
+        part: part(now.getHours()), name: s.name, goal: s.goal,
+        eaten: s.eaten, calGoal: s.calGoal, calLeft: s.calGoal - s.eaten, protein: s.protein, protGoal: s.protGoal, protLeft: Math.max(0, s.protGoal - s.protein),
+        meals: (day?.meals || []).length, done, pending: pending.map((p) => p.title), nextDays: week, recent,
+        yesterday: yest ? { eaten: y.eaten, protein: y.protein, protGoal: y.protGoal, workouts: workoutsOf(yest) } : null,
+        custom, today
+      };
+    };
+
+    /* immediate, app-computed message (also used offline) */
+    const localText = (f, withYest) => {
+      const out = [];
+      if (withYest && f.yesterday && (f.yesterday.eaten || f.yesterday.workouts.length)) {
+        const y = f.yesterday;
+        out.push(`אתמול: ${y.eaten.toLocaleString()} קלוריות, ${y.protein} ג׳ חלבון${y.workouts.length ? `, ${y.workouts.length} אימונים` : ''}.`);
+      }
+      if (f.done.length) { const d = f.done[f.done.length - 1]; out.push(`${d.title} מאחוריך${d.rating ? ` (סימנת: ${d.rating})` : ''}.`); }
+      if (f.pending.length && f.part !== 'לילה') out.push(`עוד לפניך היום: ${f.pending.join(', ')}.`);
+      if (f.protLeft > 5) out.push(`חסרים ${f.protLeft} ג׳ חלבון ליעד.`); else out.push('סגרת את יעד החלבון להיום.');
+      const t = f.nextDays[0]?.plan || [];
+      if ((f.part === 'ערב' || f.part === 'לילה') && t.length) out.push(`מחר: ${t.join(', ')}.`);
+      return out.join(' ');
+    };
+
+    const askAi = async (f, withYest) => {
+      const sys = 'אתה מאמן כושר ותזונה אישי, חכם מאוד ומדויק, שמדבר בעברית פשוטה וטבעית בגוף שני (זכר). כתוב הודעה אחת קצרה למסך הבית: 2 עד 4 משפטים, עד 55 מילים, בלי ברכה (כבר מופיעה), בלי כותרות, בלי אימוג׳י ובלי Markdown.' +
+        ' התמקד במה שהכי חשוב עכשיו לפי השעה ומה שכבר בוצע. חשוב כמו מאמן: חפיפת שרירים בין ימים עוקבים (למשל כתף קדמית בכתפיים ובחזה), התאוששות, דירוג האימון, והצעה להחלפת ימים רק אם יש לה הצדקה.' +
+        ' השתמש אך ורק במספרים ובאימונים שבנתונים; אל תמציא דבר. אם protLeft הוא 0 אל תמליץ להשלים חלבון. אימון שמופיע ב-done כבר בוצע. אל תמליץ לאכול ארוחה כבדה בלילה ואל תמליץ על גירעון קיצוני.' +
+        (withYest ? ' פתח בהתייחסות קצרה לאתמול.' : ' אל תחזור על אתמול.') + (f.custom ? ' שלב גם את הדגש שהמשתמש נעץ (custom).' : '');
+      const contents = [{ role: 'user', parts: [{ text: JSON.stringify(f) }] }];
+      for (const [model, level] of [['gemini-3.8-flash', 'low'], ['gemini-3.6-flash', 'low'], ['gemini-3.5-flash-lite', 'minimal']]) {
+        try {
+          const run = (async () => {
+            const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ model, stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.6, thinkingConfig: { thinkingLevel: level } } } }) });
+            if (!r.ok) throw new Error(String(r.status));
+            const raw = await r.text();
+            const pick = (j) => (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+            if (/^\s*data:/m.test(raw)) return raw.split('\n').filter((l) => l.startsWith('data:')).map((l) => { try { return pick(JSON.parse(l.slice(5))); } catch (e) { return ''; } }).join('');
+            const j = JSON.parse(raw);
+            return Array.isArray(j) ? j.map(pick).join('') : pick(j);
+          })();
+          const text = (await Promise.race([run, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 40000))])).replace(/[*#`]/g, '').trim();
+          if (text.length > 20) return text;
+        } catch (e) {}
+      }
+      return '';
+    };
+
+    let lastSig = '', timer = 0, busy = false, lastCall = 0;
+    const withYestFor = (f) => {
+      let first = get('gymy_coach_first_v1');
+      if (!first || first.date !== f.today) { first = { date: f.today, meals: f.meals, done: f.done.length }; set('gymy_coach_first_v1', first); }
+      return first.meals === f.meals && first.done === f.done.length && f.done.length === 0;
+    };
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return;
+      let f;
+      try { f = facts(); } catch (e) { return; }
+      const nameOk = f.name ? `, ${String(f.name).split(' ')[0]}` : '';
+      $('gycoHi').textContent = greet[f.part] + nameOk;
+      $('gycoNums').textContent = `חלבון ${f.protein}/${f.protGoal} ג׳ • קלוריות ${f.eaten.toLocaleString()}/${f.calGoal.toLocaleString()}`;
+      const withYest = withYestFor(f);
+      const sig = JSON.stringify([f.today, f.part, f.meals, f.eaten, f.protein, f.done, f.pending, f.nextDays[0], f.custom, f.goal]);
+      const c = get(CACHE);
+      if (sig !== lastSig) {
+        lastSig = sig;
+        clearTimeout(timer);
+        if (c && c.sig === sig) { $('gycoText').textContent = c.text; $('gycoTag').textContent = '✨ תובנת מאמן'; return; }
+        // the old advice disappears at once; the AI wording follows
+        $('gycoText').textContent = localText(f, withYest);
+        $('gycoTag').textContent = 'מעדכן תובנה...';
+        const run = async () => {
+          if (sig !== lastSig) return;
+          if (busy || Date.now() - lastCall < 15000) { timer = setTimeout(run, 3000); return; }
+          const count = get('gymy_coach_count_v1');
+          const n = count?.date === f.today ? count.n : 0;
+          if (n >= 25) { $('gycoTag').textContent = 'תובנה'; return; }
+          busy = true; lastCall = Date.now(); set('gymy_coach_count_v1', { date: f.today, n: n + 1 });
+          const text = await askAi(f, withYest);
+          busy = false;
+          if (sig !== lastSig) return;
+          if (text) { $('gycoText').textContent = text; set(CACHE, { sig, text }); $('gycoTag').textContent = '✨ תובנת מאמן'; }
+          else $('gycoTag').textContent = 'תובנה (ה-AI לא זמין כרגע)';
+        };
+        timer = setTimeout(run, 2500);
+      }
+    };
+
+    /* weather: Open-Meteo, free, no key. Only when location was already allowed. */
+    const wIcon = (c, day) => c === 0 ? (day ? '☀️' : '🌙') : c <= 2 ? (day ? '🌤️' : '🌙') : c === 3 ? '☁️' : c <= 48 ? '🌫️' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? '❄️' : c >= 95 ? '⛈️' : '🌧️';
+    const paintWx = () => {
+      const w = get(WX), el = $('gycoWx');
+      if (!w || Date.now() - w.at > 3 * 3600000) { el.style.display = 'none'; return; }
+      el.style.display = ''; el.textContent = `${wIcon(w.code, w.day)} ${w.temp}°`;
+    };
+    const weather = async () => {
+      paintWx();
+      const w = get(WX);
+      if (document.visibilityState !== 'visible' || (w && Date.now() - w.at < 20 * 60000)) return;
+      const pos = await window._gyGetPos?.();
+      if (!pos) return;
+      try {
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.la.toFixed(2)}&longitude=${pos.lo.toFixed(2)}&current=temperature_2m,weather_code,is_day`);
+        const c = (await r.json()).current;
+        set(WX, { at: Date.now(), temp: Math.round(c.temperature_2m), code: c.weather_code, day: c.is_day });
+        paintWx();
+      } catch (e) {}
+    };
+    setTimeout(() => { tick(); weather(); }, 900);
+    setInterval(tick, 1500);
+    setInterval(weather, 60000);
+    document.addEventListener('visibilitychange', () => { tick(); weather(); });
+    window._gyCoachWeather = () => { set(WX, null); weather(); };
   })();
   </script>
 </body>
