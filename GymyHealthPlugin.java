@@ -1277,6 +1277,12 @@ public class GymyHealthPlugin extends Plugin {
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(GymyWidget.imageFile(getContext()))) {
                 out.write(png);
             }
+            String big = call.getString("full", "");
+            if (!big.isEmpty()) {
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(GymyWidget.fullImageFile(getContext()))) {
+                    out.write(android.util.Base64.decode(big, android.util.Base64.DEFAULT));
+                }
+            }
             getContext().getSharedPreferences(GymyWidget.PREFS, Context.MODE_PRIVATE)
                 .edit().putString("date", call.getString("date", "")).apply();
             GymyWidget.refresh(getContext());
@@ -1829,7 +1835,9 @@ public class GymyHealthPlugin extends Plugin {
                 String dose = obj.optString("dose", "").trim();
                 String time = obj.optString("time", "").trim();
                 if (!name.isEmpty() && time.contains(":")) {
-                    GymyHrService.scheduleOneSuppAlarm(ctx, 8100 + i, name, dose, time, false);
+                    // already marked as taken today: next reminder is tomorrow
+                    boolean takenToday = obj.optString("takenDate", "").equals(new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()));
+                    GymyHrService.scheduleOneSuppAlarm(ctx, 8100 + i, name, dose, time, takenToday);
                     scheduled++;
                 }
             }
