@@ -676,7 +676,8 @@ public class GymyHrService extends Service {
             long sms = intent.getLongExtra(EXTRA_START_MS, 0L);
             if (sms > 0L) {
                 boolean sameWorkout = (sessStartMs > 0L && Math.abs(sessStartMs - sms) < 60000L);
-                if (!sameWorkout) {
+                // also restore it after an idle signal, or recording never resumes for this workout
+                if (!sameWorkout || workoutStartMs <= 0L) {
                     workoutStartMs = sms;
                 }
                 if ((forceResetSess && !(sameWorkout && sessCount > 0)) || (!sameWorkout && sessCount == 0)) {

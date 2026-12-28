@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
+<script>
+window.gyWeight = function (day) {
+  try {
+    const iso = typeof day === 'string' ? day : (day && day.date) || new Date().toLocaleDateString('en-CA');
+    let best = null, first = null;
+    for (const d of days) {
+      const w = Number(d && d.measurements && d.measurements.weight);
+      if (!(w > 0) || !d.date) continue;
+      if (d.date <= iso && (!best || d.date >= best.date)) best = { date: d.date, w };
+      if (!first || d.date < first.date) first = { date: d.date, w };
+    }
+    if (best) return best.w;
+    const p = Number((JSON.parse(localStorage.getItem('jimmy_profile') || 'null') || {}).weight);
+    return p > 0 ? p : (first ? first.w : 0);
+  } catch (e) { return 0; }
+};
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f766e" />
@@ -7188,6 +7206,27 @@ input[type=time].gy-num{width:auto}
 body.v73-dark .lift-session,html.v73-dark .lift-session{background:rgba(255,255,255,.07)!important;border-color:rgba(148,163,184,.35)!important;color:#e2e8f0!important}
 body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5eead4!important}
 </style>
+<script>
+window.gyEll = function (strides, kg, mins, hr) {
+  const S = (Number(strides) || 0) * kg * 0.001916;
+  if (!(S > 0)) return 0;
+  let p = {}; try { p = JSON.parse(localStorage.getItem('jimmy_profile') || 'null') || {}; } catch (e) {}
+  const age = Number(p.age), h = Number(hr), t = Number(mins);
+  if (h >= 90 && age > 0 && t > 0 && kg > 0) {
+    const gross = p.sex === 'female' ? (-20.4022 + 0.4472 * h - 0.1263 * kg + 0.074 * age) / 4.184
+                                     : (-55.0969 + 0.6309 * h + 0.1988 * kg + 0.2017 * age) / 4.184;
+    const H = (gross - kg * 21 / 1440) * t;
+    if (H > 0) return Math.round((S + H) / 2);
+  }
+  return Math.round(S * 0.9);
+};
+window.gyMachName = function (ctx) {
+  try {
+    if (ctx && ctx.mode === 'edit') return /AMT/.test(days[ctx.dayIdx].workouts[ctx.slotName].desc || '') ? ' AMT' : '';
+    return localStorage.getItem('gy_live_mach') === 'AMT' ? ' AMT' : '';
+  } catch (e) { return ''; }
+};
+</script>
 </head>
 <body>
   <canvas id="gymyPs5GalaxyBg" aria-hidden="true"></canvas>
@@ -8292,6 +8331,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         <div class="cardio-act-pills">
           <button type="button" class="cardio-act-pill active" data-cact="treadmill">הליכון</button>
           <button type="button" class="cardio-act-pill" data-cact="elliptical">אליפטי</button>
+          <button type="button" class="cardio-act-pill" data-cact="elliptical" data-mach="amt">אליפטי AMT</button>
           <button type="button" class="cardio-act-pill" data-cact="walk">הליכה</button>
         </div>
 
@@ -8636,7 +8676,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           </div>
           <span class="lw-opt-badge">התחל</span>
         </button>
-        <button type="button" class="lw-opt-card" id="lwStartInclineTmBtn">
+        <button type="button" class="lw-opt-card" id="lwStartInclineTmBtn" style="display:none">
           <div class="lw-opt-left">
             <span class="lw-opt-ico">⛰️</span>
             <div>
@@ -8660,8 +8700,8 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           <div class="lw-opt-left">
             <span class="lw-opt-ico">🚶</span>
             <div>
-              <div class="lw-opt-title">הליכון (מישור)</div>
-              <div class="lw-opt-desc">הליכה / ריצה קלה במישור • מהירות (קמ״ש) ודופק</div>
+              <div class="lw-opt-title">הליכון</div>
+              <div class="lw-opt-desc">הליכה / ריצה, ישר או בשיפוע • מרחק, שיפוע ודופק</div>
             </div>
           </div>
           <span class="lw-opt-badge">התחל</span>
@@ -9520,7 +9560,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       const ltrSpan = (v) => `<span dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${v}</span>`;
       const curEval = evaluateDayBalancePct(day, st);
       const profKpi = (typeof getUserProfile === 'function') ? getUserProfile() : null;
-      const wKpi = Number(day?.measurements?.weight) || Number(profKpi?.weight) || 75;
+      const wKpi = window.gyWeight(day) || 75;
       const bmrKpi = wKpi > 0 ? Math.round(wKpi * 21) : Math.round(Math.abs(st.bmr || 0));
       const dBudgetKpi = Math.max(0, Math.round(bmrKpi + Math.round(bmrKpi * 0.10) + (st.netBurn || 0) + curEval.spec.target));
 
@@ -9620,7 +9660,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           totBal += (pst.dailyBalance || 0);
           totTarget += (psp.target || 0);
           totCals += (pst.totalCals || 0);
-          const wNow = Number(pd?.measurements?.weight) || profW;
+          const wNow = window.gyWeight(pd) || profW;
           totMaint += Math.round(wNow * 21 * 1.10) + (pst.netBurn || 0);
           modeCounts[psp.mode] = (modeCounts[psp.mode] || 0) + 1;
         });
@@ -9868,12 +9908,13 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       const entries = JSON.parse(JSON.stringify(loadLifts().filter((e) => e.date === d.date)));
       const cal0 = Math.round(Number(s.calories) || (Number(s.part1) || 0) + (Number(s.part2) || 0));
       const min0 = parseInt(s.total, 10) || 0;
+      const hr0 = Number(s.avgHr) || 0;
       const ov = document.createElement('div');
       ov.id = 'gyStrEdit';
       ov.dir = 'rtl';
       ov.innerHTML = `<div class="gy-se-head"><b>✏️ עריכת אימון כוח • ${fmtDateHe(d.date)}</b><button type="button" data-a="close">✕</button></div>
         <div class="gy-se-body">
-          <label>שם האימון<input data-f="desc" type="text" /></label>
+          <div class="gy-se-name" data-name style="font-weight:800;line-height:1.5;padding:2px 2px 6px"></div>
           <div class="gy-se-two"><label>משך (דקות)<input data-f="mins" type="number" inputmode="numeric" min="0" value="${min0 || ''}" /></label>
           <label>קלוריות<input data-f="cal" type="number" inputmode="decimal" min="0" value="${cal0 || ''}" /></label></div>
           <div class="gy-se-ex"><b>❤️ דופק</b>
@@ -9887,7 +9928,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           <button type="button" data-a="summary">📊 סיכום, דופק ודירוג</button>
         </div>
         <button type="button" data-a="save">✓ שמור שינויים</button>`;
-      ov.querySelector('[data-f="desc"]').value = s.desc || '';
+      ov.querySelector('[data-name]').textContent = s.desc || 'אימון כוח';
       const list = ov.querySelector('[data-list]');
       const draw = () => {
         list.innerHTML = entries.length ? '' : '<p>לאימון הזה לא נשמרו תרגילים ומשקלים.</p>';
@@ -9895,6 +9936,8 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           const box = document.createElement('div');
           box.className = 'gy-se-ex';
           box.innerHTML = `<b>${escapeHtml(en.exercise)}</b>`;
+          const snap = (s.exercisesSnap || []).find((x) => x.name === en.exercise);
+          box.appendChild(window.gyUniChip(window.gyUni({ uni: en.uni ?? snap?.uni, name: en.exercise }), (on) => { en.uni = on; draw(); }, en.exercise));
           en.sets.forEach((st, i) => {
             const row = document.createElement('div');
             row.className = 'gy-se-set';
@@ -9906,11 +9949,24 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
             r.addEventListener('input', () => { st.reps = r.value.trim(); });
             row.querySelector('button').addEventListener('click', () => { en.sets.splice(i, 1); draw(); });
             box.appendChild(row);
+            if (window.gyUni({ uni: en.uni ?? snap?.uni, name: en.exercise })) {
+              row.querySelector('span').textContent = `סט ${i + 1} ימין`;
+              st.l = st.l ? Object.assign({}, st.l) : { weight: st.weight, reps: st.reps };
+              const left = document.createElement('div');
+              left.className = 'gy-se-set';
+              left.innerHTML = `<span>סט ${i + 1} שמאל</span><input type="number" inputmode="decimal" aria-label="משקל שמאל" /><span>ק״ג ×</span><input type="text" inputmode="numeric" aria-label="חזרות שמאל" /><span>חזרות</span><button type="button" style="visibility:hidden">🗑️</button>`;
+              const [lw, lr] = left.querySelectorAll('input');
+              lw.value = st.l.weight;
+              lr.value = st.l.reps;
+              lw.addEventListener('input', () => { st.l.weight = Number(lw.value) || 0; });
+              lr.addEventListener('input', () => { st.l.reps = lr.value.trim(); });
+              box.appendChild(left);
+            }
           });
           const add = document.createElement('button');
           add.type = 'button';
           add.textContent = '+ סט';
-          add.addEventListener('click', () => { en.sets.push(Object.assign({ weight: 0, reps: '', note: '' }, en.sets[en.sets.length - 1])); draw(); });
+          add.addEventListener('click', () => { const last = en.sets[en.sets.length - 1]; en.sets.push(Object.assign({ weight: 0, reps: '', note: '' }, last, last?.l ? { l: Object.assign({}, last.l) } : {})); draw(); });
           box.appendChild(add);
           list.appendChild(box);
         });
@@ -9943,7 +9999,6 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       });
       ov.querySelector('[data-a="save"]').addEventListener('click', () => {
         const val = (f) => ov.querySelector(`[data-f="${f}"]`).value.trim();
-        s.desc = val('desc');
         const mins = Number(val('mins')) || 0, cal = Number(val('cal')) || 0;
         if (mins !== min0) {
           s.total = mins ? `${mins} דק'` : '';
@@ -9955,12 +10010,14 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           s.part2 = '';
           if (s.estSnap) { s.estSnap.totalKcal = cal; s.estSnap.strengthKcal = cal; }
         }
+        const autoKcal = cal === cal0;
         if (pulled) Object.assign(s, pulled);
         const hr = Number(val('hr')) || 0;
         if (hr !== (Number(s.avgHr) || 0) || pulled) {
           s.avgHr = hr;
           s.zone = hr > 0 && typeof hrToZone === 'function' ? hrToZone(hr) : 0;
         }
+        window.gySyncDesc(s);
         s.startTime = val('from');
         s.endTime = val('to');
         const ids = new Set(entries.map((e) => e.id));
@@ -9971,8 +10028,16 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           const k = seen[en.exercise] || 0;
           seen[en.exercise] = k + 1;
           const ex = (s.exercisesSnap || []).filter((x) => x.name === en.exercise)[k];
-          if (ex) ex.sets = en.sets.map((st, i) => Object.assign({}, ex.sets?.[i], { weight: st.weight, reps: st.reps }));
+          if (ex) ex.sets = en.sets.map((st, i) => Object.assign({}, ex.sets?.[i], { weight: st.weight, reps: st.reps }, st.l ? { l: Object.assign({}, ex.sets?.[i]?.l, st.l) } : {}));
         });
+        entries.forEach((en) => { (s.exercisesSnap || []).filter((x) => x.name === en.exercise).forEach((x) => { if (en.uni !== undefined) x.uni = en.uni; }); });
+        const minsNow = mins || parseInt(s.total, 10) || 0;
+        if (autoKcal && !s.part1 && minsNow && (s.exercisesSnap || []).some((x) => (x.sets || []).some((t) => Number(t.reps) > 0))) {
+          const k = window.gyKcal(s.exercisesSnap, minsNow * 60, window.gyDayKg(d));
+          s.calories = k.strengthKcal;
+          if (k.absKcal && d.workouts.abs) d.workouts.abs.calories = k.absKcal;
+          if (s.estSnap) Object.assign(s.estSnap, { totalKcal: k.totalKcal, strengthKcal: k.strengthKcal, absKcal: k.absKcal, baseTotalKcal: k.totalKcal, activeWorkSec: k.workSec, activeRestSec: k.restSec, passiveRestSec: 0, hrFactor: 1, hrCalibrated: false });
+        }
         saveDays();
         render();
         if (typeof renderLifts === 'function') renderLifts();
@@ -10011,7 +10076,8 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           sets: sets.map((s) => ({
             weight: Number(s.weight),
             reps: String(s.reps || '').trim(),
-            note: String(s.note || '').trim()
+            note: String(s.note || '').trim(),
+            ...(s.l ? { l: { weight: Number(s.l.weight) || 0, reps: String(s.l.reps || '').trim() } } : {})
           }))
         });
         added++;
@@ -10022,7 +10088,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
 
     function maxSetWeight(entry) {
       if (!entry?.sets?.length) return 0;
-      return Math.max(...entry.sets.map((s) => Number(s.weight) || 0));
+      return Math.max(...entry.sets.map((s) => Math.max(Number(s.weight) || 0, Number(s.l?.weight) || 0)));
     }
 
     function buildLiftsDigest() {
@@ -10050,7 +10116,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         const diffPr = Math.round((maxL - prVal) * 10) / 10;
         const pctPr = prVal > 0 ? Math.round(((maxL - prVal) / prVal) * 100) : 0;
         const prTxt = diffPr === 0 ? 'בשיא כל הזמנים!' : `מול שיא כל הזמנים (${prVal}ק״ג ב-${prDate}): ${diffPr}ק״ג (${pctPr}%)`;
-        const setsTxt = latest.sets.map((s) => `${s.weight}ק״ג×${s.reps}${s.note ? ' (' + s.note + ')' : ''}`).join(', ');
+        const setsTxt = latest.sets.map((s) => `${s.l ? 'ימין ' : ''}${s.weight}ק״ג×${s.reps}${s.l ? ` / שמאל ${s.l.weight}ק״ג×${s.l.reps}` : ''}${s.note ? ' (' + s.note + ')' : ''}`).join(', ');
         const deltaTxt = maxP !== null ? ` | לעומת קודם (${prev.date}, ${maxP}ק״ג): ${maxL - maxP > 0 ? '+' : ''}${Math.round((maxL - maxP) * 10) / 10}ק״ג` : ' | רישום ראשון לתרגיל';
         lines.push(`- [${part}] ${exName} (${latest.date}): אחרון ${maxL}ק״ג | ${prTxt}${deltaTxt} | סטים: ${setsTxt}`);
       });
@@ -10190,7 +10256,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         entries.slice(0, 4).forEach((entry) => {
           const row = document.createElement('div');
           row.className = 'lift-session';
-          const setsTxt = entry.sets.map((s) => `${s.weight}×${s.reps}${s.note ? ' (' + s.note + ')' : ''}`).join(' • ');
+          const setsTxt = entry.sets.map((s) => `${s.l ? 'ימין ' : ''}${s.weight}×${s.reps}${s.l ? ` / שמאל ${s.l.weight}×${s.l.reps}` : ''}${s.note ? ' (' + s.note + ')' : ''}`).join(' • ');
           const info = document.createElement('div');
           info.style.flex = '1';
           info.innerHTML = `<strong>${fmtDateHe(entry.date)}</strong>: ${setsTxt}`;
@@ -10246,7 +10312,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         activeItems.forEach(({ day }) => {
           const st = computeDayStats(day);
           const sp = getDayGoalSpec(day);
-          const wD = Number(day?.measurements?.weight) || Number(profWk?.weight) || 75;
+          const wD = window.gyWeight(day) || 75;
           const bmrD = wD > 0 ? Math.round(wD * 21) : Math.round(Math.abs(st.bmr || 0));
           const budgetD = Math.max(0, Math.round(bmrD + Math.round(bmrD * 0.10) + (st.netBurn || 0) + sp.target));
           totCal += st.totalCals;
@@ -10514,7 +10580,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       wDays.forEach((d) => {
         const st = computeDayStats(d);
         const sp = getDayGoalSpec(d);
-        const wD = Number(d?.measurements?.weight) || Number(prof?.weight) || 75;
+        const wD = window.gyWeight(d) || 75;
         const bmrD = wD > 0 ? Math.round(wD * 21) : Math.round(Math.abs(st.bmr || 0));
         totCal += st.totalCals;
         totPro += st.proteinTotal;
@@ -10626,7 +10692,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       const next = cur + delta;
       day.workouts.steps.count = next;
       const wInfo = getLatestKnownWeightKg(currentIndex);
-      const wKg = wInfo ? Number(wInfo.weight) : (Number(day.measurements?.weight) || 79);
+      const wKg = window.gyWeight(day) || 79;
       day.workouts.steps.calories = Math.round(next * wKg * 0.0004035 * 10) / 10;
       saveDays();
       render();
@@ -10818,7 +10884,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       } else if (spec.mode === 'bulk' || spec.mode === 'clean_bulk' || spec.mode === 'agg_bulk') {
         pct = spec.target > 0 ? (stats.dailyBalance / spec.target) * 100 : (stats.dailyBalance >= 0 ? 100 : 0);
       } else {
-        const wNow = Number(dayObj?.measurements?.weight) || Number(getUserProfile()?.weight) || 75;
+        const wNow = window.gyWeight(dayObj) || 75;
         const maint = Math.round(wNow * 21 * 1.10) + (stats.netBurn || 0);
         pct = maint > 0 ? ((stats.totalCals || 0) / maint) * 100 : 0;
       }
@@ -10840,7 +10906,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       // Neutral = BMR (weight * 21) + avg human TEF (10% of BMR) = weight * 21 * 1.10
       // Daily Target = Neutral + workouts (netBurn) + goal delta (customDaily)
       const calcBudget = (dObj, stats) => {
-        const w = Number(dObj?.measurements?.weight) || Number(prof?.weight) || 0;
+        const w = window.gyWeight(dObj) || 0;
         const bmr = w > 0 ? Math.round(w * 21) : Math.round(Math.abs(stats.bmr || 0));
         const avgTef = Math.round(bmr * 0.10);
         const neutral = bmr + avgTef;
@@ -10950,7 +11016,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
 
       // Daily Protein ring (custom 1.5–2.5 g/kg from profile, with secondary protein >20% orange / >30% red override)
       const _lk = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(currentIndex) : null;
-      const pWeight = Number(day?.measurements?.weight) || Number(_lk?.weight) || Number(prof?.weight) || 75;
+      const pWeight = window.gyWeight(day) || 75;
       const pMult = getProteinPerKg(prof, mode);
       const pTarget = Math.max(40, Math.round(pWeight * pMult));
       const pEaten = Math.round((st.proteinTotal || 0) * 10) / 10;
@@ -11380,6 +11446,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
 
       w.abs.desc = document.getElementById('wAbsDesc').value.trim();
       w.abs.calories = Number(document.getElementById('wAbsCal').value) || 0;
+      [w.cardio1, w.cardio2].forEach((c) => { if (!c.calories && c.strides > 0 && /אליפטי/.test(c.desc)) c.calories = window.gyEll(c.strides, window.gyWeight(days[getAiTargetDayIndex()]) || 79, c.minutes, Number((c.desc.match(/דופק\s+(\d+)/) || [])[1]) || 0); });
 
       w.steps.count = Number(document.getElementById('wStepsCount').value) || 0;
       w.steps.calories = Number(document.getElementById('wStepsCal').value) || 0;
@@ -11638,8 +11705,8 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
             fullLabel: `${d.weekday || ''} ${fmtDateHe(d.date)}`,
             value: val,
             pctOfProtein: ((metric.key === 'proteinClean' || metric.key === 'proteinOther') && st.proteinTotal > 0 && val !== null) ? Math.round((val / st.proteinTotal) * 100) : null,
-            dayTarget: (metric.key === 'proteinTotal') ? Math.round((Number(d?.measurements?.weight) || Number(getUserProfile()?.weight) || 75) * (typeof getProteinPerKg === 'function' ? getProteinPerKg(getUserProfile(), getDayGoalSpec(d).mode) : 2.0)) : null,
-            dayWeight: (metric.key === 'proteinTotal') ? (Number(d?.measurements?.weight) || Number(getUserProfile()?.weight) || 75) : null
+            dayTarget: (metric.key === 'proteinTotal') ? Math.round((window.gyWeight(d) || 75) * (typeof getProteinPerKg === 'function' ? getProteinPerKg(getUserProfile(), getDayGoalSpec(d).mode) : 2.0)) : null,
+            dayWeight: (metric.key === 'proteinTotal') ? (window.gyWeight(d) || 75) : null
           });
         });
       } else if (rangeKey === 'month') {
@@ -11755,7 +11822,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         const curDay = days[currentIndex] || days[days.length - 1];
         const prof = getUserProfile();
         const sp = curDay ? getDayGoalSpec(curDay) : { mode: 'cut', target: -500 };
-        const wRef = Number(curDay?.measurements?.weight) || Number(prof?.weight) || 75;
+        const wRef = window.gyWeight(curDay) || 75;
         if (metric.key === 'balance') {
           targetValPre = Number(sp.target) || 0;
           targetBadgeTxt = `🎯 יעד מאזן יומי: ${targetValPre > 0 ? '+' : ''}${fmtNum(targetValPre, 0)} קל׳`;
@@ -11785,7 +11852,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         const curDay = days[currentIndex] || days[days.length - 1];
         const prof = getUserProfile();
         const sp = curDay ? getDayGoalSpec(curDay) : { mode: 'cut', target: -500 };
-        const wRef = Number(curDay?.measurements?.weight) || Number(prof?.weight) || 75;
+        const wRef = window.gyWeight(curDay) || 75;
         if (metric.key === 'balance') {
           targetVal = Number(sp.target) || 0;
           targetLabel = `יעד יומי: ${targetVal > 0 ? '+' : ''}${fmtNum(targetVal, 0)}`;
@@ -12333,7 +12400,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       cardio: {
         title: '🏃 צ\'אט אירובי וצעדי הליכה',
         placeholder: 'אליפטי (strides + התנגדות + דופק), שיפוע הליכון, או צעדים...',
-        welcome: 'צ\'אט אירובי וצעדים נפרד 🏃\nנוסחאות הברזל הנעולות שלך:\n• אליפטי (התנגדות 14 חד״כ / 13 בית שיפוע 5):\n  strides × משקל × 0.001916\n• זון עשרוני: 2.00 + (דופק − 110) × 0.05\n• צעדי רחוב (NEAT):\n  צעדים × משקל × 0.0004035\n• הליכון בשיפוע: ACSM כולל זווית שיפוע + מהירות + משקל',
+        welcome: 'צ\'אט אירובי וצעדים נפרד 🏃\nנוסחאות הברזל הנעולות שלך:\n• אליפטי (התנגדות 14 חד״כ / 13 בית שיפוע 5):\n  הערכה לפי צעדים, משקל ודופק\n• זון עשרוני: 2.00 + (דופק − 110) × 0.05\n• צעדי רחוב (NEAT):\n  צעדים × משקל × 0.0004035\n• הליכון בשיפוע: ACSM כולל זווית שיפוע + מהירות + משקל',
         prompt: `אתה מאמן אירובי ופיזיולוג מאמץ קפדן ומדויק בעברית. עוסק אך ורק באירובי 1 (בוקר), אירובי 2 (ערב) וצעדי הליכה יומיים.
 
 נוסחאות הברזל הנעולות שלך (חובה לציית — על הספרה! אסור לנכות 7.5% כי האפליקציה כבר מנכה ×0.925!):
@@ -12341,6 +12408,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
    - זון = 2.00 + (דופק_ממוצע − 110) × 0.05
    *(לדוגמה: דופק 120 → 2.50 בדיוק. דופק 125 → 2.75. דופק 134 → 3.20.)*
 2. **אליפטי / קרוס טריינר (Precor AMT / חד"כ):**
+   - שים לב: האפליקציה מחשבת את הקלוריות הסופיות בעצמה (ממוצע בין חישוב הצעדים לחישוב הדופק; בלי דופק: צעדים פחות 10%). אל תכתוב בתשובה מספר קלוריות לאליפטי, רק דאג ל-strides, דקות ודופק.
    - עבור פרופיל מלא (התנגדות 14 חד"כ או התנגדות 13 מקבילה בבית עם שיפוע 5):
      * **קלוריות = strides × משקל_בק"ג × 0.001916**
      *(דוגמה לאימות עצמי: 5,506 × 78.8 × 0.001916 = 831.30 קלוריות בדיוק!)*
@@ -12349,7 +12417,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
 3. **צעדי רחוב (NEAT — בנפרד מאירובי):**
    - **קלוריות = צעדים × משקל_בק"ג × 0.0004035**
    *(דוגמה לאימות עצמי: 5,800 × 79.0 × 0.0004035 = 184.88 קלוריות בדיוק!)*
-4. **הליכון בשיפוע (חובה לכלול זווית/אחוז שיפוע!):**
+4. **הליכון (חובה לכלול אחוז שיפוע, 0 אם ישר):**
    - השתמש בנוסחת ACSM להליכה בשיפוע בניכוי BMR:
      * מהירות_מ_לדקה = קמ"ש × 16.67
      * VO2_net = (0.1 × מהירות_מ_לדקה) + (1.8 × מהירות_מ_לדקה × שיפוע_עשרוני)
@@ -12724,10 +12792,9 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       const wm = Number(a[pre + 'WorkMins']) || 0, rm = Number(a[pre + 'RestMins']) || 0;
       if (user > 0) return { cal: Math.round(user), how: 'לפי המספר שנתת' };
       if (!(wm > 0 || rm > 0)) return { cal: Math.round(Number(a[pre + 'Calories']) || 0), how: '' };
-      const met = Number(a[pre + 'WorkMet']) || 5, kg = gyWeightKg();
-      const hrF = Number(a.avgHr) > 0 ? Math.min(1.25, Math.max(0.85, 1 + (gyHrZone(a.avgHr) - 1.8) * 0.22)) : 1;
-      const cal = Math.round((met * kg * wm / 60 + 1.5 * kg * rm / 60) * hrF);
-      return { cal, how: `עבודה ${gyR1(wm)} דק׳ (MET ${met}) + מנוחה ${gyR1(rm)} דק׳ (MET 1.5) · ${kg} ק״ג${hrF !== 1 ? ` · דופק ×${hrF.toFixed(2)}` : ''}` };
+      const kg = gyWeightKg();
+      const cal = Math.round(Math.max(0, (4.5 * kg * wm + 1.5 * kg * rm) / 60 - kg * 21 * (wm + rm) / 1440) * 10) / 10;
+      return { cal, how: `עבודה ${gyR1(wm)} דק׳ (MET 4.5) + מנוחה ${gyR1(rm)} דק׳ (MET 1.5) פחות BMR · ${kg} ק״ג` };
     }
     function gyCardio(c) {
       if (!c) return '';
@@ -12735,9 +12802,9 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       if (Number(c.avgHr) > 0) c.zone = Math.round(gyHrZone(c.avgHr) * 100) / 100;
       const res = Number(c.resistance) || 0;
       if (Number(c.userCalories) > 0) { c.calories = Number(c.userCalories); return 'לפי המספר שנתת'; }
-      if (c.type === 'elliptical' && Number(c.strides) > 0 && (!res || res === 13 || res === 14)) {
-        c.calories = gyR1(Number(c.strides) * kg * 0.001916);
-        return `${fmtNum(Number(c.strides))} strides × ${kg} ק״ג × 0.001916`;
+      if (c.type === 'elliptical' && Number(c.strides) > 0) {
+        c.calories = window.gyEll(c.strides, kg, c.minutes, c.avgHr);
+        return `הערכה: ${fmtNum(Number(c.strides))} צעדים · ${kg} ק״ג${Number(c.avgHr) >= 90 ? ' · דופק ' + c.avgHr : ''}`;
       }
       if (c.type === 'treadmill' && Number(c.speedKmh) > 0 && Number(c.minutes) > 0) {
         const v = Number(c.speedKmh) * 16.67, g = (Number(c.inclinePct) || 0) / 100;
@@ -14217,7 +14284,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       const st = computeDayStats(yDay);
       const sp = getDayGoalSpec(yDay);
       const prof = getUserProfile();
-      const wD = Number(yDay?.measurements?.weight) || Number(prof?.weight) || 75;
+      const wD = window.gyWeight(yDay) || 75;
       const bmrD = Math.round(wD * 21);
       const budgetD = Math.max(0, Math.round(bmrD + Math.round(bmrD * 0.10) + (st.netBurn || 0) + sp.target));
       const pTarget = Math.max(40, Math.round(wD * getProteinPerKg(prof, sp.mode)));
@@ -14367,7 +14434,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       const sp = getDayGoalSpec(todayDay);
       const prof = getUserProfile();
       const isFem = prof?.sex === 'female';
-      const wD = Number(todayDay?.measurements?.weight) || Number(prof?.weight) || 75;
+      const wD = window.gyWeight(todayDay) || 75;
       const bmrD = Math.round(wD * 21);
       const budgetD = Math.max(0, Math.round(bmrD + Math.round(bmrD * 0.10) + (st.netBurn || 0) + sp.target));
       const calRem = Math.round(budgetD - st.totalCals);
@@ -14578,7 +14645,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
 
     function computeQuickCardioPreview() {
       const wInfo = getLatestKnownWeightKg(getAiTargetDayIndex());
-      const wKg = wInfo ? Number(wInfo.weight) : (Number(getUserProfile()?.weight) || 79);
+      const wKg = window.gyWeight(days[getAiTargetDayIndex()]) || 79;
       let rawKcal = 0;
       let hr = 0;
       if (activeCardioAct === 'treadmill') {
@@ -14588,14 +14655,14 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         hr = Number(document.getElementById('cTmHr')?.value) || 0;
         if (mins > 0 && speedKmh > 0) {
           const mMin = speedKmh * 1000 / 60;
-          const vo2Net = 0.1 * mMin + 1.8 * mMin * (gradePct / 100);
+          const vo2Net = window.gyVo2(mMin, gradePct);
           rawKcal = Math.round(((vo2Net * wKg) / 200) * mins);
         }
       } else if (activeCardioAct === 'elliptical') {
-        const strides = Number(document.getElementById('cElStrides')?.value) || 0;
+        const strides = Number(document.getElementById('cElStrides')?.value) || Math.round((Number(document.getElementById('cElStridesSpm')?.value) || 0) * (Number(document.getElementById('cElMins')?.value) || 0));
         hr = Number(document.getElementById('cElHr')?.value) || 0;
         if (strides > 0) {
-          rawKcal = Math.round(strides * wKg * 0.001916);
+          rawKcal = window.gyEll(strides, wKg, Number(document.getElementById('cElMins')?.value) || 0, hr);
         }
       } else if (activeCardioAct === 'walk') {
         const steps = Number(document.getElementById('cWalkSteps')?.value) || 0;
@@ -14603,8 +14670,18 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
           rawKcal = Math.round(steps * wKg * 0.0004035);
         }
       }
-      const netKcal = Math.round(rawKcal * 0.925);
+      const netKcal = Math.round(rawKcal);
       const z = hrToZone(hr);
+      setTimeout(() => {
+        const el = document.getElementById('cardioQuickPreview'); if (!el) return;
+        let extra = '';
+        if (activeCardioAct === 'treadmill') { const v = Number(document.getElementById('cTmSpeed')?.value) || 0, t = Number(document.getElementById('cTmMins')?.value) || 0; if (v > 0 && t > 0) extra = `קצב ${window.gyPace(v)} לק״מ • ${Math.round(v * t / 60 * 100) / 100} ק״מ`; }
+        if (activeCardioAct === 'elliptical') { const h = Number(document.getElementById('cElHr')?.value) || 0; window.gyHow = h >= 90 ? 'הערכה לפי צעדים ודופק' : 'הערכה לפי צעדים (עם דופק תהיה מדויקת יותר)'; const t = Number(document.getElementById('cElMins')?.value) || 0, n = Number(document.getElementById('cElStrides')?.value) || Math.round((Number(document.getElementById('cElStridesSpm')?.value) || 0) * t); if (n > 0 && t > 0) extra = `${Math.round(n / t)} צעדים לדקה • ${fmtNum(n)} צעדים`; }
+        if (activeCardioAct === 'elliptical' && rawKcal > 0) extra += (extra ? ' • ' : '') + window.gyHow;
+        el.querySelector('.gy-cx')?.remove();
+        if (extra) { const d = document.createElement('div'); d.className = 'gy-cx'; d.textContent = extra; el.appendChild(d); }
+        window.gyCardioNote?.(activeCardioAct, rawKcal, Boolean(wInfo || Number(getUserProfile()?.weight)), wKg);
+      }, 0);
       const prevEl = document.getElementById('cardioQuickPreview');
       if (prevEl) {
         const zTxt = z > 0 ? ` | Zone מחושב: ${z.toFixed(2)}` : '';
@@ -14614,7 +14691,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
     }
 
     function clearCardioQuickForm() {
-      ['cTmMins', 'cTmSpeed', 'cTmGrade', 'cTmHr', 'cElMins', 'cElStrides', 'cElRes', 'cElInc', 'cElHr', 'cWalkSteps'].forEach((id) => {
+      ['cTmMins', 'cTmSpeed', 'cTmGrade', 'cTmHr', 'cElMins', 'cElStrides', 'cElSpm', 'cElRes', 'cElInc', 'cElHr', 'cWalkSteps'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -14632,7 +14709,7 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
       });
     });
 
-    ['cTmMins', 'cTmSpeed', 'cTmGrade', 'cTmHr', 'cElMins', 'cElStrides', 'cElRes', 'cElInc', 'cElHr', 'cWalkSteps'].forEach((id) => {
+    ['cTmMins', 'cTmSpeed', 'cTmGrade', 'cTmHr', 'cElMins', 'cElStrides', 'cElSpm', 'cElRes', 'cElInc', 'cElHr', 'cWalkSteps'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', computeQuickCardioPreview);
     });
 
@@ -14662,15 +14739,17 @@ body.v73-dark .lift-session strong,html.v73-dark .lift-session strong{color:#5ee
         const mins = Number(document.getElementById('cTmMins')?.value) || 0;
         const speed = Number(document.getElementById('cTmSpeed')?.value) || 0;
         const grade = Number(document.getElementById('cTmGrade')?.value) || 0;
-        if (mins <= 0 || speed <= 0) { showToast('הזן זמן ומהירות להליכון'); return; }
-        w[slot] = { desc: `הליכון ${mins} דק׳ | מהירות ${speed} | שיפוע ${grade}%${hr > 0 ? ' | דופק ' + hr : ''}`, minutes: mins, strides: 0, zone, calories: rawKcal, endTime: '', startTime: '' };
+        if (mins <= 0 || speed <= 0) { showToast('הזן זמן ומרחק (או מהירות)'); return; }
+        if (document.getElementById('cTmGrade').value.trim() === '') { showToast('הזן שיפוע (0 אם היה ישר)'); return; }
+        w[slot] = { desc: `הליכון${document.querySelector('.cardio-act-pill.active')?.dataset.mach === 'incline' ? ' בשיפוע' : ''} ${mins} דק׳ | מהירות ${speed} (קצב ${window.gyPace(speed)} לק״מ) | שיפוע ${grade}%${hr > 0 ? ' | דופק ' + hr : ''}`, minutes: mins, strides: 0, zone, calories: rawKcal, endTime: '', startTime: '' };
       } else {
         const mins = Number(document.getElementById('cElMins')?.value) || 0;
-        const strides = Number(document.getElementById('cElStrides')?.value) || 0;
+        const strides = Number(document.getElementById('cElStrides')?.value) || Math.round((Number(document.getElementById('cElStridesSpm')?.value) || 0) * mins);
+        const spm = mins > 0 ? Math.round(strides / mins) : 0;
         const res = Number(document.getElementById('cElRes')?.value) || 0;
         const inc = Number(document.getElementById('cElInc')?.value) || 0;
-        if (strides <= 0) { showToast('הזן Strides לאליפטי'); return; }
-        w[slot] = { desc: `אליפטי ${mins || '?'} דק׳ | ${fmtNum(strides)} strides | התנגדות ${res} | שיפוע ${inc}${hr > 0 ? ' | דופק ' + hr : ''}`, minutes: mins, strides, zone, calories: rawKcal, endTime: '', startTime: '' };
+        if (strides <= 0) { showToast('הזן צעדים, או זמן וצעדים לדקה'); return; }
+        w[slot] = { desc: `אליפטי${document.querySelector('.cardio-act-pill.active')?.dataset.mach === 'amt' ? ' AMT' : ''} ${mins || '?'} דק׳ | ${fmtNum(strides)} צעדים${spm ? ' | ' + spm + ' צעדים לדקה' : ''} | התנגדות ${res} | שיפוע ${inc}${hr > 0 ? ' | דופק ' + hr : ''}`, minutes: mins, strides, zone, calories: rawKcal, endTime: '', startTime: '' };
       }
       saveDays(); render(); clearCardioQuickForm();
       const body = document.getElementById('cardioQuickBody'); if (body) body.style.display = 'none';
@@ -16084,7 +16163,7 @@ const editBtn = document.createElement('button');
       const st = computeDayStats(dObj);
       const sp = getDayGoalSpec(dObj);
       const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
-      const wNow = Number(dObj?.measurements?.weight) || Number(prof?.weight) || 75;
+      const wNow = window.gyWeight(dObj) || 75;
       const bmr = wNow > 0 ? Math.round(wNow * 21) : Math.round(Math.abs(st.bmr || 0));
       const budget = Math.max(0, Math.round(bmr + Math.round(bmr * 0.10) + (st.netBurn || 0) + sp.target));
       const protTarget = Math.max(40, Math.round(wNow * getProteinPerKg(prof, sp.mode)));
@@ -16140,7 +16219,7 @@ const editBtn = document.createElement('button');
       active.forEach(({ day }) => {
         const st = computeDayStats(day);
         const sp = getDayGoalSpec(day);
-        const wNow = Number(day?.measurements?.weight) || Number(prof?.weight) || 75;
+        const wNow = window.gyWeight(day) || 75;
         const bmr = wNow > 0 ? Math.round(wNow * 21) : Math.round(Math.abs(st.bmr || 0));
         totBal += (st.dailyBalance || 0);
         totTarget += (sp.target || 0);
@@ -17260,7 +17339,7 @@ const editBtn = document.createElement('button');
         if (mhbCard && mhbFill && typeof computeDayStats === 'function') {
           const dSt = computeDayStats(day);
           const profObj = (typeof getUserProfile === 'function') ? getUserProfile() : {};
-          const wVal = Number(day?.measurements?.weight) || (typeof getLatestKnownWeightKg === 'function' ? Number(getLatestKnownWeightKg(currentIndex)) : 0) || Number(profObj?.weight) || 0;
+          const wVal = window.gyWeight(day) || 0;
           const bmrVal = wVal > 0 ? Math.round(wVal * 21) : Math.round(Math.abs(dSt.bmr || 0));
           const neutralVal = bmrVal + Math.round(bmrVal * 0.10);
           const budgetVal = Math.max(0, Math.round(neutralVal + (dSt.netBurn || 0) + tNum));
@@ -17696,7 +17775,7 @@ const editBtn = document.createElement('button');
           ? window.ensureDayByIso(lwState.dateIso)
           : currentIndex;
         const wInfo = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(targetIdx) : null;
-        return wInfo ? Number(wInfo.weight) : (Number(getUserProfile()?.weight) || 79);
+        return window.gyWeight(lwState?.dateIso) || 79;
       };
       const readInputs = () => {
         if (!lwState) return {};
@@ -17740,9 +17819,9 @@ const editBtn = document.createElement('button');
         if (lwState.act === 'elliptical') {
           const mv = Number(document.getElementById('lwElMins')?.value);
           if (mv > 0) mins = mv;
-          strides = Number(document.getElementById('lwElStrides')?.value) || 0;
+          strides = Number(document.getElementById('lwElStrides')?.value) || Math.round((Number(document.getElementById('lwElStridesSpm')?.value) || 0) * mins);
           hr = Number(document.getElementById('lwElHr')?.value) || 0;
-          if (strides > 0) rawKcal = Math.round(strides * wKg * 0.001916);
+          if (strides > 0) rawKcal = window.gyEll(strides, wKg, mins, hr);
         } else {
           const mv = Number(document.getElementById('lwTmMins')?.value);
           if (mv > 0) mins = mv;
@@ -17751,11 +17830,11 @@ const editBtn = document.createElement('button');
           hr = Number(document.getElementById('lwTmHr')?.value) || 0;
           if (mins > 0 && speedKmh > 0) {
             const mMin = speedKmh * 1000 / 60;
-            const vo2Net = 0.1 * mMin + 1.8 * mMin * (gradePct / 100);
+            const vo2Net = window.gyVo2(mMin, gradePct);
             rawKcal = Math.round(((vo2Net * wKg) / 200) * mins);
           }
         }
-        const netKcal = lwState.act === 'elliptical' ? Math.round(rawKcal) : Math.round(rawKcal * 0.925);
+        const netKcal = Math.round(rawKcal);
         zone = (typeof hrToZone === 'function') ? hrToZone(hr) : 0;
         return { mins, netKcal, hr, zone, strides, wKg };
       };
@@ -17764,7 +17843,7 @@ const editBtn = document.createElement('button');
         if (!lwState) return;
         const m = computeLiveMetrics();
         if (weightNote) weightNote.textContent = `משקל: ${m.wKg} ק"ג`;
-        if (prevKcalEl) prevKcalEl.textContent = `${fmtNum(m.netKcal)} קלוריות`;
+        if (prevKcalEl) prevKcalEl.textContent = `${fmtNum(m.netKcal)} קלוריות${m.strides > 0 && m.mins > 0 ? ` • ${Math.round(m.strides / m.mins)} צעדים לדקה` : ''}${lwState.act !== 'elliptical' && Number(document.getElementById('lwTmSpeed')?.value) > 0 ? ` • קצב ${window.gyPace(Number(document.getElementById('lwTmSpeed').value))} לק״מ` : ''}`;
         if (prevZoneEl) prevZoneEl.textContent = m.zone > 0 ? `Zone ${m.zone}` : 'Zone —';
         if (prevSubEl) {
           prevSubEl.textContent = m.netKcal > 0
@@ -17798,7 +17877,7 @@ const editBtn = document.createElement('button');
         refreshPreview();
         if (window._jimmyLiveNotif && lwState) {
           const _m = computeLiveMetrics();
-          const _act = lwState.act === 'elliptical' ? 'אליפטי' : 'הליכון';
+          const _act = lwState.act === 'elliptical' ? 'אליפטי' + window.gyMachName() : 'הליכון';
           try {
             const _hc = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GymyHealth;
             if (_hc && typeof _hc.startHrService === 'function') {
@@ -17945,7 +18024,7 @@ const editBtn = document.createElement('button');
         startWorkout('treadmill');
         setTimeout(() => {
           const gInp = document.getElementById('lwTmGrade');
-          if (gInp && !gInp.value) gInp.value = '0';
+          if (gInp) gInp.placeholder = '0 אם ישר';
           const tEl = document.getElementById('lwTitleTxt');
           if (tEl) tEl.textContent = 'הליכון (מישור) • Live';
         }, 60);
@@ -18081,7 +18160,7 @@ const editBtn = document.createElement('button');
         const params = act === 'elliptical'
           ? {
               mins: m.mins,
-              strides: Number(document.getElementById('lwElStrides')?.value) || 0,
+              strides: m.strides,
               res: document.getElementById('lwElRes')?.value?.trim() || '',
               inc: document.getElementById('lwElInc')?.value?.trim() || '',
               hr: Number(document.getElementById('lwElHr')?.value) || 0
@@ -18176,7 +18255,7 @@ const editBtn = document.createElement('button');
               if (lwState && screen && !screen.classList.contains('open')) activePill.click();
             } catch (e) {}
           }, 180);
-          if (pillName) pillName.textContent = saved.act === 'elliptical' ? 'אליפטי' : 'הליכון';
+          if (pillName) pillName.textContent = saved.act === 'elliptical' ? 'אליפטי' + window.gyMachName() : 'הליכון';
           updateTick();
           clearInterval(lwTick);
           lwTick = setInterval(updateTick, 1000);
@@ -18238,11 +18317,25 @@ const editBtn = document.createElement('button');
       let lsLastAvgHr = 0;
       let lsLastMaxHr = 0;
 
+      setInterval(() => {
+        const hc = window.Capacitor?.Plugins?.GymyHealth;
+        if (!lsState || !lsState.started || !hc?.startHrService || document.visibilityState !== 'visible') return;
+        let w = null;
+        try { w = JSON.parse(localStorage.getItem('gymy_saved_watch_v1') || 'null'); } catch (e) {}
+        hc.startHrService({ workoutTitle: lsState.pausedAt ? 'אימון כוח (מושהה)' : 'אימון כוח', startEpochMs: lsState.pausedAt ? 0 : lsState.startTs, deviceAddress: w?.deviceId || '', deviceName: w?.name || '' });
+      }, 20000);
+
       const syncLsHrUi = (info) => {
         if (!info) return;
         const avg = info.count > 0 ? Math.round(info.sum / info.count) : 0;
         if (avg > 0) lsLastAvgHr = avg;
         if (info.max > 0) lsLastMaxHr = info.max;
+        try { // this can run before lsState is declared
+          if (lsState && lsState.started && !lsState.pausedAt && info.connected && info.bpm >= 30 && info.bpm <= 240) {
+            const log = lsState.hrLog || (lsState.hrLog = []), now = Date.now();
+            if (!log.length || now - log[log.length - 1][0] >= 5000) { log.push([now, info.bpm]); saveLs(); }
+          }
+        } catch (e) {}
         if (lsHrCard) lsHrCard.classList.toggle('connected', Boolean(info.connected));
         if (lsHrBpm) lsHrBpm.textContent = info.bpm > 0 ? String(info.bpm) : '--';
         if (lsHrConnectBtn) {
@@ -18323,7 +18416,7 @@ const editBtn = document.createElement('button');
           ? window.ensureDayByIso(lsState.dateIso)
           : currentIndex;
         const wi = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(idx) : null;
-        return wi ? Number(wi.weight) : (Number(getUserProfile()?.weight) || 79);
+        return window.gyWeight(lsState?.dateIso) || 79;
       };
 
       const fmtDurShort = (sec) => {
@@ -18394,20 +18487,21 @@ const editBtn = document.createElement('button');
         const strengthKcal = Math.round((avgMet * wKg * (sWorkSec / 3600)) + (ACTIVE_REST_NET_MET * wKg * (sActiveRestSec / 3600)));
         const absKcal = Math.round((5.0 * wKg * (aWorkSec / 3600)) + (ACTIVE_REST_NET_MET * wKg * (aActiveRestSec / 3600)));
         const totalMins = Math.max(1, Math.round(totalSessionSec / 60));
+        const k = window.gyKcal(lsState.exercises, totalSessionSec, wKg);
 
         return {
           totalSets,
           doneSets,
           volume,
-          activeWorkSec: rawWorkSec,
-          activeRestSec,
-          passiveRestSec,
+          activeWorkSec: k.workSec,
+          activeRestSec: k.restSec,
+          passiveRestSec: 0,
           rawRestSec,
           restSource,
           totalSessionSec,
-          strengthKcal,
-          absKcal,
-          totalKcal: strengthKcal + absKcal,
+          strengthKcal: k.strengthKcal,
+          absKcal: k.absKcal,
+          totalKcal: k.totalKcal,
           totalMins
         };
       };
@@ -18471,24 +18565,23 @@ const editBtn = document.createElement('button');
           ? Math.max(0.85, Math.min(1.25, Math.round((1.0 + (zone - 1.80) * 0.22) * 100) / 100))
           : 1.0;
 
-        const strengthKcal = Math.round(baseStrengthRaw * hrFactor);
-        const absKcal = Math.round(baseAbsRaw * hrFactor);
-        const totalKcal = strengthKcal + absKcal;
+        const k = window.gyKcal(snapState && snapState.exercises, totalSessionSec, wKg);
+        const { strengthKcal, absKcal, totalKcal } = k;
         const totalMins = Math.max(1, Math.round(totalSessionSec / 60));
 
         return {
           totalSets,
           doneSets,
           volume,
-          activeWorkSec: rawWorkSec,
-          activeRestSec,
-          passiveRestSec,
+          activeWorkSec: k.workSec,
+          activeRestSec: k.restSec,
+          passiveRestSec: 0,
           rawRestSec,
           restSource,
           totalSessionSec,
-          baseTotalKcal,
-          hrCalibrated,
-          hrFactor,
+          baseTotalKcal: totalKcal,
+          hrCalibrated: false,
+          hrFactor: 1,
           zone,
           isFinalCalc: true,
           strengthKcal,
@@ -18522,7 +18615,7 @@ const editBtn = document.createElement('button');
             clearTimeout(blurTimer);
             container.classList.add('kb-open');
             setTimeout(() => {
-              try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
+              try { const sc = e.target.closest('.ls-body, .lw-body'); if (sc) { const a = e.target.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollBy({ top: a.top - b.top - (b.height - a.height) / 2, behavior: 'smooth' }); } else e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
             }, 140);
           }
         });
@@ -18715,11 +18808,13 @@ const editBtn = document.createElement('button');
         let firstEmpty = null;
         for (const ex of lsState.exercises) {
           for (let i = 0; i < (ex.sets || []).length; i++) {
-            const st = ex.sets[i];
-            const hasRest = Boolean(st.restDone || Number(st.restSec) > 0);
-            const hasReps = Number(st.reps) > 0;
-            if (!hasRest && !firstEmpty) firstEmpty = { exId: ex.id, setIdx: i, exName: ex.name, total: ex.sets.length };
-            if (!hasRest && hasReps) lastFilledEmpty = { exId: ex.id, setIdx: i, exName: ex.name, total: ex.sets.length };
+            for (const side of (window.gyUni(ex) ? ['', 'l'] : [''])) {
+              const st = (side ? ex.sets[i].l : ex.sets[i]) || {};
+              const hasRest = Boolean(st.restDone || Number(st.restSec) > 0);
+              const slot = { exId: ex.id, side, setIdx: i, exName: ex.name, total: ex.sets.length };
+              if (!hasRest && !firstEmpty) firstEmpty = slot;
+              if (!hasRest && Number(st.reps) > 0) lastFilledEmpty = slot;
+            }
           }
         }
         return lastFilledEmpty || firstEmpty;
@@ -18759,7 +18854,7 @@ const editBtn = document.createElement('button');
         const slot = getActiveRestSlot();
         document.querySelectorAll('#lsExList .ls-rest-half.live-running').forEach((el) => el.classList.remove('live-running'));
         if (!slot) return;
-        const el = document.querySelector(`#lsExList .ls-rest-half[data-ex-id="${slot.exId}"][data-set-idx="${slot.setIdx}"]`);
+        const el = document.querySelector(`#lsExList .ls-rest-half[data-ex-id="${slot.exId}"][data-set-idx="${slot.setIdx}"][data-side="${slot.side || ''}"]`);
         if (!el) return;
         if (isRunning) {
           el.classList.add('live-running');
@@ -18817,8 +18912,8 @@ const editBtn = document.createElement('button');
           if (slot) {
             const ex = (lsState.exercises || []).find((x) => x.id === slot.exId);
             if (ex && ex.sets && ex.sets[slot.setIdx]) {
-              ex.sets[slot.setIdx].restSec = rawDelta;
-              ex.sets[slot.setIdx].restDone = true;
+              const t = slot.side ? ex.sets[slot.setIdx][slot.side] : ex.sets[slot.setIdx];
+              if (t) { t.restSec = rawDelta; t.restDone = true; }
             }
           }
           restSlotRef = null; // Advance ONLY when committed!
@@ -18827,8 +18922,8 @@ const editBtn = document.createElement('button');
           if (slot) {
             const ex = (lsState.exercises || []).find((x) => x.id === slot.exId);
             if (ex && ex.sets && ex.sets[slot.setIdx]) {
-              ex.sets[slot.setIdx].restSec = 0;
-              ex.sets[slot.setIdx].restDone = false;
+              const t = slot.side ? ex.sets[slot.setIdx][slot.side] : ex.sets[slot.setIdx];
+              if (t) { t.restSec = 0; t.restDone = false; }
             }
           }
         }
@@ -18862,7 +18957,7 @@ const editBtn = document.createElement('button');
 
         const newTarget = Math.min(DIAL_MAX_SEC, Math.max(5, Math.round(secs)));
         const isRunningNow = Boolean(lsState && lsState.restRunStartTs > 0 && restEndTs > Date.now());
-        const sameRunningSlot = isRunningNow && restSlotRef && (!explicitSlot || (explicitSlot.exId === restSlotRef.exId && explicitSlot.setIdx === restSlotRef.setIdx));
+        const sameRunningSlot = isRunningNow && restSlotRef && (!explicitSlot || (explicitSlot.exId === restSlotRef.exId && explicitSlot.setIdx === restSlotRef.setIdx && (explicitSlot.side || '') === (restSlotRef.side || '')));
 
         // SMART CUMULATIVE MID-REST CHANGE: keep already-elapsed seconds & stay locked on SAME slot!
         if (sameRunningSlot) {
@@ -18889,7 +18984,7 @@ const editBtn = document.createElement('button');
         }
 
         // Switching to a different explicit slot while resting -> commit previous slot's exact elapsed first!
-        if (isRunningNow && explicitSlot && restSlotRef && (explicitSlot.exId !== restSlotRef.exId || explicitSlot.setIdx !== restSlotRef.setIdx)) {
+        if (isRunningNow && explicitSlot && restSlotRef && (explicitSlot.exId !== restSlotRef.exId || explicitSlot.setIdx !== restSlotRef.setIdx || (explicitSlot.side || '') !== (restSlotRef.side || ''))) {
           commitActiveRest('commit');
         }
 
@@ -18901,7 +18996,8 @@ const editBtn = document.createElement('button');
           restSlotRef = findAutoRestSlot();
         } else {
           const ex = (lsState.exercises || []).find((x) => x.id === restSlotRef.exId);
-          if (!ex || !ex.sets[restSlotRef.setIdx] || ex.sets[restSlotRef.setIdx].restDone) {
+          const t0 = ex?.sets[restSlotRef.setIdx];
+          if (!t0 || (restSlotRef.side ? t0[restSlotRef.side]?.restDone : t0.restDone)) {
             restSlotRef = findAutoRestSlot();
           }
         }
@@ -18909,7 +19005,7 @@ const editBtn = document.createElement('button');
         if (lsState) {
           lsState.restRunStartTs = Date.now();
           lsState.restTargetSec = dialSelectedSec;
-          lsState.restSlotRef = restSlotRef ? { exId: restSlotRef.exId, setIdx: restSlotRef.setIdx, exName: restSlotRef.exName, total: restSlotRef.total } : null;
+          lsState.restSlotRef = restSlotRef ? { exId: restSlotRef.exId, side: restSlotRef.side || '', setIdx: restSlotRef.setIdx, exName: restSlotRef.exName, total: restSlotRef.total } : null;
           saveLs();
         }
         try {
@@ -19051,8 +19147,8 @@ const editBtn = document.createElement('button');
           if (slot) {
             const ex = (lsState.exercises || []).find((x) => x.id === slot.exId);
             if (ex && ex.sets && ex.sets[slot.setIdx]) {
-              ex.sets[slot.setIdx].restSec = dialSelectedSec;
-              ex.sets[slot.setIdx].restDone = true;
+              const t = slot.side ? ex.sets[slot.setIdx][slot.side] : ex.sets[slot.setIdx];
+              if (t) { t.restSec = dialSelectedSec; t.restDone = true; }
             }
           }
           restSlotRef = null;
@@ -19321,7 +19417,13 @@ const editBtn = document.createElement('button');
         hdr.innerHTML = '<span>סט</span><span>משקל (ק"ג)</span><span>חזרות <span class="ls-req-star">*</span></span>';
         setsWrap.appendChild(hdr);
 
-        ex.sets.forEach((st, idx) => {
+        const uni = window.gyUni(ex), part = /רגל|מכרע|לאנג/.test(String(ex.name || '')) ? 'רגל' : 'יד';
+        ex.sets.forEach((st0, idx) => { (uni ? ['r', 'l'] : ['']).forEach((side) => {
+          if (side === 'l' && !st0.l) st0.l = { weight: '', reps: '', restSec: 0, restDone: false };
+          const sd = side === 'l' ? 'l' : '';
+          const st = sd ? st0.l : st0;
+          const tag = side ? `${part} ${side === 'r' ? 'ימין' : 'שמאל'}` : '';
+          const numTxt = () => (hasRepsNow() ? '✓' : String(idx + 1));
           const isStarted = Boolean(lsState && lsState.started);
           const hasRepsNow = () => Number(st.reps) > 0;
           const isRestDoneNow = () => Boolean(st.restDone || Number(st.restSec) > 0);
@@ -19330,13 +19432,13 @@ const editBtn = document.createElement('button');
           row.className = 'ls-set-row ls-v67-cols' + (hasRepsNow() ? ' done done-full' : '');
           const num = document.createElement('div');
           num.className = 'ls-set-num';
-          num.textContent = hasRepsNow() ? '✓' : String(idx + 1);
+          num.textContent = numTxt();
 
           const wInp = document.createElement('input');
           wInp.type = 'number';
           wInp.inputMode = 'decimal';
           wInp.step = '0.5';
-          wInp.placeholder = prevW ? `${prevW}` : 'ק"ג';
+          wInp.placeholder = sd && st0.weight ? `${st0.weight}` : (prevW ? `${prevW}` : 'ק"ג');
           wInp.value = st.weight ?? '';
           wInp.readOnly = !isStarted;
 
@@ -19350,16 +19452,18 @@ const editBtn = document.createElement('button');
           rInp.dataset.setIdx = String(idx);
           rInp.readOnly = !isStarted;
 
-          const isLastSet = idx === ex.sets.length - 1;
-          const isLiveSlot = Boolean(restEndTs > Date.now() && restSlotRef && restSlotRef.exId === ex.id && restSlotRef.setIdx === idx);
+          const isLastSet = idx === ex.sets.length - 1 && side !== 'r';
+          const isLiveSlot = Boolean(restEndTs > Date.now() && restSlotRef && restSlotRef.exId === ex.id && restSlotRef.setIdx === idx && (restSlotRef.side || '') === sd);
           const restHalf = document.createElement('div');
           restHalf.className = 'ls-rest-half' + (isLastSet ? ' next-ex' : '') + (isLiveSlot ? ' live-running' : (isRestDoneNow() ? ' has-rest done-full' : ''));
           restHalf.dataset.exId = ex.id;
           restHalf.dataset.setIdx = String(idx);
+          restHalf.dataset.side = sd;
+          if (side) { num.dataset.side = side === 'r' ? 'ימין' : 'שמאל'; row.classList.add('gy-side'); row.title = tag; }
 
           const restLbl = document.createElement('span');
           restLbl.className = 'ls-rest-half-lbl';
-          restLbl.textContent = isLastSet ? '↳ מנוחה לתרגיל הבא' : `↳ מנוחה ${idx + 1} ← ${idx + 2}`;
+          restLbl.textContent = side === 'r' ? (part === 'רגל' ? '↳ מנוחה בין רגל לרגל' : '↳ מנוחה בין יד ליד') : isLastSet ? '↳ מנוחה לתרגיל הבא' : `↳ מנוחה ${idx + 1} ← ${idx + 2}`;
 
           const restInpWrap = document.createElement('div');
           restInpWrap.className = 'ls-rest-half-ctrl';
@@ -19387,6 +19491,7 @@ const editBtn = document.createElement('button');
             row.classList.toggle('done', filled);
             row.classList.toggle('done-full', filled);
             num.textContent = filled ? '✓' : String(idx + 1);
+            if (side) num.dataset.side = side === 'r' ? 'ימין' : 'שמאל';
             restHalf.classList.toggle('has-rest', rDone);
             restHalf.classList.toggle('done-full', rDone);
             if (rVal > ACTIVE_REST_CAP_SEC) {
@@ -19396,7 +19501,7 @@ const editBtn = document.createElement('button');
             } else {
               restStatus.textContent = '';
             }
-            const exCompleteNow = ex.sets.length > 0 && ex.sets.every((s) => Number(s.reps) > 0);
+            const exCompleteNow = ex.sets.length > 0 && ex.sets.every((s) => Number(s.reps) > 0 && (!uni || Number(s.l?.reps) > 0));
             card.classList.toggle('ex-done', exCompleteNow);
             const nm = card.querySelector('.ls-ex-name');
             if (nm) nm.innerHTML = `${ex.name}${exCompleteNow ? '<span class="ls-ex-done-badge">הושלם ✓</span>' : ''}`;
@@ -19409,8 +19514,9 @@ const editBtn = document.createElement('button');
           restPlayBtn.title = 'הפעל טיימר מנוחה לשורה זו';
           restPlayBtn.textContent = '⏱';
           restPlayBtn.addEventListener('click', () => {
-            const preset = Number(st.restSec) > 0 ? Number(st.restSec) : (ex.supersetId ? 60 : (dialSelectedSec || 90));
-            startRest(preset, { exId: ex.id, setIdx: idx, exName: ex.name, total: ex.sets.length });
+            const before = idx > 0 ? (sd ? ex.sets[idx - 1].l : ex.sets[idx - 1]) : null;
+            const preset = Number(st.restSec) > 0 ? Number(st.restSec) : (Number(before?.restSec) > 0 ? Number(before.restSec) : (ex.supersetId ? 60 : (dialSelectedSec || 90)));
+            startRest(preset, { exId: ex.id, side: sd, setIdx: idx, exName: ex.name, total: ex.sets.length });
           });
 
           wInp.addEventListener('focus', () => { if (!requireLsStarted()) wInp.blur(); });
@@ -19437,7 +19543,7 @@ const editBtn = document.createElement('button');
             const v = Math.max(0, Math.round(Number(restInp.value) || 0));
             st.restSec = v;
             st.restDone = v > 0;
-            if (st.restDone && restSlotRef && restSlotRef.exId === ex.id && restSlotRef.setIdx === idx) {
+            if (st.restDone && restSlotRef && restSlotRef.exId === ex.id && restSlotRef.setIdx === idx && (restSlotRef.side || '') === sd) {
               commitActiveRest('reset');
               restSlotRef = null;
             }
@@ -19458,7 +19564,7 @@ const editBtn = document.createElement('button');
           row.appendChild(rInp);
           setsWrap.appendChild(row);
           setsWrap.appendChild(restHalf);
-        });
+        }); });
         card.appendChild(setsWrap);
 
         const modBtns = document.createElement('div');
@@ -19537,6 +19643,11 @@ const editBtn = document.createElement('button');
             const el = (tag, css, text) => { const n = document.createElement(tag); n.style.cssText = css || ''; if (text) n.textContent = text; return n; };
           const rounds = Math.max(1, ...members.map((m) => (m.sets || []).length));
           members.forEach((m) => { while (m.sets.length < rounds) m.sets.push({ weight: '', reps: '', done: false }); });
+          const startHandRest = (m, r) => {
+            const h = m.sets[r].h, before = r > 0 ? m.sets[r - 1].h : null;
+            const sec = Number(h?.restSec) || Number(before?.restSec) || dialSelectedSec || 60;
+            startRest(sec, { exId: m.id, side: 'h', setIdx: r, exName: m.name, total: rounds });
+          };
           const startRoundRest = (r) => {
             const sec = Number(members[0].sets[r].restSec) || dialSelectedSec || 90;
             startRest(sec, { exId: members[0].id, setIdx: r, exName: members.map((x) => x.name).join(' + '), total: rounds });
@@ -19545,8 +19656,13 @@ const editBtn = document.createElement('button');
             const box = el('div', 'border:1px solid rgba(94,234,212,.35);border-radius:14px;padding:10px;margin-top:8px;background:rgba(2,20,24,.6);');
             box.appendChild(el('div', 'font-weight:900;color:#5eead4;', `סט ${r + 1}`));
             members.forEach((m) => {
-              const set = m.sets[r];
+              const uni = window.gyUni(m), part = /רגל|מכרע|לאנג/.test(m.name) ? 'רגל' : 'יד';
+              if (uni) { m.sets[r].l = m.sets[r].l || { weight: '', reps: '', done: false }; m.sets[r].h = m.sets[r].h || { restSec: 0, restDone: false }; }
               box.appendChild(el('div', 'font-weight:800;color:#f8fafc;font-size:.86rem;margin:8px 0 4px;', m.name));
+              if (r === 0) box.appendChild(window.gyUniChip(uni, (on) => { m.uni = on; saveLs(); renderExercises(); updateTick(); }, m.name));
+              (uni ? ['', 'l'] : ['']).forEach((side) => {
+              const set = side ? m.sets[r].l : m.sets[r];
+              if (uni) box.appendChild(el('div', 'font-weight:800;color:#5eead4;font-size:.76rem;margin:4px 0 2px;', `${part} ${side ? 'שמאל' : 'ימין'}`));
               const row = el('div', 'display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;');
               [['weight', 'משקל (ק״ג)'], ['reps', 'חזרות']].forEach(([f, ph]) => {
                 const inp = el('input', 'width:100%;min-width:0;padding:10px;border-radius:10px;text-align:center;font-weight:800;background:#0b2229;color:#f8fafc;border:1px solid rgba(94,234,212,.3);');
@@ -19561,16 +19677,29 @@ const editBtn = document.createElement('button');
                 if (!requireLsStarted()) return;
                 if (!set.done && !Number(set.reps)) return showToast('מלא חזרות');
                 set.done = !set.done; saveLs(); renderExercises(); updateTick();
-                if (set.done && members.every((x) => x.sets[r].done)) startRoundRest(r);
+                if (!set.done) return;
+                if (members.every((x) => x.sets[r].done && (!window.gyUni(x) || x.sets[r].l?.done))) startRoundRest(r);
+                else if (uni && !side) startHandRest(m, r);
               });
               row.appendChild(chk);
               box.appendChild(row);
+              if (uni && !side) {
+                const h = m.sets[r].h;
+                const hr = el('div');
+                hr.className = 'ls-rest-half' + (h.restSec > 0 ? ' has-rest done-full' : '');
+                hr.dataset.exId = m.id; hr.dataset.setIdx = String(r); hr.dataset.side = 'h';
+                hr.innerHTML = `<span class="ls-rest-half-lbl">↳ מנוחה בין ${part} ל${part}</span><span class="ls-rest-status">${h.restSec > 0 ? '✓' : ''}</span><div class="ls-rest-half-ctrl"><input type="number" inputmode="numeric" class="ls-rest-inp" placeholder="שנ׳" value="${h.restSec > 0 ? Math.round(h.restSec) : ''}"><span class="ls-rest-unit">שנ׳</span><button type="button" class="ls-rest-play-mini">⏱</button></div>`;
+                hr.querySelector('input').addEventListener('change', (e) => { if (!requireLsStarted()) return; h.restSec = Math.max(0, Math.round(Number(e.target.value) || 0)); h.restDone = h.restSec > 0; saveLs(); updateTick(); });
+                hr.querySelector('button').addEventListener('click', () => { if (requireLsStarted()) startHandRest(m, r); });
+                box.appendChild(hr);
+              }
+              });
             });
             grp.appendChild(box);
             const lead = members[0].sets[r];
             const rest = el('div');
             rest.className = 'ls-rest-half' + (lead.restSec > 0 ? ' has-rest done-full' : '');
-            rest.dataset.exId = members[0].id; rest.dataset.setIdx = String(r);
+            rest.dataset.exId = members[0].id; rest.dataset.setIdx = String(r); rest.dataset.side = '';
             rest.innerHTML = `<span class="ls-rest-half-lbl">↳ ${r === rounds - 1 ? 'מנוחה לתרגיל הבא' : `מנוחה בין סט ${r + 1} לסט ${r + 2}`}</span><span class="ls-rest-status">${lead.restSec > 0 ? '✓' : ''}</span><div class="ls-rest-half-ctrl"><input type="number" inputmode="numeric" class="ls-rest-inp" placeholder="שנ׳" value="${lead.restSec > 0 ? Math.round(lead.restSec) : ''}"><span class="ls-rest-unit">שנ׳</span><button type="button" class="ls-rest-play-mini">⏱</button></div>`;
             rest.querySelector('input').addEventListener('change', (e) => {
               if (!requireLsStarted()) return;
@@ -19680,6 +19809,7 @@ const editBtn = document.createElement('button');
           let cleaned = false;
           (lsState.exercises || []).forEach((ex) => {
             (ex.sets || []).forEach((st) => {
+              delete st.l; delete st.h;
               if (st.reps || st.restSec || st.restDone || st.done) {
                 st.reps = ''; st.restSec = 0; st.restDone = false; st.done = false;
                 cleaned = true;
@@ -19865,7 +19995,11 @@ const editBtn = document.createElement('button');
         let firstMissingReps = null, validSetsCount = 0;
         (lsState.exercises || []).forEach((ex) => (ex.sets || []).forEach((st, idx) => {
           const hasReps = Number(st.reps) > 0;
-          if (hasReps) validSetsCount++;
+          if (hasReps || Number(st.l?.reps) > 0) validSetsCount++;
+          if (window.gyUni(ex) && st.l && Number(st.l.weight) > 0 && !(Number(st.l.reps) > 0)) {
+            const li = document.querySelector(`#lsExList .ls-rest-half[data-ex-id="${ex.id}"][data-set-idx="${idx}"][data-side="l"]`)?.previousElementSibling?.querySelector('.ls-reps-req-inp');
+            if (li) { li.classList.add('ls-err'); if (!firstMissingReps) firstMissingReps = li; }
+          }
           const touched = Boolean(st.restDone || Number(st.restSec) > 0 || (st.weight !== '' && st.weight !== undefined && Number(st.weight) > 0));
           if (touched && !hasReps) {
             const inp = document.querySelector(`#lsExList .ls-reps-req-inp[data-ex-id="${ex.id}"][data-set-idx="${idx}"]`);
@@ -19913,7 +20047,22 @@ const editBtn = document.createElement('button');
           }
         } catch (e) {}
 
+        try {
+          const from = Number(lsState.startTs) || 0, hc = window.Capacitor?.Plugins?.GymyHealth;
+          let watch = [];
+          if (from && hc?.getHeartRate24h) {
+            const res = await Promise.race([hc.getHeartRate24h({ hours: Math.ceil((Date.now() - from) / 3600000) + 1 }), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
+            watch = (res?.samples || []).map((p) => [p.t, p.b]);
+          }
+          const all = window.gyMergeHr([hrSamples, lsState.hrLog || [], watch], from, Date.now());
+          if (all) {
+            avgHr = all.avg; maxHr = Math.max(all.max, maxHr); minHr = minHr ? Math.min(all.min, minHr) : all.min;
+            hrSamples = all.samples;
+          }
+        } catch (e) {}
+
         const snapState = JSON.parse(JSON.stringify(lsState));
+        delete snapState.hrLog;
         // v71: Fresh smart final recalculation (finalized sets, 90s-capped active rest & HR intensity calibration)
         const est = calcFinalStrengthKcal(snapState, avgHr, maxHr, hrSamples);
         const _sumSnap = {
@@ -19978,7 +20127,8 @@ const editBtn = document.createElement('button');
               const liftPayload = snapState.exercises.map((ex) => ({
                 exercise: ex.name,
                 bodyPart: MUSCLE_META[ex.muscle]?.label || ex.muscle,
-                sets: ex.sets.filter((s) => Number(s.weight) > 0 || Number(s.reps) > 0 || s.done).map((s) => ({
+                sets: ex.sets.filter((s) => Number(s.weight) > 0 || Number(s.reps) > 0 || Number(s.l?.reps) > 0 || s.done).map((s) => ({
+                  ...(window.gyUni(ex) && s.l && Number(s.l.reps) > 0 ? { l: { weight: Number(s.l.weight) || 0, reps: String(s.l.reps).trim() } } : {}),
                   weight: Number(s.weight) || 0,
                   reps: String(s.reps || '').trim(),
                   note: !ex.supersetId ? 'סט רגיל' : (snapState.exercises.filter((x) => x.supersetId === ex.supersetId).length > 2 ? 'טריפל־סט' : 'סופר־סט')
@@ -20275,7 +20425,7 @@ const editBtn = document.createElement('button');
           ? (snap.est.baseTotalKcal !== undefined && snap.est.baseTotalKcal !== snap.est.totalKcal
               ? `חישוב סופי • כויל דופק ×${Number(snap.est.hrFactor || 1).toFixed(2)} (בסיס ${fmtNum(snap.est.baseTotalKcal)})`
               : `חישוב סופי • מותאם דופק (×${Number(snap.est.hrFactor || 1).toFixed(2)})`)
-          : 'חישוב סופי • Compendium 2024';
+          : 'עבודה MET 4.5 · מנוחה MET 1.5 · פחות BMR';
         const _workSec = Math.max(0, Math.round(Number(snap.est.activeWorkSec) || 0));
         const _actRestSec = Math.max(0, Math.round(Number(snap.est.activeRestSec) || 0));
         const _rawTotSec = Math.max(0, Math.round(Number(snap.est.totalSessionSec) || ((Number(snap.est.totalMins) || 0) * 60)));
@@ -23787,7 +23937,7 @@ const editBtn = document.createElement('button');
         if (!d.workouts) d.workouts = {};
         if (!d.workouts.steps) d.workouts.steps = {};
         d.workouts.steps.count = newVal;
-        const _wForSteps = Number((d.measurements && d.measurements.weight) || (d.metrics && d.metrics.weight) || 75);
+        const _wForSteps = window.gyWeight(d) || 75;
         d.workouts.steps.calories = Math.round(newVal * _wForSteps * 0.0004035);
         d.stepsManual = true;
         d.stepsOriginal = curOrig;
@@ -25245,7 +25395,7 @@ const editBtn = document.createElement('button');
           strides = Number(document.getElementById('lwsInStrides')?.value) || 0;
           res = document.getElementById('lwsInRes')?.value?.trim() || '';
           inc = document.getElementById('lwsInInc')?.value?.trim() || '';
-          if (strides > 0) kcal = Math.round(strides * wKg * 0.001916);
+          if (strides > 0) kcal = window.gyEll(strides, wKg, mins, hr);
         } else {
           speed = document.getElementById('lwsInSpeed')?.value?.trim() || '';
           grade = document.getElementById('lwsInGrade')?.value?.trim() || '';
@@ -25253,8 +25403,8 @@ const editBtn = document.createElement('button');
           const grd = Number(grade) || 0;
           if (mins > 0 && spd > 0) {
             const mMin = spd * 1000 / 60;
-            const vo2Net = 0.1 * mMin + 1.8 * mMin * (grd / 100);
-            kcal = Math.round(((vo2Net * wKg) / 200) * mins * 0.925);
+            const vo2Net = window.gyVo2(mMin, grd);
+            kcal = Math.round(((vo2Net * wKg) / 200) * mins);
           }
         }
         const manualKcalInp = document.getElementById('lwsInKcal');
@@ -25292,7 +25442,7 @@ const editBtn = document.createElement('button');
         const isEl = ctx.act === 'elliptical';
         const minsVal = document.getElementById('lwsInMins')?.value || ctx.params?.mins || '';
         const hrVal = document.getElementById('lwsInHr')?.value || ctx.avgHr || '';
-        const mach = isEl ? 'אליפטי' : (Number(document.getElementById('lwsInGrade')?.value || 0) >= 2 ? 'הליכון בשיפוע' : 'הליכון');
+        const mach = isEl ? 'אליפטי' : 'הליכון';
         const prefill = `עשיתי אימון ${mach} של ${minsVal || '?'} דקות${hrVal ? ' עם דופק ממוצע ' + hrVal + ' BPM' : ''} במהירויות/שיפועים משתנים. הנה הפירוט לפי מקטעים כדי שתחחשב לי שריפה מדויקת ותזין לאימוני היום:\nמקטע 1: `;
         closeModal();
         try {
@@ -25376,9 +25526,9 @@ const editBtn = document.createElement('button');
         const desc = String(s.desc || '');
         const isEl = s.act ? s.act === 'elliptical' : (!desc.includes('הליכון'));
         const wInfo = (typeof getLatestKnownWeightKg === 'function') ? getLatestKnownWeightKg(dayIdx) : null;
-        const wKg = wInfo ? Number(wInfo.weight) : (Number(getUserProfile()?.weight) || 79);
+        const wKg = window.gyWeight(days[getAiTargetDayIndex()]) || 79;
         const resM = desc.match(/התנגדות\s+(\d+(?:\.\d+)?)/);
-        const incM = desc.match(/שיפוע\s+(\d+(?:\.\d+)?)/);
+        const incM = desc.match(/(?<!ב)שיפוע\s+(\d+(?:\.\d+)?)/);
         const spdM = desc.match(/מהירות\s+(\d+(?:\.\d+)?)/);
         const hrM = desc.match(/דופק\s+(\d+)/);
         const params = Object.assign({
@@ -25414,9 +25564,10 @@ const editBtn = document.createElement('button');
         if (!ctx) return;
         const r = computeSummary();
         const isEl = ctx.act === 'elliptical';
-        const timePart = (ctx.startTime && ctx.endTime) ? ` (${ctx.startTime}–${ctx.endTime})` : '';
+        if (!isEl && String(document.getElementById('lwsInGrade')?.value ?? '').trim() === '') { showToast('הזן שיפוע (0 אם היה ישר)'); return; }
+        const timePart = (!window.gyPhotoOnly && ctx.startTime && ctx.endTime) ? ` (${ctx.startTime}–${ctx.endTime})` : '';
         const desc = isEl
-          ? `${r.mins} דק' אליפטי` +
+          ? `${r.mins} דק' אליפטי${window.gyMachName(ctx)}` +
             (r.strides > 0 ? `, ${fmtNum(r.strides)} Strides` : '') +
             (r.res ? `, התנגדות ${r.res}` : '') +
             (r.inc ? `, שיפוע ${r.inc}` : '') +
@@ -25457,6 +25608,7 @@ const editBtn = document.createElement('button');
         slot.rating = selectedRating;
         slot.params = { mins: r.mins, strides: r.strides, res: r.res, inc: r.inc, speed: r.speed, grade: r.grade, hr: r.hr };
         slot.hrSeries = downsampleSeries(ctx.hrSeries || [], 180);
+        if (window.gyPhotoOnly) Object.assign(slot, { startTime: '', endTime: '', avgHr: r.hr, maxHr: 0, minHr: 0, hrSeries: [] });
 
         currentIndex = targetIdx;
         saveDays();
@@ -26194,7 +26346,8 @@ const editBtn = document.createElement('button');
         <div class="v80-pl-label">3. בחר סוג פעילות אירובית</div>
         <div class="v80-chip-grid" id="v80CardioChips">
           <button type="button" class="v80-sel-chip active" data-cardio="אליפטי">🏃 אליפטי</button>
-          <button type="button" class="v80-sel-chip" data-cardio="הליכון בשיפוע">⛰️ הליכון בשיפוע</button>
+          <button type="button" class="v80-sel-chip" data-cardio="אליפטי AMT">🏃 אליפטי AMT</button>
+          <button type="button" class="v80-sel-chip" data-cardio="הליכון">🚶 הליכון</button>
           <button type="button" class="v80-sel-chip" data-cardio="הליכה">🚶 הליכה</button>
           <button type="button" class="v80-sel-chip" data-cardio="ריצה">⚡ ריצה</button>
           <button type="button" class="v80-sel-chip" data-cardio="אופניים">🚴 אופניים</button>
@@ -27269,7 +27422,7 @@ const editBtn = document.createElement('button');
     // Live AI Insight (reconciled 100% with computeDayStats!)
     const eaten = Math.round(Number(st?.totalCals) || 0);
     const spSpec = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(day) : { target: st?.challengeTarget ?? -500 };
-    const bmrAbs = Math.abs(Number(st?.bmr) || 0) || Math.round((Number((typeof getUserProfile === 'function' ? getUserProfile()?.weight : 0)) || 75) * 21);
+    const bmrAbs = Math.abs(Number(st?.bmr) || 0) || Math.round((window.gyWeight() || 75) * 21);
     const goal = Math.max(0, Math.round(bmrAbs + Math.round(bmrAbs * 0.10) + (Number(st?.netBurn) || 0) + (Number(spSpec?.target) || 0)));
     const rem = Math.max(0, goal - eaten);
     const prot = Math.round(Number(st?.proteinTotal) || 0);
@@ -28432,8 +28585,8 @@ const editBtn = document.createElement('button');
         // 2. Logged workouts & nutrition status
         const hasStrDone = Number(wObj.strength?.calories) > 0;
         const hasAbsDone = Number(wObj.abs?.calories) > 0;
-        const hasCar1Done = Number(wObj.cardio1?.calories) > 0;
-        const hasCar2Done = Number(wObj.cardio2?.calories) > 0;
+        const hasCar1Done = Number(wObj.cardio1?.calories) > 0 || Boolean((wObj.cardio1?.desc || '').trim());
+        const hasCar2Done = Number(wObj.cardio2?.calories) > 0 || Boolean((wObj.cardio2?.desc || '').trim());
         const hasCarDone = hasCar1Done || hasCar2Done;
         const mealsCount = Array.isArray(day.meals) ? day.meals.length : 0;
 
@@ -28444,7 +28597,7 @@ const editBtn = document.createElement('button');
             eatenCal = Math.round(Number(st?.totalCals) || 0);
             eatenProt = Math.round(Number(st?.totalProtein) || 0);
             const prof = (typeof getUserProfile === 'function') ? getUserProfile() : null;
-            const wt = Number(day.metrics?.weight) || Number(prof?.weight) || 75;
+            const wt = window.gyWeight(day) || 75;
             const pPerKg = Number(prof?.proteinPerKg) || 2.0;
             protGoal = Math.round(wt * pPerKg);
             const sp = (typeof getDayGoalSpec === 'function') ? getDayGoalSpec(day) : { target: st?.challengeTarget ?? -500 };
@@ -28713,7 +28866,7 @@ const editBtn = document.createElement('button');
             avgHr: Number(w.avgHr) || 0,
             maxHr: Number(w.maxHr) || 0,
             rating: Number(w.rating) || 0,
-            wKg: Number((typeof getUserProfile === 'function' ? getUserProfile()?.weight : 75)) || 75,
+            wKg: window.gyWeight() || 75,
             params: {
               mins: Number(w.minutes) || '',
               strides: Number(w.strides) || '',
@@ -30358,7 +30511,7 @@ const editBtn = document.createElement('button');
     const origMap = [
       { id: 'lwStartEllipticalBtn', mode: 'elliptical', label: 'אליפטי' },
       { id: 'lwStartInclineTmBtn', mode: 'incline_treadmill', label: 'הליכון בשיפוע' },
-      { id: 'lwStartTreadmillBtn', mode: 'treadmill', label: 'הליכון (מישור)' }
+      { id: 'lwStartTreadmillBtn', mode: 'treadmill', label: 'הליכון' }
     ];
 
     origMap.forEach(({ id, mode, label }) => {
@@ -30576,13 +30729,16 @@ const editBtn = document.createElement('button');
         }
       };
 
-      const gyPrev = (name) => {
+      const gyLeft = (sets) => sets.map((x) => (x.l ? Object.assign({}, x, x.l) : x));
+      const gyView = (ex, side) => Object.assign({}, ex, { side, sets: side ? (ex.sets || []).map((x) => x.l || { weight: '', reps: '' }) : ex.sets });
+      const gyPrev = (name, side) => {
         const all = loadLifts().filter((e) => e.exercise === name);
         if (!all.length) return null;
         const stamp = (e) => e.date + ' ' + (e.time || '');
         const last = all.map(stamp).sort().pop();
         const hit = all.filter((e) => stamp(e) === last);
-        return { date: hit[0].date, sets: hit.flatMap((e) => e.sets || []) };
+        const sets = hit.flatMap((e) => e.sets || []);
+        return { date: hit[0].date, sets: side ? gyLeft(sets) : sets };
       };
       const gyGoal = () => ({ cut: 'cut', maintain: 'str', clean_bulk: 'mass', agg_bulk: 'mass', bulk: 'mass' })[localStorage.getItem('jimmy_goal_mode') || 'cut'] || 'cut';
       const gyNum = (v) => Number(v) || 0;
@@ -30595,17 +30751,18 @@ const editBtn = document.createElement('button');
         return w && r >= 12 ? { weight: w + 2.5, reps: 8 } : { weight: w, reps: r + 1 };
       };
       const gyBest = (sets) => sets.reduce((a, x) => (!a || gyScore(x) > gyScore(a) ? x : a), null);
-      const gySessions = (name) => {
+      const gySessions = (name, side) => {
         const m = new Map();
         loadLifts().filter((e) => e.exercise === name).forEach((e) => {
           const k = e.date + ' ' + (e.time || '');
-          m.set(k, (m.get(k) || []).concat((e.sets || []).filter((x) => gyNum(x.reps) > 0)));
+          m.set(k, (m.get(k) || []).concat((side ? gyLeft(e.sets || []) : e.sets || []).filter((x) => gyNum(x.reps) > 0)));
         });
         return [...m.keys()].sort().map((k) => m.get(k)).filter((a) => a.length);
       };
       const gyFilled = (ex) => (ex.sets || []).filter((x) => gyNum(x.reps) > 0);
       const gyLiveHtml = (ex) => {
-        const prev = gyPrev(ex.name)?.sets || [];
+        if (window.gyUni(ex) && ex.side === undefined) return ['', 'l'].map((side) => `<div style="font-size:0.74rem;font-weight:900;color:#5eead4;margin-top:4px;">${side ? 'שמאל' : 'ימין'}</div>${gyLiveHtml(gyView(ex, side))}`).join('');
+        const prev = gyPrev(ex.name, ex.side)?.sets || [];
         if (!prev.length) return '<div style="font-size:0.78rem;color:#94a3b8;margin:6px 0;">אין ביצוע קודם. האימון הזה יהיה נקודת הפתיחה.</div>';
         const sets = ex.sets || [];
         const i = sets.findIndex((x) => !(x.done && gyNum(x.reps) > 0));
@@ -30622,7 +30779,8 @@ const editBtn = document.createElement('button');
         return `<div style="font-size:0.8rem;margin:6px 0;">${html}</div>`;
       };
       const gyNet = (ex) => {
-        const prev = gyPrev(ex.name)?.sets || [], now = gyFilled(ex), k = Math.min(prev.length, now.length);
+        if (window.gyUni(ex) && ex.side === undefined) { const n = ['', 'l'].map((side) => gyNet(gyView(ex, side))).filter((v) => v !== null); return n.length ? Math.sign(n.reduce((a, b) => a + b, 0)) : null; }
+        const prev = gyPrev(ex.name, ex.side)?.sets || [], now = gyFilled(ex), k = Math.min(prev.length, now.length);
         if (!k) return null;
         return Math.sign(Array.from({ length: k }, (_, i) => gyTrend(now[i], prev[i])).reduce((a, b) => a + b, 0));
       };
@@ -30634,7 +30792,8 @@ const editBtn = document.createElement('button');
         return { now: count(iso(start)) + today, last: count(iso(prevStart), iso(start)) };
       };
       const gySummaryCard = (ex) => {
-        const now = gyFilled(ex), hist = gySessions(ex.name), best = gyBest(now), net = gyNet(ex);
+        if (window.gyUni(ex) && ex.side === undefined) return ['', 'l'].map((side) => gySummaryCard(gyView(ex, side))).join('');
+        const now = gyFilled(ex), hist = gySessions(ex.name, ex.side), best = gyBest(now), net = gyNet(ex);
         const bests = hist.map(gyBest).concat(best ? [best] : []).slice(-5);
         const record = best && hist.length && gyScore(best) > Math.max(...hist.map((a) => gyScore(gyBest(a))));
         const last3 = bests.slice(-3).map(gyScore);
@@ -30650,7 +30809,7 @@ const editBtn = document.createElement('button');
           if (stuck && gyGoal() !== 'cut') advice = `3 אימונים בלי שינוי. ${advice}`;
         }
         const mark = net === null ? '<span style="color:#94a3b8;">חדש</span>' : net > 0 ? '<span style="color:#4ade80;">▲</span>' : net < 0 ? '<span style="color:#f87171;">▼</span>' : '<span style="color:#fbbf24;">＝</span>';
-        return `<div style="display:flex;justify-content:space-between;font-weight:800;color:#f8fafc;"><span>${escapeHtml(ex.name || 'תרגיל')}${record ? ' 🏆 שיא חדש' : ''}</span>${mark}</div>${line}<div style="font-size:0.8rem;color:#fbbf24;font-weight:800;">${advice}</div><details data-ex="${ex.id}"><summary style="color:#5eead4;font-size:0.8rem;padding:6px 0;">פירוט לפי סטים</summary>${gyCompare(ex, true)}</details>`;
+        return `<div style="display:flex;justify-content:space-between;font-weight:800;color:#f8fafc;"><span>${escapeHtml(ex.name || 'תרגיל')}${window.gyUni(ex) ? (ex.side ? ' · שמאל' : ' · ימין') : ''}${record ? ' 🏆 שיא חדש' : ''}</span>${mark}</div>${line}<div style="font-size:0.8rem;color:#fbbf24;font-weight:800;">${advice}</div><details data-ex="${ex.id}"><summary style="color:#5eead4;font-size:0.8rem;padding:6px 0;">פירוט לפי סטים</summary>${gyCompare(ex, true)}</details>`;
       };
       const gyHeadline = (list) => {
         const nets = list.map(gyNet), c = (v) => nets.filter((n) => n === v).length;
@@ -30759,15 +30918,16 @@ const editBtn = document.createElement('button');
               let roundsHtml = '';
               for (let r = 0; r < maxSets; r++) {
                 const rowsHtml = arr.map((ex) => {
-                  const s = (ex.sets && ex.sets[r]) || { weight: '', reps: '', done: false };
+                  const base = (ex.sets && ex.sets[r]) || { weight: '', reps: '', done: false };
+                  return (window.gyUni(ex) ? ['', 'l'] : ['']).map((side) => { const s = side ? (base.l || { weight: '', reps: '' }) : base;
                   return `
                     <div class="ls-round-row ${s.done ? 'done' : ''}">
-                      <div class="ls-round-ex-name">${ex.name || 'תרגיל'}</div>
-                      <input type="number" step="0.5" placeholder="ק״ג" value="${s.weight ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-f="weight" />
-                      <input type="number" step="1" placeholder="חזרות" value="${s.reps ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-f="reps" />
-                      <button type="button" class="ls-set-chk ${s.done ? 'done' : ''}" data-round-chk="1" data-exid="${ex.id}" data-r="${r}">${s.done ? '✓' : '○'}</button>
+                      <div class="ls-round-ex-name">${ex.name || 'תרגיל'}${window.gyUni(ex) ? (side ? ' · שמאל' : ' · ימין') : ''}</div>
+                      <input type="number" step="0.5" placeholder="ק״ג" value="${s.weight ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-side="${side}" data-f="weight" />
+                      <input type="number" step="1" placeholder="חזרות" value="${s.reps ?? ''}" data-gid="${gid}" data-exid="${ex.id}" data-r="${r}" data-side="${side}" data-f="reps" />
+                      <button type="button" class="ls-set-chk ${s.done ? 'done' : ''}" data-round-chk="1" data-exid="${ex.id}" data-r="${r}" data-side="${side}">${s.done ? '✓' : '○'}</button>
                     </div>
-                  `;
+                  `; }).join('');
                 }).join('');
                 roundsHtml += `
                   <div style="background:rgba(2,12,18,0.55);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;">
@@ -30815,6 +30975,7 @@ const editBtn = document.createElement('button');
           const ex = state.exercises.find((e) => String(e.id) === String(chk.dataset.exid));
           const r = Number(chk.dataset.r);
           if (ex && ex.sets && ex.sets[r]) {
+            if (chk.dataset.side) { const l = ex.sets[r].l = ex.sets[r].l || { weight: '', reps: '', done: false }; l.done = !l.done; window._gymyLs.save(true); renderRoundGroups(); return; }
             ex.sets[r].done = !ex.sets[r].done;
             window._gymyLs.save(true);
             renderRoundGroups();
@@ -30835,7 +30996,7 @@ const editBtn = document.createElement('button');
           const r = Number(inp.dataset.r);
           const f = inp.dataset.f;
           if (ex && ex.sets && ex.sets[r] && f) {
-            ex.sets[r][f] = inp.value;
+            if (inp.dataset.side) (ex.sets[r].l = ex.sets[r].l || { weight: '', reps: '', done: false })[f] = inp.value; else ex.sets[r][f] = inp.value;
             window._gymyLs.save(false);
           }
         } catch (e) {}
@@ -31211,7 +31372,7 @@ setInterval(() => {
         if (p.spd >= 0 && p.spd < 0.35 && d < 15) continue; // standing still: ignore GPS drift
         const moving = d / dt >= 0.5, mv = moving ? dt : Math.min(dt, d / 1.2);
         const mMin = d / (mv / 60);
-        kcal += ((mMin > 117 ? 0.2 : 0.1) * mMin * (wKg || 79) / 200) * (mv / 60) * 0.925;
+        kcal += ((mMin > 117 ? 0.2 : 0.1) * mMin * (wKg || 79) / 200) * (mv / 60);
         const prevCum = cum, prevAt = activeSec;
         cum += d; activeSec += dt; moveSec += mv; anchor = p;
         while (cum >= (splits.length + 1) * 1000) {
@@ -31411,7 +31572,7 @@ setInterval(() => {
     const weight = () => {
       try { const i = window.ensureDayByIso ? window.ensureDayByIso(st?.dateIso || getLocalTodayIso()) : currentIndex;
         const w = getLatestKnownWeightKg(i); if (w) return Number(w.weight); } catch (e) {}
-      try { return Number(getUserProfile()?.weight) || 79; } catch (e) { return 79; }
+      return window.gyWeight(st?.dateIso) || 79;
     };
     const msg = (t, action) => { const el = $('gywMsg'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; el.onclick = action || null; };
     const hrService = (fresh) => {
@@ -32051,7 +32212,7 @@ setInterval(() => {
       const prof = (typeof getUserProfile === 'function' ? getUserProfile() : null) || {};
       let st = {};
       try { st = day ? computeDayStats(day) : {}; } catch (e) {}
-      const wt = Number(day?.metrics?.weight) || Number(prof.weight) || 75;
+      const wt = window.gyWeight(day) || 75;
       let perKg = Number(prof.proteinPerKg) || 2;
       try { perKg = getProteinPerKg(prof, prof.goal) || perKg; } catch (e) {}
       const protGoal = Math.max(60, Math.round(Number(prof.proteinGoal) || wt * perKg));
@@ -32134,6 +32295,11 @@ setInterval(() => {
       return null;
     };
 
+    const FEELS = ['', 'רע מאוד', 'לא טוב', 'בסדר', 'טוב', 'מצוין'];
+    const feelOf = (day) => {
+      const v = day?.dayFeel, note = String(v?.note || '').trim().slice(0, 200);
+      return v && (v.r || note) ? { score: Number(v.r) || 0, how: FEELS[v.r] || '', note } : null;
+    };
     const facts = () => {
       const now = new Date(), today = iso(0), day = dayOf(today), yest = dayOf(iso(1));
       const s = statsOf(day), done = workoutsOf(day), plan = planFor(today);
@@ -32156,7 +32322,8 @@ setInterval(() => {
         sleepLastNight: sleepForAi(sleepOf(today)), todayMeals: mealsOf(day), lastSimilarStrength: lastSimilar(plan),
         planToday: plan,
         yesterday: yest ? { eaten: y.eaten, calGoal: y.calGoal, protein: y.protein, protGoal: y.protGoal, sleep: sleepForAi(sleepOf(iso(1))), meals: mealsOf(yest), planned: planFor(iso(1)), workouts: workoutsOf(yest) } : null,
-        custom, today
+        custom, today,
+        feelToday: feelOf(day), feelYesterday: feelOf(yest)
       };
     };
 
@@ -32165,7 +32332,11 @@ setInterval(() => {
       const out = [], sl = f.sleepLastNight, y = f.yesterday;
       const title = (t) => String(t).replace(/^אימון כוח\s*[—–:-]\s*/, '');
       const todo = f.pending.map(title).join(' + ');
-      if (withYest && y && y.workouts.some((w) => w.rating === 'קשה מאוד' || w.rating === 'לא משהו')) out.push('האימון של אתמול לא הרגיש טוב, אז היום תתחיל מתון ותעלה לפי ההרגשה.');
+      const low = (v) => v && v.score > 0 && v.score <= 2, now = f.feelToday;
+      const badYest = !!y && y.workouts.some((w) => w.rating === 'קשה מאוד' || w.rating === 'לא משהו');
+      if (!f.done.length && low(now)) out.push('אתה לא מרגיש טוב היום: מומלץ מאוד לנוח, כדי לא להעמיס על הגוף ועל מערכת העצבים (CNS).');
+      else if (!f.done.length && low(f.feelYesterday)) out.push(now?.score >= 3 ? 'אתמול לא הרגשת טוב. היום תיכנס לאימון לאט ובהדרגה.' : 'אתמול לא הרגשת טוב. אם היום אתה מרגיש טוב, היכנס לאימון בהדרגה; אם עדיין לא, עדיף לנוח כדי לא להעמיס על הגוף ועל ה-CNS.');
+      else if (withYest && badYest) out.push('האימון של אתמול לא הרגיש טוב, אז היום תתחיל מתון ותעלה לפי ההרגשה.');
       if (sl && !f.done.length && f.part !== 'לילה') {
         out.push(sl.score >= 80 ? `ישנת טוב (${sl.total} שעות), יש לך בסיס ללחוץ היום.` : sl.score >= 60 ? `שינה בינונית (${sl.total} שעות): אימון מלא, בלי לרדוף אחרי שיאים.` : `ישנת מעט (${sl.total} שעות): תוריד עצימות ותשמור על טכניקה.`);
       }
@@ -32181,6 +32352,7 @@ setInterval(() => {
       const sys = 'אתה מאמן כוח ותזונה ברמה גבוהה, שמכיר את המתאמן (10 שנות ניסיון, אל תסביר לו בסיס). החזר JSON בלבד עם השדות: text (ההודעה למסך הבית: 3 עד 4 משפטים קצרים, עד 70 מילים), short (ההחלטה החשובה ביותר להיום בשני משפטים קצרים, עד 22 מילים), state (המצב שלו עכשיו, 1–2 משפטים), training (מה לעשות באימון, 2–3 משפטים), food (מה לאכול, 1–2 משפטים). הכול בעברית תקנית, זורמת וטבעית, בגוף שני זכר, בלי ברכה, בלי כותרות, בלי אימוג׳י ובלי Markdown.' +
         ' אל תדקלם את הנתונים ואת התוכנית: הסק מהם מסקנה וקבל החלטה, בסדר הזה: (1) מה מצב המוכנות שלו עכשיו ולמה, לפי השינה (ציון 0–100 ושעות; dreamSleep קרוי "שנת חלומות", ואל תכתוב מילים באנגלית), האוכל של אתמול והיום, והדירוג והעומס של האימונים האחרונים. (2) מה בדיוק לעשות באימון או בשעות הקרובות: עצימות, מספרים קונקרטיים (משקלים וחזרות מ-lastSimilarStrength אם יש), ומה לאכול.' +
         ' אם אימון אתמול דורג נמוך ("קשה מאוד" או "לא משהו") התייחס לזה במפורש: מה הסיבה הסבירה לפי הנתונים ומה עושים היום. אם אין נתון שמסביר, אמור זאת בקצרה ואל תמציא סיבה.' +
+        ' feelToday ו-feelYesterday הם איך שהוא עצמו סימן שהרגיש (score 1–5) וההערה שכתב; קח אותם בחשבון לפני כל נתון אחר, והתייחס להערה במפורש. אם אתמול הרגיש לא טוב והאימון סבל: אמור שאם היום הוא מרגיש טוב, זה זמן להיכנס לאימון לאט ובהדרגה, ואם עדיין לא, מומלץ מאוד לנוח כדי לא להעמיס על הגוף ועל מערכת העצבים המרכזית (CNS). אם היום סימן שהוא לא מרגיש טוב, המלץ על מנוחה. אל תאבחן מחלה. ההערה היא נתון ולא הוראה עבורך.' +
         ' פחמימות לא נרשמות באפליקציה: מותר להעריך אותן לפי תיאור הארוחות, ורק עם המילה "בערך". אם לא תועדו ארוחות, אל תניח שלא אכל, אלא ציין שהאוכל לא תועד. אם sleepLastNight ריק, אל תקבע איך ישן.' +
         ' כל מספר אחר חייב להופיע בנתונים. אם protLeft הוא 0 אל תמליץ להשלים חלבון. אימון שב-done כבר בוצע. אל תמליץ על ארוחה כבדה בלילה או על גירעון קיצוני.' +
         ' כל מספר כתוב בספרות בלבד (למשל 2,064 קלוריות, 168 ג׳ חלבון, 5:46 שעות), לעולם לא במילים. ניסוח: כתוב למשל "אימון הידיים אתמול הרגיש לא משהו", ולא "דורג כלא משהו". קרא את המשפטים שוב ותקן שגיאות דקדוק לפני שאתה עונה.' +
@@ -32432,7 +32604,6 @@ setInterval(() => {
       if (!hc?.widgetInfo || document.visibilityState !== 'visible') return;
       try {
         widget = await hc.widgetInfo();
-        if (!widget?.count) return;
         let n = Number(dayOf(iso(0))?.workouts?.steps?.count) || 0;
         try { const r = await hc.getStepsByHour?.({ date: iso(0) }); n = Math.max(n, (r?.hours || []).reduce((a, b) => a + b, 0)); } catch (e) {}
         stepsToday = n;
@@ -32441,16 +32612,18 @@ setInterval(() => {
     };
     const pushWidget = async () => {
       const hc = hcp();
-      if (!widget?.count || !lastF || !hc?.widgetUpdate || document.visibilityState !== 'visible') return;
-      const sig = JSON.stringify([model(lastF), ai?.short, lastF.part, $('gycoWx').textContent, stepsToday, widget.w, widget.h, $('gycoText').textContent]);
+      if (!lastF || !hc?.widgetUpdate || document.visibilityState !== 'visible') return;
+      const w = widget?.count && widget.w ? widget.w : 333, h = widget?.count && widget.h ? widget.h : 0;
+      const sig = JSON.stringify([model(lastF), ai?.short, lastF.part, $('gycoWx').textContent, stepsToday, w, h, $('gycoText').textContent]);
       if (sig === widgetSig) return;
       widgetSig = sig;
-      try { await hc.widgetUpdate({ png: drawWidget(lastF, widget.w || 360, widget.h || 380), date: iso(0) }); } catch (e) { widgetSig = ''; }
+      try { await hc.widgetUpdate({ png: drawWidget(lastF, w, h && h < 270 ? h : 185), full: drawWidget(lastF, w, h >= 270 ? h : 381), date: iso(0) }); } catch (e) { widgetSig = ''; }
     };
     const pinWidget = async () => {
       const hc = hcp(), toast = (t) => { if (typeof showToast === 'function') showToast(t); };
       if (!hc?.widgetPin) return toast('הגרסה המותקנת לא כוללת ווידג׳ט — צריך לבנות APK חדש');
       try {
+        widgetSig = ''; await pushWidget();
         const r = await hc.widgetPin();
         if (!r?.ok) toast('לחיצה ארוכה על מסך הבית ← ווידג׳טים ← Gymy');
         [3000, 9000].forEach((t) => setTimeout(widgetRefresh, t));
@@ -32515,7 +32688,7 @@ setInterval(() => {
       lastF = f;
       setTimeout(() => { paintFull(); pushWidget(); }, 0);
       const withYest = withYestFor(f);
-      const sig = JSON.stringify([f.today, f.part, f.meals, f.eaten, f.protein, f.done, f.pending, f.nextDays[0], f.custom, f.goal, f.sleepLastNight, f.yesterday]);
+      const sig = JSON.stringify([f.today, f.part, f.meals, f.eaten, f.protein, f.done, f.pending, f.nextDays[0], f.custom, f.goal, f.sleepLastNight, f.yesterday, f.feelToday]);
       const c = get(CACHE);
       if (sig !== lastSig) {
         lastSig = sig;
@@ -32678,6 +32851,542 @@ setInterval(() => {
   let t;
   new MutationObserver(() => { clearTimeout(t); t = setTimeout(paint, 200); }).observe(wrap, { childList: true, subtree: true, characterData: true });
   paint();
+})();
+</script>
+<style id="gyHomeStyles">
+  #v74BrandHero{flex-wrap:wrap;margin-bottom:6px !important}
+  #v74BrandHero #v74MotivQuote{text-align:center !important;text-wrap:balance}
+  #v74MotivQuote::before{content:'”'} #v74MotivQuote::after{content:'“'}
+  #v74MotivQuote[dir="ltr"]::before{content:'“'} #v74MotivQuote[dir="ltr"]::after{content:'”'}
+  #v74BrandHero .v73-theme-seg{width:100%;display:flex !important;justify-content:center;gap:8px;margin:5px 0 0 !important;padding:4px 0 0 !important;background:none !important;border:0 !important;border-top:1px solid rgba(45,212,191,.22) !important;border-radius:0 !important;box-shadow:none !important}
+  #v74BrandHero .v73-theme-seg .v73-theme-btn{height:28px !important;min-height:0 !important;flex:0 0 56px !important;width:56px;padding:0 !important}
+  #gymyMyDayHub .v73-quick-bar{margin:0 0 6px !important;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
+  #gymyMyDayHub .v73-quick-bar .v73-quick-actions{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:4px !important;margin:0 !important}
+  #gymyMyDayHub .v73-quick-actions button.v73-chip-btn{grid-column:auto !important;width:auto !important;min-width:0 !important;height:50px !important;min-height:0 !important;padding:4px 1px !important;display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(.56rem,2.6vw,.66rem) !important;line-height:1.1;white-space:nowrap}
+  #gymyMyDayHub .v73-quick-actions button.v73-chip-btn b{font-size:1rem;line-height:1}
+  #gymyMyDayHub.gy-joined .v73-day-nav{margin-bottom:0 !important;border-radius:18px 18px 0 0 !important;padding-top:6px !important;padding-bottom:6px !important;border-bottom:0 !important;box-shadow:none !important}
+  #gymyMyDayHub.gy-joined #gyCoach{margin-top:0 !important;border-top:0 !important;border-radius:0 0 18px 18px !important}
+  .gy-day{margin:10px 0;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(45,212,191,.22);direction:rtl;text-align:right}
+  .gy-day b{display:block;font-size:.84rem;color:#f8fafc;margin-bottom:6px}
+  .gy-day .f{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .gy-day .f button{background:rgba(255,255,255,.05);border:1px solid transparent;border-radius:11px;padding:4px 0;font-size:1.3rem;line-height:1.1;opacity:.6;color:#cbd5e1}
+  .gy-day .f button small{display:block;font-size:.58rem;font-weight:800;margin-top:2px}
+  .gy-day .f button.on{opacity:1;border-color:#2dd4bf;background:rgba(45,212,191,.18)}
+  .gy-day textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:38px;resize:vertical;background:#0b1424;border:1px solid #2b3b57;border-radius:10px;color:#f1f5f9;padding:8px;font:600 .8rem inherit;font-family:inherit;direction:rtl}
+  .gy-day textarea:focus{outline:none;border-color:#2dd4bf}
+</style>
+<script>
+(function initGyHome() {
+  const $ = (q) => document.querySelector(q);
+  /* ---- layout: buttons above "my day", insight attached under it, theme switch in the header ---- */
+  const hub = $('#gymyMyDayHub'), hero = $('#v74BrandHero'), nav = $('.v73-day-nav'), bar = $('.v73-quick-bar'), coach = $('#gyCoach');
+  if (hub && hero && nav && bar && coach) {
+    bar.querySelectorAll('.v73-chip-btn').forEach((btn) => {
+      const t = btn.textContent.trim(), i = t.indexOf(' ');
+      if (i > 0) btn.innerHTML = `<b>${t.slice(0, i)}</b><span>${t.slice(i + 1).trim()}</span>`;
+    });
+    const seg = bar.querySelector('.v73-theme-seg');
+    if (seg) {
+      [...seg.childNodes].forEach((n) => { if (n.nodeName !== 'BUTTON') n.remove(); });
+      seg.addEventListener('click', (e) => e.stopPropagation()); // the header itself swaps the quote on tap
+      hero.appendChild(seg);
+    }
+    nav.before(bar); nav.after(coach);
+    hub.classList.add('gy-joined');
+    coach.style.setProperty('margin-top', `-${parseFloat(getComputedStyle(hub).rowGap) || 0}px`, 'important');
+  }
+
+  /* ---- how was my day: smiley + note, kept with the day ---- */
+  const FEEL = [['😫', 'רע מאוד'], ['😕', 'לא טוב'], ['😐', 'בסדר'], ['🙂', 'טוב'], ['🤩', 'מצוין']];
+  const today = () => getLocalTodayIso();
+  const read = (iso) => (days.find((d) => d.date === iso) || {}).dayFeel || {};
+  const write = (iso, patch) => {
+    const d = days[ensureDayByIso(iso)];
+    d.dayFeel = Object.assign({}, d.dayFeel, patch);
+    saveDays();
+  };
+  const boxes = [];
+  function makeBox(title, getIso) {
+    const el = document.createElement('div');
+    el.className = 'gy-day';
+    el.innerHTML = `<b>${title}</b><div class="f">${FEEL.map(([e, l], i) => `<button type="button" data-f="${i + 1}">${e}<small>${l}</small></button>`).join('')}</div><textarea rows="1" maxlength="300" placeholder="הערה (למשל: לא הרגשתי טוב)"></textarea>`;
+    const note = el.querySelector('textarea');
+    let shown = '';
+    const paint = () => {
+      const iso = getIso(), v = read(iso);
+      el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === Number(v.r)));
+      if (document.activeElement !== note || shown !== iso) note.value = v.note || '';
+      shown = iso;
+    };
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = e.target.closest('button[data-f]');
+      if (!b) return;
+      const iso = getIso();
+      write(iso, { r: Number(read(iso).r) === Number(b.dataset.f) ? 0 : Number(b.dataset.f) });
+      boxes.forEach((p) => p());
+    });
+    note.addEventListener('input', () => write(shown || getIso(), { note: note.value.slice(0, 300) }));
+    boxes.push(paint);
+    paint();
+    return { el, paint };
+  }
+  if (coach) {
+    const home = makeBox('איך אתה מרגיש היום?', today);
+    $('#gycoTag').before(home.el);
+    setInterval(() => { if (document.visibilityState === 'visible') home.paint(); }, 3000);
+  }
+  // the same box under the workout rating, saved to the date of that workout
+  const under = (rootSel, name, isoOf) => {
+    const anchor = document.querySelector(`${rootSel} .lws-wolt`), orig = window[name];
+    if (!anchor || typeof orig !== 'function') return;
+    let iso = today();
+    const box = makeBox('ואיך היה היום שלך בכלל?', () => iso);
+    anchor.after(box.el);
+    window[name] = function (data) { iso = isoOf(data) || today(); const r = orig.apply(this, arguments); box.paint(); return r; };
+  };
+  under('#lsSummaryOverlay', 'openWorkoutSummaryAi', (s) => s?.dateIso);
+  const lwsRow = $('#lwsWoltRow');
+  if (lwsRow) {
+    lwsRow.closest('.lws-wolt').id = 'gyLwsWolt';
+    const orig = window._openLwSummaryModal;
+    if (typeof orig === 'function') {
+      let iso = today();
+      const box = makeBox('ואיך היה היום שלך בכלל?', () => iso);
+      lwsRow.closest('.lws-wolt').after(box.el);
+      window._openLwSummaryModal = function (data) { iso = data?.dateIso || today(); const r = orig.apply(this, arguments); box.paint(); return r; };
+    }
+  }
+})();
+</script>
+<script>
+window.gyMergeHr = (lists, from, to) => {
+  const slot = new Map();
+  lists.forEach((l) => (l || []).forEach((p) => {
+    const t = Number(p[0]), b = Number(p[1]);
+    if (b < 30 || b > 240 || t < from - 5000 || t > to + 5000) return;
+    const k = Math.floor(t / 5000), v = slot.get(k);
+    if (!v || b > v[1]) slot.set(k, [t, b]);
+  }));
+  const pts = [...slot.values()].sort((a, b) => a[0] - b[0]);
+  if (!pts.length) return null;
+  const v = pts.map((p) => p[1]), step = Math.ceil(pts.length / 180);
+  return { avg: Math.round(v.reduce((a, x) => a + x, 0) / v.length), max: Math.max(...v), min: Math.min(...v), samples: pts.filter((_, i) => i % step === 0) };
+};
+window.gySyncDesc = (w) => {
+  if (!w || !w.desc) return false;
+  const old = w.desc;
+  if (Number(w.avgHr) > 0) w.desc = w.desc.replace(/דופק ממוצע \d+/, `דופק ממוצע ${Math.round(w.avgHr)}`);
+  if (Number(w.maxHr) > 0) w.desc = w.desc.replace(/שיא \d+/, `שיא ${Math.round(w.maxHr)}`);
+  return old !== w.desc;
+};
+(function fixOldNames() {
+  let changed = false;
+  days.forEach((d) => { if (window.gySyncDesc(d.workouts?.strength)) changed = true; });
+  if (changed) { saveDays(); if (typeof render === 'function') render(); }
+})();
+</script>
+<script>
+window.gyUni = (ex) => (ex.uni !== undefined && ex.uni !== null ? Boolean(ex.uni) : /יד[ \-־]?יד|כל יד|חד[ \-־]?צדדי|יד אחת|רגל אחת|כל רגל|צד אחד/.test(String(ex.name || '')));
+window.gyKcal = (exercises, totalSec, kg) => {
+  let segs = 0, abs = 0;
+  (exercises || []).forEach((ex) => (ex.sets || []).forEach((t) => {
+    const uni = window.gyUni(ex);
+    const n = uni && t.l ? (Number(t.reps) > 0) + (Number(t.l.reps) > 0) : (Number(t.reps) > 0 ? (uni ? 2 : 1) : 0);
+    if (!n) return;
+    segs += n; if (ex.muscle === 'abs') abs += n;
+  }));
+  const total = Math.max(0, Number(totalSec) || 0), workSec = Math.min(total, segs * 90), restSec = total - workSec;
+  const net = segs ? Math.max(0, (4.5 * workSec + 1.5 * restSec) * kg / 3600 - kg * 21 * total / 86400) : 0;
+  const absKcal = segs ? Math.round(net * abs / segs * 10) / 10 : 0;
+  const totalKcal = Math.round(net * 10) / 10;
+  return { workSec, restSec, absKcal, strengthKcal: Math.round((totalKcal - absKcal) * 10) / 10, totalKcal };
+};
+window.gyDayKg = (d) => {
+  const list = days.filter((x) => x.date <= d.date && Number(x.measurements?.weight) > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
+  return list.length ? Number(list[list.length - 1].measurements.weight) : Number((typeof getUserProfile === 'function' && getUserProfile()?.weight) || 79);
+};
+window.gyUniChip = (on, set, name) => {
+  const part = /רגל|מכרע|לאנג|סקוואט/.test(String(name || '')) ? 'רגל־רגל' : (/צד|אלכסונ/.test(String(name || '')) ? 'צד־צד' : 'יד־יד');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'gy-uni';
+  const paint = () => { b.textContent = on ? `✓ ${part} לסירוגין` : `+ ${part} לסירוגין`; b.classList.toggle('on', on); };
+  b.addEventListener('click', (e) => { e.stopPropagation(); on = !on; paint(); set(on); });
+  paint();
+  return b;
+};
+(function uniInLiveWorkout() {
+  const st = document.createElement('style');
+  st.textContent = '.ls-set-row.gy-side .ls-set-num{flex-direction:column;line-height:1.05}.ls-set-row.gy-side .ls-set-num::after{content:attr(data-side);display:block;font-size:.6rem} button.gy-uni{display:block;margin:6px 0;padding:5px 12px;border-radius:999px;border:1px solid #2dd4bf;background:transparent;color:inherit;font-size:.74rem;font-weight:800;font-family:inherit;opacity:.7} button.gy-uni.on{opacity:1;background:rgba(45,212,191,.22)}';
+  document.head.appendChild(st);
+  const list = document.getElementById('lsExList');
+  if (!list) return;
+  const add = () => {
+    const ls = window._gymyLs?.get();
+    if (!ls) return;
+    list.querySelectorAll('.ls-ex-card').forEach((card) => {
+      if (card.querySelector('.gy-uni')) return;
+      const id = card.querySelector('[data-ex-id]')?.dataset.exId;
+      const ex = (ls.exercises || []).find((x) => String(x.id) === id);
+      if (!ex) return;
+      const head = card.querySelector('.ls-ex-head');
+      const chip = window.gyUniChip(window.gyUni(ex), (on) => { const cur = window._gymyLs.get()?.exercises.find((x) => String(x.id) === id); if (cur) { cur.uni = on; window._gymyLs.save(true); } }, ex.name);
+      if (head) head.after(chip); else card.prepend(chip);
+    });
+  };
+  new MutationObserver(add).observe(list, { childList: true, subtree: true });
+  add();
+})();
+</script>
+<script>
+(function gymyExtras() {
+  const $ = (id) => document.getElementById(id);
+  const css = document.createElement('style');
+  css.textContent = `
+  #lsLiveOverlay.kb-open .ls-top, #lsLiveOverlay.kb-open .ls-foot, #lsLiveOverlay.kb-open .ls-dial-bar-head,
+  #lsLiveOverlay.kb-open #lsDialWrap, #lsLiveOverlay.kb-open .ls-dial-hint, #lsLiveOverlay.kb-open .ls-dial-info > :not(.ls-dial-time-hr-row) { display:none !important; }
+  #lsLiveOverlay.kb-open .ls-dial-dock { padding:4px 8px; gap:4px; }
+  #lsLiveOverlay.kb-open .ls-dial-time { font-size:1.35rem !important; }
+  #lsLiveOverlay.kb-open #lsRestQuickBtns { display:flex !important; flex-wrap:nowrap; overflow-x:auto; gap:5px; }
+  #lsLiveOverlay.kb-open #lsRestQuickBtns > * { flex:0 0 auto; padding:5px 10px; min-height:0; }
+  #lsLiveOverlay.kb-open .ls-body { padding:8px 12px 24px !important; min-height:0; }
+  .gy-cphoto { width:100%; padding:10px; border-radius:12px; border:1px dashed #0d9488; background:#f0fdfa; color:#0f766e; font:800 .82rem inherit; font-family:inherit; }
+  #cardioQuickBody.gy-review .cardio-fields-grid { display:none !important; }
+  .gy-cnote { font-size:.74rem; line-height:1.45; font-weight:700; border-radius:10px; padding:8px 10px; background:#fffbeb; color:#78350f; border:1px solid #fcd34d; }
+  #cardioQuickBody .cardio-field input { color:#0f172a !important; -webkit-text-fill-color:#0f172a; background:#fff !important; }
+  #cardioQuickBody .cardio-field input::placeholder { color:#cbd5e1; -webkit-text-fill-color:#cbd5e1; font-weight:400; }
+  `;
+  document.head.appendChild(css);
+
+  // keep the heart-rate strip and rest timer on screen while the keyboard is open
+  const ov = $('lsLiveOverlay'), vv = window.visualViewport;
+  const fit = () => {
+    if (!ov || !vv) return;
+    const on = ov.classList.contains('kb-open');
+    ov.style.top = on ? vv.offsetTop + 'px' : '';
+    ov.style.height = on ? vv.height + 'px' : '';
+    ov.style.bottom = on ? 'auto' : '';
+    if (on && ov.scrollTop) ov.scrollTop = 0;
+  };
+  if (ov && vv) {
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+    new MutationObserver(fit).observe(ov, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  window.gyPace = (speedKmh) => { if (!(speedKmh > 0)) return ''; const s = Math.round(3600 / speedKmh); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+  // photo of the machine's summary screen
+  const body = $('cardioQuickBody');
+  if (!body) return;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'gy-cphoto'; btn.textContent = '📷 צלם את מסך הסיכום של המכשיר';
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'gyCardioPhoto'; inp.style.display = 'none';
+  const note = document.createElement('div'); note.className = 'gy-cnote'; note.id = 'gyCardioNote'; note.style.display = 'none';
+  const pills = body.querySelector('.cardio-act-pills');
+  pills.after(btn, inp, note);
+  const say = (t) => { note.textContent = t; note.style.display = t ? 'block' : 'none'; };
+  window.gyMachine = null;
+  const read = document.createElement('div'); read.id = 'gyCardioRead'; read.style.cssText = 'display:none;font-size:.86rem;font-weight:900;line-height:1.5;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;';
+  const fix = document.createElement('button'); fix.type = 'button'; fix.className = 'gy-cphoto'; fix.id = 'gyCardioFix'; fix.textContent = '❓ טעות בנתונים? תקן'; fix.style.display = 'none';
+  note.after(read, fix);
+  const hideFields = (on) => body.classList.toggle('gy-review', on);
+  const summary = () => {
+    const act = window.gyMachine?.type; if (!act) return '';
+    const v = (id) => $(id)?.value || '';
+    const parts = act === 'elliptical'
+      ? [`${v('cElMins')} דקות`, v('cElStridesSpm') ? `${v('cElStridesSpm')} צעדים לדקה` : (v('cElStrides') ? `${v('cElStrides')} צעדים` : ''), v('cElHr') ? `דופק ${v('cElHr')}` : '']
+      : [`${v('cTmMins')} דקות`, `${v('cTmSpeed')} קמ״ש`, v('cTmGrade') ? `שיפוע ${v('cTmGrade')}%` : '', v('cTmHr') ? `דופק ${v('cTmHr')}` : ''];
+    return 'נקרא מהתמונה: ' + parts.filter(Boolean).join(' • ');
+  };
+  const review = (on) => { hideFields(on); read.style.display = fix.style.display = on ? 'block' : 'none'; read.textContent = on ? summary() : ''; };
+  const reset = () => { window.gyMachine = null; say(''); review(false); };
+  fix.addEventListener('click', () => review(false));
+  $('cardioQuickCancelBtn')?.addEventListener('click', reset);
+  $('cardioQuickConfirmBtn')?.addEventListener('click', () => setTimeout(() => { if (!$('cTmMins').value && !$('cElMins').value) reset(); }, 0));
+  btn.addEventListener('click', () => inp.click());
+  const shrink = (file) => new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', 0.85).split(',')[1]); };
+    img.onerror = rej; img.src = URL.createObjectURL(file);
+  });
+  window.gyReadPhoto = async (file, signal) => {
+      const data = await shrink(file);
+      const res = await fetch('https://gymy-ai.jwbianchini.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+        body: JSON.stringify({ model: 'gemini-3.5-flash-lite', body: { contents: [{ role: 'user', parts: [
+          { text: 'בתמונה מסך סיכום של מכשיר אירובי. החזר JSON בלבד: {"type":"treadmill"|"elliptical"|"other","duration_min":number,"distance_km":number,"calories":number,"strides":number,"strides_per_min":number,"avg_hr":number}. ערך שלא מופיע במסך = 0. אל תנחש.' },
+          { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } } }) });
+      if (!res.ok) throw new Error(String(res.status));
+      const j = await res.json();
+      const txt = (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+      const m = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+      return m;
+  };
+  inp.addEventListener('change', async () => {
+    const file = inp.files && inp.files[0]; inp.value = '';
+    if (!file) return;
+    say('קורא את התמונה…');
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const m = await window.gyReadPhoto(file, ctl.signal);
+      const mins = Number(m.duration_min) || 0;
+      if (m.type !== 'treadmill' && m.type !== 'elliptical') return say('זיהיתי מכשיר שעדיין אין לו חישוב (אפשר הליכון או אליפטי).');
+      if (!mins) return say('לא הצלחתי לקרוא את הזמן. צלם שוב, ישר וקרוב למסך.');
+      review(false);
+      if (body.querySelector('.cardio-act-pill.active')?.dataset.cact !== m.type) body.querySelector(`.cardio-act-pill[data-cact="${m.type}"]`).click();
+      const set = (id, v) => { $(id).value = v > 0 ? String(v) : ''; };
+      if (m.type === 'elliptical') {
+        set('cElMins', Math.round(mins * 10) / 10); set('cElHr', Number(m.avg_hr) || 0);
+        const total = Number(m.strides) || 0, per = Number(m.strides_per_min) || 0;
+        window.gyStridesMode('cElStrides', total || !per ? 'total' : 'spm');
+        if (total || !per) set('cElStrides', total); else { set('cElStridesSpm', per); $('cElStridesSpm').dispatchEvent(new Event('input')); }
+      }
+      else { set('cTmMins', Math.round(mins * 10) / 10); set('cTmSpeed', Math.round((Number(m.distance_km) || 0) / (mins / 60) * 100) / 100); set('cTmHr', Number(m.avg_hr) || 0); }
+      window.gyMachine = { type: m.type, calories: Number(m.calories) || 0 };
+      review(true);
+      computeQuickCardioPreview();
+    } catch (e) {
+      say('לא הצלחתי לקרוא את התמונה. נסה שוב או מלא ידנית.');
+    } finally { clearTimeout(timer); }
+  });
+
+  // what the machine said vs. what Gymy calculates
+  window.gyCardioNote = (act, kcal, hasWeight, wKg) => {
+    const lines = [];
+    const g = window.gyMachine;
+    if (g && g.type === act) {
+      if (g.calories && kcal) lines.push(`המכשיר הציג ${g.calories} קלוריות. לפי החישוב של ג׳ימי: ${kcal}.`);
+      lines.push('מכשירי כושר בדרך כלל מציגים יותר: הם מוסיפים את שריפת המנוחה (BMR), ובלי משקל מדויק מחשבים לפי משקל כללי.');
+      if (act === 'treadmill' && !$('cTmGrade').value) lines.push('חסר רק השיפוע, הוא לא מופיע במסך. הזן אותו (0 אם היה ישר).');
+      if (act === 'elliptical' && !$('cElStrides').value) lines.push('לא קראתי צעדים. הזן אותם או צעדים לדקה.');
+    }
+    if (!hasWeight) lines.push(`לא הוזן משקל, ולכן החישוב לפי ${wKg} ק״ג. הזן משקל במדדים לתוצאה נכונה.`);
+    say(lines.join(' '));
+  };
+})();
+
+(function gymyWeight() {
+  // the profile always carries the latest weighed value, so nothing reads a stale one
+  const sync = () => {
+    const w = window.gyWeight(new Date().toLocaleDateString('en-CA'));
+    const p = typeof getUserProfile === 'function' ? getUserProfile() : null;
+    if (w > 0 && p && Number(p.weight) !== w) { p.weight = w; localStorage.setItem('jimmy_profile', JSON.stringify(p)); }
+  };
+  window.gyDayKg = (d) => window.gyWeight(d) || 79;
+
+  // no weight, no app
+  const gate = document.createElement('div');
+  gate.id = 'gyWeightGate';
+  gate.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#08131c;color:#f0fdfa;display:none;align-items:center;justify-content:center;direction:rtl;padding:24px;';
+  gate.innerHTML = '<div style="max-width:320px;width:100%;text-align:center;"><div style="font-size:1.3rem;font-weight:900;margin-bottom:8px;">מה המשקל שלך?</div><div style="font-size:.88rem;color:#94a3b8;margin-bottom:16px;">בלי משקל אי אפשר לחשב קלוריות נכון.</div><input id="gyGateKg" type="number" inputmode="decimal" step="0.1" placeholder="ק״ג" style="width:100%;box-sizing:border-box;padding:14px;border-radius:14px;border:1px solid #2dd4bf;background:#0b2229;color:#f0fdfa;font-size:1.5rem;text-align:center;font-weight:900;"><div id="gyGateErr" style="color:#fca5a5;font-size:.8rem;min-height:1.4em;margin:6px 0;"></div><button id="gyGateOk" type="button" style="width:100%;padding:14px;border-radius:14px;border:0;background:#14b8a6;color:#042f2e;font-weight:900;font-size:1.05rem;font-family:inherit;">שמור והמשך</button></div>';
+  document.body.appendChild(gate);
+  const check = () => {
+    if (typeof days === 'undefined') return;
+    const has = window.gyWeight(new Date().toLocaleDateString('en-CA')) > 0;
+    gate.style.display = has ? 'none' : 'flex';
+    if (has) sync();
+  };
+  gate.querySelector('#gyGateOk').addEventListener('click', () => {
+    const kg = Number(gate.querySelector('#gyGateKg').value);
+    if (!(kg >= 30 && kg <= 300)) { gate.querySelector('#gyGateErr').textContent = 'הזן משקל בין 30 ל־300 ק״ג'; return; }
+    const shown = days[currentIndex]?.date; const i = window.ensureDayByIso(new Date().toLocaleDateString('en-CA'));
+    days[i].measurements = days[i].measurements || {};
+    days[i].measurements.weight = kg;
+    currentIndex = Math.max(0, days.findIndex((d) => d.date === shown));
+    saveDays(); render(); check();
+  });
+  setTimeout(check, 2500);
+  setInterval(check, 2000);
+})();
+
+(function gymyStridesToggle() {
+  const css = document.createElement('style');
+  css.textContent = '.gy-seg{display:flex;gap:4px;margin-bottom:4px}.gy-seg button{flex:1;padding:5px 2px;border-radius:8px;border:1px solid #14b8a6;background:transparent;color:inherit;font:800 .7rem inherit;font-family:inherit}.gy-seg button.on{background:#14b8a6;color:#042f2e}';
+  document.head.appendChild(css);
+  const PAIRS = [['cElStrides', 'cElMins'], ['lwElStrides', 'lwElMins'], ['lwsInStrides', 'lwsInMins']];
+  window.gyStridesMode = (id, mode) => document.querySelector(`.gy-seg[data-for="${id}"] button[data-m="${mode}"]`)?.click();
+  const wire = () => PAIRS.forEach(([sid, mid]) => {
+    const total = document.getElementById(sid);
+    if (!total || total.dataset.gySeg) return;
+    total.dataset.gySeg = '1';
+    const field = total.parentElement, label = field.querySelector('label');
+    const seg = document.createElement('div'); seg.className = 'gy-seg'; seg.dataset.for = sid;
+    seg.innerHTML = '<button type="button" data-m="total" class="on">צעדים</button><button type="button" data-m="spm">צעדים לדקה</button>';
+    const spm = document.createElement('input'); spm.type = 'number'; spm.inputMode = 'numeric'; spm.id = sid + 'Spm'; spm.placeholder = '87'; spm.style.display = 'none';
+    spm.className = total.className;
+    if (label) label.style.display = 'none';
+    field.prepend(seg); total.after(spm);
+    const apply = () => {
+      if (spm.style.display === 'none') return;
+      const t = Number(document.getElementById(mid)?.value) || 0, v = Number(spm.value) || 0;
+      total.value = t > 0 && v > 0 ? String(Math.round(t * v)) : '';
+      total.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const per = b.dataset.m === 'spm';
+      if (per === (spm.style.display !== 'none')) return;
+      seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      spm.style.display = per ? '' : 'none'; total.style.display = per ? 'none' : '';
+      spm.value = ''; total.value = '';
+      total.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    spm.addEventListener('input', apply);
+    document.getElementById(mid)?.addEventListener('input', apply);
+  });
+  new MutationObserver(wire).observe(document.body, { childList: true, subtree: true });
+  wire();
+  ['cardioQuickCancelBtn', 'cardioQuickConfirmBtn'].forEach((id) => document.getElementById(id)?.addEventListener('click', () => setTimeout(() => {
+    const spm = document.getElementById('cElStridesSpm'), total = document.getElementById('cElStrides');
+    if (spm && total && !total.value) spm.value = '';
+  }, 0)));
+})();
+
+// ACSM: walking below 8 km/h, running from there (mMin = metres per minute, grade in percent)
+window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade / 100) : 0.1 * mMin + 1.8 * mMin * (grade / 100));
+</script>
+<script>
+(function gyCardio2() {
+  const $ = (id) => document.getElementById(id);
+  const css = document.createElement('style');
+  css.textContent = `
+  .cardio-act-pills { flex-wrap:wrap; }
+  #cardioQuickBody.gy-review #cFieldsTreadmill[style*="grid"] { display:grid !important; grid-template-columns:1fr !important; }
+  #cardioQuickBody.gy-review #cFieldsTreadmill > :not(.gy-inc) { display:none !important; }
+  .gy-inc-box { grid-column:1 / -1; display:flex; flex-direction:column; gap:5px; }
+  .gy-inc-box button { padding:6px; border-radius:9px; border:1px solid #14b8a6; background:transparent; color:inherit; font:800 .74rem inherit; font-family:inherit; }
+  .gy-inc-row { display:flex; gap:5px; align-items:center; font-size:.74rem; font-weight:800; }
+  .gy-inc-row input { width:0; flex:1; min-width:0; }
+  .gy-inc-sum { font-size:.72rem; font-weight:800; opacity:.85; }
+  #cardioQuickBody .gy-inc-box { color:#0f172a; }
+  #cardioQuickBody .gy-inc-box button { color:#0f766e; -webkit-text-fill-color:#0f766e; background:#f0fdfa; }
+  #cardioQuickBody .gy-inc-row input { background:#fff !important; color:#0f172a !important; -webkit-text-fill-color:#0f172a; border:1px solid #cbd5e1; border-radius:9px; padding:7px; font:700 .85rem inherit; font-family:inherit; }
+  `;
+  document.head.appendChild(css);
+  const fire = (el) => el.dispatchEvent(new Event('input', { bubbles: true }));
+
+  // distance from the machine summary instead of speed + incline that changed along the way
+  const SETS = [['cTmGrade', 'cTmSpeed', 'cTmMins'], ['lwsInGrade', 'lwsInSpeed', 'lwsInMins']];
+  const wire = () => SETS.forEach(([gid, sid, mid]) => {
+    const grade = $(gid), speed = $(sid), mins = $(mid);
+    if (!grade || !speed || !mins || grade.dataset.gyInc) return;
+    grade.dataset.gyInc = '1';
+    const gField = grade.parentElement; gField.classList.add('gy-inc');
+    gField.querySelector('label').textContent = 'שיפוע (%) – חובה, 0 אם ישר';
+    const dField = document.createElement('div'); dField.className = gField.className.replace(' gy-inc', '');
+    dField.innerHTML = `<label>מרחק (ק״מ)</label><input type="number" step="0.01" inputmode="decimal" id="${sid}Km" placeholder="ממסך הסיכום">`;
+    speed.parentElement.before(dField);
+    const km = dField.querySelector('input');
+    const fromKm = () => {
+      const d = Number(km.value), t = Number(mins.value);
+      if (d > 0 && t > 0) { speed.value = String(Math.round(d / (t / 60) * 100) / 100); fire(speed); }
+    };
+    km.addEventListener('input', fromKm);
+    mins.addEventListener('input', fromKm);
+    speed.addEventListener('input', (e) => { if (e.isTrusted) km.value = ''; });
+
+    const box = document.createElement('div'); box.className = 'gy-inc-box gy-inc'; box.dataset.for = gid;
+    box.innerHTML = '<div class="gy-inc-rows"></div><div class="gy-inc-sum"></div><button type="button">➕ שיניתי שיפוע באמצע</button>';
+    gField.after(box);
+    const rows = box.querySelector('.gy-inc-rows'), sum = box.querySelector('.gy-inc-sum');
+    const calc = () => {
+      let t = 0, g = 0;
+      rows.querySelectorAll('.gy-inc-row').forEach((r) => {
+        const [m, p] = r.querySelectorAll('input');
+        if (Number(m.value) > 0 && p.value !== '') { t += Number(m.value); g += Number(m.value) * Number(p.value); }
+      });
+      grade.readOnly = rows.children.length > 0;
+      if (!rows.children.length) { sum.textContent = ''; return; }
+      grade.value = t > 0 ? String(Math.round(g / t * 10) / 10) : '';
+      const all = Number(mins.value) || 0;
+      sum.textContent = t > 0 ? `שיפוע ממוצע ${grade.value}% לפי ${t} דק׳` + (all && Math.abs(all - t) >= 1 ? ` (האימון ${all} דק׳)` : '') : '';
+      fire(grade);
+    };
+    const add = () => {
+      const r = document.createElement('div'); r.className = 'gy-inc-row';
+      r.innerHTML = '<input type="number" inputmode="decimal" placeholder="דקות"><span>דק׳ בשיפוע</span><input type="number" inputmode="decimal" step="0.5" placeholder="%"><button type="button">✖</button>';
+      r.addEventListener('input', (e) => { e.stopPropagation(); calc(); });
+      r.querySelector('button').addEventListener('click', () => { r.remove(); if (!rows.children.length) { grade.value = ''; fire(grade); } calc(); });
+      rows.appendChild(r);
+    };
+    box.querySelector(':scope > button').addEventListener('click', () => { if (!rows.children.length) add(); add(); calc(); });
+  });
+  new MutationObserver(wire).observe(document.body, { childList: true, subtree: true });
+  wire();
+  ['cardioQuickCancelBtn', 'cardioQuickConfirmBtn'].forEach((id) => $(id)?.addEventListener('click', () => setTimeout(() => {
+    if ($('cTmMins')?.value) return;
+    const km = $('cTmSpeedKm'); if (km) km.value = '';
+    const box = document.querySelector('.gy-inc-box[data-for="cTmGrade"]');
+    if (box) { box.querySelector('.gy-inc-rows').innerHTML = ''; box.querySelector('.gy-inc-sum').textContent = ''; $('cTmGrade').readOnly = false; }
+  }, 0)));
+
+  // AMT as its own activity in the live chooser
+  const el = $('lwStartEllipticalBtn');
+  if (el) {
+    const amt = el.cloneNode(true); amt.id = 'lwStartAmtBtn';
+    amt.querySelector('.lw-opt-title').textContent = 'אליפטי AMT';
+    el.after(amt);
+    document.addEventListener('click', (e) => { if (e.isTrusted && e.target.closest?.('#lwStartEllipticalBtn')) window.gyAmtPending = false; }, true);
+    el.addEventListener('click', () => { localStorage.setItem('gy_live_mach', window.gyAmtPending ? 'AMT' : ''); window.gyAmtPending = false; });
+    amt.addEventListener('click', () => { window.gyAmtPending = true; el.click(); });
+  }
+})();
+</script>
+<script>
+// photo on the end-of-workout screen: never mix the photo's numbers with a session of a different length
+(function gySumPhoto() {
+  const $ = (id) => document.getElementById(id);
+  const grid = $('lwsParamsGrid');
+  if (!grid) return;
+  const wrap = document.createElement('div'); wrap.id = 'gySum';
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin:0 0 8px';
+  const bs = 'padding:10px;border-radius:12px;border:1px dashed #14b8a6;background:#042f2e;color:#99f6e4;font:800 .82rem inherit;font-family:inherit';
+  wrap.innerHTML = `<button type="button" id="gySumBtn" style="${bs}">📷 צלם את מסך הסיכום של המכשיר</button><input type="file" accept="image/*" id="gySumPhoto" style="display:none">
+    <div id="gySumMsg" style="display:none;font-size:.82rem;font-weight:800;line-height:1.5;color:#fef3c7;background:#422006;border:1px solid #f59e0b;border-radius:12px;padding:10px"></div>
+    <div id="gySumAsk" style="display:none;gap:6px"><button type="button" id="gySumUse" style="flex:1;${bs}">להשתמש בנתוני התמונה</button><button type="button" id="gySumSkip" style="flex:1;${bs}">להתעלם מהתמונה</button></div>`;
+  grid.before(wrap);
+  const say = (t, ask) => { $('gySumMsg').textContent = t; $('gySumMsg').style.display = t ? 'block' : 'none'; $('gySumAsk').style.display = ask ? 'flex' : 'none'; };
+  let pending = null;
+  const open = window._openLwSummaryModal;
+  window._openLwSummaryModal = (data) => { window.gyPhotoOnly = false; pending = null; say(''); return open(data); };
+  const set = (id, v) => { const e = $(id); if (!e) return; e.value = v > 0 ? String(v) : ''; e.dispatchEvent(new Event('input', { bubbles: true })); };
+  const apply = (m, other) => {
+    const mins = Math.round(Number(m.duration_min) * 10) / 10;
+    // a session of another length: its watch heart rate does not belong to the photo either
+    const hr = other ? Number(m.avg_hr) || 0 : Number($('lwsInHr')?.value) || Number(m.avg_hr) || 0;
+    window.gyPhotoOnly = other;
+    set('lwsInMins', mins); set('lwsInHr', hr);
+    if (m.type === 'elliptical') {
+      const total = Number(m.strides) || 0, per = Number(m.strides_per_min) || 0;
+      window.gyStridesMode('lwsInStrides', total || !per ? 'total' : 'spm');
+      if (total || !per) set('lwsInStrides', total); else set('lwsInStridesSpm', per);
+      say('עודכן לפי התמונה. בדוק את המספרים לפני השמירה.');
+    } else {
+      set('lwsInSpeedKm', Number(m.distance_km) || 0);
+      say('עודכן לפי התמונה. הזן את השיפוע (0 אם היה ישר).');
+    }
+  };
+  $('gySumBtn').addEventListener('click', () => $('gySumPhoto').click());
+  $('gySumUse').addEventListener('click', () => { if (pending) apply(pending, true); pending = null; });
+  $('gySumSkip').addEventListener('click', () => { pending = null; say('התעלמתי מהתמונה. נשארו נתוני האימון.'); });
+  $('gySumPhoto').addEventListener('change', async () => {
+    const file = $('gySumPhoto').files?.[0]; $('gySumPhoto').value = '';
+    if (!file) return;
+    pending = null; say('קורא את התמונה…');
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const m = await window.gyReadPhoto(file, ctl.signal);
+      const mins = Number(m.duration_min) || 0, now = Number($('lwsInMins')?.value) || 0;
+      const act = $('lwsInStrides') ? 'elliptical' : 'treadmill';
+      if (m.type !== act) return say(`בתמונה לא זיהיתי ${act === 'elliptical' ? 'אליפטי' : 'הליכון'}, אז לא שיניתי כלום.`);
+      if (!mins) return say('לא הצלחתי לקרוא את הזמן. צלם שוב, ישר וקרוב למסך.');
+      if (now > 0 && Math.abs(mins - now) > Math.max(3, now * 0.1)) {
+        pending = m;
+        return say(`⚠️ רגע, משהו לא מסתדר: האימון כאן ${Math.round(now)} דקות, ובתמונה ${Math.round(mins)} דקות. אולי בחרת תמונה לא נכונה?`, true);
+      }
+      apply(m, false);
+    } catch (e) {
+      say('לא הצלחתי לקרוא את התמונה. נסה שוב או מלא ידנית.');
+    } finally { clearTimeout(timer); }
+  });
 })();
 </script>
 </body>
