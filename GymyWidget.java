@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.io.File;
@@ -22,6 +23,15 @@ public class GymyWidget extends AppWidgetProvider {
 
     public static File imageFile(Context c) {
         return new File(c.getFilesDir(), "gymy_widget.png");
+    }
+
+    public static File fullImageFile(Context c) {
+        return new File(c.getFilesDir(), "gymy_widget_full.png");
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager am, int id, Bundle options) {
+        render(c, am, id);
     }
 
     public static void refresh(Context c) {
@@ -39,7 +49,7 @@ public class GymyWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.gy_widget);
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         String drawn = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("date", "");
-        Bitmap bmp = today.equals(drawn) ? BitmapFactory.decodeFile(imageFile(c).getAbsolutePath()) : null;
+        Bitmap bmp = today.equals(drawn) ? BitmapFactory.decodeFile(pick(c, am, id).getAbsolutePath()) : null;
         if (bmp != null) {
             v.setImageViewBitmap(R.id.gyw_img, bmp);
             v.setViewVisibility(R.id.gyw_msg, View.GONE);
@@ -54,6 +64,13 @@ public class GymyWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.gyw_meal, open(c, 5, "meal"));
         v.setOnClickPendingIntent(R.id.gyw_workout, open(c, 6, "workout"));
         am.updateAppWidget(id, v);
+    }
+
+    /** Each size has its own picture, so nothing gets stretched. */
+    private static File pick(Context c, AppWidgetManager am, int id) {
+        int h = am.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        File full = fullImageFile(c);
+        return h >= 270 && full.exists() ? full : imageFile(c);
     }
 
     private static PendingIntent open(Context c, int code, String action) {
