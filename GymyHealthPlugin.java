@@ -1226,6 +1226,80 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
+    // ---------- Home screen widget ----------
+    private static volatile String pendingWidgetAction = null;
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        takeWidgetAction(intent);
+    }
+
+    private void takeWidgetAction(Intent intent) {
+        if (intent == null) return;
+        String a = intent.getStringExtra(GymyWidget.EXTRA_ACTION);
+        if (a != null) {
+            pendingWidgetAction = a;
+            intent.removeExtra(GymyWidget.EXTRA_ACTION);
+        }
+    }
+
+    @PluginMethod
+    public void widgetAction(PluginCall call) {
+        if (getActivity() != null) takeWidgetAction(getActivity().getIntent());
+        String a = pendingWidgetAction;
+        pendingWidgetAction = null;
+        call.resolve(new JSObject().put("action", a == null ? "" : a));
+    }
+
+    @PluginMethod
+    public void widgetInfo(PluginCall call) {
+        try {
+            android.appwidget.AppWidgetManager am = android.appwidget.AppWidgetManager.getInstance(getContext());
+            int[] ids = am.getAppWidgetIds(new android.content.ComponentName(getContext(), GymyWidget.class));
+            JSObject ret = new JSObject();
+            ret.put("count", ids.length);
+            if (ids.length > 0) {
+                android.os.Bundle o = am.getAppWidgetOptions(ids[0]);
+                ret.put("w", o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0));
+                ret.put("h", o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0));
+            }
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.resolve(new JSObject().put("count", 0));
+        }
+    }
+
+    @PluginMethod
+    public void widgetUpdate(PluginCall call) {
+        try {
+            byte[] png = android.util.Base64.decode(call.getString("png", ""), android.util.Base64.DEFAULT);
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(GymyWidget.imageFile(getContext()))) {
+                out.write(png);
+            }
+            getContext().getSharedPreferences(GymyWidget.PREFS, Context.MODE_PRIVATE)
+                .edit().putString("date", call.getString("date", "")).apply();
+            GymyWidget.refresh(getContext());
+            call.resolve(new JSObject().put("ok", true));
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    @PluginMethod
+    public void widgetPin(PluginCall call) {
+        boolean ok = false;
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.appwidget.AppWidgetManager am = android.appwidget.AppWidgetManager.getInstance(getContext());
+                if (am.isRequestPinAppWidgetSupported()) {
+                    ok = am.requestPinAppWidget(new android.content.ComponentName(getContext(), GymyWidget.class), null, null);
+                }
+            }
+        } catch (Exception ignored) {}
+        call.resolve(new JSObject().put("ok", ok));
+    }
+
     // ---------- Sleep (from the wristband via Health Connect) ----------
     @PluginMethod
     public void getSleep(PluginCall call) {

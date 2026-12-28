@@ -31980,10 +31980,21 @@ setInterval(() => {
     .gyco p { margin: 0; font-size: .88rem; font-weight: 600; line-height: 1.6; white-space: pre-line; }
     .gyco-n { margin-top: 9px; font-size: .72rem; font-weight: 800; color: #94a3b8; }
     .gyco-f { margin-top: 6px; font-size: .68rem; font-weight: 800; color: #a78bfa; }
-    .gyco-tb { width: 100%; border-collapse: separate; border-spacing: 0 3px; table-layout: fixed; margin-top: 8px; font-size: .64rem; font-weight: 800; text-align: center; white-space: nowrap; }
-    .gyco-tb td { padding: 0 2px; }
-    .gyco-tb th { color: #94a3b8; font-size: .58rem; font-weight: 800; padding: 0; }
-    .gyco-tb span, .gyco-tb button { display: block; width: 100%; box-sizing: border-box; padding: 2px 0; margin: 0; border-radius: 7px; border: 1px solid #334155; background: rgba(255,255,255,.04); color: #e2e8f0; font: inherit; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gyco-grid { display: grid; grid-template-columns: 34px minmax(0,1fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.1fr); column-gap: 2px; align-items: start; row-gap: 6px; margin-top: 10px; text-align: center; }
+    .gyco-grid > b { font-size: .68rem; color: #94a3b8; align-self: center; }
+    .gyco-grid > i { font-style: normal; font-size: .66rem; font-weight: 800; color: #94a3b8; border-bottom: 1px solid #243654; padding-bottom: 4px; }
+    .gyco-c { display: flex; flex-direction: column; align-items: center; min-width: 0; background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; }
+    .gyco-c small { font-size: .65rem; font-weight: 800; color: #cbd5e1; line-height: 1.3; white-space: nowrap; }
+    .gyco-c em { letter-spacing: -.01em; font-style: normal; font-size: .58rem; font-weight: 700; color: #94a3b8; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .gyco-more { display: block; margin: 4px 0 0 auto; background: none; border: 0; padding: 0; color: #2dd4bf; font: inherit; font-size: .76rem; font-weight: 900; }
+    #gyFull { position: fixed; inset: 0; z-index: 10055; display: none; overflow-y: auto; background: #0b1220; color: #f1f5f9; direction: rtl; text-align: right; padding: 46px 16px 60px; }
+    #gyFull .h { display: flex; justify-content: space-between; align-items: center; }
+    #gyFull .h b { font-size: 1.35rem; color: #2dd4bf; font-weight: 900; }
+    #gyFull .h button { width: 40px; height: 40px; border-radius: 11px; border: 1px solid #334155; background: rgba(255,255,255,.07); color: #e2e8f0; }
+    #gyFull section { margin-top: 16px; border-top: 1px solid #243654; padding-top: 12px; }
+    #gyFull h4 { margin: 0 0 5px; color: #2dd4bf; font-size: .86rem; }
+    #gyFull p { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.7; }
+    .gyw-pin { width: 100%; margin-top: 20px; border: none; border-radius: 12px; padding: 12px; background: #14b8a6; color: #042f2e; font: inherit; font-weight: 900; }
     .gyco .g { color: #4ade80; border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.1); }
     .gyco .o { color: #fbbf24; border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.1); }
     .gyco .r { color: #f87171; border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.1); }
@@ -31998,7 +32009,7 @@ setInterval(() => {
   <script>
   /* === One smart coach card (greeting + weather + insight) === */
   (function initGyCoach() {
-    const CACHE = 'gymy_coach_cache_v3', WX = 'gymy_weather_v1';
+    const CACHE = 'gymy_coach_cache_v5', WX = 'gymy_weather_v1';
     const PROXY = 'https://gymy-ai.jwbianchini.workers.dev';
     const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
     const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -32007,7 +32018,7 @@ setInterval(() => {
     if (!anchor) return;
     const card = document.createElement('div');
     card.className = 'gyco'; card.id = 'gyCoach';
-    card.innerHTML = '<div class="gyco-h"><b id="gycoHi"></b><span id="gycoWx" style="display:none"></span></div><p id="gycoText"></p><table class="gyco-tb"><colgroup><col style="width:34px"><col style="width:18%"><col style="width:23%"><col style="width:11%"><col></colgroup><thead><tr><th></th><th>חלבון</th><th>קלוריות</th><th>שינה</th><th>אימון</th></tr></thead><tbody id="gycoToday"></tbody><tbody id="gycoYest"></tbody></table><div id="gycoSleep" style="display:none"></div><div class="gyco-f" id="gycoTag"></div>';
+    card.innerHTML = '<div class="gyco-h"><b id="gycoHi"></b><span id="gycoWx" style="display:none"></span></div><p id="gycoText"></p><button type="button" class="gyco-more" id="gycoMore">לתובנה המלאה ‹</button><div class="gyco-grid" id="gycoGrid"></div><div id="gycoSleep" style="display:none"></div><div class="gyco-f" id="gycoTag"></div>';
     anchor.parentNode.insertBefore(card, anchor);
     const $ = (id) => document.getElementById(id);
     const iso = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -32151,45 +32162,60 @@ setInterval(() => {
 
     /* immediate, app-computed message (also used offline) */
     const localText = (f, withYest) => {
-      const out = [];
-      if (withYest && f.yesterday && (f.yesterday.eaten || f.yesterday.workouts.length)) {
-        const y = f.yesterday;
-        out.push(`אתמול: ${y.eaten.toLocaleString()} קלוריות, ${y.protein} ג׳ חלבון${y.workouts.length ? `, ${y.workouts.length} אימונים` : ''}.`);
+      const out = [], sl = f.sleepLastNight, y = f.yesterday;
+      const title = (t) => String(t).replace(/^אימון כוח\s*[—–:-]\s*/, '');
+      const todo = f.pending.map(title).join(' + ');
+      if (withYest && y && y.workouts.some((w) => w.rating === 'קשה מאוד' || w.rating === 'לא משהו')) out.push('האימון של אתמול לא הרגיש טוב, אז היום תתחיל מתון ותעלה לפי ההרגשה.');
+      if (sl && !f.done.length && f.part !== 'לילה') {
+        out.push(sl.score >= 80 ? `ישנת טוב (${sl.total} שעות), יש לך בסיס ללחוץ היום.` : sl.score >= 60 ? `שינה בינונית (${sl.total} שעות): אימון מלא, בלי לרדוף אחרי שיאים.` : `ישנת מעט (${sl.total} שעות): תוריד עצימות ותשמור על טכניקה.`);
       }
-      if (f.done.length) { const d = f.done[f.done.length - 1]; out.push(`${d.title} מאחוריך${d.rating ? ` (סימנת: ${d.rating})` : ''}.`); }
-      if (f.pending.length && f.part !== 'לילה') out.push(`עוד לפניך היום: ${f.pending.join(', ')}.`);
+      if (f.done.length) { const d = f.done[f.done.length - 1]; out.push(`${title(d.title)} מאחוריך${d.rating ? ` (סימנת: ${d.rating})` : ''}.`); }
+      if (todo && f.part !== 'לילה') out.push(`היום: ${todo}.`);
       if (f.protLeft > 5) out.push(`חסרים ${f.protLeft} ג׳ חלבון ליעד.`); else out.push('סגרת את יעד החלבון להיום.');
-      const t = f.nextDays[0]?.plan || [];
-      if ((f.part === 'ערב' || f.part === 'לילה') && t.length) out.push(`מחר: ${t.join(', ')}.`);
+      const t = (f.nextDays[0]?.plan || []).map(title);
+      if ((f.part === 'ערב' || f.part === 'לילה') && t.length) out.push(`מחר: ${t.join(' + ')}.`);
       return out.join(' ');
     };
 
     const askAi = async (f, withYest) => {
-      const sys = 'אתה מאמן כוח ותזונה ברמה גבוהה, שמכיר את המתאמן (10 שנות ניסיון, אל תסביר לו בסיס). כתוב הודעה אחת למסך הבית, בעברית תקנית, זורמת וטבעית, בגוף שני זכר: 3 עד 4 משפטים קצרים, עד 70 מילים, בלי ברכה, בלי כותרות, בלי אימוג׳י ובלי Markdown.' +
+      const sys = 'אתה מאמן כוח ותזונה ברמה גבוהה, שמכיר את המתאמן (10 שנות ניסיון, אל תסביר לו בסיס). החזר JSON בלבד עם השדות: text (ההודעה למסך הבית: 3 עד 4 משפטים קצרים, עד 70 מילים), short (ההחלטה החשובה ביותר להיום בשני משפטים קצרים, עד 22 מילים), state (המצב שלו עכשיו, 1–2 משפטים), training (מה לעשות באימון, 2–3 משפטים), food (מה לאכול, 1–2 משפטים). הכול בעברית תקנית, זורמת וטבעית, בגוף שני זכר, בלי ברכה, בלי כותרות, בלי אימוג׳י ובלי Markdown.' +
         ' אל תדקלם את הנתונים ואת התוכנית: הסק מהם מסקנה וקבל החלטה, בסדר הזה: (1) מה מצב המוכנות שלו עכשיו ולמה, לפי השינה (ציון 0–100 ושעות; dreamSleep קרוי "שנת חלומות", ואל תכתוב מילים באנגלית), האוכל של אתמול והיום, והדירוג והעומס של האימונים האחרונים. (2) מה בדיוק לעשות באימון או בשעות הקרובות: עצימות, מספרים קונקרטיים (משקלים וחזרות מ-lastSimilarStrength אם יש), ומה לאכול.' +
         ' אם אימון אתמול דורג נמוך ("קשה מאוד" או "לא משהו") התייחס לזה במפורש: מה הסיבה הסבירה לפי הנתונים ומה עושים היום. אם אין נתון שמסביר, אמור זאת בקצרה ואל תמציא סיבה.' +
         ' פחמימות לא נרשמות באפליקציה: מותר להעריך אותן לפי תיאור הארוחות, ורק עם המילה "בערך". אם לא תועדו ארוחות, אל תניח שלא אכל, אלא ציין שהאוכל לא תועד. אם sleepLastNight ריק, אל תקבע איך ישן.' +
         ' כל מספר אחר חייב להופיע בנתונים. אם protLeft הוא 0 אל תמליץ להשלים חלבון. אימון שב-done כבר בוצע. אל תמליץ על ארוחה כבדה בלילה או על גירעון קיצוני.' +
-        ' ניסוח: כתוב למשל "אימון הידיים אתמול הרגיש לא משהו", ולא "דורג כלא משהו". קרא את המשפטים שוב ותקן שגיאות דקדוק לפני שאתה עונה.' +
+        ' כל מספר כתוב בספרות בלבד (למשל 2,064 קלוריות, 168 ג׳ חלבון, 5:46 שעות), לעולם לא במילים. ניסוח: כתוב למשל "אימון הידיים אתמול הרגיש לא משהו", ולא "דורג כלא משהו". קרא את המשפטים שוב ותקן שגיאות דקדוק לפני שאתה עונה.' +
         (withYest ? ' פתח בהתייחסות לאתמול.' : '') + (f.custom ? ' שלב גם את הדגש שהמשתמש נעץ (custom).' : '');
       const contents = [{ role: 'user', parts: [{ text: JSON.stringify(f) }] }];
-      for (const [model, level] of [['gemini-3.8-flash', 'medium'], ['gemini-3.6-flash', 'medium'], ['gemini-3.5-flash-lite', 'minimal']]) {
-        try {
-          const run = (async () => {
+          const one = async (model, level) => {
             const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model, stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.5, thinkingConfig: { thinkingLevel: level } } } }) });
+              body: JSON.stringify({ model, stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.5, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: level } } } }) });
             if (!r.ok) throw new Error(String(r.status));
             const raw = await r.text();
             const pick = (j) => (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
             if (/^\s*data:/m.test(raw)) return raw.split('\n').filter((l) => l.startsWith('data:')).map((l) => { try { return pick(JSON.parse(l.slice(5))); } catch (e) { return ''; } }).join('');
             const j = JSON.parse(raw);
             return Array.isArray(j) ? j.map(pick).join('') : pick(j);
-          })();
-          const text = (await Promise.race([run, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 40000))])).replace(/[*#`]/g, '').trim();
-          if (text.length > 20) return text;
-        } catch (e) {}
-      }
-      return '';
+          };
+      const tidy = (v) => String(v || '').replace(/[*#`]/g, '').trim();
+      const clean = (p) => p.then((t) => {
+        const raw = String(t).replace(/```(json)?/g, '').trim();
+        let j = null;
+        try { j = JSON.parse(raw); } catch (e) {}
+        if (!j) { if (raw.startsWith('{')) throw new Error('cut'); j = { text: raw }; }
+        const o = { text: tidy(j.text), short: tidy(j.short), state: tidy(j.state), training: tidy(j.training), food: tidy(j.food) };
+        if (o.text.length <= 20) throw new Error('empty');
+        return o;
+      });
+      const later = (ms, fn) => new Promise((ok, no) => setTimeout(() => fn().then(ok, no), ms));
+      let got = false;
+      const main = clean(one('gemini-3.8-flash', 'low')).then((t) => { got = true; return t; });
+      const backup = new Promise((ok, no) => {
+        let started = false;
+        const go = () => { if (started || got) return; started = true; clean(one('gemini-3.5-flash-lite', 'minimal')).then(ok, no); };
+        main.catch(go); setTimeout(go, 5000);
+      });
+      try { return await Promise.race([Promise.any([main, backup]), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); }
+      catch (e) { return null; }
     };
 
     const esc = (t) => String(t).replace(/[<>&"]/g, '');
@@ -32202,45 +32228,219 @@ setInterval(() => {
       if (q > 1.05) return 'o';
       return !final ? '' : q >= 0.75 ? 'g' : 'o';
     };
-    // all of a day's workouts in one short cell
-    const workCell = (plan, done, final) => {
-      const short = (t) => String(t).replace(/\d+\s*(דק[׳']?|דקות)?/g, '').replace(/\s+/g, ' ').trim() || String(t);
+    const COL = { g: '#4ade80', o: '#fbbf24', r: '#f87171', '': '#2dd4bf' };
+    const nf = (n) => Number(n || 0).toLocaleString('en-US');
+    const shortName = (t) => String(t).replace(/^אימון כוח\s*[—–:-]\s*/, '').replace(/\d+\s*(דק[׳']?|דקות)?/g, '').replace(/\s+/g, ' ').trim() || String(t);
+    const workModel = (plan, done, final) => {
       const left = done.slice(), items = plan.map((p) => {
         const i = left.findIndex((d) => d.kind === p.kind);
         if (i >= 0) left.splice(i, 1);
-        return { name: short(p.title), ok: i >= 0 };
-      }).concat(left.map((d) => ({ name: short(d.title), ok: true })));
-      if (!items.length) return '<span>מנוחה</span>';
-      const groups = [];
-      items.forEach((x) => { const g = groups.find((y) => y.name === x.name && y.ok === x.ok); if (g) g.n++; else groups.push({ ...x, n: 1 }); });
-      const ok = items.filter((x) => x.ok).length;
-      const cls = ok === items.length ? 'g' : ok ? 'o' : final ? 'r' : '';
-      const mark = (g) => g.ok ? '✓' : final ? '✗' : '';
-      return `<span class="${cls}">${esc(groups.map((g) => mark(g) + g.name + (g.n > 1 ? '×' + g.n : '')).join('+'))}</span>`;
+        return { name: shortName(p.title), ok: i >= 0 };
+      }).concat(left.map((d) => ({ name: shortName(d.title), ok: true })));
+      if (!items.length) return { icon: 'arm', pct: 0, cls: '', line1: 'מנוחה', line2: '' };
+      const ok = items.filter((x) => x.ok).length, all = ok === items.length;
+      const names = [...new Set(items.map((x) => x.name))].map((n) => { const c = items.filter((x) => x.name === n).length; return n + (c > 1 ? '×' + c : ''); }).join('+');
+      return { icon: 'arm', pct: all ? 1 : ok ? ok / items.length : final ? 1 : 0, cls: all ? 'g' : ok ? 'o' : final ? 'r' : '',
+        line1: all ? '✓ בוצע' : ok ? `${ok} מתוך ${items.length}` : final ? '✗ לא בוצע' : 'מחכה לך', line2: names };
+    };
+    const protModel = (p, g, final) => ({ icon: 'tub', pct: g ? p / g : 0, cls: protCls(p, g, final), line1: p >= g * 0.95 ? '✓ הושג' : Math.round(p / g * 100) + '%', line2: `${nf(p)} מתוך ${nf(g)}` });
+    const calModel = (c, g, goal, final) => ({ icon: 'plate', pct: g ? c / g : 0, cls: c ? calCls(c, g, goal, final) : '', line1: (g ? Math.round(c / g * 100) : 0) + '%', line2: `${nf(c)} מתוך ${nf(g)}` });
+    const sleepModel = (date) => { const n = sleepOf(date); return { icon: 'moon', date, pct: n ? n.score / 100 : 0, cls: n ? sleepCls(n.score) : '', line1: n ? String(n.score) : '—', line2: n ? 'מתוך 100' : 'אין נתון' }; };
+    const noFood = (icon) => ({ icon, pct: 0, cls: '', line1: '—', line2: 'לא תועד' });
+    const model = (f) => {
+      const y = f.yesterday, food = y && (y.eaten || y.protein);
+      return [
+        { name: 'היום', cells: [protModel(f.protein, f.protGoal, false), calModel(f.eaten, f.calGoal, f.goal, false), sleepModel(f.today), workModel(f.planToday, f.done, false)] },
+        { name: 'אתמול', cells: [food ? protModel(y.protein, y.protGoal, true) : noFood('tub'), food ? calModel(y.eaten, y.calGoal, f.goal, true) : noFood('plate'), sleepModel(iso(1)), workModel(y ? y.planned : planFor(iso(1)), y ? y.workouts : [], true)] }
+      ];
+    };
+    const HEADS = ['חלבון', 'קלוריות', 'שינה', 'אימון'];
+    const EMOJI = { plate: '🍽️', moon: '🌙', arm: '💪' };
+    // protein tub, drawn (works for vegans too)
+    const TUB_BODY = 'M5 6h20q4 1 4 5v16q0 3-3 3H4q-3 0-3-3V11q0-4 4-5Z';
+    const tubSvg = '<g transform="translate(24 24) scale(.82) translate(-15 -15)"><rect x="6" y="0" width="18" height="5.5" rx="1.5" fill="#2dd4bf"/><path d="' + TUB_BODY + '" fill="#f1f5f9"/><rect x="1" y="13" width="28" height="11" fill="#0f766e"/><text x="15" y="21" text-anchor="middle" direction="ltr" font-size="6.6" font-weight="900" fill="#fff">PROTEIN</text></g>';
+    const ringSvg = (c) => {
+      const L = 2 * Math.PI * 19, len = L * Math.max(0, Math.min(1, c.pct));
+      return '<svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#22324f" stroke-width="5"/>' +
+        (len > 0 ? `<circle cx="24" cy="24" r="19" fill="none" stroke="${COL[c.cls]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 24 24)"/>` : '') +
+        (c.icon === 'tub' ? tubSvg : `<text x="24" y="29" text-anchor="middle" font-size="15">${EMOJI[c.icon]}</text>`) + '</svg>';
     };
     const rows = (f) => {
-      const td = (x) => `<td>${x}</td>`, chip = (c, t) => `<span class="${c}">${t}</span>`;
-      const sleepBtn = (date) => { const n = sleepOf(date); return `<button type="button" data-sleep="${date}" class="${n ? sleepCls(n.score) : ''}">${n ? n.score : '—'}</button>`; };
-      const t = '<tr><th>היום</th>' + td(chip(protCls(f.protein, f.protGoal, false), `${f.protein}/${f.protGoal}`)) +
-        td(chip(f.eaten ? calCls(f.eaten, f.calGoal, f.goal, false) : '', `${f.eaten.toLocaleString()}/${f.calGoal.toLocaleString()}`)) +
-        td(sleepBtn(f.today)) + td(workCell(f.planToday, f.done, false)) + '</tr>';
-      const y = f.yesterday, food = y && (y.eaten || y.protein);
-      const h = '<tr><th>אתמול</th>' + td(food ? chip(protCls(y.protein, y.protGoal, true), `${y.protein}/${y.protGoal}`) : chip('', 'לא תועד')) +
-        td(food ? chip(calCls(y.eaten, y.calGoal, f.goal, true), `${y.eaten.toLocaleString()}/${y.calGoal.toLocaleString()}`) : chip('', 'לא תועד')) +
-        td(sleepBtn(iso(1))) + td(workCell(y ? y.planned : planFor(iso(1)), y ? y.workouts : [], true)) + '</tr>';
-      [['gycoToday', t], ['gycoYest', h]].forEach(([id, html]) => {
-        const el = $(id);
-        if (el._h === html) return;
-        el._h = html; el.innerHTML = html;
-        // long names: make the letters smaller so it stays one line
-        el.querySelectorAll('span, button').forEach((c) => { let size = 100; while (c.scrollWidth > c.clientWidth && size > 74) { size -= 6; c.style.fontSize = size + '%'; } });
-      });
+      const html = '<b></b>' + HEADS.map((h) => `<i>${h}</i>`).join('') + model(f).map((r) => `<b>${r.name}</b>` + r.cells.map((c) => {
+        const tag = c.date ? 'button type="button"' : 'div';
+        return `<${tag} class="gyco-c"${c.date ? ` data-sleep="${c.date}"` : ''}>${ringSvg(c)}<small>${esc(c.line1)}</small><em>${esc(c.line2)}</em></${c.date ? 'button' : 'div'}>`;
+      }).join('')).join('');
+      const grid = $('gycoGrid');
+      if (grid._h !== html) {
+        grid._h = html; grid.innerHTML = html;
+        // "how much of how much" must be readable in full: shrink long ones instead of cutting
+        grid.querySelectorAll('em').forEach((c) => { let size = 100; while (c.scrollWidth > c.clientWidth && size > 76) { size -= 4; c.style.fontSize = (0.58 * size / 100) + 'rem'; } });
+      }
       const panel = $('gycoSleep');
-      if (openNight) { const html = sleepHtml(sleepOf(openNight)); if (panel._h !== html) { panel._h = html; panel.innerHTML = html; } }
+      if (openNight) { const h = sleepHtml(sleepOf(openNight)); if (panel._h !== h) { panel._h = h; panel.innerHTML = h; } }
       // the same sleep line also sits in the metrics tab
       const m = $('gySleepMetrics');
-      if (m) { const html = sleepHtml(sleepOf(f.today)); if (m._h !== html) { m._h = html; m.innerHTML = html; } }
+      if (m) { const h = sleepHtml(sleepOf(f.today)); if (m._h !== h) { m._h = h; m.innerHTML = h; } }
     };
+
+    /* ---- the full insight screen ---- */
+    let ai = null, lastF = null;
+    const parts = (f) => {
+      const sl = f.sleepLastNight;
+      return {
+        state: ai?.state || (sl ? `ישנת ${sl.total} שעות, ציון ${sl.score}.` : 'אין נתוני שינה מהלילה.'),
+        training: ai?.training || (f.pending.length ? `היום מתוכנן: ${f.pending.map(shortName).join(' + ')}.` : f.done.length ? 'האימון של היום מאחוריך.' : 'אין אימון מתוכנן היום.'),
+        food: ai?.food || (f.protLeft > 5 ? `חסרים ${f.protLeft} ג׳ חלבון, ${nf(Math.max(0, f.calLeft))} קלוריות נשארו ליעד.` : 'סגרת את יעד החלבון להיום.')
+      };
+    };
+    const full = document.createElement('div');
+    full.id = 'gyFull';
+    full.innerHTML = '<div class="h"><b>התובנה להיום</b><button type="button" id="gyFullX" aria-label="סגור">✕</button></div><section><h4>המצב שלך</h4><p data-k="state"></p></section><section><h4>באימון</h4><p data-k="training"></p></section><section><h4>אוכל</h4><p data-k="food"></p></section><button type="button" class="gyw-pin">➕ הוסף ווידג׳ט למסך הבית</button>';
+    document.body.appendChild(full);
+    const paintFull = () => {
+      if (!lastF || full.style.display !== 'block') return;
+      const x = parts(lastF);
+      full.querySelectorAll('[data-k]').forEach((el) => { if (el.textContent !== x[el.dataset.k]) el.textContent = x[el.dataset.k]; });
+    };
+    const openFull = () => { full.style.display = 'block'; document.getElementById('fabSpeedDial')?.classList.add('hidden-by-modal'); paintFull(); };
+    const closeFull = () => { full.style.display = 'none'; document.getElementById('fabSpeedDial')?.classList.remove('hidden-by-modal'); };
+
+    /* ---- home screen widget: drawn here, shown by the native widget ---- */
+    const hcp = () => window.Capacitor?.Plugins?.GymyHealth;
+    let widget = null, widgetSig = '', stepsToday = 0;
+    const box = (g, x, y, w, h, r, fill, stroke) => {
+      g.beginPath(); g.roundRect(x, y, w, h, r);
+      if (fill) { g.fillStyle = fill; g.fill(); }
+      if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); }
+    };
+    const say = (g, t, x, y, size, color, weight = 800, align = 'center') => {
+      g.font = `${weight} ${size}px Heebo, Rubik, sans-serif`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText(t, x, y);
+    };
+    const fit = (g, t, max, size, weight) => {
+      g.font = `${weight} ${size}px Heebo, Rubik, sans-serif`;
+      if (g.measureText(t).width <= max) return t;
+      while (t.length > 2 && g.measureText(t + '…').width > max) t = t.slice(0, -1);
+      return t + '…';
+    };
+    const lines = (g, text, max, count, size) => {
+      g.font = `600 ${size}px Heebo, Rubik, sans-serif`;
+      const out = []; let cur = '';
+      for (const w of String(text).split(/\s+/)) {
+        const next = cur ? cur + ' ' + w : w;
+        if (g.measureText(next).width > max && cur) { out.push(cur); cur = w; } else cur = next;
+      }
+      if (cur) out.push(cur);
+      if (out.length > count) { out.length = count; out[count - 1] = out[count - 1].replace(/\s*\S*$/, '') + '…'; }
+      return out;
+    };
+    const drawWidget = (f, wdp, hdp) => {
+      const W = 360, H = Math.round(W * Math.max(0.7, Math.min(1.5, hdp / wdp))), k = Math.min(2.5, 900 / W);
+      const cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+      const g = cv.getContext('2d'); g.scale(k, k);
+      const bg = g.createLinearGradient(0, 0, W * 0.4, H); bg.addColorStop(0, '#0c1d30'); bg.addColorStop(1, '#171436');
+      box(g, 0.5, 0.5, W - 1, H - 1, 24, bg, 'rgba(45,212,191,.4)');
+      // top 40%: greeting, weather, insight
+      const top = H * 0.4, logo = [...document.images].find((i) => i.src.startsWith('data:image') && i.complete && i.width > 30);
+      if (logo) { g.save(); box(g, W - 46, 10, 32, 32, 9); g.clip(); g.drawImage(logo, W - 46, 10, 32, 32); g.restore(); }
+      say(g, `${greet[f.part]}${f.name ? ', ' + String(f.name).split(' ')[0] : ''}`, W - 54, 26, 17, '#2dd4bf', 900, 'right');
+      const wx = $('gycoWx').textContent;
+      if (wx && $('gycoWx').style.display !== 'none') { box(g, 14, 13, 68, 26, 13, 'rgba(255,255,255,.09)'); say(g, wx, 48, 27, 13, '#f1f5f9'); }
+      const tip = ai?.short || ai?.text || localText(f, false);
+      let size = 19, wrapped = [];
+      for (; size > 12; size -= 0.5) { wrapped = lines(g, tip, W - 30, 99, size); if (wrapped.length * size * 1.4 <= top - 68) break; }
+      wrapped = lines(g, tip, W - 30, Math.max(1, Math.floor((top - 68) / (size * 1.4))), size);
+      wrapped.forEach((t, i) => say(g, t, W - 15, 60 + i * size * 1.4, size, '#f1f5f9', 600, 'right'));
+      say(g, 'לתובנה המלאה ‹', 15, top - 8, 12, '#2dd4bf', 900, 'left');
+      // middle 42%: rings
+      const mid = H * 0.42, cw = (W - 24 - 40) / 4, cx = (i) => W - 12 - 40 - cw * i - cw / 2;
+      HEADS.forEach((h, i) => say(g, h, cx(i), top + 9, 11, '#94a3b8'));
+      const rh = (mid - 18) / 2, R = Math.max(10, Math.min(19, (rh - 27) / 2));
+      model(f).forEach((row, j) => {
+        const y = top + 18 + rh * j + R + 3;
+        say(g, row.name, W - 32, y, 11.5, '#94a3b8');
+        row.cells.forEach((c, i) => {
+          const x = cx(i);
+          g.lineWidth = R * 0.27; g.lineCap = 'round';
+          g.strokeStyle = '#22324f'; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.stroke();
+          if (c.pct > 0) { g.strokeStyle = COL[c.cls]; g.beginPath(); g.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, c.pct)); g.stroke(); }
+          if (c.icon === 'tub') {
+            g.save(); g.translate(x, y); g.scale(R / 19 * 0.82, R / 19 * 0.82); g.translate(-15, -15);
+            box(g, 6, 0, 18, 5.5, 1.5, '#2dd4bf'); g.fillStyle = '#f1f5f9'; g.fill(new Path2D(TUB_BODY)); g.fillStyle = '#0f766e'; g.fillRect(1, 13, 28, 11);
+            g.font = '900 6.6px sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('PROTEIN', 15, 18.8);
+            g.restore();
+          } else say(g, EMOJI[c.icon], x, y + 1, R * 0.8, '#fff');
+          say(g, c.line1, x, y + R + 9, 10.5, '#e2e8f0');
+          say(g, fit(g, c.line2, cw - 3, 9, 700), x, y + R + 21, 9, '#94a3b8', 700);
+        });
+      });
+      // bottom 18%: three buttons
+      const by = top + mid + 6, bh = H - by - 10, bw = (W - 24 - 14) / 3;
+      const btn = (i, label, main) => {
+        const x = 12 + i * (bw + 7);
+        let fill = '#0b1424';
+        if (main) { fill = g.createLinearGradient(x, 0, x + bw, 0); fill.addColorStop(0, '#0284c7'); fill.addColorStop(1, '#0d9488'); }
+        box(g, x, by, bw, bh, 12, fill, main ? '' : '#2b3b57');
+        say(g, label, x + bw / 2, by + bh / 2 + 1, 12.5, '#f1f5f9');
+      };
+      btn(0, `👣 ${stepsToday ? nf(stepsToday) : 'הצעדים'}`); btn(1, '🍽️ ארוחה'); btn(2, '🏋️ התחל אימון', true);
+      return cv.toDataURL('image/png').split(',')[1];
+    };
+    const widgetRefresh = async () => {
+      const hc = hcp();
+      if (!hc?.widgetInfo || document.visibilityState !== 'visible') return;
+      try {
+        widget = await hc.widgetInfo();
+        if (!widget?.count) return;
+        let n = Number(dayOf(iso(0))?.workouts?.steps?.count) || 0;
+        try { const r = await hc.getStepsByHour?.({ date: iso(0) }); n = Math.max(n, (r?.hours || []).reduce((a, b) => a + b, 0)); } catch (e) {}
+        stepsToday = n;
+        pushWidget();
+      } catch (e) {}
+    };
+    const pushWidget = async () => {
+      const hc = hcp();
+      if (!widget?.count || !lastF || !hc?.widgetUpdate || document.visibilityState !== 'visible') return;
+      const sig = JSON.stringify([model(lastF), ai?.short, lastF.part, $('gycoWx').textContent, stepsToday, widget.w, widget.h, $('gycoText').textContent]);
+      if (sig === widgetSig) return;
+      widgetSig = sig;
+      try { await hc.widgetUpdate({ png: drawWidget(lastF, widget.w || 360, widget.h || 380), date: iso(0) }); } catch (e) { widgetSig = ''; }
+    };
+    const pinWidget = async () => {
+      const hc = hcp(), toast = (t) => { if (typeof showToast === 'function') showToast(t); };
+      if (!hc?.widgetPin) return toast('הגרסה המותקנת לא כוללת ווידג׳ט — צריך לבנות APK חדש');
+      try {
+        const r = await hc.widgetPin();
+        if (!r?.ok) toast('לחיצה ארוכה על מסך הבית ← ווידג׳טים ← Gymy');
+        [3000, 9000].forEach((t) => setTimeout(widgetRefresh, t));
+      } catch (e) { toast('לא הצלחתי להוסיף את הווידג׳ט'); }
+    };
+    full.querySelector('#gyFullX').addEventListener('click', closeFull);
+    full.querySelector('.gyw-pin').addEventListener('click', pinWidget);
+    $('gycoMore').addEventListener('click', openFull);
+    const submitBtn = document.getElementById('profSubmitBtn');
+    if (submitBtn) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'gyw-pin'; b.style.margin = '0 0 10px'; b.textContent = '➕ הוסף ווידג׳ט למסך הבית';
+      submitBtn.parentNode.insertBefore(b, submitBtn);
+      b.addEventListener('click', pinWidget);
+    }
+    // a tap on the widget opens the matching screen
+    const widgetAction = async () => {
+      const hc = hcp();
+      if (!hc?.widgetAction) return;
+      try {
+        const a = (await hc.widgetAction())?.action;
+        const click = (q) => document.querySelector(q)?.click();
+        if (a === 'insight') openFull();
+        else if (a === 'workout') click('#fabStartWorkoutBtn');
+        else if (a === 'meal') click('[data-fab-ch="nutrition"]');
+        else if (a === 'steps') click('#gyStepsBtn');
+      } catch (e) {}
+    };
+    setTimeout(() => { widgetRefresh(); widgetAction(); }, 1600);
+    setInterval(widgetRefresh, 60000);
+    document.addEventListener('visibilitychange', () => setTimeout(() => { widgetRefresh(); widgetAction(); }, 400));
+
     let openNight = '';
     card.addEventListener('click', (e) => {
       if (e.target.closest('[data-perm]')) { window.Capacitor?.Plugins?.GymyHealth?.requestPermissions?.(); return; }
@@ -32270,30 +32470,34 @@ setInterval(() => {
       const nameOk = f.name ? `, ${String(f.name).split(' ')[0]}` : '';
       $('gycoHi').textContent = greet[f.part] + nameOk;
       rows(f);
+      lastF = f;
+      setTimeout(() => { paintFull(); pushWidget(); }, 0);
       const withYest = withYestFor(f);
       const sig = JSON.stringify([f.today, f.part, f.meals, f.eaten, f.protein, f.done, f.pending, f.nextDays[0], f.custom, f.goal, f.sleepLastNight, f.yesterday]);
       const c = get(CACHE);
       if (sig !== lastSig) {
         lastSig = sig;
         clearTimeout(timer);
-        if (c && c.sig === sig) { $('gycoText').textContent = c.text; $('gycoTag').textContent = '✨ תובנת מאמן'; return; }
+        if (c && c.sig === sig) { ai = c.ai; $('gycoText').textContent = c.ai.text; $('gycoTag').textContent = '✨ תובנת מאמן'; return; }
         // the old advice disappears at once; the AI wording follows
+        ai = null;
         $('gycoText').textContent = localText(f, withYest);
-        $('gycoTag').textContent = 'מעדכן תובנה...';
+        $('gycoTag').textContent = '✨ תובנת מאמן';
         const run = async () => {
           if (sig !== lastSig) return;
-          if (busy || Date.now() - lastCall < 15000) { timer = setTimeout(run, 3000); return; }
+          if (busy || Date.now() - lastCall < 4000) { timer = setTimeout(run, 1000); return; }
           const count = get('gymy_coach_count_v1');
           const n = count?.date === f.today ? count.n : 0;
           if (n >= 25) { $('gycoTag').textContent = 'תובנה'; return; }
           busy = true; lastCall = Date.now(); set('gymy_coach_count_v1', { date: f.today, n: n + 1 });
-          const text = await askAi(f, withYest);
+          const res = await askAi(f, withYest);
           busy = false;
+          if (res) set(CACHE, { sig, ai: res });
           if (sig !== lastSig) return;
-          if (text) { $('gycoText').textContent = text; set(CACHE, { sig, text }); $('gycoTag').textContent = '✨ תובנת מאמן'; }
+          if (res) { ai = res; $('gycoText').textContent = res.text; $('gycoTag').textContent = '✨ תובנת מאמן'; }
           else $('gycoTag').textContent = 'תובנה (ה-AI לא זמין כרגע)';
         };
-        timer = setTimeout(run, 2500);
+        timer = setTimeout(run, 300);
       }
     };
 
