@@ -1226,6 +1226,64 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
+    // ---------- Sleep (from the wristband via Health Connect) ----------
+    @PluginMethod
+    public void getSleep(PluginCall call) {
+        try {
+            if (HealthConnectClient.getSdkStatus(getContext()) != HealthConnectClient.SDK_AVAILABLE) {
+                call.resolve(new JSObject().put("available", false));
+                return;
+            }
+            int days = call.getInt("days", 3);
+            Instant now = Instant.now();
+            ReadRecordsRequest<SleepSessionRecord> req = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(SleepSessionRecord.class),
+                TimeRangeFilter.between(now.minusSeconds(86400L * days), now),
+                Collections.emptySet(), false, 100, null);
+            HealthConnectClient.getOrCreate(getContext()).readRecords(req, new Continuation<ReadRecordsResponse<SleepSessionRecord>>() {
+                @Override
+                public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                @Override
+                @SuppressWarnings("unchecked")
+                public void resumeWith(Object result) {
+                    if (result instanceof kotlin.Result.Failure) {
+                        Throwable err = ((kotlin.Result.Failure) result).exception;
+                        String m = err != null ? String.valueOf(err.getMessage()).toLowerCase() : "";
+                        call.resolve(new JSObject().put("available", false)
+                            .put("permMissing", m.contains("security") || m.contains("permission")));
+                        return;
+                    }
+                    ReadRecordsResponse<SleepSessionRecord> resp = (ReadRecordsResponse<SleepSessionRecord>) result;
+                    JSArray sessions = new JSArray();
+                    if (resp != null && resp.getRecords() != null) {
+                        for (SleepSessionRecord r : resp.getRecords()) {
+                            JSArray stages = new JSArray();
+                            if (r.getStages() != null) {
+                                for (SleepSessionRecord.Stage s : r.getStages()) {
+                                    stages.put(new JSObject().put("s", s.getStartTime().toEpochMilli())
+                                        .put("e", s.getEndTime().toEpochMilli()).put("t", s.getStage()));
+                                }
+                            }
+                            JSObject o = new JSObject();
+                            o.put("start", r.getStartTime().toEpochMilli());
+                            o.put("end", r.getEndTime().toEpochMilli());
+                            o.put("origin", r.getMetadata() != null && r.getMetadata().getDataOrigin() != null
+                                ? r.getMetadata().getDataOrigin().getPackageName() : "");
+                            o.put("stages", stages);
+                            sessions.put(o);
+                        }
+                    }
+                    JSObject ret = new JSObject();
+                    ret.put("available", true);
+                    ret.put("sessions", sessions);
+                    call.resolve(ret);
+                }
+            });
+        } catch (Exception e) {
+            call.resolve(new JSObject().put("available", false));
+        }
+    }
+
     // ---------- Outdoor walk (GPS route) ----------
     private boolean hasFineLocation() {
         return Build.VERSION.SDK_INT < 23 || getContext().checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)

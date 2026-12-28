@@ -31827,7 +31827,7 @@ setInterval(() => {
         if (!inFilter(period(h)) || o.total < 20) return;
         const miss = Math.max(0, o.total - o.located);
         total += o.total; noLoc += miss;
-        rows += `<div class="gyd-row"><i style="background:${COLORS[period(h)]}"></i><div><b dir="ltr" style="text-align:right">${pad(h)}:00–${pad((h + 1) % 24)}:00</b><span>${miss >= 50 ? (o.located ? `${miss.toLocaleString()} בלי מיקום` : 'בלי מיקום') : 'על המפה'}</span></div><em>${o.total.toLocaleString()}</em></div>`;
+        rows += `<div class="gyd-row"><i style="background:${COLORS[period(h)]}"></i><div><b dir="ltr" style="text-align:right">${pad(h)}:00–${pad((h + 1) % 24)}:00</b><span>${!o.located ? 'בלי מיקום' : miss >= 50 ? `${miss.toLocaleString()} בלי מיקום` : 'על המפה'}</span></div><em>${o.total.toLocaleString()}</em></div>`;
       });
       $('gydSteps').textContent = total.toLocaleString();
       $('gydNoLoc').textContent = noLoc.toLocaleString();
@@ -31980,12 +31980,25 @@ setInterval(() => {
     .gyco p { margin: 0; font-size: .88rem; font-weight: 600; line-height: 1.6; white-space: pre-line; }
     .gyco-n { margin-top: 9px; font-size: .72rem; font-weight: 800; color: #94a3b8; }
     .gyco-f { margin-top: 6px; font-size: .68rem; font-weight: 800; color: #a78bfa; }
+    .gyco-tb { width: 100%; border-collapse: separate; border-spacing: 0 3px; table-layout: fixed; margin-top: 8px; font-size: .64rem; font-weight: 800; text-align: center; white-space: nowrap; }
+    .gyco-tb td { padding: 0 2px; }
+    .gyco-tb th { color: #94a3b8; font-size: .58rem; font-weight: 800; padding: 0; }
+    .gyco-tb span, .gyco-tb button { display: block; width: 100%; box-sizing: border-box; padding: 2px 0; margin: 0; border-radius: 7px; border: 1px solid #334155; background: rgba(255,255,255,.04); color: #e2e8f0; font: inherit; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gyco .g { color: #4ade80; border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.1); }
+    .gyco .o { color: #fbbf24; border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.1); }
+    .gyco .r { color: #f87171; border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.1); }
+    .gysl { margin-top: 6px; border: 1px solid #334155; border-radius: 11px; padding: 6px 8px; background: rgba(99,102,241,.12); font-size: .62rem; font-weight: 700; color: #f1f5f9; direction: rtl; text-align: center; }
+    .gysl-r { display: flex; justify-content: space-between; align-items: center; gap: 4px; white-space: nowrap; }
+    .gysl-r > b { font-size: 1.05rem; background: none !important; }
+    .gysl-r div b { display: block; font-size: .76rem; }
+    .gysl-r div span, .gysl small { color: #94a3b8; font-size: .56rem; }
+    .gysl button { border: none; border-radius: 9px; background: #14b8a6; color: #042f2e; font: inherit; font-weight: 900; padding: 6px 12px; margin-top: 5px; }
     #gyStepsBtn { grid-column: 1 / -1; justify-content: center; }
   </style>
   <script>
   /* === One smart coach card (greeting + weather + insight) === */
   (function initGyCoach() {
-    const CACHE = 'gymy_coach_cache_v1', WX = 'gymy_weather_v1';
+    const CACHE = 'gymy_coach_cache_v3', WX = 'gymy_weather_v1';
     const PROXY = 'https://gymy-ai.jwbianchini.workers.dev';
     const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
     const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -31994,7 +32007,7 @@ setInterval(() => {
     if (!anchor) return;
     const card = document.createElement('div');
     card.className = 'gyco'; card.id = 'gyCoach';
-    card.innerHTML = '<div class="gyco-h"><b id="gycoHi"></b><span id="gycoWx" style="display:none"></span></div><p id="gycoText"></p><div class="gyco-n" id="gycoNums"></div><div class="gyco-f" id="gycoTag"></div>';
+    card.innerHTML = '<div class="gyco-h"><b id="gycoHi"></b><span id="gycoWx" style="display:none"></span></div><p id="gycoText"></p><table class="gyco-tb"><colgroup><col style="width:34px"><col style="width:18%"><col style="width:23%"><col style="width:11%"><col></colgroup><thead><tr><th></th><th>חלבון</th><th>קלוריות</th><th>שינה</th><th>אימון</th></tr></thead><tbody id="gycoToday"></tbody><tbody id="gycoYest"></tbody></table><div id="gycoSleep" style="display:none"></div><div class="gyco-f" id="gycoTag"></div>';
     anchor.parentNode.insertBefore(card, anchor);
     const $ = (id) => document.getElementById(id);
     const iso = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -32038,6 +32051,78 @@ setInterval(() => {
       return { eaten: Math.round(Number(st.totalCals) || 0), protein: Math.round(Number(st.proteinTotal) || 0), protGoal, calGoal, goal: prof.goal || 'cut', name: prof.name || '' };
     };
 
+    /* sleep comes from the wristband (Health Connect); the score is computed here */
+    const SLEEP = 'gymy_sleep_v1';
+    const hm = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+    const clock = (ms) => new Date(ms).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    const nightOf = (sessions, date) => {
+      const night = sessions.filter((x) => { const e = new Date(x.end); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}` === date && e.getHours() < 14 && x.end - x.start > 20 * 60000; });
+      if (!night.length) return null;
+      // one source only (the one with the most sleep), so two apps are not counted twice
+      const by = {};
+      night.forEach((x) => (by[x.origin] || (by[x.origin] = [])).push(x));
+      const len = (l) => l.reduce((a, x) => a + x.end - x.start, 0);
+      const list = Object.values(by).sort((a, b) => len(b) - len(a))[0].sort((a, b) => a.start - b.start);
+      let inBed = 0, awake = 0, deep = 0, rem = 0, light = 0;
+      list.forEach((x) => {
+        inBed += x.end - x.start;
+        (x.stages || []).forEach((t) => {
+          const d = t.e - t.s;
+          if (t.t === 1 || t.t === 3 || t.t === 7) awake += d; else if (t.t === 5) deep += d; else if (t.t === 6) rem += d; else if (t.t === 4) light += d;
+        });
+      });
+      const m = (v) => Math.round(v / 60000);
+      const total = m(inBed - awake), stages = deep + rem > 0;
+      const dur = Math.min(1, total / 450);
+      const score = stages
+        ? Math.round(dur * 60 + Math.min(1, m(deep + rem) / Math.max(1, total * 0.4)) * 25 + Math.max(0, 15 - m(awake) / 4))
+        : Math.round(dur * 100);
+      return { score: Math.max(1, Math.min(100, score)), total, deep: m(deep), rem: m(rem), awake: m(awake), stages, light: m(light), start: list[0].start, end: list[list.length - 1].end };
+    };
+    let sleepState = '';
+    const syncSleep = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const hc = window.Capacitor?.Plugins?.GymyHealth;
+      if (!hc?.getSleep) { sleepState = 'apk'; return; }
+      try {
+        const r = await hc.getSleep({ days: 3 });
+        if (!r?.available) { sleepState = r?.permMissing ? 'perm' : 'na'; return; }
+        const map = get(SLEEP) || {};
+        [0, 1].forEach((back) => { const n = nightOf(r.sessions || [], iso(back)); if (n) map[iso(back)] = n; });
+        Object.keys(map).sort().slice(0, -15).forEach((k) => delete map[k]);
+        set(SLEEP, map);
+        sleepState = '';
+      } catch (e) { sleepState = 'na'; }
+    };
+    const sleepOf = (date) => (get(SLEEP) || {})[date] || null;
+    const sleepCls = (v) => v >= 80 ? 'g' : v >= 60 ? 'o' : 'r';
+    const sleepHtml = (n) => {
+      if (!n) {
+        const why = sleepState === 'perm' ? 'אין הרשאה לקרוא שינה.<br><button type="button" data-perm>אשר ב־Health Connect</button>'
+          : sleepState === 'apk' ? 'הגרסה המותקנת עוד לא קוראת שינה. צריך להעלות גם את GymyHealthPlugin.java ולבנות מחדש.'
+          : 'לא נמצאה שינה מהלילה. בדוק שאפליקציית הצמיד מסונכרנת ל־Health Connect.';
+        return `<div class="gysl">${why}</div>`;
+      }
+      const it = (v, l) => `<div><b dir="ltr">${v}</b><span>${l}</span></div>`;
+      return `<div class="gysl"><div class="gysl-r"><b class="${sleepCls(n.score)}" style="border:none">🛌 ${n.score}</b>${it(hm(n.total), 'סה״כ שינה')}` +
+        (n.stages ? it(hm(n.deep), 'שינה עמוקה') + it(hm(n.rem), 'שנת חלומות') + it(hm(n.awake), 'ער בלילה') : it(clock(n.start), 'נרדמת') + it(clock(n.end), 'קמת')) +
+        '</div></div>';
+    };
+    const sleepForAi = (n) => n ? { score: n.score, total: hm(n.total), ...(n.stages ? { deep: hm(n.deep), dreamSleep: hm(n.rem), awake: hm(n.awake) } : {}), from: clock(n.start), to: clock(n.end) } : null;
+    const mealsOf = (day) => (day?.meals || []).slice(0, 12).map((m) => ({ time: m.time || '', what: String(m.desc || m.title || m.name || '').slice(0, 90), protein: Math.round(Number(m.proteinTotal) || 0), calories: Math.round(Number(m.calories) || 0) }));
+    const lastSimilar = (plan) => {
+      const titles = plan.filter((p) => p.kind === 'strength').map((p) => p.title).join(' ');
+      if (!titles || typeof days === 'undefined') return null;
+      const today = iso(0);
+      for (let i = days.length - 1; i >= 0; i--) {
+        const d = days[i], x = d?.workouts?.strength;
+        if (!x || d.date >= today || !(x.exercisesSnap || []).length) continue;
+        if (!(x.muscles || []).some((m) => titles.includes(String(m)))) continue;
+        return { date: d.date, rating: RATE[Number(x.rating) || 0] || '', exercises: x.exercisesSnap.slice(0, 8).map((e) => ({ name: e.name, sets: (e.sets || []).filter((t) => Number(t.reps) > 0).map((t) => `${t.weight || 0}x${t.reps}`) })) };
+      }
+      return null;
+    };
+
     const facts = () => {
       const now = new Date(), today = iso(0), day = dayOf(today), yest = dayOf(iso(1));
       const s = statsOf(day), done = workoutsOf(day), plan = planFor(today);
@@ -32057,7 +32142,9 @@ setInterval(() => {
         part: part(now.getHours()), name: s.name, goal: s.goal,
         eaten: s.eaten, calGoal: s.calGoal, calLeft: s.calGoal - s.eaten, protein: s.protein, protGoal: s.protGoal, protLeft: Math.max(0, s.protGoal - s.protein),
         meals: (day?.meals || []).length, done, pending: pending.map((p) => p.title), nextDays: week, recent,
-        yesterday: yest ? { eaten: y.eaten, protein: y.protein, protGoal: y.protGoal, workouts: workoutsOf(yest) } : null,
+        sleepLastNight: sleepForAi(sleepOf(today)), todayMeals: mealsOf(day), lastSimilarStrength: lastSimilar(plan),
+        planToday: plan,
+        yesterday: yest ? { eaten: y.eaten, calGoal: y.calGoal, protein: y.protein, protGoal: y.protGoal, sleep: sleepForAi(sleepOf(iso(1))), meals: mealsOf(yest), planned: planFor(iso(1)), workouts: workoutsOf(yest) } : null,
         custom, today
       };
     };
@@ -32078,16 +32165,19 @@ setInterval(() => {
     };
 
     const askAi = async (f, withYest) => {
-      const sys = 'אתה מאמן כושר ותזונה אישי, חכם מאוד ומדויק, שמדבר בעברית פשוטה וטבעית בגוף שני (זכר). כתוב הודעה אחת קצרה למסך הבית: 2 עד 4 משפטים, עד 55 מילים, בלי ברכה (כבר מופיעה), בלי כותרות, בלי אימוג׳י ובלי Markdown.' +
-        ' התמקד במה שהכי חשוב עכשיו לפי השעה ומה שכבר בוצע. חשוב כמו מאמן: חפיפת שרירים בין ימים עוקבים (למשל כתף קדמית בכתפיים ובחזה), התאוששות, דירוג האימון, והצעה להחלפת ימים רק אם יש לה הצדקה.' +
-        ' השתמש אך ורק במספרים ובאימונים שבנתונים; אל תמציא דבר. אם protLeft הוא 0 אל תמליץ להשלים חלבון. אימון שמופיע ב-done כבר בוצע. אל תמליץ לאכול ארוחה כבדה בלילה ואל תמליץ על גירעון קיצוני.' +
-        (withYest ? ' פתח בהתייחסות קצרה לאתמול.' : ' אל תחזור על אתמול.') + (f.custom ? ' שלב גם את הדגש שהמשתמש נעץ (custom).' : '');
+      const sys = 'אתה מאמן כוח ותזונה ברמה גבוהה, שמכיר את המתאמן (10 שנות ניסיון, אל תסביר לו בסיס). כתוב הודעה אחת למסך הבית, בעברית תקנית, זורמת וטבעית, בגוף שני זכר: 3 עד 4 משפטים קצרים, עד 70 מילים, בלי ברכה, בלי כותרות, בלי אימוג׳י ובלי Markdown.' +
+        ' אל תדקלם את הנתונים ואת התוכנית: הסק מהם מסקנה וקבל החלטה, בסדר הזה: (1) מה מצב המוכנות שלו עכשיו ולמה, לפי השינה (ציון 0–100 ושעות; dreamSleep קרוי "שנת חלומות", ואל תכתוב מילים באנגלית), האוכל של אתמול והיום, והדירוג והעומס של האימונים האחרונים. (2) מה בדיוק לעשות באימון או בשעות הקרובות: עצימות, מספרים קונקרטיים (משקלים וחזרות מ-lastSimilarStrength אם יש), ומה לאכול.' +
+        ' אם אימון אתמול דורג נמוך ("קשה מאוד" או "לא משהו") התייחס לזה במפורש: מה הסיבה הסבירה לפי הנתונים ומה עושים היום. אם אין נתון שמסביר, אמור זאת בקצרה ואל תמציא סיבה.' +
+        ' פחמימות לא נרשמות באפליקציה: מותר להעריך אותן לפי תיאור הארוחות, ורק עם המילה "בערך". אם לא תועדו ארוחות, אל תניח שלא אכל, אלא ציין שהאוכל לא תועד. אם sleepLastNight ריק, אל תקבע איך ישן.' +
+        ' כל מספר אחר חייב להופיע בנתונים. אם protLeft הוא 0 אל תמליץ להשלים חלבון. אימון שב-done כבר בוצע. אל תמליץ על ארוחה כבדה בלילה או על גירעון קיצוני.' +
+        ' ניסוח: כתוב למשל "אימון הידיים אתמול הרגיש לא משהו", ולא "דורג כלא משהו". קרא את המשפטים שוב ותקן שגיאות דקדוק לפני שאתה עונה.' +
+        (withYest ? ' פתח בהתייחסות לאתמול.' : '') + (f.custom ? ' שלב גם את הדגש שהמשתמש נעץ (custom).' : '');
       const contents = [{ role: 'user', parts: [{ text: JSON.stringify(f) }] }];
-      for (const [model, level] of [['gemini-3.8-flash', 'low'], ['gemini-3.6-flash', 'low'], ['gemini-3.5-flash-lite', 'minimal']]) {
+      for (const [model, level] of [['gemini-3.8-flash', 'medium'], ['gemini-3.6-flash', 'medium'], ['gemini-3.5-flash-lite', 'minimal']]) {
         try {
           const run = (async () => {
             const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model, stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.6, thinkingConfig: { thinkingLevel: level } } } }) });
+              body: JSON.stringify({ model, stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.5, thinkingConfig: { thinkingLevel: level } } } }) });
             if (!r.ok) throw new Error(String(r.status));
             const raw = await r.text();
             const pick = (j) => (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
@@ -32102,6 +32192,71 @@ setInterval(() => {
       return '';
     };
 
+    const esc = (t) => String(t).replace(/[<>&"]/g, '');
+    const protCls = (p, g, final) => p >= g * 0.95 ? 'g' : !final ? '' : p >= g * 0.75 ? 'o' : 'r';
+    const calCls = (c, g, goal, final) => {
+      if (!g) return '';
+      const q = c / g;
+      if (/bulk/.test(goal)) return q >= 0.95 ? (q <= 1.15 ? 'g' : 'o') : !final ? '' : q >= 0.85 ? 'o' : 'r';
+      if (q > 1.15) return 'r';
+      if (q > 1.05) return 'o';
+      return !final ? '' : q >= 0.75 ? 'g' : 'o';
+    };
+    // all of a day's workouts in one short cell
+    const workCell = (plan, done, final) => {
+      const short = (t) => String(t).replace(/\d+\s*(דק[׳']?|דקות)?/g, '').replace(/\s+/g, ' ').trim() || String(t);
+      const left = done.slice(), items = plan.map((p) => {
+        const i = left.findIndex((d) => d.kind === p.kind);
+        if (i >= 0) left.splice(i, 1);
+        return { name: short(p.title), ok: i >= 0 };
+      }).concat(left.map((d) => ({ name: short(d.title), ok: true })));
+      if (!items.length) return '<span>מנוחה</span>';
+      const groups = [];
+      items.forEach((x) => { const g = groups.find((y) => y.name === x.name && y.ok === x.ok); if (g) g.n++; else groups.push({ ...x, n: 1 }); });
+      const ok = items.filter((x) => x.ok).length;
+      const cls = ok === items.length ? 'g' : ok ? 'o' : final ? 'r' : '';
+      const mark = (g) => g.ok ? '✓' : final ? '✗' : '';
+      return `<span class="${cls}">${esc(groups.map((g) => mark(g) + g.name + (g.n > 1 ? '×' + g.n : '')).join('+'))}</span>`;
+    };
+    const rows = (f) => {
+      const td = (x) => `<td>${x}</td>`, chip = (c, t) => `<span class="${c}">${t}</span>`;
+      const sleepBtn = (date) => { const n = sleepOf(date); return `<button type="button" data-sleep="${date}" class="${n ? sleepCls(n.score) : ''}">${n ? n.score : '—'}</button>`; };
+      const t = '<tr><th>היום</th>' + td(chip(protCls(f.protein, f.protGoal, false), `${f.protein}/${f.protGoal}`)) +
+        td(chip(f.eaten ? calCls(f.eaten, f.calGoal, f.goal, false) : '', `${f.eaten.toLocaleString()}/${f.calGoal.toLocaleString()}`)) +
+        td(sleepBtn(f.today)) + td(workCell(f.planToday, f.done, false)) + '</tr>';
+      const y = f.yesterday, food = y && (y.eaten || y.protein);
+      const h = '<tr><th>אתמול</th>' + td(food ? chip(protCls(y.protein, y.protGoal, true), `${y.protein}/${y.protGoal}`) : chip('', 'לא תועד')) +
+        td(food ? chip(calCls(y.eaten, y.calGoal, f.goal, true), `${y.eaten.toLocaleString()}/${y.calGoal.toLocaleString()}`) : chip('', 'לא תועד')) +
+        td(sleepBtn(iso(1))) + td(workCell(y ? y.planned : planFor(iso(1)), y ? y.workouts : [], true)) + '</tr>';
+      [['gycoToday', t], ['gycoYest', h]].forEach(([id, html]) => {
+        const el = $(id);
+        if (el._h === html) return;
+        el._h = html; el.innerHTML = html;
+        // long names: make the letters smaller so it stays one line
+        el.querySelectorAll('span, button').forEach((c) => { let size = 100; while (c.scrollWidth > c.clientWidth && size > 74) { size -= 6; c.style.fontSize = size + '%'; } });
+      });
+      const panel = $('gycoSleep');
+      if (openNight) { const html = sleepHtml(sleepOf(openNight)); if (panel._h !== html) { panel._h = html; panel.innerHTML = html; } }
+      // the same sleep line also sits in the metrics tab
+      const m = $('gySleepMetrics');
+      if (m) { const html = sleepHtml(sleepOf(f.today)); if (m._h !== html) { m._h = html; m.innerHTML = html; } }
+    };
+    let openNight = '';
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('[data-perm]')) { window.Capacitor?.Plugins?.GymyHealth?.requestPermissions?.(); return; }
+      const b = e.target.closest('[data-sleep]');
+      if (!b) return;
+      openNight = openNight === b.dataset.sleep ? '' : b.dataset.sleep;
+      $('gycoSleep').style.display = openNight ? 'block' : 'none';
+      tick();
+    });
+    const hud = document.getElementById('metricsHudTargetBar');
+    if (hud) {
+      const m = document.createElement('div'); m.id = 'gySleepMetrics';
+      hud.parentNode.insertBefore(m, hud);
+      m.addEventListener('click', (e) => { if (e.target.closest('[data-perm]')) window.Capacitor?.Plugins?.GymyHealth?.requestPermissions?.(); });
+    }
+
     let lastSig = '', timer = 0, busy = false, lastCall = 0;
     const withYestFor = (f) => {
       let first = get('gymy_coach_first_v1');
@@ -32114,9 +32269,9 @@ setInterval(() => {
       try { f = facts(); } catch (e) { return; }
       const nameOk = f.name ? `, ${String(f.name).split(' ')[0]}` : '';
       $('gycoHi').textContent = greet[f.part] + nameOk;
-      $('gycoNums').textContent = `חלבון ${f.protein}/${f.protGoal} ג׳ • קלוריות ${f.eaten.toLocaleString()}/${f.calGoal.toLocaleString()}`;
+      rows(f);
       const withYest = withYestFor(f);
-      const sig = JSON.stringify([f.today, f.part, f.meals, f.eaten, f.protein, f.done, f.pending, f.nextDays[0], f.custom, f.goal]);
+      const sig = JSON.stringify([f.today, f.part, f.meals, f.eaten, f.protein, f.done, f.pending, f.nextDays[0], f.custom, f.goal, f.sleepLastNight, f.yesterday]);
       const c = get(CACHE);
       if (sig !== lastSig) {
         lastSig = sig;
@@ -32162,10 +32317,11 @@ setInterval(() => {
         paintWx();
       } catch (e) {}
     };
-    setTimeout(() => { tick(); weather(); }, 900);
+    setTimeout(async () => { await syncSleep(); tick(); weather(); }, 900);
+    setInterval(syncSleep, 5 * 60000);
     setInterval(tick, 1500);
     setInterval(weather, 60000);
-    document.addEventListener('visibilitychange', () => { tick(); weather(); });
+    document.addEventListener('visibilitychange', async () => { await syncSleep(); tick(); weather(); });
     window._gyCoachWeather = () => { set(WX, null); weather(); };
   })();
   </script>
