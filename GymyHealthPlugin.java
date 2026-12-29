@@ -225,6 +225,76 @@ public class GymyHealthPlugin extends Plugin {
         });
     }
 
+    /* ---- vitals: resting HR, HRV, breathing rate, oxygen, body temperature ---- */
+    private interface VitMap<T> { double[] get(T r); }
+
+    private <T extends androidx.health.connect.client.records.Record> void readVit(
+            final HealthConnectClient client, final Class<T> cls, final Instant start, final Instant end,
+            final String key, final VitMap<T> map, final JSObject out, final JSArray missing, final Runnable next) {
+        try {
+            ReadRecordsRequest<T> req = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(cls), TimeRangeFilter.between(start, end),
+                Collections.emptySet(), false, 5000, null);
+            client.readRecords(req, new Continuation<ReadRecordsResponse<T>>() {
+                @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                @Override
+                @SuppressWarnings("unchecked")
+                public void resumeWith(Object res) {
+                    try {
+                        if (res instanceof kotlin.Result.Failure) {
+                            missing.put(key);
+                        } else {
+                            JSArray a = new JSArray();
+                            for (T r : ((ReadRecordsResponse<T>) res).getRecords()) {
+                                double[] p = map.get(r);
+                                JSArray one = new JSArray();
+                                one.put((long) p[0]);
+                                one.put(Math.round(p[1] * 10.0) / 10.0);
+                                a.put(one);
+                            }
+                            out.put(key, a);
+                        }
+                    } catch (Exception ignored) { missing.put(key); }
+                    next.run();
+                }
+            });
+        } catch (Exception e) { missing.put(key); next.run(); }
+    }
+
+    @PluginMethod
+    public void getVitals(final PluginCall call) {
+        try {
+            if (HealthConnectClient.getSdkStatus(getContext()) != HealthConnectClient.SDK_AVAILABLE) {
+                JSObject ret = new JSObject();
+                ret.put("available", false);
+                call.resolve(ret);
+                return;
+            }
+            final HealthConnectClient client = HealthConnectClient.getOrCreate(getContext());
+            final Instant end = Instant.now();
+            final Instant start = end.minusSeconds(30L * 24 * 3600);
+            final JSObject out = new JSObject();
+            final JSArray missing = new JSArray();
+            out.put("available", true);
+            final Runnable done = () -> { out.put("missing", missing); call.resolve(out); };
+            final Runnable temp = () -> readVit(client, androidx.health.connect.client.records.BodyTemperatureRecord.class, start, end, "temp",
+                r -> new double[]{r.getTime().toEpochMilli(), r.getTemperature().getCelsius()}, out, missing, done);
+            final Runnable spo = () -> readVit(client, androidx.health.connect.client.records.OxygenSaturationRecord.class, start, end, "spo2",
+                r -> new double[]{r.getTime().toEpochMilli(), r.getPercentage().getValue()}, out, missing, temp);
+            final Runnable resp = () -> readVit(client, androidx.health.connect.client.records.RespiratoryRateRecord.class, start, end, "resp",
+                r -> new double[]{r.getTime().toEpochMilli(), r.getRate()}, out, missing, spo);
+            final Runnable hrv = () -> readVit(client, androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord.class, start, end, "hrv",
+                r -> new double[]{r.getTime().toEpochMilli(), r.getHeartRateVariabilityMillis()}, out, missing, resp);
+            readVit(client, RestingHeartRateRecord.class, start, end, "rhr",
+                r -> new double[]{r.getTime().toEpochMilli(), r.getBeatsPerMinute()}, out, missing, hrv);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("available", false);
+            ret.put("error", String.valueOf(e.getMessage()));
+            call.resolve(ret);
+        }
+    }
+
     @PluginMethod
     public void getTodaySteps(PluginCall call) {
         try {
