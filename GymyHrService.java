@@ -940,6 +940,7 @@ public class GymyHrService extends Service {
 
             Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
             if (launch != null) launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            if (launch != null) { launch.putExtra("gymy_supp_name", name); launch.putExtra("gymy_supp_dose", dose); launch.putExtra("gymy_supp_time", hhmm); }
             int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             PendingIntent openPi = launch != null ? PendingIntent.getActivity(this, reqCode + 200, launch, pFlags) : null;
 

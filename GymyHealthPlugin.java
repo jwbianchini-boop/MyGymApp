@@ -1232,6 +1232,7 @@ public class GymyHealthPlugin extends Plugin {
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
+        if (intent != null && intent.hasExtra("gymy_supp_name") && getActivity() != null) getActivity().setIntent(intent);
         takeWidgetAction(intent);
     }
 
@@ -1362,6 +1363,20 @@ public class GymyHealthPlugin extends Plugin {
         } catch (Exception e) {
             call.resolve(new JSObject().put("available", false));
         }
+    }
+
+    // ---------- A tapped supplement reminder ----------
+    @PluginMethod
+    public void getSupplementTap(PluginCall call) {
+        JSObject o = new JSObject();
+        android.content.Intent it = getActivity() != null ? getActivity().getIntent() : null;
+        if (it != null && it.hasExtra("gymy_supp_name")) {
+            o.put("name", it.getStringExtra("gymy_supp_name"));
+            o.put("dose", it.getStringExtra("gymy_supp_dose"));
+            o.put("time", it.getStringExtra("gymy_supp_time"));
+            it.removeExtra("gymy_supp_name");
+        }
+        call.resolve(o);
     }
 
     // ---------- Weight from any smart scale that writes to Health Connect ----------

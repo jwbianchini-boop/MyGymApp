@@ -12814,7 +12814,7 @@ window.gyMachName = function (ctx) {
       if (!(wm > 0 || rm > 0)) return { cal: Math.round(Number(a[pre + 'Calories']) || 0), how: '' };
       const kg = gyWeightKg();
       const cal = Math.round(Math.max(0, (4.5 * kg * wm + 1.5 * kg * rm) / 60 - kg * 21 * (wm + rm) / 1440) * 10) / 10;
-      return { cal, how: `עבודה ${gyR1(wm)} דק׳ (MET 4.5) + מנוחה ${gyR1(rm)} דק׳ (MET 1.5) פחות BMR · ${kg} ק״ג` };
+      return { cal, how: `עבודה ${gyR1(wm)} דק׳ (לפי תרגיל ועומס) + מנוחה ${gyR1(rm)} דק׳ (MET 1.5) פחות BMR · ${kg} ק״ג` };
     }
     function gyCardio(c) {
       if (!c) return '';
@@ -15596,7 +15596,8 @@ window.gyMachName = function (ctx) {
               time: String((it && it.time) || '').trim(),
               takenDate: it && (loadSuppLogs()[getLocalTodayIso()] || {})[it.id] ? getLocalTodayIso() : ''
             })).filter(it => it.name && /^\d{1,2}:\d{2}$/.test(it.time));
-            await gh.syncSupplementReminders({ remindersJson: JSON.stringify(payload) });
+            const one = payload.filter((it, i) => payload.findIndex((x) => x.name === it.name && x.time === it.time) === i);
+            await gh.syncSupplementReminders({ remindersJson: JSON.stringify(one) });
             return;
           } catch (eNative) {}
         }
@@ -16568,7 +16569,7 @@ const editBtn = document.createElement('button');
         if (w.cardio1 && (w.cardio1.desc || Number(w.cardio1.calories) > 0)) wr.push(['🏃 ' + (String(w.cardio1.desc || '').replace(/\s*\([\d,.]+ (?:קלוריות|קל׳)\)/g, '') || 'אירובי 1'), '<span class=\"gy-burn\" data-slot=\"cardio1\">🔥 ' + fmtNum(Number(w.cardio1.calories) || 0) + ' קלוריות</span>']);
         if (w.cardio2 && (w.cardio2.desc || Number(w.cardio2.calories) > 0)) wr.push(['🏃 ' + (String(w.cardio2.desc || '').replace(/\s*\([\d,.]+ (?:קלוריות|קל׳)\)/g, '') || 'אירובי 2'), '<span class=\"gy-burn\" data-slot=\"cardio2\">🔥 ' + fmtNum(Number(w.cardio2.calories) || 0) + ' קלוריות</span>']);
         if (Number(w.steps?.count) > 0) wr.push(['👟 ' + fmtNum(w.steps.count) + ' צעדים', '<span class=\"gy-burn\" data-slot=\"steps\">🔥 ' + fmtNum(Number(w.steps.calories) || 0) + ' קלוריות</span>']);
-        { const g0 = ['strength', 'abs', 'cardio1', 'cardio2', 'steps'].reduce((a, k) => a + (Number(w[k]?.calories) || 0), 0), cut = Math.round(g0) - Math.round(g0 * 0.925); if (cut > 0) { wr.push(['🛡️ ניכוי 7.5%, כדי לא להגזים בשריפה', '<bdi dir="ltr">-' + fmtNum(cut) + '</bdi>']); wr.push(['סה״כ קלוריות שנשרפו', fmtNum(Math.round(g0 * 0.925))]); } }
+        { const g0 = ['strength', 'abs', 'cardio1', 'cardio2', 'steps'].reduce((a, k) => a + (Number(w[k]?.calories) || 0), 0), cut = Math.round(g0) - Math.round(g0 * 0.925); if (cut > 0) { wr.push(['סה״כ נטו', fmtNum(Math.round(g0 * 0.925))]); } }
         bdRows = wr.length
           ? wr.map(([t, v]) => `<div class="kpi-drill-row"><span class="kpi-drill-row-title">${escapeHtml(t)}</span><span class="kpi-drill-row-val">${v}</span></div>`).join('')
           : '<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:8px;">לא תועדו אימונים ביום זה</div>';
@@ -18502,6 +18503,7 @@ const editBtn = document.createElement('button');
         const ref = lsState.pausedAt || Date.now();
         return Math.max(0, ref - lsState.startTs - (lsState.pausedTotalMs || 0));
       };
+      window._gyX = { db: () => EXERCISE_DB, commit: () => commitActiveRest('commit'), running: () => Boolean(restTick), tick: () => updateTick() };
       window._gymyLs = { get: () => lsState, save: (redraw) => { saveLs(); if (redraw) renderExercises(); } };
       const canJoin = (x) => !x.supersetId || lsState.exercises.filter((y) => y.supersetId === x.supersetId).length < 3;
       const saveLs = () => {
@@ -20163,6 +20165,7 @@ const editBtn = document.createElement('button');
           dateIso, startTime, endTime,
           startTs: lsState.startTs || Date.now(),
           muscles: (lsState.muscles || []).map((m) => MUSCLE_META[m]?.label || m),
+          overSec: Number(lsState.overSec) || 0,
           exercises: snapState.exercises || [],
           est,
           avgHr, maxHr, minHr, hrSamples,
@@ -20287,16 +20290,24 @@ const editBtn = document.createElement('button');
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 18000);
       try {
-        const resp = await fetch(`${AI_PROXY_URL}/v1beta/models/gemini-3.8-flash:generateContent`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: { temperature: 0.4, maxOutputTokens: 1400, thinkingConfig: { thinkingLevel: 'low' } }
-          }),
-          signal: ctrl.signal
-        });
+        let resp = null;
+        for (const model of ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
+          const one = new AbortController(), t1 = setTimeout(() => one.abort(), 9000);
+          try {
+            resp = await fetch(`${AI_PROXY_URL}/v1beta/models/${model}:generateContent`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+                generationConfig: { temperature: 0.4, maxOutputTokens: 1400, thinkingConfig: { thinkingLevel: 'low' } }
+              }),
+              signal: one.signal
+            });
+          } catch (eOne) { resp = null; } finally { clearTimeout(t1); }
+          if (resp && resp.ok) break;
+        }
+        if (!resp) throw new Error('NO_REPLY');
         if (!resp.ok) throw new Error('HTTP_' + resp.status);
         const data = await resp.json();
         const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -20518,7 +20529,7 @@ const editBtn = document.createElement('button');
           ? (snap.est.baseTotalKcal !== undefined && snap.est.baseTotalKcal !== snap.est.totalKcal
               ? `חישוב סופי • כויל דופק ×${Number(snap.est.hrFactor || 1).toFixed(2)} (בסיס ${fmtNum(snap.est.baseTotalKcal)})`
               : `חישוב סופי • מותאם דופק (×${Number(snap.est.hrFactor || 1).toFixed(2)})`)
-          : 'עבודה MET 4.5 · מנוחה MET 1.5 · פחות BMR';
+          : 'לפי סוג התרגיל והעומס · פחות מנוחה';
         const _workSec = Math.max(0, Math.round(Number(snap.est.activeWorkSec) || 0));
         const _actRestSec = Math.max(0, Math.round(Number(snap.est.activeRestSec) || 0));
         const _rawTotSec = Math.max(0, Math.round(Number(snap.est.totalSessionSec) || ((Number(snap.est.totalMins) || 0) * 60)));
@@ -28858,7 +28869,7 @@ const editBtn = document.createElement('button');
         if (wObj.strength && Number(wObj.strength.calories) > 0) addPill('כוח', wObj.strength.calories);
         if (wObj.abs && Number(wObj.abs.calories) > 0) addPill('בטן', wObj.abs.calories);
         if (wObj.steps && Number(wObj.steps.calories) > 0) addPill('צעדים', wObj.steps.calories);
-        { const g0 = ['strength', 'abs', 'cardio1', 'cardio2', 'steps'].reduce((a, k) => a + (Number(wObj[k]?.calories) || 0), 0), cut = Math.round(g0) - Math.round(g0 * 0.925); if (cut > 0) pills.push(`<span class="v81-act-pill">ניכוי <bdi dir="ltr">-${cut}</bdi></span>`); }
+        { const g0 = ['strength', 'abs', 'cardio1', 'cardio2', 'steps'].reduce((a, k) => a + (Number(wObj[k]?.calories) || 0), 0), cut = Math.round(g0) - Math.round(g0 * 0.925);  }
         if (pills.length > 0) {
           const _nextPillsHtml = `<div class="v81-act-pills">${pills.join('')}</div>`;
           if (burnBreak.dataset.v94Sig !== _nextPillsHtml) { burnBreak.dataset.v94Sig = _nextPillsHtml; burnBreak.innerHTML = _nextPillsHtml; }
@@ -29030,7 +29041,7 @@ const editBtn = document.createElement('button');
               hr: Number(w.avgHr) || ''
             }
           });
-        } else if (slot === 'strength') {
+        } else if (slot === 'strength' || slot === 'abs' || slot === 'strength_p2') {
           if (typeof activeAiChannel !== 'undefined') activeAiChannel = 'strength';
           if (typeof window.openAiOverlay === 'function') window.openAiOverlay();
         }
@@ -31050,7 +31061,7 @@ const editBtn = document.createElement('button');
         const board = document.getElementById('lsV102RoundBoard');
         let state = null;
         try { state = window._gymyLs?.get(); } catch (e) {}
-        const exercises = (state && Array.isArray(state.exercises)) ? state.exercises : [];
+        const exercises = (state && Array.isArray(state.exercises)) ? state.exercises : (window._gySumSnap?.exercises || []);
         const groups = new Map();
         exercises.forEach((ex) => {
           const gid = ex && ex.supersetId;
@@ -32127,7 +32138,16 @@ setInterval(() => {
         if (!c) { c = { la: at.la, lo: at.lo, n: 0, per: [0, 0, 0, 0] }; spots.push(c); }
         c.n += s.n; c.per[per] += s.n;
       }
-      hours.forEach((o, h) => { o.total = Math.max(o.sensor, Number(hc?.[h]) || 0); });
+      hours.forEach((o, h) => { o.total = Math.max(o.sensor, Number(hc?.[h]) || 0); o.wd = 0; o.wt = 0; o.ws = 0; });
+      const good = locs.filter((p) => p.acc <= 25);
+      for (let i = 0, a = good[0]; i < good.length; i++) {
+        const b = good[i], dt = (b.t - a.t) / 1000, d = window._gyHav(a, b);
+        if (dt > 180) { a = b; continue; }
+        if (dt < 30 || d < 20) continue;
+        const n = steps.reduce((x, st) => (st.t > a.t && st.t <= b.t ? x + st.n : x), 0);
+        if (d / dt >= 0.5 && d / dt <= 2.8 && n >= dt) { const o = hours[new Date(b.t).getHours()]; o.wd += d; o.wt += dt; o.ws += n; }
+        a = b;
+      }
       return { segs, spots, hours, dist, km };
     };
     window._gyDayBuild = build;
@@ -32137,14 +32157,16 @@ setInterval(() => {
       if (!data) return;
       const places = get(PL, []);
       const nameAt = (p) => places.find((x) => window._gyHav(x, p) < 100)?.name || '';
-      let total = 0, noLoc = 0, rows = '';
+      let total = 0, noLoc = 0, rows = '', wd = 0, wt = 0;
       data.hours.forEach((o, h) => {
         if (!inFilter(period(h)) || o.total < 20) return;
         const miss = Math.max(0, o.total - o.located);
-        total += o.total; noLoc += miss;
-        rows += `<div class="gyd-row"><i style="background:${COLORS[period(h)]}"></i><div><b dir="ltr" style="text-align:right">${pad(h)}:00–${pad((h + 1) % 24)}:00</b><span>${!o.located ? 'בלי מיקום' : miss >= 50 ? `${miss.toLocaleString()} בלי מיקום` : 'על המפה'}</span></div><em>${o.total.toLocaleString()}</em></div>`;
+        total += o.total; noLoc += miss; wd += o.wd; wt += o.wt;
+        const pace = o.wt >= 60 ? ` · ${(o.wd / o.wt * 3.6).toFixed(1)} קמ״ש · ${Math.round(o.ws / o.wt * 60)} לדקה` : '';
+        rows += `<div class="gyd-row"><i style="background:${COLORS[period(h)]}"></i><div><b dir="ltr" style="text-align:right">${pad(h)}:00–${pad((h + 1) % 24)}:00</b><span style="white-space:nowrap">${pace ? pace.slice(3) : !o.located ? 'בלי מיקום' : miss >= 50 ? `${miss.toLocaleString()} בלי מיקום` : 'על המפה'}</span></div><em>${o.total.toLocaleString()}</em></div>`;
       });
       $('gydSteps').textContent = total.toLocaleString();
+      $('gydKm').nextElementSibling.textContent = wt >= 60 ? `ק״מ · ${(wd / wt * 3.6).toFixed(1)} קמ״ש` : 'ק״מ על המפה';
       $('gydNoLoc').textContent = noLoc.toLocaleString();
       $('gydKm').textContent = ((filter === 'all' ? data.dist : data.km[+filter]) / 1000).toFixed(1);
       $('gydHours').innerHTML = rows || '<div class="gyd-row"><div><span>אין עדיין צעדים ביום הזה</span></div></div>';
@@ -35134,6 +35156,422 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   window.gyScaleOpen = open;
   document.addEventListener('visibilitychange', () => setTimeout(auto, 800));
   setTimeout(auto, 3500);
+})();
+</script>
+<style>
+  .gy1{margin:6px 0 8px;direction:rtl}
+  .gy1-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .gy1-st{display:flex;align-items:center;gap:4px;min-width:0;border:1.5px solid rgba(45,212,191,.45);border-radius:14px;padding:4px;background:rgba(2,14,20,.7)}
+  .gy1-st button{flex:0 0 36px;height:40px;border-radius:10px;border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.12);color:#5eead4;font-weight:900;font-size:20px;font-family:inherit;padding:0}
+  .gy1-st label{flex:1;min-width:0;text-align:center;font-size:.6rem;color:#94a3b8;font-weight:800;line-height:1}
+  .gy1-st input{width:100%;border:0;background:transparent;color:#f8fafc;text-align:center;font-weight:900;font-size:1.05rem;font-family:inherit;padding:2px 0 0;outline:0;-moz-appearance:textfield}
+  .gy1-st input::-webkit-inner-spin-button{-webkit-appearance:none}
+  .gy1-big{display:block;width:100%;border-radius:16px;border:1.5px solid #2dd4bf;background:#2dd4bf;color:#04141a;font-weight:900;font-size:1.06rem;font-family:inherit;padding:14px 4px;white-space:nowrap}
+  .gy1-big.wait{background:rgba(45,212,191,.08);color:#2dd4bf}
+  .gy1-big.over{background:#fb923c;border-color:#fb923c;color:#1a0a02}
+  .gy1-sub{display:block;width:100%;margin-top:6px;border:0;background:transparent;color:#94a3b8;font-weight:800;font-size:.74rem;font-family:inherit;white-space:nowrap;text-decoration:underline}
+  .gy1-try{display:block;margin:0 0 6px;border:0;background:transparent;color:#fbbf24;font-weight:900;font-size:.8rem;font-family:inherit;white-space:nowrap;padding:0}
+  .gy1-eff{display:flex;gap:6px;align-items:center;margin-bottom:8px;white-space:nowrap;font-size:.76rem;font-weight:800;color:#cbd5e1}
+  .gy1-eff button{flex:1;border-radius:10px;border:1px solid rgba(45,212,191,.4);background:transparent;color:#5eead4;font-weight:900;font-size:.8rem;font-family:inherit;padding:7px 0}
+  .gy1-eff button.on{background:#2dd4bf;color:#04141a}
+  .gy1-note{font-size:.74rem;color:#94a3b8;text-align:center;margin-top:6px;white-space:nowrap}
+  #lsRestVal.gy-over{color:#f87171 !important}
+  .gy1-pencil{border:1px solid rgba(94,234,212,.35);background:transparent;border-radius:10px;width:34px;height:34px;flex:0 0 34px}
+  #gy1Ask{display:none;position:fixed;inset:0;z-index:2147482500;background:rgba(3,10,18,.82);align-items:flex-end;direction:rtl}
+  #gy1Ask.open{display:flex}
+  #gy1Ask .s{width:100%;box-sizing:border-box;background:#0d1a2b;color:#f1f5f9;border-radius:20px 20px 0 0;padding:16px 14px}
+  #gy1Ask h3{margin:0 0 10px;font-size:1rem;text-align:center}
+  #gy1Ask input{width:100%;box-sizing:border-box;border-radius:12px;border:1.5px solid #2dd4bf;background:#06121f;color:#f8fafc;font-weight:800;font-size:1rem;font-family:inherit;padding:11px;margin-bottom:10px;text-align:right}
+  #gy1Ask .b{display:flex;gap:8px}
+  #gy1Ask .b button{flex:1;border-radius:12px;border:1px solid #64748b;background:transparent;color:inherit;font-weight:900;font-size:.9rem;font-family:inherit;padding:11px 4px;white-space:nowrap}
+  #gy1Ask .b button.m{background:#2dd4bf;border-color:#2dd4bf;color:#04141a}
+  .gy1-sim{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+  .gy1-sim button{border:1px solid rgba(251,191,36,.6);background:rgba(251,191,36,.1);color:#fbbf24;border-radius:10px;font-weight:800;font-size:.82rem;font-family:inherit;padding:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<script>
+(() => {
+  const ls = () => window._gymyLs?.get();
+  const X = () => window._gyX;
+  const J = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const today = () => getLocalTodayIso();
+  const num = (v) => Number(v) || 0;
+  const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+
+  /* ---------- history ---------- */
+  const history = () => {
+    const out = [];
+    (typeof loadLifts === 'function' ? loadLifts() : J('jimmy_lifts_v1', [])).forEach((l) => out.push({ name: norm(l.exercise), date: l.date, sets: l.sets || [], muscle: l.muscle }));
+    (days || []).forEach((d) => (d.workouts?.strength?.exercisesSnap || []).forEach((e) => out.push({ name: norm(e.name), date: d.date, sets: e.sets || [], muscle: e.muscle })));
+    return out;
+  };
+  const e1rm = (w, r) => w * (1 + Math.min(r, 12) / 30);
+  const bestOf = (name, hist) => hist.filter((h) => h.name === norm(name) && h.date < today())
+    .reduce((m, h) => Math.max(m, ...h.sets.map((s) => (num(s.weight) && num(s.reps) ? e1rm(num(s.weight), num(s.reps)) : 0)), 0), 0);
+
+  /* ---------- calories: each exercise by its type and its load ---------- */
+  const HEAVY = 0.8;
+  window.gyExMet = (ex) => {
+    const n = String(ex.name || '');
+    if (/דדליפט|סקוואט|מכרע|לאנג|לחיצת רגל|היפ ת/.test(n)) return { met: 5, legs: true };
+    const bodyOnly = !(ex.sets || []).some((s) => num(s.weight) > 0);
+    if (bodyOnly && (ex.muscle === 'abs' || /שכיבות|פלאנק|כפיפות בטן|קראנץ/.test(n))) return { met: 3 };
+    if (/לחיצ|חתירה|חתירת|מתח|פולי עליון|מקבילים|שכיבות/.test(n)) return { met: 4.5 };
+    return { met: 3.5 };
+  };
+  window.gyKcal = (exercises, totalSec, kg) => {
+    const hist = history();
+    let segs = 0, work = 0, absW = 0;
+    (exercises || []).forEach((ex) => {
+      const t0 = window.gyExMet(ex), best = bestOf(ex.name, hist);
+      (ex.sets || []).forEach((t) => {
+        const uni = window.gyUni(ex);
+        const sides = uni && t.l ? [t, t.l].filter((s) => num(s.reps) > 0) : (num(t.reps) > 0 ? (uni ? [t, t] : [t]) : []);
+        sides.forEach((s) => {
+          const heavy = best > 0 ? num(s.weight) > 0 && num(s.weight) >= HEAVY * best : ex.effort === 'hard';
+          const met = heavy || (ex.veryHard && t0.legs) ? 6 : t0.met;
+          segs += 1; work += met; if (ex.muscle === 'abs') absW += met;
+        });
+      });
+    });
+    const total = Math.max(0, num(totalSec)), workSec = Math.min(total, segs * 90), restSec = total - workSec;
+    const per = segs ? workSec / segs : 0;
+    const net = segs ? Math.max(0, (work * per + 1.5 * restSec) * kg / 3600 - kg * 21 * total / 86400) : 0;
+    const totalKcal = Math.round(net * 10) / 10, absKcal = work ? Math.round(net * absW / work * 10) / 10 : 0;
+    return { workSec, restSec, absKcal, strengthKcal: Math.round((totalKcal - absKcal) * 10) / 10, totalKcal };
+  };
+
+  /* ---------- my own exercises ---------- */
+  const MINE = 'gymy_my_exercises_v1';
+  const inDb = (db, n) => Object.values(db).some((a) => a.includes(n));
+  const syncMine = () => {
+    const db = X()?.db(); if (!db) return;
+    const mine = J(MINE, []);
+    const add = (name, muscle) => { name = norm(name); if (!name || !db[muscle] || inDb(db, name) || mine.some((m) => m.name === name)) return; mine.push({ name, muscle }); };
+    history().forEach((h) => add(h.name, h.muscle));
+    (ls()?.exercises || []).forEach((e) => add(e.name, e.muscle));
+    localStorage.setItem(MINE, JSON.stringify(mine));
+    mine.forEach((m) => { if (db[m.muscle] && !db[m.muscle].includes(m.name)) db[m.muscle].unshift(m.name); });
+  };
+  const dist = (a, b) => {
+    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+    return p[b.length];
+  };
+  const bare = (s) => norm(s).replace(/["'׳״\-־]/g, '').replace(/[ם]/g, 'מ').replace(/[ן]/g, 'נ').replace(/[ץ]/g, 'צ').replace(/[ך]/g, 'כ').replace(/[ף]/g, 'פ');
+  const similar = (a, b) => { a = bare(a); b = bare(b); if (a === b) return true; if (Math.min(a.length, b.length) < 5 || a.split(' ').length !== b.split(' ').length) return false; return dist(a, b) <= (Math.max(a.length, b.length) > 9 ? 2 : 1); };
+  window.gyRenameExercise = (from, to) => {
+    from = norm(from); to = norm(to); if (!from || !to || from === to) return;
+    const fix = (list) => (list || []).forEach((e) => { if (norm(e.name) === from) e.name = to; });
+    const s = ls(); if (s) { fix(s.exercises); window._gymyLs.save(false); }
+    const lifts = loadLifts(); let hit = false;
+    lifts.forEach((l) => { if (norm(l.exercise) === from) { l.exercise = to; hit = true; } });
+    if (hit) saveLifts(lifts);
+    days.forEach((d) => ['strength', 'abs'].forEach((k) => { const w = d.workouts?.[k]; if (!w) return; fix(w.exercisesSnap); if (w.desc) w.desc = w.desc.split(from).join(to); }));
+    saveDays();
+    const db = X()?.db(), mine = J(MINE, []);
+    let muscle = '';
+    mine.forEach((m) => { if (m.name === from) muscle = m.muscle; });
+    if (db) Object.values(db).forEach((a) => { const i = a.indexOf(from); if (i >= 0 && mine.some((m) => m.name === from)) a.splice(i, 1); });
+    const next = mine.filter((m) => m.name !== from);
+    if (muscle && !next.some((m) => m.name === to) && !(db && inDb(db, to))) next.push({ name: to, muscle });
+    localStorage.setItem(MINE, JSON.stringify(next));
+    syncMine();
+    if (s) window._gymyLs.save(true);
+    render();
+  };
+
+  const ask = document.createElement('div'); ask.id = 'gy1Ask'; document.body.appendChild(ask);
+  const dialog = (title, value, buttons) => {
+    ask.innerHTML = `<div class="s"><h3>${title}</h3>${value === null ? '' : '<input type="text">'}<div class="b">${buttons.map((b, i) => `<button type="button" data-i="${i}" class="${b[2] ? 'm' : ''}">${b[0]}</button>`).join('')}</div></div>`;
+    const inp = ask.querySelector('input'); if (inp) inp.value = value;
+    ask.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; ask.classList.remove('open'); buttons[Number(b.dataset.i)][1]?.(inp?.value); };
+    ask.classList.add('open');
+  };
+
+  /* ---------- sounds ---------- */
+  const tone = (notes) => {
+    try {
+      if (localStorage.getItem('jimmy_pref_rest_sound_v1') === '0') return;
+      const ctx = window._gymyAudioCtx || (window._gymyAudioCtx = new (window.AudioContext || window.webkitAudioContext)());
+      const go = () => notes.forEach(([f, at, dur]) => {
+        const t = ctx.currentTime + 0.02 + at, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.6, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+      });
+      ctx.state === 'suspended' ? ctx.resume().then(go).catch(() => {}) : go();
+    } catch (e) {}
+  };
+  const buzz = (p) => { try { if (localStorage.getItem('jimmy_pref_vibrate_v1') !== '0') navigator.vibrate?.(p); } catch (e) {} };
+  /* three rising bells */
+  window._gymyPlayRestChime = () => { tone([[880, 0, .3], [1175, .34, .3], [1568, .68, .7]]); buzz([250, 100, 250, 100, 400]); };
+  const lowChime = () => { tone([[440, 0, .35], [330, .4, .6]]); buzz([500, 150, 500]); };
+
+  const LN = () => window.Capacitor?.Plugins?.LocalNotifications;
+  const note = (id, at, title, body) => { try { LN()?.schedule({ notifications: [{ id, title, body, schedule: { at: new Date(at), allowWhileIdle: true } }] })?.catch?.(() => {}); } catch (e) {} };
+  const unnote = (...ids) => { try { LN()?.cancel({ notifications: ids.map((id) => ({ id })) })?.catch?.(() => {}); } catch (e) {} };
+
+  /* ---------- one tap per set ---------- */
+  const strict = () => localStorage.getItem('gymy_rest_strict') !== '0';
+  const sidesOf = (ex) => (window.gyUni(ex) ? ['', 'l'] : ['']);
+  const slot = (ex, i, side) => (side ? (ex.sets[i].l = ex.sets[i].l || { weight: '', reps: '' }) : ex.sets[i]);
+  const nextSet = (ex) => { for (let i = 0; i < ex.sets.length; i++) for (const side of sidesOf(ex)) if (!(num(slot(ex, i, side).reps) > 0)) return { i, side }; return null; };
+  const lastTime = (name, hist) => hist.filter((h) => h.name === norm(name) && h.date < today() && h.sets.some((s) => num(s.reps) > 0)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const defaults = (ex, i, side, hist) => {
+    const cur = slot(ex, i, side);
+    const before = i > 0 ? slot(ex, i - 1, side) : (side ? ex.sets[i] : null);
+    const last = lastTime(ex.name, hist), h = last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null;
+    const hs = side && h?.l ? h.l : h;
+    return { w: cur.dw ?? (num(cur.weight) || num(before?.weight) || num(hs?.weight) || ''), r: cur.dr ?? (num(before?.reps) || num(hs?.reps) || 10) };
+  };
+  /* all sets of last time reached 10 reps: offer one step up */
+  const suggest = (ex, hist) => {
+    const last = lastTime(ex.name, hist); if (!last) return 0;
+    const done = last.sets.filter((s) => num(s.weight) && num(s.reps)); if (!done.length) return 0;
+    const w = Math.max(...done.map((s) => num(s.weight)));
+    return done.every((s) => num(s.reps) >= 10) ? w + (w <= 10 ? 1 : 2.5) : 0;
+  };
+  const restFor = (ex, i, side) => {
+    const cur = slot(ex, i, side), before = i > 0 ? slot(ex, i - 1, side) : null;
+    return num(cur.restPlan) || num(before?.restPlan) || num(document.querySelector('#lsRestQuickBtns .ls-rest-btn.active')?.dataset.rest) || (ex.supersetId ? 60 : 90);
+  };
+  const half = (ex, i, side) => document.querySelector(`#lsExList .ls-rest-half[data-ex-id="${ex.id}"][data-set-idx="${i}"][data-side="${side}"]`);
+
+  const finishSet = (exId, i, side, w, r) => {
+    const s = ls(), ex = s?.exercises.find((e) => e.id === exId); if (!ex) return;
+    if (s.wait) startNext(true);
+    const st = slot(ex, i, side);
+    st.weight = w === '' ? '' : String(w); st.reps = String(r); st.done = true; delete st.dw; delete st.dr;
+    const sec = restFor(ex, i, side);
+    st.restPlan = sec;
+    s.lastAct = Date.now(); delete s.nudged;
+    window._gymyLs.save(true);
+    half(ex, i, side)?.querySelector('.ls-rest-play-mini')?.click();
+    const more = nextSet(ex);
+    s.wait = { since: Date.now(), sec, exId, i, side, next: more ? more.i + 1 : 0 };
+    window._gymyLs.save(true);
+    unnote(88440);
+    note(9902, Date.now() + sec * 1000, '⏱️ המנוחה הסתיימה', 'לחץ "מתחיל סט" כשאתה מתחיל');
+    if (strict()) note(88423, Date.now() + (sec + 60) * 1000, '⏱️ עברה דקה מעל המנוחה', 'יאללה, לסט הבא');
+    paintAll();
+  };
+  const startNext = (silent) => {
+    const s = ls(), v = s?.wait; if (!v) return;
+    delete s.wait;
+    const took = Math.max(1, Math.round((Date.now() - v.since) / 1000));
+    if (X()?.running()) X().commit();
+    const ex = s.exercises.find((e) => e.id === v.exId);
+    if (ex?.sets[v.i]) { const t = slot(ex, v.i, v.side); t.restSec = took; t.restDone = true; }
+    if (took > v.sec) s.overSec = num(s.overSec) + (took - v.sec);
+    s.lastAct = Date.now();
+    unnote(9902, 88423);
+    const val = document.getElementById('lsRestVal'); val?.classList.remove('gy-over');
+    window._gymyLs.save(!silent);
+    if (!silent) paintAll();
+  };
+  const finishAll = (exId) => {
+    const s = ls(), ex = s?.exercises.find((e) => e.id === exId); if (!ex) return;
+    if (s.wait) startNext(true);
+    const hist = history();
+    let n;
+    while ((n = nextSet(ex))) { const d = defaults(ex, n.i, n.side, hist), st = slot(ex, n.i, n.side); st.weight = d.w === '' ? '' : String(d.w); st.reps = String(d.r); st.done = true; delete st.dw; delete st.dr; }
+    s.lastAct = Date.now(); window._gymyLs.save(true); X()?.tick(); paintAll();
+  };
+
+  const stepper = (label, val, step, key) => `<div class="gy1-st"><button type="button" data-step="${key}:${step}">+</button><label>${label}<input type="number" inputmode="decimal" data-v="${key}" value="${val}"></label><button type="button" data-step="${key}:-${step}">−</button></div>`;
+  const panel = (ex, hist) => {
+    const s = ls(), box = document.createElement('div');
+    box.className = 'gy1'; box.dataset.ex = ex.id;
+    const waiting = s.wait && s.wait.exId === ex.id && strict();
+    if (waiting) {
+      box.innerHTML = `<button type="button" class="gy1-big wait" data-go="1">▶ ${s.wait.next ? `מתחיל סט ${s.wait.next}` : 'סיימתי לנוח'}</button>`;
+    } else {
+      const n = nextSet(ex); if (!n) return null;
+      const d = defaults(ex, n.i, n.side, hist), up = suggest(ex, hist);
+      const isNew = !bestOf(ex.name, hist), started = ex.sets.some((t) => num(t.reps) > 0);
+      const tag = window.gyUni(ex) ? (n.side ? ' · שמאל' : ' · ימין') : '';
+      box.innerHTML = (up && d.w !== '' && num(d.w) < up ? `<button type="button" class="gy1-try" data-up="${up}">לנסות ${up} ק״ג? ⬆️</button>` : '')
+        + (isNew && started ? `<div class="gy1-eff"><span>איך היה הסט?</span>${[['easy', 'קל'], ['mid', 'בינוני'], ['hard', 'קשה']].map(([k, t]) => `<button type="button" data-eff="${k}" class="${ex.effort === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')
+        + `<div class="gy1-row">${stepper('ק״ג', d.w, d.w !== '' && d.w <= 10 ? 1 : 2.5, 'w')}${stepper('חזרות', d.r, 1, 'r')}</div>`
+        + `<button type="button" class="gy1-big" data-done="${n.i}:${n.side}">✓ סיימתי סט ${n.i + 1}${tag}</button>`
+        + `<button type="button" class="gy1-sub" data-all="1">עשיתי את כל הסטים כמתוכנן</button>`;
+    }
+    return box;
+  };
+  let painting = false;
+  const paintAll = () => {
+    const s = ls(), list = document.getElementById('lsExList');
+    if (!s || !list || painting || list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    painting = true;
+    const hist = history();
+    list.querySelectorAll('.gy1,.gy1-note.g').forEach((e) => e.remove());
+    list.querySelectorAll('[data-gy1-hide]').forEach((e) => { e.style.display = ''; delete e.dataset.gy1Hide; });
+    list.querySelectorAll('.ls-ex-card').forEach((card) => {
+      const id = card.querySelector('[data-ex-id]')?.dataset.exId, ex = s.exercises.find((e) => e.id === id);
+      if (!ex || ex.supersetId) return;
+      const acts = card.querySelector('.ls-ex-actions');
+      if (acts && !acts.querySelector('.gy1-pencil')) {
+        const p = document.createElement('button'); p.type = 'button'; p.className = 'gy1-pencil'; p.textContent = '✏️'; p.title = 'שינוי שם';
+        p.addEventListener('click', (e) => { e.stopPropagation(); dialog('שינוי שם התרגיל', ex.name, [['שמור', (v) => window.gyRenameExercise(ex.name, v), 1], ['ביטול']]); });
+        acts.prepend(p);
+      }
+      if (!s.started) return;
+      const box = panel(ex, hist); if (!box) return;
+      const n = nextSet(ex);
+      const rows = [...card.querySelectorAll('.ls-set-row')];
+      const at = n ? n.i * sidesOf(ex).length + (n.side ? 1 : 0) : rows.length;
+      if (s.wait && s.wait.exId === ex.id && strict()) {
+        const h = half(ex, s.wait.i, s.wait.side); if (h) h.after(box); else card.appendChild(box);
+      } else if (rows[at]) { rows[at].dataset.gy1Hide = '1'; rows[at].style.display = 'none'; rows[at].before(box); }
+    });
+    if (s.started && s.exercises.length) {
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'gy1-sub gy1'; t.textContent = strict() ? 'אישור "מתחיל סט" אחרי מנוחה: פעיל' : 'אישור "מתחיל סט" אחרי מנוחה: כבוי';
+      t.addEventListener('click', () => { localStorage.setItem('gymy_rest_strict', strict() ? '0' : '1'); paintAll(); });
+      list.appendChild(t);
+    }
+    painting = false;
+  };
+  document.addEventListener('click', (e) => {
+    const box = e.target.closest('#lsExList .gy1[data-ex]'); if (!box) return;
+    const s = ls(), ex = s?.exercises.find((x) => x.id === box.dataset.ex); if (!ex) return;
+    const b = e.target.closest('button'); if (!b) return;
+    const val = (k) => box.querySelector(`[data-v="${k}"]`)?.value ?? '';
+    const n = nextSet(ex), cur = n && slot(ex, n.i, n.side);
+    if (b.dataset.step) {
+      const [k, d] = b.dataset.step.split(':'), inp = box.querySelector(`[data-v="${k}"]`);
+      inp.value = Math.max(k === 'r' ? 1 : 0, Math.round((num(inp.value) + Number(d)) * 10) / 10);
+      if (cur) { cur[k === 'w' ? 'dw' : 'dr'] = num(inp.value); window._gymyLs.save(false); }
+    } else if (b.dataset.up) { if (cur) { cur.dw = Number(b.dataset.up); window._gymyLs.save(false); paintAll(); } }
+    else if (b.dataset.eff) { ex.effort = b.dataset.eff; window._gymyLs.save(false); X()?.tick(); paintAll(); }
+    else if (b.dataset.done) { const [i, side] = b.dataset.done.split(':'); finishSet(ex.id, Number(i), side, val('w') === '' ? '' : num(val('w')), Math.max(1, num(val('r')))); }
+    else if (b.dataset.all) finishAll(ex.id);
+    else if (b.dataset.go) startNext();
+  });
+  document.addEventListener('change', (e) => {
+    const inp = e.target.closest('#lsExList .gy1 [data-v]'); if (!inp) return;
+    const ex = ls()?.exercises.find((x) => x.id === inp.closest('.gy1').dataset.ex), n = ex && nextSet(ex);
+    if (n) { slot(ex, n.i, n.side)[inp.dataset.v === 'w' ? 'dw' : 'dr'] = num(inp.value); window._gymyLs.save(false); }
+  });
+
+  /* ---------- the clock: overtime, one reminder, a forgotten set ---------- */
+  const pad = (n) => String(n).padStart(2, '0');
+  let chimed = 0;
+  setInterval(() => {
+    const s = ls(); if (!s || !s.started) return;
+    const now = Date.now(), v = s.wait;
+    if (v && strict()) {
+      const over = Math.floor((now - v.since) / 1000) - v.sec;
+      const btn = document.querySelector('#lsExList [data-go]');
+      if (over > 0) {
+        const txt = `+${pad(Math.floor(over / 60))}:${pad(over % 60)}`;
+        const val = document.getElementById('lsRestVal'); if (val) { val.textContent = txt; val.classList.add('gy-over'); }
+        if (btn) { btn.classList.remove('wait'); btn.classList.add('over'); btn.textContent = `▶ ${v.next ? `מתחיל סט ${v.next}` : 'סיימתי לנוח'} · ${txt}`; }
+        if (over >= 60 && !v.again) { v.again = 1; lowChime(); window._gymyLs.save(false); }
+      }
+      return;
+    }
+    if (v) { if (now - v.since > v.sec * 1000) delete s.wait; return; }
+    const open = s.exercises.some((e) => !e.supersetId && nextSet(e));
+    const last = num(s.lastAct) || num(s.startTs);
+    const begun = s.exercises.some((e) => e.sets.some((t) => num(t.reps) > 0));
+    if (open && !X()?.running() && !s.nudged && last && now - last > (begun ? 180000 : 420000) && !ask.classList.contains('open')) {
+      s.nudged = 1; window._gymyLs.save(false); lowChime();
+      if (document.hidden) note(88440, now + 500, 'סיימת סט?', 'לא הופעלה מנוחה');
+      dialog('סיימת סט? לא הופעלה מנוחה', null, [['סיימתי, הפעל מנוחה', () => {
+        const ex = s.exercises.find((e) => !e.supersetId && nextSet(e) && e.sets.some((t) => num(t.reps) > 0)) || s.exercises.find((e) => !e.supersetId && nextSet(e));
+        if (!ex) return; const n = nextSet(ex), d = defaults(ex, n.i, n.side, history()); finishSet(ex.id, n.i, n.side, d.w, d.r);
+      }, 1], ['עדיין בסט', () => { s.lastAct = Date.now(); delete s.nudged; window._gymyLs.save(false); }]]);
+    }
+  }, 500);
+
+  /* repaint after the workout list is rebuilt */
+  const list = document.getElementById('lsExList');
+  if (list) new MutationObserver((m) => { if (!painting && m.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && !n.matches?.('.gy1,.gy-cmp,.gy1-pencil,.gy-uni')))) queueMicrotask(paintAll); }).observe(list, { childList: true });
+  setTimeout(paintAll, 1500);
+
+  /* ---------- picker: my exercises, similar names, merging ---------- */
+  const addBtn = document.getElementById('lsAddExBtn');
+  addBtn?.addEventListener('click', () => {
+    syncMine();
+    setTimeout(() => {
+      document.getElementById('lsPickerSearch')?.dispatchEvent(new Event('input'));
+      const mine = J(MINE, []), db = X()?.db(), no = J('gymy_not_same_v1', []);
+      for (const m of mine) {
+        const all = Object.values(db).flat().filter((n) => n !== m.name);
+        const twin = all.find((n) => similar(n, m.name) && !no.includes([n, m.name].sort().join('|')));
+        if (twin) {
+          dialog(`"${m.name}" ו"${twin}" — אותו תרגיל?`, null, [['כן, לאחד', () => window.gyRenameExercise(m.name, twin), 1], ['לא', () => { no.push([twin, m.name].sort().join('|')); localStorage.setItem('gymy_not_same_v1', JSON.stringify(no)); }]]);
+          break;
+        }
+      }
+    }, 50);
+  }, true);
+  const custom = document.getElementById('lsCustomExInput');
+  if (custom) {
+    const box = document.createElement('div'); box.className = 'gy1-sim'; custom.after(box);
+    custom.addEventListener('input', () => {
+      const q = norm(custom.value), db = X()?.db();
+      box.innerHTML = '';
+      if (q.length < 3 || !db) return;
+      Object.entries(db).flatMap(([m, a]) => a.map((n) => ({ m, n }))).filter((x) => x.n.includes(q) || similar(x.n, q)).slice(0, 3).forEach((x) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = `התכוונת ל"${x.n}"?`;
+        b.addEventListener('click', () => { custom.value = x.n; document.getElementById('lsCustomExAddBtn').click(); box.innerHTML = ''; });
+        box.appendChild(b);
+      });
+    });
+  }
+  document.getElementById('lsCustomExAddBtn')?.addEventListener('click', () => setTimeout(syncMine, 100));
+  setTimeout(syncMine, 2000);
+
+  /* very hard workout: heavy legs count at the top value */
+  const sum = window.openWorkoutSummaryAi;
+  if (typeof sum === 'function') window.openWorkoutSummaryAi = (snap) => {
+    window._gySumSnap = snap;
+    const r = snap?.onRating;
+    if (r) snap.onRating = (v) => { (snap.exercises || []).forEach((e) => { e.veryHard = Number(v) === 1; }); return r(v); };
+    const out = sum(snap);
+    const over = num(snap?.overSec);
+    document.getElementById('gy1Over')?.remove();
+    if (over >= 60) { const d = document.createElement('div'); d.id = 'gy1Over'; d.className = 'gy1-note'; d.textContent = `⏱️ ${Math.round(over / 60)} דקות מעבר למנוחה`; document.getElementById('lsSumStatsGrid')?.after(d); }
+    return out;
+  };
+
+  /* ---------- how do you feel: from 12:30 ---------- */
+  const after = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() >= 750; };
+  const rated = () => Boolean(J('gymy_day_feel_v1', {})[today()]?.r);
+  window.gyFeelOpen = after;
+  const FEEL = ['', '😫', '😕', '😐', '🙂', '🤩'];
+  const popFeel = () => {
+    if (!after() || rated() || ask.classList.contains('open') || ls()?.started || document.getElementById('suppActionModal')?.matches('.open,.active')) return;
+    const box = [...document.querySelectorAll('.gy-day')][0];
+    if (!box) return;
+    localStorage.setItem('gymy_feel_popped', today());
+    ask.innerHTML = `<div class="s"><h3>איך אתה מרגיש היום?</h3><div class="b">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-f="${i}" style="font-size:1.6rem">${FEEL[i]}</button>`).join('')}</div><div class="b" style="margin-top:8px"><button type="button" data-f="0">אחר כך</button></div></div>`;
+    ask.onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; ask.classList.remove('open'); const n = Number(b.dataset.f); if (n) document.querySelector(`.gy-day button[data-f="${n}"]`)?.click(); };
+    ask.classList.add('open');
+  };
+  const hideEarly = () => { const early = !after(); document.querySelectorAll('.gy-day').forEach((b) => { if (!b.closest('#lsSummaryOverlay,#liveWorkoutSummaryOverlay,.lws-modal')) b.style.display = early ? 'none' : ''; }); };
+  setInterval(() => { if (document.visibilityState !== 'visible') return; hideEarly(); if (localStorage.getItem('gymy_feel_popped') !== today()) popFeel(); }, 3000);
+  setTimeout(hideEarly, 300);
+  (async () => {
+    try {
+      const n = LN(); if (!n) return;
+      n.addListener?.('localNotificationActionPerformed', (a) => { if (a?.notification?.id === 77123) { localStorage.removeItem('gymy_feel_popped'); setTimeout(popFeel, 800); } });
+      await n.schedule({ notifications: [{ id: 77123, title: 'איך אתה מרגיש היום?', body: 'דירוג קצר לאמצע היום', schedule: { on: { hour: 12, minute: 30 }, allowWhileIdle: true } }] });
+    } catch (e) {}
+  })();
+
+  /* ---------- a tapped supplement reminder opens that supplement ---------- */
+  const tapped = async () => {
+    try {
+      const r = await window.Capacitor?.Plugins?.GymyHealth?.getSupplementTap?.();
+      if (!r?.name) return;
+      const item = loadSuppSchedules().find((x) => norm(x.name) === norm(r.name) && (!r.time || x.time === r.time)) || loadSuppSchedules().find((x) => norm(x.name) === norm(r.name));
+      window._openSuppActionPopup(item || { id: r.name, name: r.name, dose: r.dose || '' });
+    } catch (e) {}
+  };
+  setTimeout(tapped, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tapped, 500); });
 })();
 </script>
 </body>
