@@ -31687,6 +31687,7 @@ setInterval(() => {
                  `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
         });
         (m.spots || []).forEach((p) => { const [a, b] = xy(p).split(','); out += `<circle cx="${a}" cy="${b}" r="${p.r}" fill="${p.color}" fill-opacity=".38" stroke="${p.color}" stroke-width="2.5"/><text x="${a}" y="${+b + 4}" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${p.label}</text>`; });
+        (m.tags || []).forEach((t) => { const [a, b] = xy(t).split(','); out += `<text x="${a}" y="${b - 8}" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" stroke="#020617" stroke-width="4" paint-order="stroke">${t.text}</text>`; });
         if (m.noEnds) { svg.innerHTML = out; return; }
         const first = m.segs[0]?.[0], lastSeg = m.segs[m.segs.length - 1], last = m.me || lastSeg?.[lastSeg.length - 1];
         const dot = (p, c, r) => { const [a, b] = xy(p).split(','); return `<circle cx="${a}" cy="${b}" r="${r}" fill="${c}" stroke="#fff" stroke-width="3"/>`; };
@@ -32193,7 +32194,7 @@ setInterval(() => {
         set(PL, list); paint();
       }));
       if (!map) { map = window._gyMakeMap($('gydMap')); map.fitMode = true; map.noEnds = true; }
-      map.segs = data.segs.filter((s) => inFilter(s.per));
+      map.segs = data.segs.filter((s) => inFilter(s.per)); if (window.gyRoute) { const gr = window.gyRoute(map.segs); map.segs = gr.segs; map.tags = gr.tags; }
       map.spots = spots.map((c) => ({
         la: c.la, lo: c.lo, r: Math.min(34, 13 + Math.sqrt(c.show) / 3), color: COLORS[filter === 'all' ? c.main : +filter],
         label: (nameAt(c) || (c.show >= 1000 ? (c.show / 1000).toFixed(1) + 'K' : String(c.show))).replace(/[<>&]/g, '')
@@ -35942,7 +35943,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     /* walks the band did not describe in detail, seen by GPS alone */
     let cur = null; const own = [];
     L.forEach((g) => { if (cur && g.a - cur.b <= 120000) { cur.b = g.b; cur.d += g.d; cur.dt += g.dt; } else own.push(cur = { a: g.a, b: g.b, d: g.d, dt: g.dt }); });
-    own.filter((w) => w.b - w.a >= 300000 && w.d >= 300 && !list.some((x) => x.a < w.b && x.b > w.a)).forEach((w) => list.push({ a: w.a, b: w.b, ms: w.b - w.a, cad: 0, kmh: w.d / w.dt * 3.6, gps: true, moved: true }));
+    own.filter((w) => w.b - w.a >= 120000 && w.d >= 100 && !list.some((x) => x.a < w.b && x.b > w.a)).forEach((w) => list.push({ a: w.a, b: w.b, ms: w.b - w.a, cad: 0, kmh: w.d / w.dt * 3.6, gps: true, moved: true }));
     return list.sort((a, b) => a.a - b.a);
   };
   window.gyWalk.walks = walks;
@@ -35966,7 +35967,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     busy = true;
     try {
       const list = await read(isoOf());
-      const html = '<h4>ההליכות שלך</h4>' + (list.length ? list.map((x) => `<div class="w"><span>${hm(x.a)} · ${Math.round(x.ms / 60000)} דק׳</span><b>${x.kmh ? `${x.gps ? '' : '~'}${x.kmh.toFixed(1)} קמ״ש` : '—'}</b></div>`).join('') : '<p>לא נמצאה הליכה של 5 דקות ברצף.</p>');
+      const html = '<h4>ההליכות שלך</h4>' + (list.length ? list.map((x) => `<div class="w"><span>${hm(x.a)} · ${Math.round(x.ms / 60000)} דק׳</span><b style="color:${x.kmh && window.gySpeedColor ? window.gySpeedColor(x.kmh) : 'inherit'}">${x.kmh ? `${x.gps ? '' : '~'}${x.kmh.toFixed(1)} קמ״ש` : '—'}</b></div>`).join('') : '<p>לא נמצאה הליכה ביום הזה.</p>');
       let box = document.getElementById('gydWalks');
       if (!box) { box = document.createElement('div'); box.id = 'gydWalks'; after.after(box); shown = ''; }
       if (html !== shown) { shown = html; box.innerHTML = html; }
@@ -36197,6 +36198,223 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     let was = false;
     new MutationObserver(() => { const is = ov.classList.contains('open'); if (is && !was) { open = null; paint(); } was = is; }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   });
+})();
+</script>
+<style>
+#gy5Chips{gap:3px!important}
+#gy5Chips>button{flex:1 1 auto!important;min-width:0!important;padding-inline:2px!important;white-space:nowrap;font-size:.72rem!important}
+#gyCo{position:fixed;inset:0;z-index:100500;background:#0b1528;color:#f1f5f9;display:none;overflow-y:auto;direction:rtl;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 40px}
+#gyCo.open{display:block}
+#gyCo .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#gyCo .hd b{font-size:1.15rem}
+#gyCo button{font:inherit;font-weight:800;border-radius:12px;border:1px solid #334155;background:transparent;color:#e2e8f0;padding:9px 14px}
+#gyCo button.m{background:#2dd4bf;border-color:#2dd4bf;color:#04141a}
+#gyCo .c{background:#0f1b33;border:1px solid #22324f;border-radius:16px;padding:12px;margin-bottom:10px}
+#gyCo .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82rem;line-height:1.8}
+#gyCo .s{color:#8fa3bf}
+#gyCo .dots{display:flex;gap:7px;margin:6px 0}
+#gyCo .dots i{width:30px;text-align:center;font-style:normal;font-size:.68rem;color:#8fa3bf}
+#gyCo .dots i::before{content:'';display:block;width:14px;height:14px;border-radius:50%;margin:0 auto 2px;border:2px solid #475569;box-sizing:border-box}
+#gyCo .dots i.ok::before{background:#2dd4bf;border-color:#2dd4bf}
+#gyCo .dots i.no::before{border-color:#f87171;background:#7f1d1d}
+#gyCo .bad{color:#f87171}#gyCo .warn{color:#fbbf24}#gyCo .good{color:#4ade80}
+#gyCo input{width:100%;box-sizing:border-box;background:#0b1424;border:1px solid #334155;border-radius:10px;color:#f1f5f9;padding:11px;margin:8px 0;font:inherit;direction:ltr;text-align:left}
+#gydLegend{display:flex;gap:12px;justify-content:center;font-size:.72rem;font-weight:800;margin:4px 0 8px;white-space:nowrap}
+</style>
+<script>
+(() => {
+  const num = (v) => Number(v) || 0;
+  /* ---------- route coloured by walking speed ---------- */
+  const COL = (k) => k >= 5 ? '#4ade80' : k >= 4 ? '#fbbf24' : '#fb7185';
+  window.gySpeedColor = COL;
+  window.gyRoute = (input) => {
+    const hav = window._gyHav, segs = [], tags = [];
+    let walk = [];
+    const flush = () => {
+      if (walk.length > 1) {
+        const t = (walk[walk.length - 1].t - walk[0].t) / 1000; let d = 0; for (let i = 1; i < walk.length; i++) d += hav(walk[i - 1], walk[i]);
+        const k = t ? d / t * 3.6 : 0;
+        if (t >= 120 && d >= 100 && k >= 1.8 && k <= 10) { const m = walk[Math.floor(walk.length / 2)]; tags.push({ la: m.la, lo: m.lo, text: k.toFixed(1) }); }
+      }
+      walk = [];
+    };
+    (input || []).forEach((s) => {
+      const v = s.slice(1).map((p, i) => { const dt = (p.t - s[i].t) / 1000; return dt > 0 && dt <= 120 ? hav(s[i], p) / dt * 3.6 : 0; });
+      let run = null;
+      for (let i = 1; i < s.length; i++) {
+        const near = [v[i - 2], v[i - 1], v[i]].filter((x) => x > 0), k = near.length ? near.reduce((a, b) => a + b, 0) / near.length : 0;
+        const col = k ? COL(k) : '#64748b';
+        if (!run || run.color !== col) { run = [s[i - 1]]; run.color = col; run.per = s.per; segs.push(run); }
+        run.push(s[i]);
+      }
+      s.forEach((p) => { if (walk.length && p.t - walk[walk.length - 1].t > 120000) flush(); if (!walk.length || p.t > walk[walk.length - 1].t) walk.push(p); });
+    });
+    flush();
+    return { segs, tags };
+  };
+
+  /* ---------- coach ---------- */
+  const KEY = 'gymy_coach_share';
+  const get = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+  const user = () => { try { return window.firebase?.apps?.length ? firebase.auth().currentUser : null; } catch (e) { return null; } };
+  const base = () => `https://firestore.googleapis.com/v1/projects/${window.FIREBASE_CONFIG?.projectId || 'gymy-app-9f407'}/databases/(default)/documents`;
+  const api = async (path, opt = {}) => {
+    const u = user(); if (!u) throw new Error('login');
+    const r = await fetch(base() + path, { ...opt, headers: { Authorization: `Bearer ${await u.getIdToken()}`, 'Content-Type': 'application/json' } });
+    if (!r.ok) throw new Error(String(r.status));
+    return r.status === 204 ? null : r.json();
+  };
+  const iso = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
+  const planOf = (date) => {
+    try {
+      const d = new Date(date + 'T12:00:00'), dow = d.getDay(); d.setDate(d.getDate() - dow);
+      const p = window._v84GetPlanForSunIso?.(d.toLocaleDateString('en-CA'));
+      return (p?.[dow] || []).map((x) => ({ k: x.kind, t: x.title }));
+    } catch (e) { return []; }
+  };
+  /* only what a coach needs: no chats, no feel notes */
+  const summary = () => {
+    const prof = typeof getUserProfile === 'function' ? getUserProfile() : null;
+    const out = [];
+    days.filter((d) => d.date && d.date >= iso(29) && d.date <= iso(0)).forEach((d) => {
+      const w = d.workouts || {}, meals = d.meals || [];
+      let st = {}; try { st = computeDayStats(d); } catch (e) {}
+      let goal = 0; try { const kg = window.gyWeight(d) || 0; goal = Math.round(kg * getProteinPerKg(prof, getDayGoalSpec(d).mode)); } catch (e) {}
+      const s = w.strength || {};
+      const ex = [...(s.exercisesSnap || []), ...(w.abs?.exercisesSnap || [])].map((e) => ({ n: e.name, s: (e.sets || []).filter((x) => num(x.reps)).map((x) => [num(x.weight), num(x.reps)]) })).filter((e) => e.s.length);
+      const cardio = [w.cardio1, w.cardio2].filter((c) => c && (num(c.calories) || c.desc || c.total)).map((c) => ({ n: String(c.type || c.desc || 'אירובי').slice(0, 40), m: String(c.total || ''), c: num(c.calories) }));
+      out.push({ d: d.date, meals: meals.length, cal: Math.round(st.totalCals || 0), pro: Math.round(st.proteinTotal || 0), goal, bal: meals.length ? Math.round(st.dailyBalance || 0) : null,
+        kg: num(window.gyWeight?.(d)), str: ex.length > 0 || num(s.calories) > 0, ex, cardio, steps: num(w.steps?.count), feel: num(d.dayFeel?.r), plan: planOf(d.date) });
+    });
+    return out.sort((a, b) => a.d.localeCompare(b.d));
+  };
+  const myName = () => { try { return getUserProfile()?.name || user()?.displayName || user()?.email || 'ללא שם'; } catch (e) { return 'ללא שם'; } };
+  let last = '', sharedAt = 0;
+  const push = async (force) => {
+    const cfg = get(), u = user(); if (!cfg || !u || cfg.uid !== u.uid) return false;
+    const json = JSON.stringify(summary()), sig = json + myName();
+    if (!force && sig === last && Date.now() - sharedAt < 3600000) return true;
+    const f = (v) => ({ stringValue: v });
+    await api(`/coachShares/${u.uid}`, { method: 'PATCH', body: JSON.stringify({ fields: { coachEmail: f(cfg.email), name: f(myName()), updatedAt: f(new Date().toISOString()), json: f(json) } }) });
+    last = sig; sharedAt = Date.now(); return true;
+  };
+  window.gyCoachPush = push; window.gyCoachSummary = summary;
+  setTimeout(() => push().catch(() => {}), 9000);
+  setInterval(() => push().catch(() => {}), 120000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push().catch(() => {}); });
+
+  const fetchTrainees = async () => {
+    const email = (user()?.email || '').toLowerCase();
+    const rows = await api(':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'coachShares' }], where: { fieldFilter: { field: { fieldPath: 'coachEmail' }, op: 'EQUAL', value: { stringValue: email } } } } }) });
+    return (rows || []).filter((r) => r.document).map((r) => { const f = r.document.fields; let list = []; try { list = JSON.parse(f.json.stringValue); } catch (e) {} return { name: f.name?.stringValue || '', at: f.updatedAt?.stringValue || '', days: list }; });
+  };
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const dm = (d) => d.slice(8) + '/' + d.slice(5, 7);
+  const missed = (x) => x.d < iso(0) && ((x.plan.some((p) => p.k === 'strength') && !x.str) || (x.plan.some((p) => p.k === 'cardio') && !x.cardio.length));
+  const window5 = (t) => [4, 3, 2, 1, 0].map((n) => t.days.find((x) => x.d === iso(n)) || { d: iso(n), meals: 0, cal: 0, pro: 0, goal: 0, bal: null, kg: 0, str: false, ex: [], cardio: [], steps: 0, feel: 0, plan: planless });
+  const planless = [];
+  const insights = (t) => {
+    const w = window5(t), past = w.filter((x) => x.d < iso(0)), out = [];
+    const miss = w.filter(missed).length; if (miss) out.push(['bad', `פספוס מהתוכנית: ${miss} ימים`]);
+    const fed = past.filter((x) => x.meals && x.goal), low = fed.filter((x) => x.pro < x.goal * 0.85).length;
+    if (low) out.push(['warn', `חלבון נמוך ב-${low} מתוך ${fed.length} ימים מתועדים`]);
+    const nofood = past.filter((x) => !x.meals).length; if (nofood) out.push(['warn', `לא תועד אוכל ב-${nofood} מתוך 4 ימים`]);
+    const best = new Map();
+    t.days.forEach((x) => x.ex.forEach((e) => { const top = Math.max(...e.s.map((s) => s[0])); if (!best.has(e.n)) best.set(e.n, []); best.get(e.n).push(top); }));
+    for (const [n, a] of best) { if (a.length < 2) continue; const now = a[a.length - 1], was = a[a.length - 2]; if (now > was) out.push(['good', `${n}: עלייה ${was} ← ${now} ק״ג`]); else if (now < was) out.push(['warn', `${n}: ירידה ${was} ← ${now} ק״ג`]); }
+    const sad = w.filter((x) => x.feel && x.feel <= 2).pop(); if (sad) out.push(['warn', `דירוג הרגשה ${sad.feel} מתוך 5 ב-${dm(sad.d)}`]);
+    if (t.at && Date.now() - new Date(t.at).getTime() > 36 * 3600000) out.push(['bad', 'לא התקבל עדכון יותר מיום וחצי']);
+    return out.slice(0, 5);
+  };
+  const ago = (at) => { const m = Math.round((Date.now() - new Date(at).getTime()) / 60000); return !at ? '' : m < 60 ? `לפני ${Math.max(1, m)} דק׳` : m < 1440 ? `לפני ${Math.round(m / 60)} שע׳` : `לפני ${Math.round(m / 1440)} ימים`; };
+  const card = (t) => {
+    const c = el('div', 'c'), w = window5(t);
+    const head = el('div', 'hd'); head.append(el('b', '', t.name), el('span', 's l', ago(t.at))); c.appendChild(head);
+    const dots = el('div', 'dots');
+    w.forEach((x) => dots.appendChild(el('i', x.str || x.cardio.length ? 'ok' : missed(x) ? 'no' : '', dm(x.d))));
+    c.appendChild(dots);
+    const fed = w.filter((x) => x.meals), kg = t.days.filter((x) => x.kg).map((x) => x.kg);
+    const avg = (k) => Math.round(fed.reduce((s, x) => s + x[k], 0) / fed.length);
+    c.appendChild(el('div', 'l s', `${w.filter((x) => x.str || x.cardio.length).length} ימי אימון · ${fed.length ? `${avg('cal')} קל׳ · ${avg('pro')} ג׳ חלבון` : 'אין תיעוד אוכל'}${kg.length ? ` · ${kg[kg.length - 1]} ק״ג` : ''}`));
+    insights(t).forEach(([cls, text]) => c.appendChild(el('div', 'l ' + cls, '• ' + text)));
+    const btn = el('button', '', 'יום אחר יום'), det = el('div'); btn.style.marginTop = '8px'; det.hidden = true;
+    btn.addEventListener('click', () => { det.hidden = !det.hidden; btn.textContent = det.hidden ? 'יום אחר יום' : 'סגור'; });
+    [...t.days].reverse().slice(0, 14).forEach((x) => {
+      const b = el('div'); b.style.cssText = 'border-top:1px solid #22324f;margin-top:8px;padding-top:6px';
+      b.appendChild(el('div', 'l', `${dm(x.d)} · ${x.meals ? `${x.cal} קל׳ · ${x.pro}/${x.goal} ג׳ חלבון` : 'אין אוכל'}`));
+      if (x.bal !== null) b.appendChild(el('div', 'l s', `מאזן קלורי ${x.bal > 0 ? '+' : ''}${x.bal}`));
+      x.ex.forEach((e) => b.appendChild(el('div', 'l s', `${e.n}: ${e.s.map((s) => `${s[0]}×${s[1]}`).join(' · ')}`)));
+      if (x.str && !x.ex.length) b.appendChild(el('div', 'l s', 'אימון כוח (בלי פירוט תרגילים)'));
+      x.cardio.forEach((k) => b.appendChild(el('div', 'l s', [k.n, k.m, `${k.c} קל׳`].filter(Boolean).join(' · '))));
+      if (x.steps || x.feel) b.appendChild(el('div', 'l s', [x.steps ? `${x.steps.toLocaleString()} צעדים` : '', x.feel ? `הרגשה ${x.feel}/5` : ''].filter(Boolean).join(' · ')));
+      if (missed(x)) b.appendChild(el('div', 'l bad', `תוכנן ולא בוצע: ${x.plan.map((p) => p.t).join(', ')}`));
+      det.appendChild(b);
+    });
+    c.append(btn, det); return c;
+  };
+  const ov = el('div'); ov.id = 'gyCo'; document.body.appendChild(ov);
+  const render = async () => {
+    ov.innerHTML = '';
+    const hd = el('div', 'hd'), x = el('button', '', '✕'); x.addEventListener('click', () => ov.classList.remove('open'));
+    hd.append(el('b', '', '🎯 מצב מאמן'), x); ov.appendChild(hd);
+    const u = user();
+    if (!u) {
+      const c = el('div', 'c'); c.appendChild(el('div', '', 'כדי להשתמש במצב מאמן צריך להתחבר עם Google.'));
+      const b = el('button', 'm', 'להתחברות'); b.style.marginTop = '10px';
+      b.addEventListener('click', () => { ov.classList.remove('open'); if (typeof openAuthModal === 'function') openAuthModal(); else document.getElementById('cloudStatusBtn')?.click(); });
+      c.appendChild(b); ov.appendChild(c); return;
+    }
+    const list = el('div'); list.id = 'gyCoList'; ov.appendChild(list);
+    const me = el('div', 'c'), cfg = get();
+    if (cfg && cfg.uid === u.uid) {
+      me.append(el('b', '', 'הנתונים שלי משותפים עם'), el('div', 'l s', cfg.email));
+      const state = el('div', 'l s', 'שולח...'); me.appendChild(state);
+      push(true).then(() => { state.textContent = 'נשלח בהצלחה'; state.className = 'l good'; }).catch((e) => { state.textContent = e.message === '403' ? 'אין הרשאה בענן (צריך להוסיף את הכלל)' : 'השליחה נכשלה, ננסה שוב'; state.className = 'l bad'; });
+      const stop = el('button', '', 'להפסיק לשתף'); stop.style.marginTop = '8px';
+      stop.addEventListener('click', async () => { try { await api(`/coachShares/${u.uid}`, { method: 'DELETE' }); localStorage.removeItem(KEY); render(); } catch (e) { state.textContent = 'לא הצלחתי להפסיק, נסו שוב'; state.className = 'l bad'; } });
+      me.appendChild(stop);
+    } else {
+      me.appendChild(el('b', '', 'שיתוף הנתונים שלי עם מאמן'));
+      ['המאמן יראה 30 ימים אחרונים:', 'אימונים, קלוריות וחלבון, משקל, צעדים והרגשה.', 'לא רואים צ׳אטים או הערות. אפשר להפסיק בכל רגע.'].forEach((s) => me.appendChild(el('div', 'l s', s)));
+      const inp = el('input'); inp.type = 'email'; inp.placeholder = 'המייל של המאמן (Google)';
+      const ok = el('button', 'm', 'אני מאשר/ת לשתף'), err = el('div', 'l bad');
+      ok.addEventListener('click', async () => {
+        const email = inp.value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'המייל לא תקין'; return; }
+        localStorage.setItem(KEY, JSON.stringify({ email, uid: u.uid })); last = ''; render();
+      });
+      me.append(inp, ok, err);
+    }
+    ov.appendChild(me);
+    list.appendChild(el('div', 'c s', 'טוען מתאמנים...'));
+    try {
+      const t = await fetchTrainees(); list.innerHTML = '';
+      if (!t.length) { const c = el('div', 'c'); c.append(el('div', 'l', 'עוד אין מתאמנים ששיתפו אותך.'), el('div', 'l s', 'שיקלידו אצלם את המייל:'), el('div', 'l good', u.email || '')); list.appendChild(c); }
+      else t.forEach((x) => list.appendChild(card(x)));
+    } catch (e) {
+      list.innerHTML = ''; list.appendChild(el('div', 'c bad', e.message === '403' ? 'אין עדיין הרשאה בענן: צריך להוסיף את הכלל ב-Firebase.' : 'לא הצלחתי לטעון. בדוק חיבור לאינטרנט.'));
+    }
+  };
+  window.gyCoachOpen = () => { ov.classList.add('open'); render(); };
+  /* the existing 🎯 button now opens the real coach screen instead of the demo */
+  document.addEventListener('click', (e) => { if (e.target.closest?.('#v73OpenCoachBtn')) { e.stopImmediatePropagation(); e.preventDefault(); window.gyCoachOpen(); } }, true);
+
+  /* ---------- a steps tab next to the others ---------- */
+  const tab = setInterval(() => {
+    const body = [...document.querySelectorAll('#gy5Chips button')].find((b) => b.textContent === 'מדדים');
+    if (!body) return;
+    clearInterval(tab);
+    const b = el('button', '', 'צעדים'); b.type = 'button'; b.id = 'gy5Steps'; b.addEventListener('click', () => document.getElementById('gyStepsBtn')?.click());
+    body.after(b);
+  }, 500);
+  setInterval(() => {
+    const m = document.getElementById('gydMap');
+    if (!m || document.getElementById('gydLegend')) return;
+    const l = el('div'); l.id = 'gydLegend';
+    [['#4ade80', 'מהר 5+'], ['#fbbf24', 'רגיל 4–5'], ['#fb7185', 'רגוע עד 4']].forEach(([c, t]) => { const s = el('span', '', '● ' + t); s.style.color = c; l.appendChild(s); });
+    m.after(l);
+  }, 1000);
 })();
 </script>
 </body>
