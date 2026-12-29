@@ -1226,6 +1226,69 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    public void getStepRecords(PluginCall call) {
+        try {
+            if (HealthConnectClient.getSdkStatus(getContext()) != HealthConnectClient.SDK_AVAILABLE) {
+                call.resolve(new JSObject().put("available", false));
+                return;
+            }
+            ZoneId zone = ZoneId.systemDefault();
+            LocalDate date = LocalDate.parse(call.getString("date", LocalDate.now(zone).toString()));
+            final long dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli();
+            final long dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+            ReadRecordsRequest<StepsRecord> req = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(StepsRecord.class),
+                TimeRangeFilter.between(Instant.ofEpochMilli(dayStart), Instant.ofEpochMilli(dayEnd)),
+                Collections.emptySet(), true, 5000, null);
+            HealthConnectClient.getOrCreate(getContext()).readRecords(req, new Continuation<ReadRecordsResponse<StepsRecord>>() {
+                @Override
+                public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                @Override
+                public void resumeWith(Object result) {
+                    if (result instanceof kotlin.Result.Failure) {
+                        call.resolve(new JSObject().put("available", false));
+                        return;
+                    }
+                    ReadRecordsResponse<StepsRecord> resp = (ReadRecordsResponse<StepsRecord>) result;
+                    JSArray list = new JSArray();
+                    if (resp != null && resp.getRecords() != null) {
+                        for (StepsRecord r : resp.getRecords()) {
+                            String pkg = r.getMetadata() != null && r.getMetadata().getDataOrigin() != null
+                                ? r.getMetadata().getDataOrigin().getPackageName() : "";
+                            JSObject o = new JSObject();
+                            o.put("a", r.getStartTime().toEpochMilli());
+                            o.put("b", r.getEndTime().toEpochMilli());
+                            o.put("n", r.getCount());
+                            o.put("o", pkg);
+                            list.put(o);
+                        }
+                    }
+                    JSObject ret = new JSObject();
+                    ret.put("available", true);
+                    ret.put("records", list);
+                    call.resolve(ret);
+                }
+            });
+        } catch (Exception e) {
+            call.resolve(new JSObject().put("available", false));
+        }
+    }
+
+    /* lowers other apps' music for a moment, so the rest-end sound is heard */
+    @PluginMethod
+    public void duck(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                final android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+                final android.media.AudioFocusRequest req = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).build();
+                am.requestAudioFocus(req);
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> am.abandonAudioFocusRequest(req), call.getInt("ms", 2000));
+            }
+        } catch (Exception ignored) {}
+        call.resolve();
+    }
+
     // ---------- Home screen widget ----------
     private static volatile String pendingWidgetAction = null;
 
