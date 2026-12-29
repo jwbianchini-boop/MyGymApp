@@ -15,7 +15,7 @@ jobs:
     - run: |
         rm -rf www android && mkdir -p www
         cp index.html manifest.json sw.js *.png www/ 2>/dev/null || true
-        npm i --no-audit --no-fund && npm i --no-audit --no-fund @capacitor-firebase/authentication@^6.0.0 @capacitor/filesystem@^6 @capacitor/share@^6
+        npm i --no-audit --no-fund && npm i --no-audit --no-fund @capacitor-firebase/authentication@^6.0.0 @capacitor/filesystem@^6 @capacitor/share@^6 @capacitor/push-notifications@^6
         npx cap add android && npx cap sync android
     - run: |
         D=android/app/src/main/java/com/gymy/app && mkdir -p "$D"
@@ -32,7 +32,7 @@ jobs:
          for k,x in [("min",26),("compile",35),("target",35)]:v=re.sub(rf"{k}SdkVersion\s*=\s*\d+",f"{k}SdkVersion = {x}",v)
          open(vp,"w").write(v)
         mp=f"{A}/src/main/AndroidManifest.xml";m=open(mp).read()
-        P="health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_HEART_RATE_VARIABILITY health.READ_RESPIRATORY_RATE health.READ_OXYGEN_SATURATION health.READ_BODY_TEMPERATURE health.READ_SLEEP health.READ_EXERCISE health.READ_WEIGHT health.READ_HEALTH_DATA_HISTORY VIBRATE RECORD_AUDIO POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE FOREGROUND_SERVICE_LOCATION WAKE_LOCK ACTIVITY_RECOGNITION ACCESS_BACKGROUND_LOCATION".split()
+        P="POST_NOTIFICATIONS health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_HEART_RATE_VARIABILITY health.READ_RESPIRATORY_RATE health.READ_OXYGEN_SATURATION health.READ_BODY_TEMPERATURE health.READ_SLEEP health.READ_EXERCISE health.READ_WEIGHT health.READ_HEALTH_DATA_HISTORY VIBRATE RECORD_AUDIO POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE FOREGROUND_SERVICE_LOCATION WAKE_LOCK ACTIVITY_RECOGNITION ACCESS_BACKGROUND_LOCATION".split()
         L=[f'<uses-permission android:name="android.permission.{p}"/>' for p in P if p not in m]
         # location for the outdoor walk map (replace any library limit such as maxSdkVersion)
         m=re.sub(r'<uses-permission[^>]*android\.permission\.ACCESS_(FINE|COARSE)_LOCATION[^>]*/>','',m)
@@ -43,6 +43,14 @@ jobs:
         m=m.replace("<application","\n".join(L)+"\n<application",1)
         m=m.replace("</activity>",'<intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/></intent-filter></activity>',1)
         m=m.replace("</application>",'<activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"><intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter></activity-alias><service android:name=".GymyHrService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice"/><service android:name=".GymyWalkService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="location"/><service android:name=".GymyDayService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="location"/></application>',1)
+        import wave,struct,math
+        os.makedirs(f"{A}/src/main/res/raw",exist_ok=True)
+        N=22050;buf=[0.0]*int(N*0.55)
+        for f,a,z in ((784,0,.14),(1175,.16,.34),(1568,.34,.5)):
+         for i in range(int(a*N),int(z*N)):
+          t=i/N-a;e=min(1,t/.02,(z-a-t)/.08);buf[i]+=0.5*max(0,e)*(2/math.pi)*math.asin(math.sin(2*math.pi*f*t))
+        with wave.open(f"{A}/src/main/res/raw/gymy.wav","wb") as w:
+         w.setnchannels(1);w.setsampwidth(2);w.setframerate(N);w.writeframes(b"".join(struct.pack("<h",int(v*32000)) for v in buf))
         R=f"{A}/src/main/res"
         for d in ("layout","xml"):os.makedirs(f"{R}/{d}",exist_ok=True)
         zone=lambda i,w='0dp',h='match_parent',wt=1:f'<TextView android:id="@+id/{i}" android:layout_width="{w}" android:layout_height="{h}" android:layout_weight="{wt}"/>'
