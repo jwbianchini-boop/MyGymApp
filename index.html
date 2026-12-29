@@ -21250,7 +21250,7 @@ const editBtn = document.createElement('button');
       document.addEventListener('touchstart', (e) => {
         if (e.touches.length !== 1) return;
         const t = e.target;
-        if (t && t.closest && t.closest('input, textarea, select, canvas, svg, .tabs, .ls-rest-btns, .lift-chips, #liveWorkoutOverlay, #lsLiveOverlay, #lsSelectOverlay, #lsSummaryOverlay, #aiOverlay, #aiCalOverlay')) {
+        if (t && t.closest && t.closest('#gy5Pager, input, textarea, select, canvas, svg, .tabs, .ls-rest-btns, .lift-chips, #liveWorkoutOverlay, #lsLiveOverlay, #lsSelectOverlay, #lsSummaryOverlay, #aiOverlay, #aiCalOverlay')) {
           tracking = false;
           return;
         }
@@ -27477,7 +27477,7 @@ const editBtn = document.createElement('button');
     const t = e.target;
     const smOpen = document.getElementById('sideMetricsPage')?.classList.contains('open');
     if (smOpen) { swActive = false; return; }
-    if (t && t.closest && t.closest('input, textarea, select, canvas, svg, .tabs, .ls-rest-btns, .lift-chips, .v73-overlay, #liveWorkoutOverlay, #lsLiveOverlay, #lsSelectOverlay, #lsSummaryOverlay, #aiOverlay, #aiCalOverlay, #profileOverlay, #gymyNotifDrawer')) {
+    if (t && t.closest && t.closest('#gy5Pager, input, textarea, select, canvas, svg, .tabs, .ls-rest-btns, .lift-chips, .v73-overlay, #liveWorkoutOverlay, #lsLiveOverlay, #lsSelectOverlay, #lsSummaryOverlay, #aiOverlay, #aiCalOverlay, #profileOverlay, #gymyNotifDrawer')) {
       swActive = false; return;
     }
     swX = e.touches[0].clientX;
@@ -35861,6 +35861,185 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     } catch (e) {} finally { busy = false; }
   };
   setInterval(() => { if (document.visibilityState === 'visible') paint(); }, 2500);
+})();
+</script>
+<style>
+body.gy5 #gymyMyDayHub,body.gy5 .app>.topbar,body.gy5 .app>.tabs{margin:0}
+body.gy5 .app>.tabs{display:none!important}
+#gy5Top{position:sticky;top:0;z-index:40;display:flex;flex-direction:column;gap:6px;padding:6px 0;background:var(--bg,#0b1220)}
+html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
+#gy5Top .v73-day-nav{margin:0!important;padding:4px!important;gap:5px!important;display:flex;align-items:center}
+#gy5Top .v73-day-title{display:none!important}
+#gy5Top .v73-day-center{flex:1;min-width:0}
+#gy5Top .v73-nav-arrow{width:32px!important;min-width:32px!important;height:38px!important}
+#gy5Top .v73-date-pill{white-space:nowrap;font-size:.74rem!important;padding:6px 6px!important}
+#gy5Top .gy5-ic{flex:none;width:34px!important;min-width:34px!important;height:38px!important;padding:0!important;margin:0!important;position:static!important;inset:auto!important;box-shadow:none!important;display:grid;place-items:center;transform:none!important;animation:none!important}
+#gy5Top .gy5-ic span:not([class*="badge"]):not([id*="adge"]):not([class*="dot"]){display:none}
+#gy5Top .gy5-ic b{font-size:1rem;margin:0}
+#gy5Chips{display:flex;gap:4px}
+#gy5Chips button{flex:1;white-space:nowrap;border:1px solid rgba(148,185,255,.22);background:transparent;color:inherit;opacity:.8;font:inherit;font-size:.74rem;font-weight:800;border-radius:11px;padding:8px 0}
+#gy5Chips button.on{background:#2dd4bf;border-color:#2dd4bf;color:#04141a;opacity:1}
+#gy5Pager{min-height:70vh;padding-bottom:90px}
+.gy5-pg{display:none;flex-direction:column;gap:10px}
+.gy5-pg.on{display:flex;animation:gy5in .18s ease}
+@keyframes gy5in{from{opacity:.3}to{opacity:1}}
+.gy5-pg>.panel{display:flex!important}
+.gy5-two{display:flex;gap:8px}.gy5-two>*,.gy5-pg>.v73-chip-btn{flex:1;flex-direction:row!important;gap:8px;justify-content:center;min-height:44px}
+.gy5-old,.gy5-new{width:100%;border:1px dashed rgba(148,185,255,.35);background:transparent;color:inherit;opacity:.75;font:inherit;font-size:.76rem;font-weight:800;border-radius:12px;padding:9px;white-space:nowrap}
+.gy5-new{margin:6px 0}
+.gy5-scroll{overflow-y:auto!important;min-height:0}.gy5-scroll>*{flex-shrink:0!important}
+#gyBk{direction:rtl;margin:0 0 12px;display:flex;flex-direction:column;gap:6px}
+#gyBk h4{margin:4px 0 0;font-size:.9rem;white-space:nowrap}
+#gyBk .r{display:flex;align-items:center;gap:6px;border:1px solid rgba(45,212,191,.35);border-radius:12px;padding:7px 9px}
+#gyBk .r.t{border-color:#2dd4bf;background:rgba(45,212,191,.12)}
+#gyBk .r div{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+#gyBk .r b,#gyBk .r em{display:block;overflow:hidden;text-overflow:ellipsis;font-size:.82rem}
+#gyBk .r em{font-style:normal;font-size:.68rem;opacity:.7}
+#gyBk button{flex:none;font:inherit;font-weight:900;font-size:.76rem;border-radius:9px;border:1px solid #2dd4bf;background:transparent;color:#2dd4bf;padding:6px 10px;white-space:nowrap}
+#gyBk button.go{background:#2dd4bf;color:#04141a}
+#gyBk button.q{border:0;opacity:.7;padding:6px 4px;color:inherit}
+#gyBk .d{display:flex;gap:4px}#gyBk .d button{flex:1;padding:6px 0}#gyBk .d button.on{background:#2dd4bf;color:#04141a}
+</style>
+<script>
+/* ===== v5: home in pages + workout basket ===== */
+(function () {
+  const $ = (q, r = document) => r.querySelector(q);
+  const classic = () => localStorage.getItem('gymy_layout') === 'classic';
+  const flip = (v) => { localStorage.setItem('gymy_layout', v); location.reload(); };
+  const PAGES = [
+    ['today', 'היום', ['#v74BrandHero', '#dailyWeighBanner', '#importBanner', '#v73AiBanner', '#v73CoachPinCard', '#gyCoach', '#homeAiSmartGrid'], []],
+    ['train', 'אימון', ['.v73-card', '.v73-mini-grid', '#v82WeeklyScheduleCard', '#panel-workouts', '#panel-lifts'], ['workouts', 'lifts']],
+    ['food', 'תזונה', ['#v80DynBatteryCard', '#panel-meals'], ['meals']],
+    ['supps', 'תוספים', ['#panel-supps'], ['supps']],
+    ['body', 'מדדים', ['#panel-metrics', '#panel-charts'], ['charts', 'metrics']],
+    ['week', 'שבוע', ['#panel-weekly', '.app>.topbar'], ['weekly']]
+  ];
+  let cur = 0, mine = false;
+  const chips = [], pages = [];
+  const draw = () => { mine = true; PAGES[cur][3].forEach((t) => $(`.tab-btn[data-tab="${t}"]`)?.click()); mine = false; };
+  const go = (i, keep) => {
+    if (i < 0 || i >= PAGES.length) return;
+    cur = i; pages.forEach((p, j) => p.classList.toggle('on', i === j)); chips.forEach((c, j) => c.classList.toggle('on', i === j));
+    draw(); if (!keep) window.scrollTo(0, 0);
+    window.dispatchEvent(new Event('resize'));
+  };
+  function build() {
+    const app = $('.app'), hub = $('#gymyMyDayHub'), nav = $('.v73-day-nav');
+    if (!app || !hub || !nav || !$('#gyCoach')) return false;
+    document.body.classList.add('gy5');
+    const top = document.createElement('div'); top.id = 'gy5Top';
+    const bar = document.createElement('div'); bar.id = 'gy5Chips';
+    const pager = document.createElement('div'); pager.id = 'gy5Pager';
+    app.insertBefore(top, app.firstChild); top.after(pager); top.append(nav, bar);
+    ['#gymyNotifBellBtn', '#v73OpenProfileQuickBtn', '#v73OpenCoachBtn'].forEach((q) => { const b = $(q); if (b) { b.classList.add('gy5-ic'); nav.appendChild(b); } });
+    PAGES.forEach(([id, name, sels], i) => {
+      const pg = document.createElement('section'); pg.className = 'gy5-pg'; pg.id = 'gy5-' + id; pages.push(pg); pager.appendChild(pg);
+      sels.forEach((q) => { const e = $(q); if (e) pg.appendChild(e); });
+      const c = document.createElement('button'); c.type = 'button'; c.textContent = name; c.onclick = () => go(i); chips.push(c); bar.appendChild(c);
+    });
+    const planner = $('#v73OpenPlannerBtn'); if (planner) pages[5].prepend(planner);
+    const two = document.createElement('div'); two.className = 'gy5-two';
+    [$('#v73OpenMetricsBtn'), $('.v73-quick-bar button:not(.gy5-ic)')].forEach((b) => b && two.appendChild(b));
+    const rest = [...document.querySelectorAll('.v73-quick-bar button')]; rest.forEach((b) => two.appendChild(b));
+    pages[4].prepend(two);
+    const qb = $('.v73-quick-bar'); if (qb) qb.style.display = 'none';
+    const old = document.createElement('button'); old.type = 'button'; old.className = 'gy5-old'; old.textContent = '↩️ לחזור לתצוגה הקודמת'; old.onclick = () => flip('classic'); pages[0].appendChild(old);
+    // anything else that was added to the old home stays reachable on the first page
+    [...hub.children].forEach((c) => { if (c !== qb) pages[0].insertBefore(c, old); });
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest?.('.tab-btn[data-tab]');
+      if (t && !mine) { const i = PAGES.findIndex((p) => p[3].includes(t.dataset.tab)); if (i >= 0 && i !== cur) go(i); setTimeout(() => $('#panel-' + t.dataset.tab)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
+      if (e.target.closest?.('#gy5Top .v73-day-nav')) setTimeout(draw, 250);
+    });
+    $('#gy5Top input[type="date"]')?.addEventListener('change', () => setTimeout(draw, 250));
+    let x = 0, y = 0, on = false;
+    const sideScroll = (el) => { for (; el && el !== pager; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 8 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
+    pager.addEventListener('touchstart', (e) => { on = e.touches.length === 1 && !e.target.closest('input,textarea,select,canvas,svg,.lift-chips') && !sideScroll(e.target); if (on) { x = e.touches[0].clientX; y = e.touches[0].clientY; } }, { passive: true });
+    pager.addEventListener('touchend', (e) => {
+      if (!on) return; on = false;
+      const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+      if (Math.abs(dx) > 68 && Math.abs(dy) < 52) go(cur + (dx > 0 ? 1 : -1)); // RTL: the next page sits to the left
+    }, { passive: true });
+    window.gy5Go = go; go(0);
+    return true;
+  }
+  const start = (n) => {
+    if (classic()) {
+      const hub = $('#gymyMyDayHub'); if (!hub) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'gy5-new'; b.textContent = '✨ לתצוגה החדשה (עמודים)'; b.onclick = () => flip('pages'); hub.before(b); return;
+    }
+    if (!build() && n < 20) setTimeout(() => start(n + 1), 300);
+  };
+  window.addEventListener('load', () => setTimeout(() => start(0), 700));
+
+  /* ---------- workout basket, on the strength screen above the anatomy ---------- */
+  const KEY = 'gymy_basket_v1';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const store = (l) => localStorage.setItem(KEY, JSON.stringify(l));
+  const LABEL = { chest: 'חזה', back: 'גב', shoulders: 'כתפיים', biceps: 'יד קדמית', triceps: 'יד אחורית', abs: 'בטן', legs: 'רגליים' };
+  const label = (m) => LABEL[m] || $(`#lsSelectOverlay .ls-chip[data-muscle="${m}"]`)?.textContent.trim() || m;
+  const DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
+  const esc = (s) => String(s).replace(/[<>&"]/g, '');
+  const names = (ex) => ex.map((e) => e.name).sort().join('|');
+  const recent = () => {
+    const out = [];
+    [...(typeof days !== 'undefined' ? days : [])].sort((a, b) => (a.date < b.date ? 1 : -1)).forEach((d) => {
+      const ex = (d.workouts?.strength?.exercisesSnap || []).filter((e) => e.name);
+      if (!ex.length || out.length >= 3 || out.some((o) => names(o.ex) === names(ex))) return;
+      out.push({ date: d.date, ex: ex.map((e) => ({ name: e.name, muscle: e.muscle, uni: e.uni, supersetId: e.supersetId || null, sets: Math.max(1, (e.sets || []).length || 3) })) });
+    });
+    return out;
+  };
+  const musclesOf = (ex) => [...new Set(ex.map((e) => e.muscle).filter(Boolean))];
+  const title = (ex) => musclesOf(ex).map(label).join(' + ') || 'אימון';
+  const begin = (w) => {
+    musclesOf(w.ex).forEach((m) => { const el = $(`#lsSelectOverlay [data-muscle="${m}"]`); if (el && !el.classList.contains('active')) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    const b = $('#lsBeginLiveBtn'); if (!b || b.disabled) return;
+    b.click();
+    const s = window._gymyLs?.get(); if (!s) return;
+    const stamp = Date.now();
+    s.exercises = w.ex.map((e, i) => ({ id: `ex_${stamp}_${i}`, name: e.name, muscle: e.muscle, uni: e.uni, supersetId: e.supersetId ? `${e.supersetId}_${stamp}` : null, sets: Array.from({ length: e.sets }, () => ({ weight: '', reps: '', done: false })) }));
+    window._gymyLs.save(true);
+  };
+  let open = null;
+  function paint() {
+    const ov = $('#lsSelectOverlay'); if (!ov) return;
+    let box = $('#gyBk');
+    if (!box) {
+      const cap = [...ov.querySelectorAll('*')].find((e) => !e.children.length && /מפת שרירים/.test(e.textContent)); if (!cap) return;
+      const row = cap.parentElement;
+      box = document.createElement('div'); box.id = 'gyBk'; row.parentElement.insertBefore(box, row); row.parentElement.classList.add("gy5-scroll");
+    }
+    const list = load(), today = new Date().getDay(), rec = recent();
+    const order = [...list].sort((a, b) => (b.days?.includes(today) ? 1 : 0) - (a.days?.includes(today) ? 1 : 0));
+    let h = '<h4>🎒 סל האימונים שלי</h4>';
+    h += order.length ? order.map((w) => {
+      const t = w.days?.includes(today);
+      return `<div class="r ${t ? 't' : ''}"><div><b>${esc(title(w.ex))}</b><em>${t ? 'היום · ' : (w.days?.length ? w.days.map((d) => DAYS[d] + '׳').join(' ') + ' · ' : '')}${w.ex.length} תרגילים</em></div><button type="button" class="q" data-days="${w.id}">📅</button><button type="button" class="q" data-del="${w.id}">✕</button><button type="button" class="go" data-run="${w.id}">התחל</button></div>`
+        + (open === w.id ? `<div class="d">${DAYS.map((d, i) => `<button type="button" class="${w.days?.includes(i) ? 'on' : ''}" data-day="${w.id}:${i}">${d}</button>`).join('')}</div>` : '');
+    }).join('') : `<div class="r"><div><em>${rec.length ? 'הסל ריק. שמור אליו אימון מהרשימה:' : 'הסל ריק. אחרי אימון הוא יופיע כאן לשמירה.'}</em></div></div>`;
+    const news = rec.filter((r) => !list.some((w) => names(w.ex) === names(r.ex)));
+    if (news.length) h += '<h4>אימונים אחרונים</h4>' + news.map((r) => {
+      const same = list.find((w) => title(w.ex) === title(r.ex));
+      return `<div class="r"><div><b>${esc(title(r.ex))}</b><em>${r.date.slice(8)}/${r.date.slice(5, 7)} · ${r.ex.length} תרגילים</em></div><button type="button" data-save="${r.date}">${same ? '🔄 עדכן בסל' : '⭐ שמור לסל'}</button></div>`;
+    }).join('');
+    box.innerHTML = h;
+    box.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const d = b.dataset, l = load();
+      if (d.run) { const w = l.find((x) => x.id === d.run); if (w) begin(w); return; }
+      if (d.days) open = open === d.days ? null : d.days;
+      if (d.day) { const [id, i] = d.day.split(':'); const w = l.find((x) => x.id === id); w.days = w.days || []; w.days = w.days.includes(+i) ? w.days.filter((v) => v !== +i) : [...w.days, +i]; store(l); }
+      if (d.del) { if (b.textContent === '✕') { b.textContent = 'למחוק?'; return; } store(l.filter((x) => x.id !== d.del)); }
+      if (d.save) { const r = recent().find((x) => x.date === d.save); if (r) { const same = l.find((w) => title(w.ex) === title(r.ex)); if (same) same.ex = r.ex; else l.push({ id: 'b' + Date.now(), days: [new Date(r.date + 'T12:00').getDay()], ex: r.ex }); store(l); } }
+      paint();
+    };
+  }
+  window.addEventListener('load', () => {
+    const ov = $('#lsSelectOverlay'); if (!ov) return;
+    let was = false;
+    new MutationObserver(() => { const is = ov.classList.contains('open'); if (is && !was) { open = null; paint(); } was = is; }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+  });
 })();
 </script>
 </body>
