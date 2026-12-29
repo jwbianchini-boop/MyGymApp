@@ -36973,7 +36973,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     const list = read(FB, []), id = Date.now(); list.push({ id, ...item, ...(img ? { img: 1 } : {}) });
     if (img) { const all = read(IMGS, {}); all[id] = img; localStorage.setItem(IMGS, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-4)))); }
     localStorage.setItem(FB, JSON.stringify(list.slice(-40)));
-    return window.gyCoachPush(true);
+    const ok = await window.gyCoachPush(true); if (ok) window.gyPush?.('', item.text || (item.meal ? '🍽️ ארוחה' : '📷 תמונה')); return ok;
   };
   const KINDS = ['משהו לשנות', 'תקלה', 'אהבתי'], AREAS = ['אימון', 'תזונה', 'צעדים', 'אחר'];
   const fbCard = () => {
@@ -37033,6 +37033,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     const list = await msgsOf(t.uid); list.push({ id: Date.now(), text: text.slice(0, 1500), ...(img ? { img } : {}), ...(meal ? { meal } : {}) });
     list.filter((m) => m.img).slice(0, -4).forEach((m) => { m.img = ''; m.text = m.text || '📷 תמונה (ישנה)'; });
     await window.gyCoApi(`/coachMsgs/${t.uid}`, { method: 'PATCH', body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(list.slice(-40)) }, seen: { stringValue: new Date().toISOString() } } }) });
+    window.gyPush?.(t.uid, text || (meal ? '🍽️ ארוחה' : '📷 תמונה'));
   };
   const fail = (e) => e.message === '403' ? 'אין הרשאה: צריך להדביק את הכללים החדשים' : 'לא נשלח, נסו שוב';
   const sender = (t, area, label) => {
@@ -37073,6 +37074,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     } catch (e) {}
   };
   const notify = async (title, body, id) => {
+    if (localStorage.getItem('gymy_push_ok')) return;
     const ln = window.Capacitor?.Plugins?.LocalNotifications; if (!ln?.schedule) return;
     try {
       if ((await ln.checkPermissions?.())?.display === 'prompt') await ln.requestPermissions();
@@ -37090,7 +37092,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     if (!window.gyCoCfg || !localStorage.getItem('gymy_is_coach')) return;
     try { (await window.gyCoList()).forEach((t) => t.fb.filter((x) => x.id > chatSeen(t.uid) && Date.now() - x.id < 7 * 86400000).forEach((x) => bell(`💬 ${x.kind === 'reply' ? 'הודעה' : 'פידבק'} מ${t.name}`, x))); } catch (e) {}
   };
-  setTimeout(coachPull, 12000); setInterval(coachPull, 60000);
+  setTimeout(coachPull, 12000); setInterval(coachPull, 60000); window.gyMsgPull = () => { pull(); coachPull(); }; window.gyOpenMyChat = () => openChat(null);
 
   /* ---------- live chat ---------- */
   let chat = null;
@@ -37582,5 +37584,42 @@ setInterval(() => {
 #lsExList .ls-ex-anim-box{width:36px;height:36px;flex:0 0 36px}
 #lsExList .ls-ex-anim-box svg{max-width:100%;max-height:100%}
 </style>
+<script>
+/* real push: messages reach the other phone even when the app is closed */
+(() => {
+  const SERVER = 'https://gymy-ai.jwbianchini.workers.dev';
+  const plug = () => window.Capacitor?.Plugins?.PushNotifications;
+  const user = () => { try { return window.firebase?.apps?.length ? firebase.auth().currentUser : null; } catch (e) { return null; } };
+  const call = async (path, body) => {
+    const u = user(); if (!u) return null;
+    const r = await fetch(SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken: await u.getIdToken() }) });
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  };
+  window.gyPush = (to, text) => call('/push/send', { to: to || '', text }).catch(() => null);
+  let token = '', saved = '', started = false;
+  const save = async () => {
+    const u = user(); if (!u || !token || saved === u.uid + token) return;
+    try { if ((await call('/push/register', { token }))?.ok) { saved = u.uid + token; localStorage.setItem('gymy_push_ok', '1'); } } catch (e) {}
+  };
+  const start = async () => {
+    const p = plug(); if (!p || !user()) return;
+    if (!(window.gyCoCfg?.() || localStorage.getItem('gymy_is_coach'))) return;
+    if (started) return save();
+    started = true;
+    try {
+      let s = (await p.checkPermissions()).receive;
+      if (s !== 'granted' && s !== 'denied') s = (await p.requestPermissions()).receive;
+      if (s !== 'granted') { localStorage.removeItem('gymy_push_ok'); started = false; return; }
+      await p.createChannel({ id: 'gymy_push', name: 'הודעות', importance: 5, visibility: 1, vibration: true, sound: 'gymy.wav' });
+      p.addListener('registration', (t) => { token = t.value; save(); });
+      p.addListener('pushNotificationReceived', () => window.gyMsgPull?.());
+      p.addListener('pushNotificationActionPerformed', (a) => { window.gyMsgPull?.(); if (a?.notification?.data?.kind === 'coach') window.gyOpenMyChat?.(); else window.gyCoachOpen?.(); });
+      await p.register();
+    } catch (e) { started = false; }
+  };
+  setTimeout(start, 4000); setInterval(start, 20000);
+})();
+</script>
 </body>
 </html>
