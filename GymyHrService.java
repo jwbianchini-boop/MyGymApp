@@ -871,6 +871,11 @@ public class GymyHrService extends Service {
     }
 
     public static void scheduleOneSuppAlarm(Context ctx, int reqCode, String name, String dose, String hhmm, boolean forceTomorrow) {
+        scheduleOneSuppAlarm(ctx, reqCode, name, dose, hhmm, forceTomorrow, "", "");
+    }
+
+    // from / until are yyyy-MM-dd or empty: a plan that changes on a date stops and starts by itself
+    public static void scheduleOneSuppAlarm(Context ctx, int reqCode, String name, String dose, String hhmm, boolean forceTomorrow, String from, String until) {
         if (ctx == null || hhmm == null || !hhmm.contains(":")) return;
         try {
             String[] parts = hhmm.trim().split(":");
@@ -885,8 +890,17 @@ public class GymyHrService extends Service {
             if (forceTomorrow || cal.getTimeInMillis() <= System.currentTimeMillis() + 5000L) {
                 cal.add(Calendar.DAY_OF_YEAR, 1);
             }
+            java.text.SimpleDateFormat isoDay = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+            String fromDay = from != null ? from : "";
+            String untilDay = until != null ? until : "";
+            for (int i = 0; i < 400 && fromDay.length() == 10 && isoDay.format(cal.getTime()).compareTo(fromDay) < 0; i++) {
+                cal.add(Calendar.DAY_OF_YEAR, 1);
+            }
+            if (untilDay.length() == 10 && isoDay.format(cal.getTime()).compareTo(untilDay) > 0) return;
             Intent it = new Intent(ctx, GymyHrService.class);
             it.setAction(ACTION_SUPP_REMINDER);
+            it.putExtra("supp_from", fromDay);
+            it.putExtra("supp_until", untilDay);
             it.putExtra(EXTRA_SUPP_NAME, name != null ? name : "תוסף תזונה");
             it.putExtra(EXTRA_SUPP_DOSE, dose != null ? dose : "");
             it.putExtra(EXTRA_SUPP_TIME, hhmm.trim());
@@ -971,7 +985,9 @@ public class GymyHrService extends Service {
             }
             // Auto-reschedule for tomorrow at the exact same HH:MM
             if (!hhmm.isEmpty()) {
-                scheduleOneSuppAlarm(this, reqCode, name, dose, hhmm, true);
+                String from = intent != null ? intent.getStringExtra("supp_from") : "";
+                String until = intent != null ? intent.getStringExtra("supp_until") : "";
+                scheduleOneSuppAlarm(this, reqCode, name, dose, hhmm, true, from, until);
             }
         } catch (Exception ignored) {}
     }

@@ -40,7 +40,13 @@ public class GymyDayService extends Service implements SensorEventListener, Loca
     public static volatile boolean running = false;
     private static final String CHANNEL_ID = "gymy_daymap_v1";
     private static final int NOTIF_ID = 49102;
-    private static final long IDLE_MS = 180000L;
+    // battery: GPS only for a real walk, not for every few steps around the house
+    private static final long IDLE_MS = 90000L;
+    private static final int WALK_STEPS = 80;
+    private static final long WALK_WINDOW_MS = 120000L;
+    private static final long NO_FIX_MS = 60000L;
+    private static final long INDOOR_PAUSE_MS = 600000L;
+    private static final long COARSE_EVERY_MS = 600000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SensorManager sensors;
@@ -51,12 +57,21 @@ public class GymyDayService extends Service implements SensorEventListener, Loca
     private long lastMoveMs = 0L;
     private boolean sensing = false;
     private boolean gpsOn = false;
+    private boolean wakeSteps = false;
+    private long gpsStartMs = 0L;
+    private long lastFixMs = 0L;
+    private long gpsBlockedUntil = 0L;
+    private long lastCoarseMs = 0L;
+    private final java.util.ArrayDeque<long[]> recentSteps = new java.util.ArrayDeque<>();
 
     private final TriggerEventListener motionListener = new TriggerEventListener() {
         @Override
         public void onTrigger(TriggerEvent event) {
-            lastMoveMs = System.currentTimeMillis();
-            startGps();
+            // only phones without a wake-up step sensor need this to start recording
+            if (!wakeSteps) {
+                lastMoveMs = System.currentTimeMillis();
+                startGps();
+            }
             armMotion();
         }
     };
@@ -65,7 +80,10 @@ public class GymyDayService extends Service implements SensorEventListener, Loca
         @Override
         public void run() {
             if (!gpsOn) return;
-            if (System.currentTimeMillis() - lastMoveMs > IDLE_MS) {
+            long now = System.currentTimeMillis();
+            boolean noFix = now - Math.max(gpsStartMs, lastFixMs) > NO_FIX_MS;
+            if (noFix) gpsBlockedUntil = now + INDOOR_PAUSE_MS; // indoors: stop searching and rest
+            if (noFix || now - lastMoveMs > IDLE_MS) {
                 stopGps();
                 armMotion();
             } else {
@@ -139,8 +157,9 @@ public class GymyDayService extends Service implements SensorEventListener, Loca
         try {
             sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
             Sensor steps = sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER, true);
+            wakeSteps = steps != null;
             if (steps == null) steps = sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
-            if (steps != null) sensors.registerListener(this, steps, SensorManager.SENSOR_DELAY_NORMAL, 10000000);
+            if (steps != null) sensors.registerListener(this, steps, SensorManager.SENSOR_DELAY_NORMAL, 30000000);
             motion = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
             armMotion();
             sensing = true;
@@ -159,16 +178,18 @@ public class GymyDayService extends Service implements SensorEventListener, Loca
                 wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gymy:daymap");
                 wake.setReferenceCounted(false);
             }
-            wake.acquire(300000L);
+            wake.acquire(60000L);
         } catch (Exception ignored) {}
     }
 
     private void startGps() {
-        holdWake();
         if (gpsOn) return;
+        if (System.currentTimeMillis() < gpsBlockedUntil) return;
+        holdWake();
+        gpsStartMs = System.currentTimeMillis();
         try {
             lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 10000L, 0f, this, Looper.getMainLooper());
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 15000L, 0f, this, Looper.getMainLooper());
             gpsOn = true;
             handler.removeCallbacks(idleCheck);
             handler.postDelayed(idleCheck, 30000L);
@@ -220,9 +241,29 @@ public class GymyDayService extends Service implements SensorEventListener, Loca
         if (ageMs > 86400000L) ageMs = 0L;
         append(now - ageMs, String.format(Locale.US, "S,%d,%d", now - ageMs, (int) (total - last)));
         if (ageMs < 60000L) {
-            lastMoveMs = now;
-            startGps();
+            int walked = 0;
+            recentSteps.addLast(new long[] { now, (long) (total - last) });
+            while (!recentSteps.isEmpty() && now - recentSteps.peekFirst()[0] > WALK_WINDOW_MS) recentSteps.removeFirst();
+            for (long[] s : recentSteps) walked += (int) s[1];
+            if (gpsOn) lastMoveMs = now;
+            else if (walked >= WALK_STEPS) {
+                lastMoveMs = now;
+                startGps();
+            }
+            if (!gpsOn) coarseFix(now);
         }
+    }
+
+    /** A few steps at home: one cheap Wi-Fi position now and then, so they still get a place on the map. */
+    private void coarseFix(long now) {
+        if (now - lastCoarseMs < COARSE_EVERY_MS) return;
+        lastCoarseMs = now;
+        try {
+            if (lm == null) lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, this, Looper.getMainLooper());
+            }
+        } catch (Exception ignored) {}
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
@@ -231,6 +272,7 @@ public class GymyDayService extends Service implements SensorEventListener, Loca
     public void onLocationChanged(Location loc) {
         if (loc == null || !loc.hasAccuracy() || loc.getAccuracy() > 50f) return;
         long now = System.currentTimeMillis();
+        lastFixMs = now;
         if (lastStored != null) {
             float d = lastStored.distanceTo(loc);
             long dt = (loc.getElapsedRealtimeNanos() - lastStored.getElapsedRealtimeNanos()) / 1000000L;

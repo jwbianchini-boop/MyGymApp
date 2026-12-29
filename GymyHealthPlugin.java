@@ -1364,6 +1364,64 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
+    // ---------- Weight from any smart scale that writes to Health Connect ----------
+    @PluginMethod
+    public void getWeight(PluginCall call) {
+        try {
+            if (HealthConnectClient.getSdkStatus(getContext()) != HealthConnectClient.SDK_AVAILABLE) {
+                call.resolve(new JSObject().put("available", false));
+                return;
+            }
+            int days = call.getInt("days", 3650);
+            Instant now = Instant.now();
+            ReadRecordsRequest<androidx.health.connect.client.records.WeightRecord> req = new ReadRecordsRequest<>(
+                JvmClassMappingKt.getKotlinClass(androidx.health.connect.client.records.WeightRecord.class),
+                TimeRangeFilter.between(now.minusSeconds(86400L * days), now),
+                Collections.emptySet(), false, 1000, null);
+            HealthConnectClient.getOrCreate(getContext()).readRecords(req, new Continuation<ReadRecordsResponse<androidx.health.connect.client.records.WeightRecord>>() {
+                @Override
+                public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                @Override
+                @SuppressWarnings("unchecked")
+                public void resumeWith(Object result) {
+                    if (result instanceof kotlin.Result.Failure) {
+                        Throwable err = ((kotlin.Result.Failure) result).exception;
+                        String m = err != null ? String.valueOf(err).toLowerCase() : "";
+                        call.resolve(new JSObject().put("available", false)
+                            .put("permMissing", m.contains("security") || m.contains("permission")));
+                        return;
+                    }
+                    ReadRecordsResponse<androidx.health.connect.client.records.WeightRecord> resp =
+                        (ReadRecordsResponse<androidx.health.connect.client.records.WeightRecord>) result;
+                    JSArray out = new JSArray();
+                    if (resp != null && resp.getRecords() != null) {
+                        for (androidx.health.connect.client.records.WeightRecord r : resp.getRecords()) {
+                            double kg = kilograms(r.getWeight());
+                            if (kg <= 0) continue;
+                            JSObject o = new JSObject();
+                            o.put("t", r.getTime().toEpochMilli());
+                            o.put("kg", kg);
+                            o.put("origin", r.getMetadata() != null && r.getMetadata().getDataOrigin() != null
+                                ? r.getMetadata().getDataOrigin().getPackageName() : "");
+                            out.put(o);
+                        }
+                    }
+                    call.resolve(new JSObject().put("available", true).put("records", out));
+                }
+            });
+        } catch (Exception e) {
+            call.resolve(new JSObject().put("available", false));
+        }
+    }
+
+    // the unit getter has a different name between library versions
+    private static double kilograms(Object mass) {
+        for (String name : new String[]{"getKilograms", "getInKilograms"}) {
+            try { return ((Number) mass.getClass().getMethod(name).invoke(mass)).doubleValue(); } catch (Exception ignored) {}
+        }
+        return 0;
+    }
+
     // ---------- Outdoor walk (GPS route) ----------
     private boolean hasFineLocation() {
         return Build.VERSION.SDK_INT < 23 || getContext().checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -1837,7 +1895,7 @@ public class GymyHealthPlugin extends Plugin {
                 if (!name.isEmpty() && time.contains(":")) {
                     // already marked as taken today: next reminder is tomorrow
                     boolean takenToday = obj.optString("takenDate", "").equals(new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()));
-                    GymyHrService.scheduleOneSuppAlarm(ctx, 8100 + i, name, dose, time, takenToday);
+                    GymyHrService.scheduleOneSuppAlarm(ctx, 8100 + i, name, dose, time, takenToday, obj.optString("from", ""), obj.optString("until", ""));
                     scheduled++;
                 }
             }
