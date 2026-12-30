@@ -27527,7 +27527,7 @@ const editBtn = document.createElement('button');
         ctx.clearRect(0, 0, w, h);
         const dark = document.documentElement.getAttribute('data-gymy-theme') === 'dark';
         // slow flowing light ribbons, like the PS5 home screen
-        [['45,212,191', 0.30, 0], ['99,102,241', 0.62, 2.1], ['251,191,36', 0.84, 4.2]].forEach(([col, at, ph]) => {
+        (window.gyRibbons?.() || [['45,212,191', 0.30, 0], ['99,102,241', 0.62, 2.1], ['251,191,36', 0.84, 4.2]]).forEach(([col, at, ph]) => {
           const y = h * at + Math.sin(t * 0.00023 + ph) * h * 0.06;
           const g = ctx.createLinearGradient(0, y - 110, 0, y + 110);
           g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(${col},${dark ? 0.16 : 0.15})`); g.addColorStop(1, `rgba(${col},0)`);
@@ -40045,7 +40045,7 @@ setTimeout(() => window.Capacitor?.Plugins?.GymyHealth?.otaOk?.().catch(() => {}
 /* a distant galaxy drifting inside every box: above its background, behind its text and graphs */
 .gy-has-sky{isolation:isolate}
 i.gy-sky{position:absolute!important;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;margin:0!important;padding:0!important;border:0!important;display:block!important;width:auto!important;height:auto!important;min-width:0;min-height:0;background:none!important;animation:none!important}
-i.gy-sky::before{content:'';position:absolute;left:0;right:0;top:0;bottom:-700px;background-image:var(--gy-galaxy);background-size:500px 700px;will-change:transform;animation:gySky 80s linear infinite;opacity:.6}
+i.gy-sky::before{content:'';position:absolute;left:0;right:0;top:0;bottom:-700px;background-image:var(--gy-galaxy);background-size:500px 700px;will-change:transform;animation:gySky 110s linear infinite;opacity:.28}
 @keyframes gySky{from{transform:translateY(0)}to{transform:translateY(-700px)}}
 html:not([data-gymy-theme="dark"]) i.gy-sky{filter:brightness(.5) saturate(1.6)}
 </style>
@@ -40071,27 +40071,56 @@ html:not([data-gymy-theme="dark"]) i.gy-sky{filter:brightness(.5) saturate(1.6)}
 })();
 </script>
 <script>
-/* a galaxy seen from far: thousands of tiny stars gathered in a soft milky band; the picture repeats without a seam */
+/* soft flowing light dust, like the PlayStation home screen; its colours follow the hour of the day */
 (() => {
   const W = 500, H = 700, S = 2, cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
   const g = cv.getContext('2d'); g.scale(S, S);
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) / 2;
-  const wrap = (v, m) => ((v % m) + m) % m;
-  const around = (x, y, r, draw) => [-W, 0, W].forEach((dx) => [-H, 0, H].forEach((dy) => { if (x + dx + r > 0 && x + dx - r < W && y + dy + r > 0 && y + dy - r < H) draw(x + dx, y + dy); }));
-  /* a point in the band, which crosses one width for every height so it joins itself */
-  const band = (spread) => { const y = rnd() * H; return [wrap(W * 0.9 - (y / H) * W + gauss() * spread, W), y]; };
-  const cloud = (col, alpha, rad, spread, count) => { for (let i = 0; i < count; i++) { const [x, y] = band(spread), r = rad * (0.5 + rnd()); around(x, y, r, (px, py) => { const q = g.createRadialGradient(px, py, 0, px, py, r); q.addColorStop(0, `rgba(${col},${alpha})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(px - r, py - r, r * 2, r * 2); }); } };
-  cloud('99,102,241', 0.075, 90, 90, 70); cloud('56,189,248', 0.06, 55, 60, 80); cloud('216,180,254', 0.07, 36, 42, 90); cloud('255,236,210', 0.075, 22, 26, 110);
-  const dot = (x, y, r, col, a) => { g.fillStyle = `rgba(${col},${a})`; around(x, y, r, (px, py) => { g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill(); }); };
-  const tint = () => ['255,255,255', '255,255,255', '205,222,255', '255,232,200', '180,240,235'][Math.floor(rnd() * 5)];
-  for (let i = 0; i < 4200; i++) { const [x, y] = band(i < 2600 ? 70 : 170); dot(x, y, 0.22 + rnd() * rnd() * 0.6, tint(), 0.35 + rnd() * 0.65); }
-  for (let i = 0; i < 1100; i++) dot(rnd() * W, rnd() * H, 0.25 + rnd() * rnd() * 0.75, tint(), 0.3 + rnd() * 0.65);
-  for (let i = 0; i < 46; i++) { const x = rnd() * W, y = rnd() * H, c = tint(), r = 0.9 + rnd() * 0.7; dot(x, y, r * 3.2, c, 0.09); dot(x, y, r, c, 0.95); }
-  cv.toBlob((blob) => { if (blob) document.documentElement.style.setProperty('--gy-galaxy', `url(${URL.createObjectURL(blob)})`); });
+  const P = {
+    night: [[70,60,130], [40,90,140], [230,225,255]],
+    dawn: [[255,150,140], [190,120,190], [255,225,205]],
+    sunrise: [[255,205,70], [255,145,95], [255,240,170]],
+    day: [[255,200,110], [90,200,190], [255,240,205]],
+    gold: [[255,175,60], [255,120,70], [255,225,160]],
+    sunset: [[255,110,40], [220,55,75], [255,200,130]],
+    dusk: [[175,65,135], [95,60,160], [255,180,170]]
+  };
+  const sunset = (d) => { const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return 18.2 - 1.45 * Math.cos(2 * Math.PI * (doy + 10) / 365); };
+  const palette = () => {
+    const d = new Date(), h = window.gyHourTest ?? d.getHours() + d.getMinutes() / 60, x = sunset(d);
+    const r = 6.1 + 0.5 * Math.cos(2 * Math.PI * (Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + 10) / 365);
+    const keys = [[0, 'night'], [r - 1.2, 'night'], [r - 0.3, 'dawn'], [r + 0.4, 'sunrise'], [r + 2, 'sunrise'], [r + 3.5, 'day'], [x - 2.5, 'day'], [x - 1.2, 'gold'], [x - 0.1, 'sunset'], [x + 0.7, 'dusk'], [x + 2.2, 'night'], [24, 'night']];
+    const i = Math.max(1, keys.findIndex((k) => k[0] >= h)), [h0, a] = keys[i - 1], [h1, b] = keys[i], f = Math.min(1, Math.max(0, (h - h0) / (h1 - h0 || 1)));
+    return P[a].map((c, n) => c.map((v, j) => Math.round(v + (P[b][n][j] - v) * f)).join(','));
+  };
+  let pal, url;
+  const paint = () => {
+    const next = palette(); if (String(next) === String(pal)) return; pal = next;
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.clearRect(0, 0, W, H);
+    const around = (x, y, r, draw) => [-W, 0, W].forEach((dx) => [-H, 0, H].forEach((dy) => { if (x + dx + r > 0 && x + dx - r < W && y + dy + r > 0 && y + dy - r < H) draw(x + dx, y + dy); }));
+    const glow = (x, y, r, col, al) => around(x, y, r, (px, py) => { const q = g.createRadialGradient(px, py, 0, px, py, r); q.addColorStop(0, `rgba(${col},${al})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(px - r, py - r, r * 2, r * 2); });
+    const dot = (x, y, r, col, al) => around(x, y, r, (px, py) => { g.fillStyle = `rgba(${col},${al})`; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill(); });
+    for (let i = 0; i < 26; i++) glow(rnd() * W, rnd() * H, 90 + rnd() * 110, pal[i % 2], 0.06);
+    /* two waves of fine dust; a whole number of turns in the height keeps the picture seamless */
+    [[0.3, 1, 0.4], [0.72, 2, 2.6]].forEach(([at, turns, ph], w) => {
+      for (let i = 0; i < 1500; i++) {
+        const y = rnd() * H, spread = (rnd() - 0.5) * (rnd() - 0.5) * 230;
+        const x = ((W * at + Math.sin((y / H) * 6.283 * turns + ph) * 95 + spread) % W + W) % W;
+        dot(x, y, 0.25 + rnd() * rnd() * 0.65, i % 3 ? pal[2] : pal[w], 0.2 + rnd() * 0.5);
+      }
+    });
+    for (let i = 0; i < 22; i++) { const x = rnd() * W, y = rnd() * H; glow(x, y, 5, pal[2], 0.28); dot(x, y, 0.9, pal[2], 0.8); }
+    cv.toBlob((blob) => { if (!blob) return; const old = url; url = URL.createObjectURL(blob); document.documentElement.style.setProperty('--gy-galaxy', `url(${url})`); if (old) setTimeout(() => URL.revokeObjectURL(old), 4000); });
+  };
+  paint(); setInterval(paint, 60000); window.gySkyPaint = paint;
+  window.gyRibbons = () => [[pal[0], 0.30, 0], [pal[1], 0.62, 2.1], [pal[0], 0.84, 4.2]];
   window.gyGalaxy = (ctx, w, h, t, dark) => {
-    const scale = Math.max(1, w / W), tw = W * scale, th = H * scale, off = (t * 0.009) % th;
-    ctx.save(); if (!dark) { ctx.globalAlpha = 0.6; ctx.filter = 'brightness(.45) saturate(1.6)'; }
+    const scale = Math.max(1, w / W), tw = W * scale, th = H * scale, off = (t * 0.006) % th;
+    ctx.save();
+    const wash = ctx.createLinearGradient(0, 0, 0, h);
+    wash.addColorStop(0, `rgba(${pal[1]},${dark ? 0.07 : 0.05})`); wash.addColorStop(1, `rgba(${pal[0]},${dark ? 0.2 : 0.12})`);
+    ctx.fillStyle = wash; ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = dark ? 0.5 : 0.4; if (!dark) ctx.filter = 'brightness(.7) saturate(1.5)';
     for (let y = -off; y < h; y += th) ctx.drawImage(cv, 0, y, tw, th);
     ctx.restore();
   };
