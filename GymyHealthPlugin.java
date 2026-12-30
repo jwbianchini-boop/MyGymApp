@@ -123,6 +123,7 @@ public class GymyHealthPlugin extends Plugin {
     @Override
     protected void handleOnPause() {
         GymyOverlay.appVisible = false;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(GymyHrService::refreshFloating, 250);
         super.handleOnPause();
     }
 

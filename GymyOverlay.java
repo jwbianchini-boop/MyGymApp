@@ -18,11 +18,10 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/* what shows above other apps during a live workout: a small bubble, a quarter screen popup and sparks */
+/* what shows above other apps during a live workout: a floating copy of the notification, a quarter screen popup and sparks */
 public class GymyOverlay {
     static volatile boolean appVisible = true;
     private static final Handler ui = new Handler(Looper.getMainLooper());
-    private static TextView bubble;
     private static View card, sparks;
     private static final Runnable dropPopup = new Runnable() { @Override public void run() { closePopup(); } };
 
@@ -54,46 +53,89 @@ public class GymyOverlay {
         c.startActivity(it);
     }
 
-    static void bubble(final Context c, final String text, final int accent) {
+    private static android.widget.FrameLayout panel;
+    private static boolean folded = false;
+    private static android.widget.RemoteViews shown;
+
+    /* the floating window: the same view as the notification, draggable, with working buttons */
+    static void panel(final Context c, final android.widget.RemoteViews rv, final String pill) {
         ui.post(new Runnable() { @Override public void run() {
             try {
                 if (appVisible || !canDraw(c)) { removeBubble(c); return; }
-                if (bubble == null) {
-                    final TextView t = new TextView(c);
-                    t.setTextColor(Color.WHITE);
-                    t.setTextSize(13);
-                    t.setGravity(Gravity.CENTER);
-                    t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                    t.setSingleLine(true);
-                    t.setPadding(dp(c, 16), 0, dp(c, 16), 0);
-                    final WindowManager.LayoutParams p = params(WindowManager.LayoutParams.WRAP_CONTENT, dp(c, 42), 0);
+                if (panel == null) {
+                    final WindowManager.LayoutParams p = params(dp(c, 312), WindowManager.LayoutParams.WRAP_CONTENT, 0);
                     p.gravity = Gravity.TOP | Gravity.LEFT;
-                    p.x = dp(c, 10);
-                    p.y = dp(c, 140);
-                    t.setOnTouchListener(new View.OnTouchListener() {
-                        float x, y; int sx, sy; boolean moved;
-                        @Override public boolean onTouch(View v, MotionEvent e) {
-                            if (e.getAction() == MotionEvent.ACTION_DOWN) { x = e.getRawX(); y = e.getRawY(); sx = p.x; sy = p.y; moved = false; }
+                    p.x = dp(c, 14);
+                    p.y = dp(c, 110);
+                    panel = new android.widget.FrameLayout(c) {
+                        float x, y; int sx, sy;
+                        boolean drag(MotionEvent e) {
+                            if (e.getAction() == MotionEvent.ACTION_DOWN) { x = e.getRawX(); y = e.getRawY(); sx = p.x; sy = p.y; }
                             else if (e.getAction() == MotionEvent.ACTION_MOVE) {
                                 float dx = e.getRawX() - x, dy = e.getRawY() - y;
-                                if (Math.abs(dx) + Math.abs(dy) > dp(c, 8)) moved = true;
-                                p.x = sx + Math.round(dx); p.y = sy + Math.round(dy);
-                                try { wm(c).updateViewLayout(v, p); } catch (Exception ignored) {}
-                            } else if (e.getAction() == MotionEvent.ACTION_UP && !moved) openApp(c);
-                            return true;
+                                if (Math.abs(dx) + Math.abs(dy) > dp(c, 10)) {
+                                    p.x = sx + Math.round(dx); p.y = sy + Math.round(dy);
+                                    try { wm(c).updateViewLayout(this, p); } catch (Exception ignored) {}
+                                    return true;
+                                }
+                            }
+                            return false;
                         }
-                    });
-                    wm(c).addView(t, p);
-                    bubble = t;
+                        @Override public boolean onInterceptTouchEvent(MotionEvent e) { return drag(e); }
+                        @Override public boolean onTouchEvent(MotionEvent e) { drag(e); return true; }
+                    };
+                    wm(c).addView(panel, p);
+                    shown = null;
                 }
-                bubble.setText("●  " + text.replace("\n", "   ·   "));
-                bubble.setBackground(box(c, 0xF20B1C2E, accent, 21));
+                WindowManager.LayoutParams lp = (WindowManager.LayoutParams) panel.getLayoutParams();
+                lp.width = folded ? WindowManager.LayoutParams.WRAP_CONTENT : dp(c, 312);
+                wm(c).updateViewLayout(panel, lp);
+                if (folded) {
+                    TextView t = panel.getChildCount() == 1 && "pill".equals(panel.getChildAt(0).getTag()) ? (TextView) panel.getChildAt(0) : null;
+                    if (t == null) {
+                        panel.removeAllViews();
+                        t = label(c, "");
+                        t.setTag("pill");
+                        t.setOnClickListener(v -> { folded = false; shown = null; panel(c, rv, pill); });
+                        panel.addView(t);
+                    }
+                    t.setText(pill);
+                    return;
+                }
+                if (shown == rv) return;
+                shown = rv;
+                panel.removeAllViews();
+                panel.addView(rv.apply(c, panel));
+                LinearLayout bar = new LinearLayout(c);
+                bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                TextView fold = label(c, "▁"), open = label(c, "⤢");
+                fold.setOnClickListener(v -> { folded = true; panel(c, rv, pill); });
+                open.setOnClickListener(v -> openApp(c));
+                bar.addView(fold);
+                bar.addView(open);
+                android.widget.FrameLayout.LayoutParams bp = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
+                android.widget.FrameLayout.LayoutParams cp = (android.widget.FrameLayout.LayoutParams) panel.getChildAt(0).getLayoutParams();
+                cp.bottomMargin = dp(c, 32);
+                panel.addView(bar, bp);
             } catch (Exception ignored) {}
-        }});
+        } });
     }
 
+    private static TextView label(Context c, String s) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(14);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c, 14), dp(c, 5), dp(c, 14), dp(c, 5));
+        t.setBackground(box(c, 0xF20B1C2E, 0xFF2DD4BF, 16));
+        return t;
+    }
+
+    static void hidePanel(final Context c) { ui.post(() -> removeBubble(c)); }
+
     private static void removeBubble(Context c) {
-        if (bubble != null) { try { wm(c).removeView(bubble); } catch (Exception ignored) {} bubble = null; }
+        if (panel != null) { try { wm(c).removeView(panel); } catch (Exception ignored) {} panel = null; shown = null; }
     }
 
     private static void closePopup() {
