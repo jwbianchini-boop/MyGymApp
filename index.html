@@ -10188,7 +10188,7 @@ window.gyMachName = function (ctx) {
             <div style="flex:1;min-width:0;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <div class="lift-name">${exName}</div>
-                <button type="button" class="lift-ai-btn">✨ מאמן AI</button>
+                <button type="button" class="lift-ai-btn">דגשים</button>
               </div>
               <span class="lift-part">${part}</span>
             </div>
@@ -10320,7 +10320,7 @@ window.gyMachName = function (ctx) {
         aiBtn.style.color = '#fff';
         aiBtn.style.borderColor = '#0f766e';
         aiBtn.style.fontWeight = '800';
-        aiBtn.textContent = 'AI ✨';
+        aiBtn.textContent = 'דגשים';
         aiBtn.addEventListener('click', () => openWeeklyAiInsights(g, groups));
 
         const jumpBtn = document.createElement('button');
@@ -10578,7 +10578,7 @@ window.gyMachName = function (ctx) {
       if (lateHeavy.length > 0) lines.push(`• טיפ לשעות אחה״צ/ערב: נראים עומסים אחרי 15:00 — שווה לשלב שעה לפני כן ארוחת חלבון קלה ומשביעה (כמו קוטג׳, גבינה צהובה 9% או יוגורט חלבון) כדי למנוע נשנושים.`);
       if (wCur && wOld) lines.push(`• משקל: ${wCur.val} לעומת ${wOld.val} ק״ג (${fmtDateHe(wOld.date)})`);
       if (waistCur && waistOld) lines.push(`• בטן רפוי: ${waistCur.val} לעומת ${waistOld.val} ס״מ (${fmtDateHe(waistOld.date)})`);
-      lines.push(`\n🔑 לניתוח עומק אישי מלא מג׳ימי: הדבק מפתח Gemini API למעלה ושמור בטלפון — ואז לחץ שוב על AI ✨`);
+      lines.push(`\n🔑 לניתוח עומק אישי מלא מג׳ימי: הדבק מפתח Gemini API למעלה ושמור בטלפון — ואז לחץ שוב על "דגשים"`);
       return lines.join('\n');
     }
 
@@ -19434,7 +19434,7 @@ const editBtn = document.createElement('button');
         const aiBtn = document.createElement('button');
         aiBtn.type = 'button';
         aiBtn.className = 'ls-ai-ex-btn';
-        aiBtn.textContent = '✨ AI';
+        aiBtn.textContent = 'דגשים';
         aiBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           openExerciseAiSheet(ex);
@@ -38288,7 +38288,7 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
 .gy-step button{flex:none;width:36px;height:42px;border-radius:11px;border:1px solid rgba(45,212,191,.5);background:rgba(45,212,191,.16);color:inherit;font:inherit;font-size:1.3rem;font-weight:900;cursor:pointer;touch-action:manipulation;user-select:none}
 </style>
 <script>
-/* the live strength workout as a player in the notification shade */
+/* the live strength workout in the notification shade */
 (() => {
   const P = () => window.Capacitor?.Plugins?.GymyHealth, ls = () => window._gymyLs?.get();
   const keyOf = (c) => `${c.ex.id}|${c.n.i}|${c.n.side}`;
@@ -38298,9 +38298,16 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
     const age = Math.max(15, Math.min(95, Number((typeof getUserProfile === 'function' ? getUserProfile() : null)?.age) || 35));
     const maxHr = Math.max(150, 220 - age), c = S.current();
     if (!c) return JSON.stringify({ mode: 'done', maxHr });
+    /* built in advance = several exercises before the first set, and none added since */
+    const all = s.exercises.flatMap((e) => e.sets), done = all.filter((t) => Number(t.reps) > 0).length;
+    if (!done) delete s.gyPlanIds; else if (!s.gyPlanIds) s.gyPlanIds = s.exercises.map((e) => e.id);
+    const planned = s.exercises.length > 1 && (!s.gyPlanIds || s.exercises.every((e) => s.gyPlanIds.includes(e.id)));
+    const last = s.wait && s.exercises.find((e) => e.id === s.wait.exId)?.sets[s.wait.i];
+    const lt = last && (s.wait.side ? last[s.wait.side] : last);
+    const saved = lt ? `נשמר: ${lt.weight ? lt.weight + ' ק״ג × ' : ''}${lt.reps} ✓` : '';
     const d = S.defaults(c), v = s.wait, other = s.exercises.find((e) => e !== c.ex && e.sets.some((t) => !(Number(t.reps) > 0)));
     return JSON.stringify({ key: keyOf(c), mode: v ? 'rest' : 'set', ex: c.ex.name + (c.n.side ? ' · שמאל' : ''), no: c.n.i + 1, of: c.ex.sets.length,
-      kg: d.w === '' ? '' : Number(d.w), reps: Number(d.r), restSec: v ? v.sec : 0, restEnd: v ? v.since + v.sec * 1000 : 0, next: other ? other.name + ((w) => (w ? ` · ${w} ק״ג` : ''))(S.defaults({ ex: other, n: { i: 0, side: '' } }).w) : '', maxHr });
+      kg: d.w === '' ? '' : Number(d.w), reps: Number(d.r), restSec: v ? v.sec : 0, restEnd: v ? v.since + v.sec * 1000 : 0, done, total: planned ? all.length : 0, saved, next: other ? other.name + ((w) => (w ? ` · ${w} ק״ג` : ''))(S.defaults({ ex: other, n: { i: 0, side: '' } }).w) : '', maxHr });
   };
   let sent = '', busy = false;
   const push = () => {
