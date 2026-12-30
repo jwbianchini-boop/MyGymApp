@@ -32810,7 +32810,7 @@ setInterval(() => {
     const calCls = (c, g, goal, final) => {
       if (!g) return '';
       const q = c / g;
-      if (/bulk/.test(goal)) return q >= 0.95 ? (q <= 1.15 ? 'g' : 'o') : !final ? '' : q >= 0.85 ? 'o' : 'r';
+      if (/bulk/.test(goal)) return q >= 0.95 ? (q <= 1.15 ? 'g' : q <= 1.25 ? 'o' : 'r') : !final ? '' : q >= 0.85 ? 'o' : 'r';
       if (q > 1.15) return 'r';
       if (q > 1.05) return 'o';
       return !final ? '' : q >= 0.75 ? 'g' : 'o';
@@ -32818,12 +32818,25 @@ setInterval(() => {
     const COL = { g: '#4ade80', o: '#fbbf24', r: '#f87171', '': '#2dd4bf' };
     const nf = (n) => Number(n || 0).toLocaleString('en-US');
     const shortName = (t) => String(t).replace(/^אימון כוח\s*[—–:-]\s*/, '').replace(/\d+\s*(דק[׳']?|דקות)?/g, '').replace(/\s+/g, ' ').trim() || String(t);
-    const workModel = (plan, done, final) => {
-      const left = done.slice(), items = plan.map((p) => {
-        const i = left.findIndex((d) => d.kind === p.kind);
-        if (i >= 0) left.splice(i, 1);
-        return { name: shortName(p.title), ok: i >= 0 };
-      }).concat(left.map((d) => ({ name: shortName(d.title), ok: true })));
+    /* planned against done, by the same muscle rule as the weekly schedule; an abs session is strength too */
+    const pairs = (plan, done, date) => {
+      let left = done.slice(), claimed = false;
+      const items = plan.map((p) => {
+        const str = p.kind === 'strength', abs = /בטן|ליבה/.test(p.title);
+        let i = left.findIndex((d) => d.kind === (str && abs ? 'abs' : p.kind));
+        if (i < 0 && str) i = left.findIndex((d) => d.kind === 'strength' || d.kind === 'abs');
+        const h = str && date ? window.gyMus?.hit(date, p.title) : undefined;
+        const ok = h === undefined ? i >= 0 : Boolean(h);
+        if (h === 'same') claimed = true;
+        const hit = ok && i >= 0 && h !== 'early' ? left.splice(i, 1)[0] : null;
+        return { p, ok, hit };
+      });
+      if (claimed) left = left.filter((d) => d.kind !== 'strength' && !(d.kind === 'abs' && plan.some((p) => /בטן|ליבה/.test(p.title))));
+      return { items, left };
+    };
+    const workModel = (plan, done, final, date) => {
+      const m = pairs(plan, done, date), items = m.items.map((x) => ({ name: shortName(x.p.title), ok: x.ok }))
+        .concat(m.left.map((d) => ({ name: shortName(d.title), ok: true })));
       if (!items.length) return { icon: 'arm', pct: 0, cls: '', line1: 'מנוחה', line2: '' };
       const ok = items.filter((x) => x.ok).length, all = ok === items.length;
       const names = [...new Set(items.map((x) => x.name))].map((n) => { const c = items.filter((x) => x.name === n).length; return n + (c > 1 ? '×' + c : ''); }).join('+');
@@ -32831,15 +32844,12 @@ setInterval(() => {
         line1: all ? '✓ בוצע' : ok ? `${ok} מתוך ${items.length}` : final ? '✗ לא בוצע' : 'מחכה לך', line2: names };
     };
     /* widget: one ring per workout (the home table keeps one ring for all) */
-    const workCells = (plan, done, final) => {
+    const workCells = (plan, done, final, date) => {
       const icon = (k) => k === 'strength' ? '💪' : k === 'cardio' ? '🏃' : '🤸';
       const short = (t) => shortName(t).replace(/אחורית/g, 'אח׳').replace(/קדמית/g, 'קד׳');
-      const left = done.slice();
-      const items = plan.map((p) => {
-        const i = left.findIndex((d) => d.kind === p.kind), ok = i >= 0;
-        const hit = ok ? left.splice(i, 1)[0] : null;
-        return { kind: p.kind, name: short(p.title), ok, kcal: hit?.kcal || 0 };
-      }).concat(left.map((d) => ({ kind: d.kind, name: short(d.title), ok: true, kcal: d.kcal || 0 })));
+      const m = pairs(plan, done, date);
+      const items = m.items.map((x) => ({ kind: x.p.kind, name: short(x.p.title), ok: x.ok, kcal: x.hit?.kcal || 0 }))
+        .concat(m.left.map((d) => ({ kind: d.kind === 'abs' ? 'strength' : d.kind, name: short(d.title), ok: true, kcal: d.kcal || 0 })));
       const cell = (x) => ({ icon: x.kind, emoji: icon(x.kind), pct: x.ok ? 1 : final ? 1 : 0, cls: x.ok ? 'g' : final ? 'r' : '', burn: x.ok && x.kcal > 0, line1: x.ok ? (x.kcal > 0 ? `🔥 ${nf(x.kcal)}` : '✓ בוצע') : final ? '✗ לא בוצע' : 'מחכה', line2: x.name });
       const slot = (list, emoji) => {
         if (!list.length) return { emoji, pct: 0, cls: '', line1: '—', line2: items.length ? 'לא תוכנן' : 'מנוחה' };
@@ -32850,7 +32860,7 @@ setInterval(() => {
       return [slot(items.filter((x) => x.kind !== 'cardio'), '💪'), slot(items.filter((x) => x.kind === 'cardio'), '🏃')];
     };
     const widgetModel = (f) => {
-      const y = f.yesterday, days2 = [workCells(f.planToday, f.done, false), workCells(y ? y.planned : planFor(iso(1)), y ? y.workouts : [], true)];
+      const y = f.yesterday, days2 = [workCells(f.planToday, f.done, false, f.viewIso || f.today), workCells(y ? y.planned : planFor(iso(1)), y ? y.workouts : [], true, f.prevIso || iso(1))];
       return model(f).map((row, j) => {
         const [prot, cal, sleep] = row.cells.slice(0, 3);
         const bal = { emoji: '⚖️', pct: row.bal ? 1 : 0, cls: '', ring: '#ffffff', line1: row.bal ? '\u200e' + row.bal : '—', line2: 'מאזן קלורי' };
@@ -32865,8 +32875,8 @@ setInterval(() => {
     const model = (f) => {
       const y = f.yesterday, food = y && (y.eaten || y.protein);
       return [
-        { name: f.names?.[0] || 'היום', bal: f.eaten > 0 ? signed(f.balance) : '', cells: [protModel(f.protein, f.protGoal, false), calModel(f.eaten, f.calGoal, f.goal, false), sleepModel(f.viewIso || f.today), workModel(f.planToday, f.done, Boolean(f.viewIso))] },
-        { name: f.names?.[1] || 'אתמול', bal: y && y.eaten > 0 ? signed(y.balance) : '', cells: [food ? protModel(y.protein, y.protGoal, true) : noFood('tub'), food ? calModel(y.eaten, y.calGoal, f.goal, true) : noFood('plate'), sleepModel(f.prevIso || iso(1)), workModel(y ? y.planned : planFor(iso(1)), y ? y.workouts : [], true)] }
+        { name: f.names?.[0] || 'היום', bal: f.eaten > 0 ? signed(f.balance) : '', cells: [protModel(f.protein, f.protGoal, false), calModel(f.eaten, f.calGoal, f.goal, false), sleepModel(f.viewIso || f.today), workModel(f.planToday, f.done, Boolean(f.viewIso), f.viewIso || f.today)] },
+        { name: f.names?.[1] || 'אתמול', bal: y && y.eaten > 0 ? signed(y.balance) : '', cells: [food ? protModel(y.protein, y.protGoal, true) : noFood('tub'), food ? calModel(y.eaten, y.calGoal, f.goal, true) : noFood('plate'), sleepModel(f.prevIso || iso(1)), workModel(y ? y.planned : planFor(iso(1)), y ? y.workouts : [], true, f.prevIso || iso(1))] }
       ];
     };
     const HEADS = ['חלבון', 'קלוריות', 'שינה', 'אימון'];
@@ -32890,6 +32900,11 @@ setInterval(() => {
         return `<${tag} class="gyco-c"${c.date ? ` data-sleep="${c.date}"` : c.kpi ? ` data-kpi="${c.kpi}" data-back="${c.back}"` : ''}>${ringSvg(c)}<small>${esc(c.line1)}</small><em>${esc(tight(c.line2))}</em></${c.date ? 'button' : 'div'}>`;
       }).join('')).join('');
       const grid = $('gycoGrid');
+      const y = f.viewIso ? null : f.yesterday, over = y && y.eaten && y.calGoal && y.eaten > y.calGoal * (/bulk/.test(f.goal) ? 1.15 : 1.1) ? y : null;
+      let warn = $('gycoOver');
+      if (!warn) { warn = document.createElement('div'); warn.id = 'gycoOver'; warn.style.cssText = 'color:#f87171;font-weight:900;font-size:.8rem;white-space:nowrap;text-align:center;margin:4px 0 8px'; grid.before(warn); }
+      warn.style.display = over ? '' : 'none';
+      if (over) warn.textContent = `⚠️ אתמול ${nf(over.eaten - over.calGoal)} קלוריות מעל היעד (${Math.round(over.eaten / over.calGoal * 100)}%)`;
       if (grid._h !== html) {
         grid._h = html; grid.innerHTML = html;
         // "how much of how much" must be readable in full: shrink long ones instead of cutting
@@ -38147,6 +38162,15 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
   };
   const nextEmpty = () => !Object.values(plan(add(sunday(today()), 7))).some((l) => (l || []).some((x) => x.kind === 'strength'));
   const button = (id, cls) => { const b = btn('⚡ שבץ לי את השבוע הבא', () => window.gyWeekOpen(true), cls); b.id = id; return b; };
+  /* BMI is never typed: a day with a weight and no BMI gets it from the height in the profile */
+  const fillBmi = () => {
+    const h = Number(window.getUserProfile?.()?.height || (typeof getUserProfile === 'function' ? getUserProfile()?.height : 0)) / 100;
+    if (!(h > 0)) return;
+    let changed = false;
+    allDays().forEach((d) => { const m = d.measurements; if (m && Number(m.weight) > 0 && !(Number(m.bmi) > 0)) { m.bmi = Number((Number(m.weight) / (h * h)).toFixed(1)); changed = true; } });
+    if (changed) { if (typeof saveDays === 'function') saveDays(); if (typeof render === 'function') render(); }
+  };
+  setInterval(fillBmi, 2000);
   setInterval(() => {
     const train = document.getElementById('gy5-train');
     if (train && !document.getElementById('gyWeekTrain')) train.prepend(button('gyWeekTrain', 'gyw-btn'));
