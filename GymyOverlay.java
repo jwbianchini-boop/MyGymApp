@@ -64,7 +64,9 @@ public class GymyOverlay {
                     t.setTextSize(13);
                     t.setGravity(Gravity.CENTER);
                     t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                    final WindowManager.LayoutParams p = params(dp(c, 72), dp(c, 72), 0);
+                    t.setSingleLine(true);
+                    t.setPadding(dp(c, 16), 0, dp(c, 16), 0);
+                    final WindowManager.LayoutParams p = params(WindowManager.LayoutParams.WRAP_CONTENT, dp(c, 42), 0);
                     p.gravity = Gravity.TOP | Gravity.LEFT;
                     p.x = dp(c, 10);
                     p.y = dp(c, 140);
@@ -84,8 +86,8 @@ public class GymyOverlay {
                     wm(c).addView(t, p);
                     bubble = t;
                 }
-                bubble.setText(text);
-                bubble.setBackground(box(c, 0xF20B1C2E, accent, 36));
+                bubble.setText("●  " + text.replace("\n", "   ·   "));
+                bubble.setBackground(box(c, 0xF20B1C2E, accent, 21));
             } catch (Exception ignored) {}
         }});
     }

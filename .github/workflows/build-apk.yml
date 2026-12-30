@@ -15,18 +15,22 @@ jobs:
     - run: |
         rm -rf www android && mkdir -p www
         cp index.html manifest.json sw.js *.png www/ 2>/dev/null || true
+        cp ota.txt www/version.txt
+        git init -q /tmp/repdb && git -C /tmp/repdb fetch -q --depth 1 https://github.com/RepDB/exercise-dataset.git b4b592fcb22bd74cb78ec177bd6ba670049b7f36 && git -C /tmp/repdb checkout -q FETCH_HEAD
+        pip install -q pillow
+        python3 gyex.py /tmp/repdb/images/flat www/ex
         npm i --no-audit --no-fund && npm i --no-audit --no-fund @capacitor-firebase/authentication@^6.0.0 @capacitor/filesystem@^6 @capacitor/share@^6 @capacitor/push-notifications@^6
         npx cap add android && npx cap sync android
     - run: |
         D=android/app/src/main/java/com/gymy/app && mkdir -p "$D"
-        cp GymyHealthPlugin.java GymyHrService.java GymyWalkService.java GymyDayService.java GymyWidget.java GymyOverlay.java GymyMedia.java GymyMediaListener.java "$D/"
+        cp GymyHealthPlugin.java GymyHrService.java GymyWalkService.java GymyDayService.java GymyWidget.java GymyOverlay.java GymyMedia.java GymyMediaListener.java GymyUpdate.java "$D/"
         cp -r gyres/. android/app/src/main/res/
         cp gymy-debug.keystore android/app/
         pip install -q pillow || true
         python3 - << 'PY'
         import os,re,shutil,json
         A="android/app"
-        open(f"{A}/src/main/java/com/gymy/app/MainActivity.java","w").write("package com.gymy.app;\nimport android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;\npublic class MainActivity extends BridgeActivity{@Override public void onCreate(Bundle s){registerPlugin(GymyHealthPlugin.class);super.onCreate(s);}}\n")
+        open(f"{A}/src/main/java/com/gymy/app/MainActivity.java","w").write("package com.gymy.app;\nimport android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;\npublic class MainActivity extends BridgeActivity{@Override public void onCreate(Bundle s){registerPlugin(GymyHealthPlugin.class);super.onCreate(s);GymyUpdate.start(this,getBridge());}}\n")
         vp="android/variables.gradle"
         if os.path.exists(vp):
          v=open(vp).read()

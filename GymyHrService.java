@@ -578,7 +578,8 @@ public class GymyHrService extends Service {
         if (cardioState != null) {
             long ms = System.currentTimeMillis() - cardioState.optLong("base");
             String time = cardioState.optBoolean("paused") ? "⏸" : String.format(java.util.Locale.US, "%02d:%02d", ms / 60000, (ms / 1000) % 60);
-            GymyOverlay.bubble(playerCtx, time + (bpm > 0 ? "\n❤ " + bpm : ""), ZONE_LINE[zoneOf(bpm, cardioState.optInt("maxHr", 185))]);
+            String name = cardioState.optString("title");
+            GymyOverlay.bubble(playerCtx, (name.isEmpty() ? "" : name + "\n") + time + (bpm > 0 ? "\n❤ " + bpm : ""), ZONE_LINE[zoneOf(bpm, cardioState.optInt("maxHr", 185))]);
         }
     }
 
@@ -985,6 +986,10 @@ public class GymyHrService extends Service {
             press(intent.getStringExtra("cmd"));
             return START_STICKY;
         }
+        if (ACTION_DAY_SUMMARY.equals(action)) {
+            handleDaySummary();
+            return shouldStayConnected ? START_STICKY : START_NOT_STICKY;
+        }
         if (ACTION_WEEK_REMINDER.equals(action)) {
             handleWeekReminder();
             return shouldStayConnected ? START_STICKY : START_NOT_STICKY;
@@ -1257,6 +1262,74 @@ public class GymyHrService extends Service {
                 nm.notify(52900, notif);
             }
             scheduleWeekReminder(this);
+        } catch (Exception ignored) {}
+    }
+
+    public static final String ACTION_DAY_SUMMARY = "com.gymy.app.DAY_SUMMARY";
+
+    // every morning at 07:00: yesterday's summary (on Sunday also last week's)
+    public static void scheduleDaySummary(Context ctx) {
+        try {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 7);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            if (cal.getTimeInMillis() <= System.currentTimeMillis() + 60000L) cal.add(Calendar.DAY_OF_YEAR, 1);
+            Intent it = new Intent(ctx, GymyHrService.class);
+            it.setAction(ACTION_DAY_SUMMARY);
+            int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                ? PendingIntent.getForegroundService(ctx, 8901, it, pFlags)
+                : PendingIntent.getService(ctx, 8901, it, pFlags);
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+            } else {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void handleDaySummary() {
+        try {
+            ensureSuppChannel();
+            boolean sunday = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY;
+            String body = sunday ? "רוצה לראות את סיכום אתמול ואת סיכום השבוע?" : "רוצה לראות את סיכום יום האתמול שלך?";
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (launch != null) { launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP); launch.putExtra("gymy_open", "daily"); }
+            int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            NotificationCompat.Builder b = new NotificationCompat.Builder(this, SUPP_CHANNEL_ID)
+                .setContentTitle("☀️ ג׳ימי — בוקר טוב")
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setAutoCancel(true);
+            if (launch != null) b.setContentIntent(PendingIntent.getActivity(this, 9101, launch, pFlags));
+            if (cachedPenguinIcon != null) b.setSmallIcon(cachedPenguinIcon);
+            else b.setSmallIcon(getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.ic_popup_reminder);
+            Notification notif = b.build();
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (!shouldStayConnected) {
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        try { startForeground(52901, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE); }
+                        catch (Exception e34) { startForeground(52901, notif); }
+                    } else {
+                        startForeground(52901, notif);
+                    }
+                } catch (Exception ignored) {}
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_DETACH);
+                } catch (Exception ignored) {}
+                if (nm != null) nm.notify(52901, notif);
+                stopSelf();
+            } else if (nm != null) {
+                nm.notify(52901, notif);
+            }
+            scheduleDaySummary(this);
         } catch (Exception ignored) {}
     }
 

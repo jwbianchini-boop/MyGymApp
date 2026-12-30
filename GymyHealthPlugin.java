@@ -81,6 +81,12 @@ public class GymyHealthPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void otaOk(PluginCall call) {
+        GymyUpdate.ok(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
     public void mediaCmd(PluginCall call) {
         GymyMedia.command(getContext(), call.getString("cmd", "toggle"));
         call.resolve();
@@ -1448,7 +1454,7 @@ public class GymyHealthPlugin extends Plugin {
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
-        if (intent != null && intent.hasExtra("gymy_supp_name") && getActivity() != null) getActivity().setIntent(intent);
+        if (intent != null && (intent.hasExtra("gymy_supp_name") || intent.hasExtra("gymy_open")) && getActivity() != null) getActivity().setIntent(intent);
         takeWidgetAction(intent);
         if ("cardioFinish".equals(pendingWidgetAction) && getBridge() != null && getBridge().getWebView() != null) {
             pendingWidgetAction = null;
@@ -1609,6 +1615,10 @@ public class GymyHealthPlugin extends Plugin {
             o.put("dose", it.getStringExtra("gymy_supp_dose"));
             o.put("time", it.getStringExtra("gymy_supp_time"));
             it.removeExtra("gymy_supp_name");
+        }
+        if (it != null && it.hasExtra("gymy_open")) {
+            o.put("open", it.getStringExtra("gymy_open"));
+            it.removeExtra("gymy_open");
         }
         call.resolve(o);
     }
@@ -2114,6 +2124,7 @@ public class GymyHealthPlugin extends Plugin {
     @PluginMethod
     public void scheduleWeekReminder(PluginCall call) {
         GymyHrService.scheduleWeekReminder(getContext());
+        GymyHrService.scheduleDaySummary(getContext());
         call.resolve();
     }
 

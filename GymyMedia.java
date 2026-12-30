@@ -106,9 +106,30 @@ public class GymyMedia {
         }
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return;
+        if (!"next".equals(cmd) && !"prev".equals(cmd) && !am.isMusicActive()) { wake(c, am); return; }
         int code = "next".equals(cmd) ? KeyEvent.KEYCODE_MEDIA_NEXT : "prev".equals(cmd) ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
         am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
         am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+    }
+
+    private static void playKey(Context c, int action) {
+        Intent it = new Intent(Intent.ACTION_MEDIA_BUTTON);
+        it.setPackage(SPOTIFY);
+        it.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(action, KeyEvent.KEYCODE_MEDIA_PLAY));
+        try { c.sendOrderedBroadcast(it, null); } catch (Exception ignored) {}
+    }
+
+    private static void play(Context c) { playKey(c, KeyEvent.ACTION_DOWN); playKey(c, KeyEvent.ACTION_UP); }
+
+    /* Spotify is not running: first try to wake it behind the screen; if nothing plays, open it and press play */
+    private static void wake(final Context c, final AudioManager am) {
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        play(c);
+        h.postDelayed(() -> {
+            if (am.isMusicActive()) return;
+            open(c, false);
+            h.postDelayed(() -> { if (!am.isMusicActive()) play(c); }, 2500);
+        }, 1500);
     }
 
     static void open(Context c, boolean settings) {
