@@ -75,6 +75,58 @@ public class GymyHealthPlugin extends Plugin {
         call.resolve();
     }
 
+    @PluginMethod
+    public void media(PluginCall call) {
+        call.resolve(GymyMedia.info(getContext(), call.getString("known", "")));
+    }
+
+    @PluginMethod
+    public void mediaCmd(PluginCall call) {
+        GymyMedia.command(getContext(), call.getString("cmd", "toggle"));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void mediaOpen(PluginCall call) {
+        GymyMedia.open(getContext(), Boolean.TRUE.equals(call.getBoolean("settings", false)));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void cardioLive(PluginCall call) {
+        GymyHrService.updateCardio(getContext(), call.getString("state", ""));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void overlayStatus(PluginCall call) {
+        call.resolve(new JSObject().put("granted", GymyOverlay.canDraw(getContext())));
+    }
+
+    @PluginMethod
+    public void overlayRequest(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= 23 && getActivity() != null) {
+                getActivity().startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:" + getContext().getPackageName())));
+            }
+        } catch (Exception ignored) {}
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnPause() {
+        GymyOverlay.appVisible = false;
+        super.handleOnPause();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        GymyOverlay.appVisible = true;
+        GymyOverlay.hide(getContext().getApplicationContext());
+        super.handleOnResume();
+    }
+
     @Override
     public void load() {
         super.load();
@@ -1398,6 +1450,10 @@ public class GymyHealthPlugin extends Plugin {
         super.handleOnNewIntent(intent);
         if (intent != null && intent.hasExtra("gymy_supp_name") && getActivity() != null) getActivity().setIntent(intent);
         takeWidgetAction(intent);
+        if ("cardioFinish".equals(pendingWidgetAction) && getBridge() != null && getBridge().getWebView() != null) {
+            pendingWidgetAction = null;
+            getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('gyFinishFromPhone'))", null));
+        }
     }
 
     private static volatile String pendingLink = null;

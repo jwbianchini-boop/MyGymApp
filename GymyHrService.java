@@ -400,9 +400,10 @@ public class GymyHrService extends Service {
 
     private static void showPlayer() {
         try {
-            if (playerState == null || playerCtx == null) return;
+            if ((playerState == null && cardioState == null) || playerCtx == null) return;
             NotificationManager nm = (NotificationManager) playerCtx.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) nm.notify(NOTIF_ID, buildPlayer(playerCtx, self != null ? self.latestBpm : playerBpm));
+            int bpm = self != null ? self.latestBpm : playerBpm;
+            if (nm != null) nm.notify(NOTIF_ID, playerState != null ? buildPlayer(playerCtx, bpm) : buildCardio(playerCtx, bpm));
         } catch (Exception ignored) {}
     }
 
@@ -490,8 +491,160 @@ public class GymyHrService extends Service {
         return nb.build();
     }
 
+    /* ---------- the live cardio workout: notification, milestones and what shows above other apps ---------- */
+    private static org.json.JSONObject cardioState;
+    private static String flash = "";
+    private static long flashUntil = 0L;
+    private static android.os.PowerManager.WakeLock cardioLock;
+    private static final java.util.ArrayList<Runnable> stones = new java.util.ArrayList<>();
+    private static final Runnable cardioTick = new Runnable() { @Override public void run() {
+        if (cardioState == null || playerCtx == null) return;
+        drawBubble();
+        playerHandler.postDelayed(this, 1000L);
+    } };
+
+    public static void updateCardio(Context ctx, String json) {
+        try {
+            playerCtx = ctx.getApplicationContext();
+            for (Runnable r : stones) playerHandler.removeCallbacks(r);
+            stones.clear();
+            playerHandler.removeCallbacks(cardioTick);
+            if (json == null || json.length() == 0) { clearCardio(); return; }
+            cardioState = new org.json.JSONObject(json);
+            boolean paused = cardioState.optBoolean("paused");
+            if (cardioLock == null) {
+                android.os.PowerManager pm = (android.os.PowerManager) playerCtx.getSystemService(Context.POWER_SERVICE);
+                cardioLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "gymy:cardio");
+                cardioLock.setReferenceCounted(false);
+            }
+            if (paused) { if (cardioLock.isHeld()) cardioLock.release(); }
+            else cardioLock.acquire(3 * 60 * 60 * 1000L);
+            org.json.JSONArray list = cardioState.optJSONArray("stones");
+            long base = cardioState.optLong("base");
+            for (int i = 0; !paused && list != null && i < list.length(); i++) {
+                final org.json.JSONObject m = list.getJSONObject(i);
+                long wait = base + m.optLong("at") * 1000L - System.currentTimeMillis();
+                if (wait <= 500L) continue;
+                Runnable r = new Runnable() { @Override public void run() { reach(m); } };
+                stones.add(r);
+                playerHandler.postDelayed(r, wait);
+            }
+            showPlayer();
+            playerHandler.post(cardioTick);
+        } catch (Exception ignored) {}
+    }
+
+    private static void clearCardio() {
+        boolean was = cardioState != null;
+        cardioState = null;
+        flashUntil = 0L;
+        if (cardioLock != null && cardioLock.isHeld()) cardioLock.release();
+        if (playerCtx == null) return;
+        GymyOverlay.hide(playerCtx);
+        if (!was || playerState != null) return;
+        NotificationManager nm = (NotificationManager) playerCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (self != null) nm.notify(NOTIF_ID, self.buildNotif(self.latestBpm, self.latestDeviceName, self.isConnected));
+        else nm.cancel(NOTIF_ID);
+    }
+
+    private static void reach(org.json.JSONObject m) {
+        if (cardioState == null || playerCtx == null) return;
+        String kind = m.optString("k");
+        flash = m.optString("title");
+        flashUntil = System.currentTimeMillis() + 60000L;
+        showPlayer();
+        boolean gold = "last".equals(kind) || "end".equals(kind);
+        GymyOverlay.popup(playerCtx, flash, m.optString("text"), gold ? 0xFFFBBF24 : 0xFF2DD4BF, "last".equals(kind) ? 60 : 0);
+        try {
+            Vibrator v = (Vibrator) playerCtx.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v != null && !GymyOverlay.appVisible) {
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot("end".equals(kind) ? 700 : 300, VibrationEffect.DEFAULT_AMPLITUDE));
+                else v.vibrate(300);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static int zoneOf(int bpm, int maxHr) {
+        double pct = bpm > 0 ? bpm * 100.0 / Math.max(150, maxHr) : 0;
+        return bpm <= 0 ? 0 : pct < 70 ? 1 : pct < 80 ? 2 : pct < 90 ? 3 : 4;
+    }
+
+    private static final int[] ZONE_LINE = {0xFF2DD4BF, 0xFF34D399, 0xFF38BDF8, 0xFFFB923C, 0xFFF87171};
+
+    private static void drawBubble() {
+        if (playerCtx == null) return;
+        int bpm = self != null ? self.latestBpm : 0;
+        if (cardioState != null) {
+            long ms = System.currentTimeMillis() - cardioState.optLong("base");
+            String time = cardioState.optBoolean("paused") ? "⏸" : String.format(java.util.Locale.US, "%02d:%02d", ms / 60000, (ms / 1000) % 60);
+            GymyOverlay.bubble(playerCtx, time + (bpm > 0 ? "\n❤ " + bpm : ""), ZONE_LINE[zoneOf(bpm, cardioState.optInt("maxHr", 185))]);
+        }
+    }
+
+    private static Notification buildCardio(Context ctx, int bpm) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID, "אימון פעיל", NotificationManager.IMPORTANCE_LOW));
+        }
+        int zone = zoneOf(bpm, cardioState.optInt("maxHr", 185));
+        String hr = bpm > 0 ? "❤️ " + bpm : "❤️ --";
+        boolean el = cardioState.optBoolean("el"), paused = cardioState.optBoolean("paused");
+        long base = cardioState.optLong("base"), goal = cardioState.optLong("goal"), now = System.currentTimeMillis();
+        long ran = Math.max(0L, now - base);
+        String sub = goal <= 0 ? "פעילות לא מתוכננת" : ran >= goal * 60000L ? "🏆 היעד הושלם · בונוס" : "מתוך " + goal + " דקות";
+        String title = now < flashUntil ? flash : cardioState.optString("title");
+
+        android.widget.RemoteViews big = new android.widget.RemoteViews(ctx.getPackageName(), res(ctx, "layout", "gy_cb"));
+        android.widget.RemoteViews small = new android.widget.RemoteViews(ctx.getPackageName(), res(ctx, "layout", "gy_cs"));
+        for (android.widget.RemoteViews v : new android.widget.RemoteViews[]{big, small}) {
+            v.setInt(id(ctx, "gy_root"), "setBackgroundResource", res(ctx, "drawable", "gy_z" + zone));
+            v.setTextViewText(id(ctx, "gy_title"), title);
+            v.setTextViewText(id(ctx, "gy_sub"), sub);
+            v.setTextViewText(id(ctx, "gy_hr"), hr);
+            v.setChronometer(id(ctx, "gy_clock"), SystemClock.elapsedRealtime() - ran, null, !paused);
+        }
+        double a = cardioState.optDouble("a", 0), b = cardioState.optDouble("b", 0);
+        big.setTextViewText(id(ctx, "gy_a_name"), el ? "שיפוע" : "שיפוע %");
+        big.setTextViewText(id(ctx, "gy_b_name"), el ? "התנגדות" : "מהירות");
+        big.setTextViewText(id(ctx, "gy_a"), num(a));
+        big.setTextViewText(id(ctx, "gy_b"), num(b));
+        String ka = el ? "inc" : "grade", kb = el ? "res" : "speed";
+        tap(ctx, big, "gy_a_up", 9401, "c:" + ka + ":1");
+        tap(ctx, big, "gy_a_down", 9402, "c:" + ka + ":-1");
+        tap(ctx, big, "gy_b_up", 9403, "c:" + kb + ":1");
+        tap(ctx, big, "gy_b_down", 9404, "c:" + kb + ":-1");
+
+        Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        if (launch != null) { launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP); launch.putExtra("openLiveWorkout", true); }
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        Intent end = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        if (end != null) {
+            end.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            end.putExtra(GymyWidget.EXTRA_ACTION, "cardioFinish");
+            big.setOnClickPendingIntent(id(ctx, "gy_done"), PendingIntent.getActivity(ctx, 9405, end, flags));
+        }
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL_ID) : new Notification.Builder(ctx);
+        nb.setContentTitle(title).setContentText(sub).setOngoing(true).setOnlyAlertOnce(true)
+                .setSmallIcon(ctx.getApplicationInfo().icon != 0 ? ctx.getApplicationInfo().icon : android.R.drawable.ic_media_play)
+                .setVisibility(Notification.VISIBILITY_PUBLIC);
+        if (Build.VERSION.SDK_INT >= 24) nb.setCustomContentView(small).setCustomBigContentView(big).setStyle(new Notification.DecoratedCustomViewStyle());
+        if (launch != null) nb.setContentIntent(PendingIntent.getActivity(ctx, 9200, launch, flags));
+        return nb.build();
+    }
+
     private static void press(String cmd) {
         try {
+            if (cmd != null && cmd.startsWith("c:") && cardioState != null) {
+                String[] part = cmd.split(":");
+                String k = part[1];
+                double by = Double.parseDouble(part[2]) * ("speed".equals(k) ? 0.1 : "grade".equals(k) ? 0.5 : 1);
+                String slot = "inc".equals(k) || "grade".equals(k) ? "a" : "b";
+                cardioState.put(slot, Math.max(0, Math.round((cardioState.optDouble(slot, 0) + by) * 10) / 10.0));
+                GymyHealthPlugin.sendPlayerAction(new org.json.JSONObject().put("a", cmd).toString());
+                showPlayer();
+                return;
+            }
             if (playerState == null) return;
             double kg = playerState.optDouble("kg", 0);
             int reps = playerState.optInt("reps");
@@ -531,6 +684,10 @@ public class GymyHrService extends Service {
         if (playerState != null) {
             if (playerCtx == null) playerCtx = getApplicationContext();
             return buildPlayer(playerCtx, bpm);
+        }
+        if (cardioState != null) {
+            if (playerCtx == null) playerCtx = getApplicationContext();
+            return buildCardio(playerCtx, bpm);
         }
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) {
@@ -798,6 +955,7 @@ public class GymyHrService extends Service {
         }
 
         if (ACTION_STOP.equals(action)) {
+            clearCardio();
             stopVolDownSession();
             notifTickRunning = false;
             handler.removeCallbacks(notifTickRunnable);
