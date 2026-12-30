@@ -13336,7 +13336,8 @@ window.gyMachName = function (ctx) {
     function gyMsgDay(list, i) {
       const own = (m) => m?.day || m?.actionData?.logged?.date || '';
       const m = list[i];
-      return own(m) || (m.role === 'user' && list[i + 1]?.role === 'model' ? own(list[i + 1]) : '') || gyIsoOf(m.ts);
+      const stamped = !m.ts || list.filter((x) => Math.abs((x.ts || 0) - m.ts) < 1000).length > 2;
+      return own(m) || (m.role === 'user' && list[i + 1]?.role === 'model' ? own(list[i + 1]) : '') || (stamped ? 'old' : gyIsoOf(m.ts));
     }
     function gyDayChat(channel) {
       const list = aiHistories[channel] || [];
@@ -13351,7 +13352,7 @@ window.gyMachName = function (ctx) {
     }
     function gyOtherChatDays() {
       const list = aiHistories.nutrition || [], iso = days[currentIndex]?.date;
-      const other = [...new Set(list.map((_, i) => gyMsgDay(list, i)))].filter((d) => d !== iso).sort().reverse().slice(0, 4);
+      const other = [...new Set(list.map((_, i) => gyMsgDay(list, i)))].filter((d) => d !== iso && d !== 'old').sort().reverse().slice(0, 4);
       if (!other.length) return null;
       const row = document.createElement('div');
       row.className = 'gy-chat-days';
@@ -13673,13 +13674,22 @@ window.gyMachName = function (ctx) {
             if (box.scrollHeight - box.scrollTop - box.clientHeight < 160) box.scrollTop = box.scrollHeight;
           }
         });
-        const rawText = res.text || 'לא התקבלה תשובה.';
-        const parsed = parseActionJson(rawText);
+        let rawText = res.text || 'לא התקבלה תשובה.';
+        let parsed = parseActionJson(rawText), _warn = '';
+        const _bad = !res.partial && channel === 'nutrition' && window.gyMealCheck?.(parsed.cleanText, parsed.actionData);
+        if (_bad) {
+          try {
+            const fix = await gyAskGemini(systemText, contents.concat([{ role: 'model', parts: [{ text: rawText }] }, { role: 'user', parts: [{ text: 'בדיקה אוטומטית של האפליקציה: ' + _bad + ' חשב מחדש כל מוצר מההתחלה, גם אם הנתונים מארוחה קודמת. grams הוא תמיד המשקל האמיתי בגרמים (יחידה או גביע = המשקל שלהם), והסכום בבלוק חייב להיות זהה למה שכתוב בטקסט. ענה שוב את התשובה המלאה למשתמש, בלי להזכיר את הבדיקה.' }] }]), { temperature: 0.1, hasImg: _hasImgInReq });
+            const p2 = parseActionJson(fix.text || '');
+            if (!fix.partial && p2.actionData?.items?.length) { rawText = fix.text; parsed = p2; }
+          } catch (e) {}
+          if (window.gyMealCheck(parsed.cleanText, parsed.actionData)) _warn = '\n\n⚠️ המספרים בכרטיס לא תואמים. בדקו את הגרמים לפני ההזנה.';
+        }
         let actionData = res.partial ? null : parsed.actionData, _missNote = '';
         if (actionData?.kind === 'missed') { try { _missNote = window.gyMissFromChat(actionData); } catch (e) {} actionData = null; }
         const cleanText = res.partial ? gyVisibleText(rawText) + '\n\n(התשובה נעצרה באמצע)' : parsed.cleanText;
         try { localStorage.removeItem('gymy_pending_ai_msg_v1'); } catch (e) {}
-        history.push({ role: 'model', text: (cleanText || (_missNote ? 'הבנתי.' : 'הנה החישוב:')) + (_missNote ? '\n\n' + _missNote : ''), rawModelText: rawText, actionData, retry: res.partial || undefined, ts: Date.now(), day: _chatDay });
+        history.push({ role: 'model', text: (cleanText || (_missNote ? 'הבנתי.' : 'הנה החישוב:')) + (_missNote ? '\n\n' + _missNote : '') + _warn, rawModelText: rawText, actionData, retry: res.partial || undefined, ts: Date.now(), day: _chatDay });
         saveAiHistories();
         if (typeof window._gymyAiReplyDone === 'function') window._gymyAiReplyDone();
       } catch (err) {
@@ -40125,6 +40135,43 @@ html:not([data-gymy-theme="dark"]) i.gy-sky{filter:brightness(.5) saturate(1.6)}
     ctx.restore();
   };
 })();
+</script>
+<style>
+/* home order: greeting, the coach's note, the week, the AI buttons, and building a plan last */
+#gy5-today.on{display:flex!important;flex-direction:column}
+#gy5-today>*{order:1;flex:none}
+#gy5-today>#gyCoach{order:2}#gy5-today>#gyExtra{order:3}#gy5-today>#gyGoalHome{order:4}#gy5-today>#gyWk{order:5}
+#gy5-today>#homeAiSmartGrid{order:6}#gy5-today>#gyWantPlan{order:7}#gy5-today>.gy5-old{order:8}
+/* the name and motivation box at half its height */
+#gy5-today>#v74BrandHero{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 9px!important;min-height:0!important;margin-top:4px!important;margin-bottom:6px!important}
+#v74BrandHero .v74-logo-ring{width:40px!important;height:40px!important;margin:0!important}
+#v74BrandHero .v74-logo-ring img{width:36px!important;height:36px!important}
+#v74BrandHero .v74-brand-copy{min-width:0;margin:0!important;padding:0!important;gap:1px!important}
+#v74BrandHero .v74-brand-top{margin:0!important;transform:scale(.88);transform-origin:right center}
+#v74BrandHero #v74MotivQuote{font-size:.7rem!important;line-height:1.3!important;margin:0!important;padding:0!important}
+#gy5-today #v74BrandHero .v73-theme-seg{display:flex!important;flex-direction:column;gap:1px!important;margin:0!important;padding:0!important;border:0!important;width:30px;background:none!important}
+#v74BrandHero .v73-theme-seg>:not(button){display:none!important}
+#gy5-today #v74BrandHero .v73-theme-seg button.v73-theme-btn{width:28px!important;height:19px!important;flex:0 0 19px!important;min-height:0!important;padding:0!important;margin:0!important;font-size:.7rem!important;line-height:1!important;flex:none!important}
+#gy5-today #v74BrandHero .v73-theme-seg::before{content:none!important;display:none!important}
+</style>
+<script>
+/* double check: the card must agree with the text, also when the numbers come from memory */
+window.gyMealCheck = function (text, a) {
+  if (!a || a.group || a.batchInfo || !Array.isArray(a.items) || !a.items.length) return '';
+  if (!/^(meal|nutrition)?$/.test(String(a.kind || '')) || a.items.some((i) => i.b)) return '';
+  const g = (i) => Number(i.grams) || 0;
+  const tiny = a.items.find((i) => g(i) <= 3 && /מעדן|יוגורט|גביע|קוטג|חטיף|לחם|פיתה|ביצה|ביצים|משקה|בקבוק|עוף|בשר|דג|פרוטאין|מילקי/.test(String(i.name || '')) && !/אבקת|תבלין/.test(String(i.name || '')));
+  if (tiny) return `"${tiny.name}" נרשם במשקל ${g(tiny)} גרם. זו כנראה כמות יחידות ולא משקל.`;
+  const card = Math.round(a.items.reduce((s, i) => s + g(i) * (Number(i.kcal100) || 0) / 100, 0));
+  const said = [], re = /(\d[\d,]*(?:\.\d+)?)\s*(?:קלוריות|קק["״]ל|קל['׳])/g;
+  const t = String(text || '');
+  for (let m; (m = re.exec(t));) {
+    if (/^[^.\n]{0,40}ל[-־ ]?100/.test(t.slice(re.lastIndex))) continue;
+    said.push(Number(m[1].replace(/,/g, '')));
+  }
+  if (said.length && !said.some((n) => Math.abs(n - card) <= Math.max(12, card * 0.08))) return `בטקסט נכתב ${said[said.length - 1]} קלוריות, אבל סכום המוצרים בבלוק הוא ${card}.`;
+  return '';
+};
 </script>
 </body>
 </html>
