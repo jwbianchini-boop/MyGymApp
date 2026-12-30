@@ -261,6 +261,20 @@ public class GymyHealthPlugin extends Plugin {
         } catch (Exception e) { missing.put(key); next.run(); }
     }
 
+    /* a meal (or any text) to WhatsApp and every other app on the phone */
+    @PluginMethod
+    public void shareText(final PluginCall call) {
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_TEXT, call.getString("text", ""));
+            getActivity().startActivity(Intent.createChooser(send, "שיתוף"));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("share_failed");
+        }
+    }
+
     @PluginMethod
     public void getVitals(final PluginCall call) {
         try {
@@ -1369,13 +1383,27 @@ public class GymyHealthPlugin extends Plugin {
         takeWidgetAction(intent);
     }
 
+    private static volatile String pendingLink = null;
+
     private void takeWidgetAction(Intent intent) {
         if (intent == null) return;
+        if (intent.getData() != null && "gymy".equals(intent.getData().getScheme())) {
+            pendingLink = intent.getData().toString();
+            intent.setData(null);
+        }
         String a = intent.getStringExtra(GymyWidget.EXTRA_ACTION);
         if (a != null) {
             pendingWidgetAction = a;
             intent.removeExtra(GymyWidget.EXTRA_ACTION);
         }
+    }
+
+    @PluginMethod
+    public void takeLink(PluginCall call) {
+        if (getActivity() != null) takeWidgetAction(getActivity().getIntent());
+        String url = pendingLink;
+        pendingLink = null;
+        call.resolve(new JSObject().put("url", url == null ? "" : url));
     }
 
     @PluginMethod
@@ -2008,6 +2036,12 @@ public class GymyHealthPlugin extends Plugin {
             ret.put("ok", false);
             call.resolve(ret);
         }
+    }
+
+    @PluginMethod
+    public void scheduleWeekReminder(PluginCall call) {
+        GymyHrService.scheduleWeekReminder(getContext());
+        call.resolve();
     }
 
     @PluginMethod

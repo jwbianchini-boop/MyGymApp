@@ -27391,13 +27391,13 @@ const editBtn = document.createElement('button');
     if (!ctx) return;
     let w = 0, h = 0;
     const pts = [];
-    for (let i = 0; i < 55; i++) {
+    for (let i = 0; i < 130; i++) {
       pts.push({
         x: Math.random() * 1200,
         y: Math.random() * 900,
-        r: 0.7 + Math.random() * 1.9,
-        vx: (Math.random() - 0.5) * 0.2,
-        vy: -0.05 - Math.random() * 0.16,
+        r: i < 8 ? 2.6 + Math.random() * 1.4 : 0.6 + Math.random() * 1.6,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -0.12 - Math.random() * 0.38,
         ph: Math.random() * 6.28,
         c: i % 3
       });
@@ -27412,6 +27412,16 @@ const editBtn = document.createElement('button');
       if (!document.hidden) {
         ctx.clearRect(0, 0, w, h);
         const dark = document.documentElement.getAttribute('data-gymy-theme') === 'dark';
+        // slow flowing light ribbons, like the PS5 home screen
+        [['45,212,191', 0.30, 0], ['99,102,241', 0.62, 2.1], ['251,191,36', 0.84, 4.2]].forEach(([col, at, ph]) => {
+          const y = h * at + Math.sin(t * 0.00023 + ph) * h * 0.06;
+          const g = ctx.createLinearGradient(0, y - 110, 0, y + 110);
+          g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(${col},${dark ? 0.16 : 0.15})`); g.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, y - 110);
+          for (let x = 0; x <= w + 40; x += 40) ctx.lineTo(x, y - 55 + Math.sin(x * 0.011 + t * 0.00055 + ph) * 46);
+          for (let x = w + 40; x >= 0; x -= 40) ctx.lineTo(x, y + 55 + Math.sin(x * 0.009 - t * 0.0004 + ph) * 46);
+          ctx.closePath(); ctx.fill();
+        });
         for (let i = 0; i < pts.length; i++) {
           const p = pts[i];
           p.x += p.vx; p.y += p.vy;
@@ -27420,9 +27430,9 @@ const editBtn = document.createElement('button');
           if (p.x > w + 10) p.x = -10;
           const tw = 0.4 + 0.6 * Math.sin(t * 0.0014 + p.ph);
           if (dark) {
-            ctx.fillStyle = p.c === 0 ? `rgba(251,191,36,${(0.38*tw).toFixed(2)})` : (p.c === 1 ? `rgba(45,212,191,${(0.36*tw).toFixed(2)})` : `rgba(147,197,253,${(0.40*tw).toFixed(2)})`);
+            ctx.fillStyle = p.c === 0 ? `rgba(251,191,36,${Math.max(0, 0.75*tw).toFixed(2)})` : (p.c === 1 ? `rgba(45,212,191,${Math.max(0, 0.72*tw).toFixed(2)})` : `rgba(186,214,254,${Math.max(0, 0.80*tw).toFixed(2)})`);
           } else {
-            ctx.fillStyle = p.c === 0 ? `rgba(217,119,6,${(0.20*tw).toFixed(2)})` : (p.c === 1 ? `rgba(13,148,136,${(0.18*tw).toFixed(2)})` : `rgba(37,99,235,${(0.18*tw).toFixed(2)})`);
+            ctx.fillStyle = p.c === 0 ? `rgba(217,119,6,${Math.max(0, 0.80*tw).toFixed(2)})` : (p.c === 1 ? `rgba(13,148,136,${Math.max(0, 0.75*tw).toFixed(2)})` : `rgba(37,99,235,${Math.max(0, 0.70*tw).toFixed(2)})`);
           }
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
         }
@@ -27432,7 +27442,7 @@ const editBtn = document.createElement('button');
         const anyModal = document.querySelector('.lw-screen.open, .ls-screen.open, .ai-overlay.open');
         if (anyModal) { setTimeout(() => requestAnimationFrame(frame), 1200); return; }
         requestAnimationFrame(frame);
-      }, 110);
+      }, 45);
     }
     window.addEventListener('resize', resize);
     resize();
@@ -30957,7 +30967,7 @@ const editBtn = document.createElement('button');
         }
         return html ? `<div style="font-size:0.8rem;margin:6px 0;">${html}</div>` : '';
       };
-      window.gyTgLine = (ex, i, side) => { const prev = gyPrev(ex.name, side || '')?.sets || []; if (!prev.length) return null; const p = prev[Math.min(i, prev.length - 1)]; if (!gyNum(p.reps)) return null; const t = window.gyProg ? window.gyProg(ex.name, prev, p) : gyNext(p); const d = document.createElement('div'); d.className = 'gy-tg'; const a = document.createElement('b'); a.textContent = '🎯 ' + gySet(t); const c = document.createElement('span'); c.textContent = 'פעם קודמת ' + gySet(p); d.append(a, c); return d; };
+      window.gyTgLine = (ex, i, side) => { const prev = gyPrev(ex.name, side || '')?.sets || []; if (!prev.length) return null; const p = prev[Math.min(i, prev.length - 1)]; if (!gyNum(p.reps)) return null; const t = window.gyProg ? window.gyProg(ex.name, prev, p) : gyNext(p); const d = document.createElement('div'); d.className = 'gy-tg'; const a = document.createElement('b'); a.textContent = '🎯 היעד היום: ' + gySet(t); const c = document.createElement('span'); c.textContent = 'סט ' + (i + 1) + ' · בפעם הקודמת: ' + gySet(p); d.append(c, a); return d; };
       const gyNet = (ex) => {
         if (window.gyUni(ex) && ex.side === undefined) { const n = ['', 'l'].map((side) => gyNet(gyView(ex, side))).filter((v) => v !== null); return n.length ? Math.sign(n.reduce((a, b) => a + b, 0)) : null; }
         const prev = gyPrev(ex.name, ex.side)?.sets || [], now = gyFilled(ex), k = Math.min(prev.length, now.length);
@@ -32867,7 +32877,7 @@ setInterval(() => {
     const ringSvg = (c) => {
       const L = 2 * Math.PI * 19, len = L * Math.max(0, Math.min(1, c.pct));
       return '<svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#22324f" stroke-width="5"/>' +
-        (len > 0 ? `<circle cx="24" cy="24" r="19" fill="none" stroke="${c.ring || COL[c.cls]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 24 24)"/>` : '') +
+        (len > 0 ? `<circle class="gyco-arc" cx="24" cy="24" r="19" fill="none" stroke="${c.ring || COL[c.cls]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 24 24)"/>` : '') +
         (c.icon === 'tub' ? tubSvg : `<text x="24" y="29" text-anchor="middle" font-size="15">${c.emoji || EMOJI[c.icon]}</text>`) + '</svg>';
     };
     const rows = (f) => {
@@ -34643,6 +34653,8 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     const goal = GOALS[spec.goal] ? spec.goal : c.goal;
     const weekly = Number.isFinite(spec.weeklyBalance) && spec.weeklyBalance !== null ? Math.max(-5250, Math.min(5250, spec.weeklyBalance)) : (goal === c.goal ? c.daily : GOAL_TARGETS[goal].daily) * 7;
     const p = { v: 1, mode: goal, weekly: Math.round(weekly), flex: !!spec.flex, since: today(), days: DAYS.map(() => ({ kind: 'normal', off: 0, bal: 0 })), summary: String(spec.summary || '').slice(0, 220) };
+    const MUS = ['חזה', 'גב', 'רגליים', 'כתפיים', 'ידיים', 'יד קדמית', 'יד אחורית', 'בטן / ליבה', 'גוף מלא'], CAR = ['אליפטי', 'אליפטי AMT', 'הליכון', 'הליכה', 'ריצה', 'אופניים'];
+    if (Array.isArray(spec.workouts)) { const w = DAYS.map(() => ({ s: [], c: null })); spec.workouts.forEach((x) => { const d = w[Number(x?.day)]; if (!d || x.day === null) return; d.s = (Array.isArray(x.strength) ? x.strength : []).filter((m) => MUS.includes(m)).slice(0, 4); if (x.cardio && CAR.includes(x.cardio.type)) d.c = { type: x.cardio.type, mins: Math.max(10, Math.min(90, Math.round((Number(x.cardio.mins) || 30) / 5) * 5)) }; }); if (w.some((d) => d.s.length || d.c)) p.workouts = w; }
     (spec.days || []).forEach((x) => {
       const d = p.days[Number(x.day)]; if (!d || x.day === null) return;
       d.kind = KIND[x.kind] ? x.kind : 'normal'; d.why = String(x.why || '').slice(0, 26);
@@ -34678,16 +34690,16 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   const PROXY = 'https://gymy-ai.jwbianchini.workers.dev';
   const talk = async (chat, c, cur) => {
     const fem = c.sex === 'female', me = getAiPersona() === 'female' ? "ג׳ימה, מאמנת" : "ג׳ימי, מאמן";
-    const sys = `אתה ${me} כושר ותזונה חכם וחם, שבונה למשתמש יעד קלורי לכל יום בשבוע מתוך שיחה. החזר JSON בלבד: {"reply":"","ready":false,"goal":"cut|maintain|clean_bulk|agg_bulk","weeklyBalance":null,"flex":false,"days":[{"day":0,"kind":"cheat|high|low|normal","eatMin":null,"eatMax":null,"balance":null,"why":""}]}.` +
-      ` שיחה: דבר בעברית פשוטה וקצרה (עד 45 מילים), ${fem ? 'בלשון נקבה' : 'בלשון זכר'}, בלי רשימות ובלי מונחים מקצועיים. הבן לבד כמה שיותר ממה שכתב ומהנתונים, ושאל רק מה שחסר ובאמת ישנה את התוכנית, שאלה אחת בכל פעם ולכל היותר 3 בסך הכול. שאל על החיים, לא על מספרים: איך נראים סופי השבוע, מתי יוצאים או אוכלים בחוץ, באילו ימים קל לשמור, מתי מתאמנים חזק. אל תציע שיטות בשמות (סייקל, צ׳יט, צום) אם הוא לא הזכיר אותן. אם אמר כבר מספיק, אל תשאל: ready=true.` +
+    const sys = `אתה ${me} כושר ותזונה חכם וחם, שבונה למשתמש יעד קלורי לכל יום בשבוע מתוך שיחה. החזר JSON בלבד: {"reply":"","ready":false,"goal":"cut|maintain|clean_bulk|agg_bulk","weeklyBalance":null,"flex":false,"days":[{"day":0,"kind":"cheat|high|low|normal","eatMin":null,"eatMax":null,"balance":null,"why":""}],"workouts":[{"day":0,"strength":["חזה"],"cardio":{"type":"אליפטי","mins":30}}]}.` +
+      ` שיחה: דבר בעברית פשוטה וקצרה (עד 45 מילים), ${fem ? 'בלשון נקבה' : 'בלשון זכר'}, בלי רשימות ובלי מונחים מקצועיים. הבן לבד כמה שיותר ממה שכתב ומהנתונים, ושאל רק מה שחסר ובאמת ישנה את התוכנית, שאלה אחת בכל פעם ולכל היותר 4 בסך הכול. אם הוא שואל שאלה, ענה עליה ישירות באותה תשובה. סופי שבוע: רוב האנשים רעבים ואוכלים יותר בשישי ושבת. הנח את זה לבד ותן לימים האלה יותר, גם אם לא אמר, אלא אם הוא או הנתונים מראים אחרת, ואל תשאל על זה. אימונים: אתה בונה גם תוכנית אימונים לפי המטרה, הניסיון והזמן הפנוי שלו. אם לא ידוע כמה ימים בשבוע וכמה זמן יש לו להתאמן, ולא ברור מ-trainingWeek, שאל את זה לפני ready=true. שאל על החיים, לא על מספרים: איך נראים סופי השבוע, מתי יוצאים או אוכלים בחוץ, באילו ימים קל לשמור, מתי מתאמנים חזק. אל תציע שיטות בשמות (סייקל, צ׳יט, צום) אם הוא לא הזכיר אותן. אם אמר כבר מספיק, אל תשאל: ready=true.` +
       ` התוכנית (ready=true): רשום את כל 7 הימים, day הוא 0=ראשון עד 6=שבת. eatMin/eatMax רק אם המשתמש נקב בכמות אכילה ליום. אחרת balance: כמה היום הזה גבוה או נמוך מיום רגיל שלו (0 ליום רגיל, למשל 300 או -300). האפליקציה מאזנת את הסכום השבועי ומחשבת את המספרים, אז אל תכתוב ב-reply וב-why קלוריות שלא הוא אמר. why: עד 4 מילים, רק ליום ששונה מהרגיל, למשל "יוצאים לאכול" או "אימון רגליים". reply: הסבר אישי מה הבנת ומה עשית בגלל זה, למשל: "ראיתי שבסופי שבוע אתה יוצא, אז השארתי שם יותר מקום. באמצע השבוע קל לך, אז שם צמצמנו קצת." ציין מה ראית בנתונים רק אם זה באמת מופיע ב-habits. goal: המטרה הנוכחית היא ${GOALS[c.goal]}; שנה רק אם ביקש. weeklyBalance רק אם אמר מספר שבועי. flex=true רק אם הוא רוצה להימדד לפי סך השבוע.` +
-      ` אם כבר יש currentPlan והוא מבקש שינוי, שנה רק את זה והחזר את כל הימים. בטיחות: לא יום מתחת ל-${c.floor} קלוריות. אם הוא מזכיר הפרעת אכילה, הקאות, צום ממושך, היריון, הנקה או מחלה, אל תבנה תוכנית (ready=false), דבר ברכות והפנה לרופא או דיאטן.`;
+      ` workouts (חובה כש-ready=true): 7 רשומות, day 0=ראשון. strength: רק מתוך ["חזה","גב","רגליים","כתפיים","יד קדמית","יד אחורית","בטן / ליבה","גוף מלא"], מערך ריק אם אין כוח. cardio: null או type רק מתוך ["אליפטי","אליפטי AMT","הליכון","הליכה","ריצה","אופניים"] ו-mins בין 10 ל-90. כל שריר בערך פעמיים בשבוע, לפחות יום מנוחה אחד, ואת האימונים הכבדים שים בימים שאוכלים בהם יותר. אם הוא מתאמן כבר לפי חלוקה מסוימת ב-trainingWeek, שמור עליה אלא אם ביקש לשנות. אם כבר יש currentPlan והוא מבקש שינוי, שנה רק את זה והחזר את כל הימים. בטיחות: לא יום מתחת ל-${c.floor} קלוריות. אם הוא מזכיר הפרעת אכילה, הקאות, צום ממושך, היריון, הנקה או מחלה, אל תבנה תוכנית (ready=false), דבר ברכות והפנה לרופא או דיאטן.`;
     const data = { goal: GOALS[c.goal], weight: c.w, maintenance: c.keep, trainingWeek: workoutsWeek(), habits: habits().filter((h) => h.n >= 2 || h.burn).map((h) => ({ ...h, day: DAYS[h.day] })), currentPlan: cur ? cur.days.map((d, i) => ({ day: i, kind: d.kind, balance: d.bal, eatMin: d.lo || null, eatMax: d.hi || null, why: d.why || '' })) : null };
     const turns = chat.filter((m) => !m.err).slice(-14);
     const contents = [{ role: 'user', parts: [{ text: 'הנתונים שלי מהאפליקציה: ' + JSON.stringify(data) }] }].concat(turns.map((m) => ({ role: m.me ? 'user' : 'model', parts: [{ text: m.t }] })));
     if (contents[1] && contents[1].role === 'user') contents.splice(1, 0, { role: 'model', parts: [{ text: 'קיבלתי.' }] });
     const one = async (model) => {
-      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
       try {
         const r = await fetch(PROXY, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.3, responseMimeType: 'application/json' } } }) });
         if (!r.ok) throw new Error(String(r.status));
@@ -34698,7 +34710,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
         return o;
       } finally { clearTimeout(t); }
     };
-    try { return await one('gemini-3.8-flash'); } catch (e) { return one('gemini-3.5-flash-lite'); }
+    let last; for (const [m, wait] of [['gemini-3.8-flash', 0], ['gemini-3.6-flash', 800], ['gemini-3.5-flash-lite', 1500], ['gemini-3.5-flash-lite', 8000]]) { await new Promise((ok) => setTimeout(ok, wait)); try { return await one(m); } catch (e) { last = e; } } throw last;
   };
 
   /* ---- screen ---- */
@@ -34712,6 +34724,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     return `<div class="gyp-card"><h4>🎯 ${GOALS[p.mode]}${live ? ' · פעילה' : ''}</h4>` + p.days.map((d, i) => `<div class="gyp-r${i === dow(today()) ? ' now' : ''}"><span>${DAYS[i]}</span><span><b>${d.lo ? eatRange(d) : nf(r10(c.keep + d.bal))}</b> <small>${sg(d.bal)}</small></span><span class="y">${esc(d.why || (d.kind === 'normal' ? '' : KIND[d.kind][1]))}</span></div>`).join('') +
       `<div class="gysu-sum">סך השבוע ${sg(s)} · בערך <bdi dir="ltr">${kg > 0 ? '+' : ''}${(Math.round(kg * 100) / 100).toFixed(2)}</bdi> ק״ג${p.flex ? '<br>נמדד לפי סך השבוע, לא לפי יום בודד' : ''}</div>` +
       (p.notes || []).map((n) => `<div class="gyp-n gyp-warn">⚠️ ${n}</div>`).join('') +
+      (!live && p.workouts ? '<h4 class="gyp-wh">🏋️ תוכנית אימונים</h4>' + p.workouts.map((w, i) => `<div class="gyp-wr"><span>${DAYS[i]}</span><b>${[w.s.join(' + '), w.c ? `${w.c.type} ${w.c.mins} דק׳` : ''].filter(Boolean).join(' · ') || 'מנוחה'}</b></div>`).join('') + '<div class="gyp-n">באישור, זה יחליף את הלוז מהיום והלאה (3 שבועות).</div>' : '') +
       (live ? `<div class="gysu-end"><button type="button" data-p="off">חזור ליעד אחיד לכל יום</button></div>` : `<button type="button" class="gysu-ok" data-p="save">✅ מתאים לי, הפעל</button>`) +
       `<div class="gyp-n">קלוריות אכילה ליום. הבסיס: ${nf(c.neutral)} מנוחה ועיכול${c.burn ? ` + ${nf(c.burn)} פעילות בממוצע` : ', ואימונים מתווספים ביום עצמו'}. הערכה, לא ייעוץ רפואי.</div></div>`;
   };
@@ -34746,7 +34759,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
       if (U !== mine) return;
       U.chat.push({ t: o.reply.trim().replace(/[*#`]/g, '') });
       if (o.ready) { U.p = build({ ...o, goal: GOALS[o.goal] ? o.goal : c.goal }, c); U.p.text = U.chat.filter((m) => m.me).map((m) => m.t).join(' / ').slice(-600); U.p.summary = o.reply.slice(0, 220); }
-    } catch (e) { if (U !== mine) return; U.fail = true; U.chat.push({ t: 'לא הצלחתי להתחבר עכשיו. מה שכתבת נשמר.', err: true }); }
+    } catch (e) { if (U !== mine) return; U.fail = true; U.chat.push({ t: e.message === '429' ? 'יש עומס על ה-AI כרגע. מה שכתבת נשמר, נסה שוב בעוד דקה.' : `לא הצלחתי להתחבר (${String(e.message).slice(0, 30)}). מה שכתבת נשמר.`, err: true }); }
     U.busy = false; saveChat(); draw();
   };
   const send = () => {
@@ -34790,6 +34803,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     if (a === 'retry') { U.chat = U.chat.filter((m) => !m.err); return ask(); }
     if (a === 'save') {
       const p = U.p; p.since = today(); if (Math.abs(sum(p) - p.weekly) > 150) p.weekly = sum(p); delete p.adj;
+      window.gyApplyWorkouts?.(p);
       store(p); $('gyPlan').classList.remove('open'); U = null; showToast('✅ התוכנית שלך פעילה');
     }
     if (a === 'off') { store(null); window._gyPlanDraft = null; localStorage.removeItem(CHAT); $('gyPlan').classList.remove('open'); U = null; showToast('חזרת ליעד אחיד לכל יום'); }
@@ -35486,7 +35500,8 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     box.className = 'gy1'; box.dataset.ex = ex.id;
     const waiting = s.wait && group(ex).some((x) => x.id === s.wait.exId) && strict();
     if (waiting) {
-      box.innerHTML = `<button type="button" class="gy1-big wait" data-go="1">▶ ${s.wait.next ? `מתחיל סט ${s.wait.next}` : 'סיימתי לנוח'}</button>`;
+      const nx = nextSet(ex), dw = nx && defaults(ex, nx.i, nx.side, hist);
+      box.innerHTML = (dw ? `<div class="gy1-row">${stepper('ק״ג', dw.w, dw.w !== '' && dw.w <= 10 ? 1 : 2.5, 'w')}${stepper('חזרות', dw.r, 1, 'r')}</div>` : '') + `<button type="button" class="gy1-big wait" data-go="1">▶ ${s.wait.next ? `מתחיל סט ${s.wait.next}` : 'סיימתי לנוח'}</button>`;
     } else {
       const n = nextSet(ex); if (!n) return null;
       const d = defaults(ex, n.i, n.side, hist), up = suggest(ex, hist, n.i);
@@ -35526,7 +35541,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
       const n = nextSet(ex);
       const rows = [...card.querySelectorAll('.ls-set-row')];
       const at = n ? n.i * sidesOf(ex).length + (n.side ? 1 : 0) : rows.length;
-      if (s.wait && s.wait.exId === ex.id && strict()) {
+      if (s.wait && s.wait.exId === ex.id && strict() && !rows[at]) {
         const h = half(ex, s.wait.i, s.wait.side); if (h) h.after(box); else card.appendChild(box);
       } else if (rows[at]) { rows[at].dataset.gy1Show = rows[at].style.display; rows[at].dataset.gy1Hide = '1'; rows[at].style.display = 'none'; rows[at].before(box); }
     });
@@ -35534,9 +35549,9 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
       const id = grp.querySelector('.gy-cmp[data-exid]')?.dataset.exid, first = s.exercises.find((e) => String(e.id) === id);
       if (!first || !s.started) return;
       const g = group(first), resting = s.wait && strict() && g.some((x) => x.id === s.wait.exId), cur = nextIn(g);
-      const ex = resting ? g.find((x) => x.id === s.wait.exId) : cur?.ex; if (!ex) return;
+      const ex = cur?.ex || (resting ? g.find((x) => x.id === s.wait.exId) : null); if (!ex) return;
       const box = panel(ex, hist); if (!box) return;
-      if (resting) { const h = g.map((x) => half(x, s.wait.i, '')).find(Boolean); if (h) h.after(box); else grp.appendChild(box); return; }
+      if (resting && !cur) { const h = g.map((x) => half(x, s.wait.i, '')).find(Boolean); if (h) h.after(box); else grp.appendChild(box); return; }
       const rows = [...grp.querySelectorAll('div[style*="44px"]')];
       const per = g.reduce((a, x) => a + sidesOf(x).length, 0), at = cur.n.i * per + g.slice(0, cur.k).reduce((a, x) => a + sidesOf(x).length, 0) + (cur.n.side ? 1 : 0);
       if (rows[at]) { rows[at].dataset.gy1Show = rows[at].style.display; rows[at].dataset.gy1Hide = '1'; rows[at].style.display = 'none'; rows[at].before(box); } else grp.appendChild(box);
@@ -37004,11 +37019,14 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     catch (e) { if (e.message === '404') return { list: [], seen: '' }; throw e; }
   };
   const msgsOf = async (uid) => (await docOf(uid)).list;
+  /* shared meals and reactions have their own screen: they are not chat or feedback */
+  const isChat = (m) => !m.meal && !m.react;
+  const titleOf = (m, who, plain) => m.react ? `${m.react} תגובה ${who}` : m.meal ? `🍽️ ארוחה ששותפה ${who}` : plain;
   const pull = async () => {
     const cfg = window.gyCoCfg?.(); if (!cfg) return;
-    try { const list = await msgsOf(cfg.uid); localStorage.setItem(CACHE, JSON.stringify({ uid: cfg.uid, list })); list.filter((m) => m.id > Number(localStorage.getItem(SEEN) || 0)).slice(-5).forEach((m) => bell('🎯 הודעה מהמאמן', m)); place(); } catch (e) {}
+    try { const list = await msgsOf(cfg.uid); localStorage.setItem(CACHE, JSON.stringify({ uid: cfg.uid, list })); list.filter((m) => m.id > Number(localStorage.getItem(SEEN) || 0)).slice(-5).forEach((m) => bell(titleOf(m, 'מהמאמן', '🎯 הודעה מהמאמן'), m)); place(); } catch (e) {}
   };
-  const unread = () => { const cfg = window.gyCoCfg?.(), c = read(CACHE, {}); return cfg && c.uid === cfg.uid ? (c.list || []).filter((m) => m.id > Number(localStorage.getItem(SEEN) || 0)) : []; };
+  const unread = () => { const cfg = window.gyCoCfg?.(), c = read(CACHE, {}); return cfg && c.uid === cfg.uid ? (c.list || []).filter((m) => isChat(m) && m.id > Number(localStorage.getItem(SEEN) || 0)) : []; };
   const msgCard = (list) => {
     const c = el('div', 'gyb-card'); c.id = 'gyMsg'; c.dataset.last = list[list.length - 1].id;
     c.appendChild(el('b', 'h', '🎯 הודעה מהמאמן'));
@@ -37029,8 +37047,8 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
 
   /* ---------- coach side ---------- */
-  const sendMsg = async (t, text, img, meal) => {
-    const list = await msgsOf(t.uid); list.push({ id: Date.now(), text: text.slice(0, 1500), ...(img ? { img } : {}), ...(meal ? { meal } : {}) });
+  const sendMsg = async (t, text, img, meal, extra) => {
+    const list = await msgsOf(t.uid); list.push({ id: Date.now(), text: text.slice(0, 1500), ...(img ? { img } : {}), ...(meal ? { meal } : {}), ...(extra || {}) });
     list.filter((m) => m.img).slice(0, -4).forEach((m) => { m.img = ''; m.text = m.text || '📷 תמונה (ישנה)'; });
     await window.gyCoApi(`/coachMsgs/${t.uid}`, { method: 'PATCH', body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(list.slice(-40)) }, seen: { stringValue: new Date().toISOString() } } }) });
     window.gyPush?.(t.uid, text || (meal ? '🍽️ ארוחה' : '📷 תמונה'));
@@ -37048,12 +37066,12 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
   };
   window.gyCoSendBtn = (t, area) => sender(t, area, 'שליחה לאפליקציה שלה');
   window.gyCoMsgBox = (t) => {
-    const c = el('div', 'c'), r = t.fb.filter((x) => x.kind === 'reply').slice(-1)[0];
+    const c = el('div', 'c'), r = t.fb.filter((x) => x.kind === 'reply' && isChat(x)).slice(-1)[0];
     if (r) c.appendChild(el('div', 'txt', `${t.name} (${when(r.id)}): ${r.text}`));
     c.appendChild(btn(`💬 צ׳אט עם ${t.name}`, () => openChat(t), 'm wide')); return c;
   };
   const chatSeen = (uid) => Number(localStorage.getItem('gymy_chat_seen_' + uid) || 0);
-  window.gyCoNew = (t) => t.fb.some((x) => x.kind === 'reply' && x.id > chatSeen(t.uid));
+  window.gyCoNew = (t) => t.fb.some((x) => x.kind === 'reply' && isChat(x) && x.id > chatSeen(t.uid));
   window.gyCoChat = (t) => openChat(t);
 
   /* ---------- the bell ---------- */
@@ -37090,7 +37108,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
   /* a coach hears about new messages and feedback too */
   const coachPull = async () => {
     if (!window.gyCoCfg || !localStorage.getItem('gymy_is_coach')) return;
-    try { (await window.gyCoList()).forEach((t) => t.fb.filter((x) => x.id > chatSeen(t.uid) && Date.now() - x.id < 7 * 86400000).forEach((x) => bell(`💬 ${x.kind === 'reply' ? 'הודעה' : 'פידבק'} מ${t.name}`, x))); } catch (e) {}
+    try { (await window.gyCoList()).forEach((t) => t.fb.filter((x) => x.id > chatSeen(t.uid) && Date.now() - x.id < 7 * 86400000).forEach((x) => bell(titleOf(x, 'מ' + t.name, `💬 ${x.kind === 'reply' ? 'הודעה' : 'פידבק'} מ${t.name}`), x))); } catch (e) {}
   };
   setTimeout(coachPull, 12000); setInterval(coachPull, 60000); window.gyMsgPull = () => { pull(); coachPull(); }; window.gyOpenMyChat = () => openChat(null);
 
@@ -37110,10 +37128,10 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
   };
   const closeChat = () => { if (chat) clearInterval(chat.timer); chat = null; box.classList.remove('open'); box.innerHTML = ''; };
   const draw = (c, mine, theirs) => {
-    const all = [...mine.map((m) => ({ ...m, me: true })), ...theirs].sort((a, b) => a.id - b.id), sig = all.map((m) => m.id).join();
+    const all = [...mine.map((m) => ({ ...m, me: true })), ...theirs].filter(isChat).sort((a, b) => a.id - b.id), sig = all.map((m) => m.id).join();
     if (sig === c.sig) return; c.sig = sig; c.list.innerHTML = '';
     if (!all.length) c.list.appendChild(el('div', 'empty', 'עוד אין הודעות'));
-    all.forEach((m) => { const b = el('div', 'msg' + (m.me ? ' me' : '')), src = typeof m.img === 'string' ? m.img : c.imgs[m.id]; if (src) b.appendChild(pic(src)); b.append(el('div', '', m.text)); if (m.meal && !m.me) b.appendChild(window.gyMealOffer(m.meal, m.id)); b.append(el('small', '', when(m.id))); c.list.appendChild(b); });
+    all.forEach((m) => { const b = el('div', 'msg' + (m.me ? ' me' : '')), src = typeof m.img === 'string' ? m.img : c.imgs[m.id]; if (src) b.appendChild(pic(src)); b.append(el('div', '', m.text)); b.append(el('small', '', when(m.id))); c.list.appendChild(b); });
     c.list.scrollTop = c.list.scrollHeight;
   };
   const tickChat = async () => {
@@ -37151,12 +37169,30 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     if (t) return sendMsg(t, text, '', meal);
     if (!(await addFb({ kind: 'reply', text, meal }))) throw new Error('share');
   };
+  /* every shared meal, both directions, with the reaction each one got */
+  window.gySharedLoad = async () => {
+    const out = [], re = { mine: new Map(), theirs: new Map() };
+    const add = (mine, theirs, who, t) => {
+      [...mine].sort((a, b) => a.id - b.id).forEach((m) => { if (m.react) re.mine.set(m.ref, m.react); else if (m.meal) out.push({ dir: 'out', who, t, id: m.id, meal: m.meal }); });
+      [...theirs].sort((a, b) => a.id - b.id).forEach((m) => { if (m.react) re.theirs.set(m.ref, { e: m.react, at: m.id }); else if (m.meal) out.push({ dir: 'in', who, t, id: m.id, meal: m.meal }); });
+    };
+    const cfg = window.gyCoCfg?.();
+    if (cfg) add(read(FB, []), await msgsOf(cfg.uid), 'המאמן', null);
+    if (localStorage.getItem('gymy_is_coach') && window.gyCoList) for (const t of await window.gyCoList()) add(await msgsOf(t.uid), t.fb, t.name, t);
+    out.forEach((x) => { if (x.dir === 'in') x.mine = re.mine.get(x.id) || ''; else { const r = re.theirs.get(x.id); x.got = r?.e || ''; x.gotAt = r?.at || 0; } });
+    return out.sort((a, b) => b.id - a.id);
+  };
+  window.gySharedReact = async (x, emoji) => {
+    const text = `${emoji} על הארוחה: ${x.meal.desc}`, extra = { react: emoji, ref: x.id };
+    if (x.t) return sendMsg(x.t, text, '', null, extra);
+    if (!(await addFb({ kind: 'reply', text, ...extra }))) throw new Error('react');
+  };
   window.gyCoInbox = (list) => {
-    const all = list.flatMap((t) => t.fb.map((x) => ({ ...x, name: t.name }))).sort((a, b) => b.id - a.id);
+    const all = list.flatMap((t) => t.fb.map((x) => ({ ...x, name: t.name }))).filter(isChat).sort((a, b) => b.id - a.id);
     if (!all.length) return null;
     const line = (x) => `${x.name} · ${x.kind === 'reply' ? 'תשובה' : x.area + ' · ' + x.kind} · ${when(x.id)}`;
     const c = el('div', 'c ai'); c.appendChild(el('div', 'h', `📥 פידבק ותשובות (${all.length})`));
-    const imgs = Object.assign({}, ...list.map((t) => t.imgs)); all.slice(0, 8).forEach((x) => { c.append(el('div', 'l s', line(x)), el('div', 'txt', x.text)); if (x.img && imgs[x.id]) c.appendChild(pic(imgs[x.id])); if (x.meal) c.appendChild(window.gyMealOffer(x.meal, x.id)); });
+    const imgs = Object.assign({}, ...list.map((t) => t.imgs)); all.slice(0, 8).forEach((x) => { c.append(el('div', 'l s', line(x)), el('div', 'txt', x.text)); if (x.img && imgs[x.id]) c.appendChild(pic(imgs[x.id])); });
     const cp = btn('📋 העתקת הכל לקלוד', async () => {
       const text = ['פידבק מהמתאמנות על ג׳ימי:', ...all.map((x) => `- ${line(x)}: ${x.text}${x.img ? ' (יש תמונה, לצרף צילום מסך)' : ''}`)].join(NL);
       try { await navigator.clipboard.writeText(text); } catch (e) { const a = el('textarea'); a.value = text; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
@@ -37475,6 +37511,11 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
   window.gyMealOffer = (raw, id) => {
     const meal = pick(raw), box = el('div', 'gyMo'), info = el('div', 'i'), chips = el('div', 'ch'), rows = el('div', 'rows');
     let now;
+    /* when it was eaten: as the sender had it, and open for change */
+    const sent = new Date(Number(id) > 1e12 ? Number(id) : Date.now()), pad = (v) => String(v).padStart(2, '0');
+    const when = el('div', 'wh'), dt = el('input'), tm = el('input');
+    dt.type = 'date'; tm.type = 'time'; dt.value = /^\d{4}-\d\d-\d\d$/.test(raw.d) ? raw.d : sent.toLocaleDateString('en-CA'); tm.value = /^\d\d:\d\d/.test(raw.tm) ? raw.tm.slice(0, 5) : `${pad(sent.getHours())}:${pad(sent.getMinutes())}`;
+    dt.max = new Date().toLocaleDateString('en-CA'); dt.setAttribute('aria-label', 'תאריך'); tm.setAttribute('aria-label', 'שעה'); when.append(dt, tm);
     const show = () => { info.textContent = `🔥 ${Math.round(now.calories)} · חלבון ${r1(now.proteinTotal)} ג׳`; };
     const field = (label, value, onSet) => {
       const r = el('label', 'f'), inp = el('input'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.min = '0'; inp.value = value;
@@ -37487,7 +37528,16 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
       rows.innerHTML = '';
       if (meal.items) {
         const list = meal.items.map((i) => ({ ...i, grams: r1(i.grams * k) })); now = totals(meal.desc, list);
-        list.forEach((i) => field(`${i.name} (גרם)`, i.grams, (v) => { i.grams = v; now = totals(meal.desc, list); }));
+        list.forEach((i, n) => {
+          const base = meal.items[n].grams || i.grams || 100, units = () => Math.round((i.grams / base) * 100) / 100;
+          const r = el('div', 'f'), st = el('span', 'st'), say = () => `${units()} ${units() === 1 ? 'מנה' : 'מנות'}`, out = el('em', '', say()), inp = el('input');
+          inp.type = 'number'; inp.inputMode = 'decimal'; inp.min = '0'; inp.value = i.grams; inp.setAttribute('aria-label', `${i.name} גרם`);
+          const put = (g, typed) => { i.grams = g; if (!typed) inp.value = g; out.textContent = say(); now = totals(meal.desc, list); show(); };
+          inp.addEventListener('input', () => { if (inp.value !== '' && Number(inp.value) >= 0) put(Number(inp.value), true); });
+          const step = (d) => { const u = units(), next = d > 0 ? Math.floor(u * 2 + 1.001) / 2 : Math.ceil(u * 2 - 1.001) / 2; put(r1(base * Math.max(0.5, next))); };
+          st.append(btn('−', () => step(-1)), out, btn('+', () => step(1)));
+          st.title = 'מנות'; r.append(el('span', '', i.name), st, inp, el('small', '', 'גרם')); rows.appendChild(r);
+        });
       } else {
         now = scale(meal, k);
         field('קלוריות', now.calories, (v) => { now.calories = Math.round(v); delete now.tef; });
@@ -37498,15 +37548,34 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     };
     PARTS.forEach(([t, v]) => chips.appendChild(btn(t, (b) => { chips.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); set(v); }, v === 1 ? 'on' : '')));
     const add = btn('➕ להזין ליומן', () => {
-      const i = ensureDayByIso(new Date().toLocaleDateString('en-CA')), view = days[currentIndex]?.date;
-      const d = days[i]; d.meals.push({ ...now, slot: d.meals.length + 1, time: new Date().toTimeString().slice(0, 5) });
+      const i = ensureDayByIso(dt.value || new Date().toLocaleDateString('en-CA')), view = days[currentIndex]?.date;
+      const d = days[i]; d.meals.push({ ...now, slot: d.meals.length + 1, time: tm.value || new Date().toTimeString().slice(0, 5) });
       currentIndex = Math.max(0, days.findIndex((x) => x.date === view));
       saveDays(); render(); localStorage.setItem(USED, JSON.stringify([...used(), id].slice(-60)));
       add.textContent = '✔ הוזן ליומן'; add.disabled = true; window.showToast?.('הארוחה הוזנה');
     }, 'go');
     if (used().includes(id)) { add.textContent = '✔ הוזן ליומן'; add.disabled = true; }
-    set(1); box.append(el('b', '', meal.desc), el('small', '', 'כמה אכלת? אפשר גם לשנות כל מספר'), chips, rows, info, add); return box;
+    set(1); box.append(el('b', '', meal.desc), el('small', '', meal.items ? 'כמה אכלת? − + משנה מנות, או הקלידו גרמים' : 'כמה אכלת? אפשר גם לשנות כל מספר'), when, chips, rows, info, add); return box;
   };
+  /* the link for other apps: the meal travels inside it */
+  const linkOf = (m, items) => {
+    const o = { n: m.desc, c: m.calories, p: m.proteinTotal, po: m.proteinOther, ...(m.tef === undefined ? {} : { t: m.tef }), ...(m.carbs === undefined ? {} : { cb: m.carbs }), ...(m.fat === undefined ? {} : { f: m.fat }), d: m.d, tm: m.tm,
+      ...(items?.length ? { i: items.map((i) => [i.name, i.grams, i.kcal100, i.protein100, i.carbs100, i.fat100]) } : {}) };
+    const bin = String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)));
+    return 'https://gymy-ai.jwbianchini.workers.dev/m?d=' + btoa(bin).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
+  };
+  window.gyMealFromLink = (url) => {
+    try {
+      const d = decodeURIComponent(String(url).split('d=')[1].split(/[&#]/)[0]);
+      const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+      const list = Array.isArray(o.i) ? items(o.i.map(([name, grams, kcal100, protein100, carbs100, fat100]) => ({ name, grams, kcal100, protein100, ...(carbs100 == null ? {} : { carbs100 }), ...(fat100 == null ? {} : { fat100 }) }))) : null;
+      const meal = pick({ desc: o.n, calories: o.c, proteinTotal: o.p, proteinOther: o.po, tef: o.t, carbs: o.cb, fat: o.f });
+      if (list?.length) meal.items = list;
+      let id = 7; for (const ch of d) id = (id * 31 + ch.charCodeAt(0)) % 999999937;
+      return { meal: { ...meal, d: o.d, tm: o.tm }, id };
+    } catch (e) { return null; }
+  };
+  const message = (m, items) => [`🍽️ ${m.desc}`, `${Math.round(m.calories)} קלוריות · חלבון ${r1(m.proteinTotal)} ג׳`, linkOf(m, items || m.items)].join(String.fromCharCode(10));
   /* who to send to */
   const share = async (meal, items) => {
     document.getElementById('gyShare')?.remove();
@@ -37518,13 +37587,22 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
       b.disabled = true; b.textContent = 'שולח...';
       try { await window.gyMealSend(meal, t); b.textContent = 'נשלח ✓'; setTimeout(() => ov.remove(), 900); } catch (e) { b.textContent = 'לא נשלח, נסו שוב'; b.disabled = false; }
     }));
-    sheet.append(btn('📲 וואטסאפ ואחרים', async () => { const text = textOf(meal, items); if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} } else { await navigator.clipboard?.writeText(text); window.showToast?.('הועתק'); } }, 'o'), Object.assign(btn('ביטול', () => ov.remove(), 'o'), { id: 'gyShareClose' }));
+    sheet.append(btn('📲 וואטסאפ ואחרים', async () => {
+      const text = message(meal, items), app = window.Capacitor?.Plugins?.GymyHealth;
+      if (app?.shareText) { try { await app.shareText({ text }); ov.remove(); return; } catch (e) {} }
+      if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} return; }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }, 'o'), Object.assign(btn('ביטול', () => ov.remove(), 'o'), { id: 'gyShareClose' }));
     document.body.appendChild(ov);
+    (window.gyFriends?.() || []).forEach((f) => list.appendChild(btn(`👤 ${f.name}`, async (b) => {
+      b.disabled = true; b.textContent = 'שולח...';
+      try { await window.gyFriendSend(f.email, { ...meal, ...(meal.items || !items?.length ? {} : { items }) }); b.textContent = 'נשלח ✓'; setTimeout(() => ov.remove(), 900); } catch (e) { b.textContent = 'לא נשלח, נסו שוב'; b.disabled = false; }
+    })));
     if (window.gyCoCfg?.()) to('🎯 למאמן', null);
     if (localStorage.getItem('gymy_is_coach') && window.gyCoList) { try { (await window.gyCoList()).forEach((t) => to(`👤 ${t.name}`, t)); } catch (e) {} }
-    if (!list.children.length) list.appendChild(el('small', '', 'שליחה בתוך ג׳ימי אפשרית למאמן ולמתאמנות.'));
+    if (!list.children.length) list.appendChild(el('small', '', 'להוספת חברים: לשונית חברים.'));
   };
-  window.gyShareMeal = (m, items) => share(pick(m), items);
+  window.gyShareMeal = (m, items, d) => share({ ...pick(m), ...(d ? { d } : {}), ...(m.time ? { tm: m.time } : {}) }, items);
   /* a button under an AI meal card */
   window.gySplitBtn = (a, row) => {
     const m = fromAction(a); if (!m) return;
@@ -37538,7 +37616,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
       const acts = item.querySelector('.meal-actions'), m = day.meals[i], badge = item.querySelector('.meal-badge');
       if (!acts || !m || acts.querySelector('.gy-split')) return;
       if (badge) badge.textContent = `${i + 1}${m.time ? ' • ' + m.time : ''}`;
-      acts.insertBefore(btn('📤', () => window.gyShareMeal(m), 'icon-btn gy-split'), acts.querySelector('.gy-mb-save')?.nextSibling || null);
+      acts.insertBefore(btn('📤', () => window.gyShareMeal(m, null, day.date), 'icon-btn gy-split'), acts.querySelector('.gy-mb-save')?.nextSibling || null);
     });
   };
 })();
@@ -37547,8 +37625,10 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
 .gyMo{display:flex;flex-direction:column;gap:5px;border:1px solid rgba(45,212,191,.45);border-radius:12px;padding:8px;margin:6px 0;text-align:right;min-width:230px}
 .gyMo b{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gyMo small{opacity:.7}.gyMo .i{font-weight:800;font-size:.82rem;color:#fb923c;white-space:nowrap}
+.gyMo .wh{display:flex;gap:6px}.gyMo .wh input{flex:1;min-width:0;margin:0;font:inherit;font-weight:800;font-size:.8rem;text-align:center;color:inherit;background:rgba(2,6,23,.35);border:1px solid rgba(148,185,255,.3);border-radius:9px;padding:5px;color-scheme:dark}
 .gyMo .ch{display:flex;gap:3px}
-.gyMo .rows{display:flex;flex-direction:column;gap:4px}.gyMo .f{display:flex;align-items:center;gap:6px;font-size:.78rem}.gyMo .f span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gyMo .f input{width:74px;font:inherit;font-weight:800;text-align:center;color:inherit;background:rgba(2,6,23,.35);border:1px solid rgba(148,185,255,.3);border-radius:8px;padding:4px}
+.gyMo .st{flex:none!important;display:flex;align-items:center;gap:3px;overflow:visible!important}.gyMo .st button{width:24px;height:28px;padding:0!important}.gyMo .st em{min-width:46px;white-space:nowrap;text-align:center;font-style:normal;font-weight:900}.gyMo .rows .f{gap:4px}.gyMo .rows .f input{width:48px!important;flex:0 0 48px!important;padding-inline:2px!important;text-align:center}
+.gyMo .rows{display:flex;flex-direction:column;gap:4px}.gyMo .f{display:flex;align-items:center;gap:6px;font-size:.78rem}.gyMo .f span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gyMo .f input{width:74px!important;flex:0 0 74px;margin:0!important;font:inherit;font-weight:800;text-align:center;color:inherit;background:rgba(2,6,23,.35);border:1px solid rgba(148,185,255,.3);border-radius:8px;padding:4px}
 .gyMo button,#gyShare button{font:inherit;color:inherit;background:transparent;border:1px solid rgba(148,185,255,.3);border-radius:9px;padding:6px 2px;font-size:.78rem;font-weight:800;white-space:nowrap;cursor:pointer}
 .gyMo .ch button{flex:1;min-width:0}
 .gyMo .ch button.on,.gyMo .go{background:#2dd4bf;border-color:#2dd4bf;color:#04141a}
@@ -37584,6 +37664,7 @@ setInterval(() => {
 #lsExList .ls-ex-anim-box{width:36px;height:36px;flex:0 0 36px}
 #lsExList .ls-ex-anim-box svg{max-width:100%;max-height:100%}
 </style>
+<style>.gy-tg{flex-direction:column;gap:2px}.gy-tg b{font-size:.84rem}</style>
 <script>
 /* real push: messages reach the other phone even when the app is closed */
 (() => {
@@ -37604,7 +37685,7 @@ setInterval(() => {
   };
   const start = async () => {
     const p = plug(); if (!p || !user()) return;
-    if (!(window.gyCoCfg?.() || localStorage.getItem('gymy_is_coach'))) return;
+    if (!(window.gyCoCfg?.() || localStorage.getItem('gymy_is_coach') || localStorage.getItem('gymy_has_friends'))) return;
     if (started) return save();
     started = true;
     try {
@@ -37614,12 +37695,490 @@ setInterval(() => {
       await p.createChannel({ id: 'gymy_push', name: 'הודעות', importance: 5, visibility: 1, vibration: true, sound: 'gymy.wav' });
       p.addListener('registration', (t) => { token = t.value; save(); });
       p.addListener('pushNotificationReceived', () => window.gyMsgPull?.());
-      p.addListener('pushNotificationActionPerformed', (a) => { window.gyMsgPull?.(); if (a?.notification?.data?.kind === 'coach') window.gyOpenMyChat?.(); else window.gyCoachOpen?.(); });
+      p.addListener('pushNotificationActionPerformed', (a) => { window.gyMsgPull?.(); const k = a?.notification?.data?.kind, go = () => (k === 'coach' ? window.gyOpenMyChat?.() : window.gyCoachOpen?.()); if (window.gySharedTap) window.gySharedTap(go); else go(); });
       await p.register();
     } catch (e) { started = false; }
   };
   setTimeout(start, 4000); setInterval(start, 20000);
 })();
 </script>
+<script>
+/* friends: who you share meals with, and what passed between you. No chat here, meals only */
+(() => {
+  const SERVER = 'https://gymy-ai.jwbianchini.workers.dev', CACHE = 'gymy_friends', SEEN = 'gymy_shared_seen';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const btn = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', (ev) => { ev.stopPropagation(); fn(b); }); return b; };
+  const pad = (v) => String(v).padStart(2, '0'), hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const dayName = (t) => { const d = new Date(t), n = new Date(); const gap = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000); return gap === 0 ? 'היום' : gap === 1 ? 'אתמול' : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
+  const user = () => { try { return window.firebase?.apps?.length ? firebase.auth().currentUser : null; } catch (e) { return null; } };
+  const call = async (path, body) => {
+    const u = user(); if (!u) throw new Error('login');
+    const name = String(window.getUserProfile?.()?.name || u.displayName || '').split(' ')[0];
+    const r = await fetch(SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, name, idToken: await u.getIdToken() }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error?.message || r.status); return j;
+  };
+  const cache = () => { try { return JSON.parse(localStorage.getItem(CACHE)) || {}; } catch (e) { return {}; } };
+  let data = cache(), coach = [], online = true, current = null, asked = 0;
+  const load = async () => {
+    try {
+      const j = await call('/f/sync', {}); data = j; online = true; localStorage.setItem(CACHE, JSON.stringify(j));
+      if (j.friends.length) localStorage.setItem('gymy_has_friends', '1');
+    } catch (e) { online = false; }
+    try { if (window.gyCoCfg?.() || localStorage.getItem('gymy_is_coach')) coach = await window.gySharedLoad(); } catch (e) {}
+    badge();
+  };
+  /* one list of people: friends, and the coach or trainees you already share with */
+  const people = () => {
+    const out = (data.friends || []).filter((f) => f.status === 'ok').map((f) => ({
+      key: f.email, name: f.name, friend: f,
+      items: (data.meals || []).filter((m) => m.from === f.email || m.to === f.email).map((m) => ({ in: m.from === f.email, at: m.at, meal: m.meal, react: m.react, news: m.from === f.email ? m.at : m.reactAt, send: (e) => call('/f/react', { id: m.id, emoji: e }) })),
+    }));
+    const map = new Map();
+    coach.forEach((x) => {
+      const key = 'co:' + x.who; if (!map.has(key)) map.set(key, { key, name: x.who, items: [] });
+      map.get(key).items.push({ in: x.dir === 'in', at: x.id, meal: x.meal, react: x.mine || x.got, news: x.dir === 'in' ? x.id : x.gotAt, send: (e) => window.gySharedReact(x, e) });
+    });
+    const all = [...out, ...map.values()];
+    all.forEach((p) => p.items.sort((a, b) => b.at - a.at));
+    return all.sort((a, b) => (b.items[0]?.at || 0) - (a.items[0]?.at || 0));
+  };
+  const fresh = (p) => p.items.filter((i) => (i.news || 0) > Number(localStorage.getItem(SEEN + p.key) || localStorage.getItem(SEEN) || 0)).length;
+  const badge = () => {
+    const c = document.getElementById('gy5Shared'); if (!c) return;
+    const n = (data.friends || []).filter((f) => f.status === 'in').length + people().reduce((a, p) => a + fresh(p), 0);
+    c.textContent = n ? `חברים (${n})` : 'חברים';
+  };
+  window.gyFriends = () => (data.friends || []).filter((f) => f.status === 'ok');
+  window.gyFriendSend = async (email, meal) => { await call('/f/send', { to: email, meal }); load(); };
+  const ov = el('div'); ov.id = 'gyShared'; document.body.appendChild(ov);
+  const head = (title, back) => {
+    const hd = el('div', 'hd'), x = btn(back ? '→' : '✕', back || (() => ov.classList.remove('open'))); x.id = back ? 'gyFrBack' : 'gySharedClose';
+    hd.append(el('b', '', title), x); return hd;
+  };
+  const avatar = (n) => el('span', 'av', String(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 1) || '👤');
+  const row = (name, sub, extra, onTap) => {
+    const c = el('div', 'it r'), g = el('span', 'g'); g.append(el('b', '', name), el('small', '', sub)); c.append(avatar(name), g, ...extra);
+    if (onTap) c.addEventListener('click', onTap); return c;
+  };
+  const act = async (fn, b) => { b.disabled = true; try { await fn(); await load(); draw(); } catch (e) { b.disabled = false; window.showToast?.(e.message === 'email' ? 'האימייל לא תקין' : 'לא הצלחתי, נסו שוב'); } };
+  const list = () => {
+    ov.append(head('👥 חברים'));
+    if (!user()) { ov.append(el('div', 'empty', 'כדי להוסיף חברים צריך להתחבר עם Google')); }
+    else {
+      const form = el('div', 'add'), inp = el('input'); inp.type = 'email'; inp.placeholder = 'אימייל של החבר'; inp.dir = 'ltr'; form.hidden = !asked;
+      const go = btn('שלח בקשה', (b) => act(async () => { await call('/f/add', { email: inp.value }); asked = 0; window.showToast?.('הבקשה נשלחה'); }, b), 'go');
+      form.append(inp, go);
+      ov.append(btn('➕ הוספת חבר', () => { asked = !asked; form.hidden = !asked; if (asked) inp.focus(); }, 'go wide'), form);
+    }
+    if (!online && user()) ov.append(el('div', 'empty', 'אין חיבור לשרת החברים כרגע'));
+    const waiting = (data.friends || []).filter((f) => f.status === 'in');
+    if (waiting.length) ov.append(el('div', 'lb', 'מחכים לאישור שלך'), ...waiting.map((f) => row(f.name, f.email, [btn('אשר', (b) => act(() => call('/f/answer', { email: f.email, ok: true }), b), 'go'), btn('לא', (b) => act(() => call('/f/answer', { email: f.email, ok: false }), b))])));
+    const all = people(), out = (data.friends || []).filter((f) => f.status === 'out');
+    if (all.length || out.length) ov.append(el('div', 'lb', 'החברים שלך'));
+    all.forEach((p) => {
+      const last = p.items[0], n = fresh(p);
+      ov.append(row(p.name, last ? `${last.in ? 'ממנו/ה' : 'ממך'}: ${last.meal.desc} · ${dayName(last.at)} ${hhmm(last.at)}` : 'עוד לא שיתפתם', n ? [el('span', 'n', String(n))] : [], () => { current = p.key; draw(); }));
+    });
+    out.forEach((f) => ov.append(row(f.name, 'מחכה לאישור', [btn('בטל', (b) => act(() => call('/f/answer', { email: f.email, ok: false }), b))])));
+  };
+  const one = (p) => {
+    ov.append(head(p.name, () => { current = null; draw(); }));
+    localStorage.setItem(SEEN + p.key, String(Math.max(Date.now(), ...p.items.map((i) => i.news || 0))));
+    if (!p.items.length) ov.append(el('div', 'empty', 'עוד לא שיתפתם ארוחות. בכל ארוחה ביומן יש כפתור 📤'));
+    let day = '';
+    p.items.forEach((x) => {
+      if (dayName(x.at) !== day) { day = dayName(x.at); ov.append(el('div', 'day', day)); }
+      const c = el('div', 'it');
+      c.appendChild(el('div', 'hdline', `${x.in ? 'ממנו/ה' : 'ממך'} · ${hhmm(x.at)}${!x.in && x.react ? ` · תגובה ${x.react}` : ''}`));
+      if (x.in) {
+        c.appendChild(window.gyMealOffer(x.meal, x.at));
+        const r = el('div', 're');
+        ['❤️', '👍', '🔥'].forEach((e) => r.appendChild(btn(e, async (b) => {
+          if (x.react === e) return; b.disabled = true;
+          try { await x.send(e); x.react = e; r.querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); } catch (err) { window.showToast?.('התגובה לא נשלחה, נסו שוב'); }
+          b.disabled = false;
+        }, x.react === e ? 'on' : '')));
+        c.appendChild(r);
+      } else c.append(el('div', 'ds', `🍽️ ${x.meal.desc}`), el('div', 'ds k', `🔥 ${Math.round(x.meal.calories)} · חלבון ${x.meal.proteinTotal} ג׳`));
+      ov.append(c);
+    });
+    if (p.friend) ov.append(btn('הסרת החבר', (b) => { if (b.dataset.sure) { current = null; act(() => call('/f/answer', { email: p.key, ok: false }), b); } else { b.dataset.sure = 1; b.textContent = 'בטוח? לחצו שוב להסרה'; } }, 'wide'));
+  };
+  const draw = () => { ov.innerHTML = ''; const p = current && people().find((x) => x.key === current); if (p) one(p); else list(); badge(); };
+  const open = async () => { current = null; ov.classList.add('open'); draw(); await load(); if (ov.classList.contains('open') && !asked) draw(); };
+  window.gySharedOpen = open;
+  window.gySharedTap = async (other) => { await load(); if (people().some(fresh) || (data.friends || []).some((f) => f.status === 'in')) return open(); other(); };
+  const check = () => { if (user() && document.visibilityState === 'visible' && !ov.classList.contains('open')) load(); };
+  setTimeout(check, 9000); setInterval(check, 60000);
+  setInterval(() => {
+    const after = document.getElementById('gy5Steps'); if (!after || document.getElementById('gy5Shared')) return;
+    const b = el('button', '', 'חברים'); b.type = 'button'; b.id = 'gy5Shared'; b.addEventListener('click', open);
+    after.after(b); badge();
+  }, 1000);
+  /* a meal link that was tapped outside the app */
+  const link = async () => {
+    const app = window.Capacitor?.Plugins?.GymyHealth; if (!app?.takeLink) return;
+    let got; try { got = window.gyMealFromLink((await app.takeLink()).url); } catch (e) { return; }
+    if (!got) return;
+    document.getElementById('gyLink')?.remove();
+    const box = el('div'); box.id = 'gyLink'; const sh = el('div', 'sh');
+    sh.append(el('b', '', '🍽️ ארוחה ששותפה איתך'), window.gyMealOffer(got.meal, got.id), btn('סגור', () => box.remove(), 'wide'));
+    box.appendChild(sh); document.body.appendChild(box);
+  };
+  window.gyCheckLink = link;
+  setTimeout(link, 2000); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && setTimeout(link, 600));
+})();
+</script>
+<style>
+#gyShared{display:none;position:fixed;inset:0;z-index:100650;background:#0b1426;color:#f1f5f9;direction:rtl;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 34px) 12px 60px}
+#gyShared.open{display:block}
+#gyShared .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-direction:row}
+#gyShared .hd b{font-size:1.1rem;white-space:nowrap}
+#gyShared button,#gyLink button{font:inherit;color:inherit;background:transparent;border:1px solid rgba(148,185,255,.3);border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;white-space:nowrap}
+#gyShared button.go,#gyShared .gyMo .go,#gyLink .gyMo .go{background:#2dd4bf;border-color:#2dd4bf;color:#04141a}
+#gyShared .wide,#gyLink .wide{width:100%;margin-bottom:8px}
+#gyShared .add{display:flex;gap:6px;margin-bottom:8px}#gyShared .add[hidden]{display:none}
+#gyShared .add input{flex:1;min-width:0;margin:0;font:inherit;color:inherit;background:rgba(2,6,23,.35);border:1px solid rgba(148,185,255,.3);border-radius:10px;padding:8px}
+#gyShared .lb{font-size:.76rem;color:#94a3b8;font-weight:800;margin:10px 2px 6px}
+#gyShared .day{font-size:.76rem;color:#94a3b8;text-align:center;margin:8px 0 6px}
+#gyShared .it{background:#101b33;border:1px solid rgba(148,185,255,.2);border-radius:14px;padding:10px;margin-bottom:8px}
+#gyShared .it.r{display:flex;align-items:center;gap:9px}
+#gyShared .av{flex:none;width:36px;height:36px;border-radius:50%;background:#1d3557;display:grid;place-items:center;font-weight:900}
+#gyShared .g{flex:1;min-width:0}#gyShared .g b,#gyShared .g small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gyShared .g small{font-size:.74rem;color:#94a3b8}
+#gyShared .n{background:#2dd4bf;color:#04141a;border-radius:999px;padding:1px 9px;font-weight:900}
+#gyShared .hdline{font-size:.76rem;color:#94a3b8;white-space:nowrap}
+#gyShared .ds{font-weight:800;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+#gyShared .ds.k{color:#fb923c}
+#gyShared .gyMo button,#gyLink .gyMo button{padding:6px 2px}
+#gyShared .gyMo .ch button.on,#gyLink .gyMo .ch button.on{background:#2dd4bf;border-color:#2dd4bf;color:#04141a}
+#gyShared .re{display:flex;gap:6px}
+#gyShared .re button{flex:1;font-size:1.1rem}
+#gyShared .re button.on{background:rgba(45,212,191,.28);border-color:#2dd4bf}
+#gyShared .empty{opacity:.7;text-align:center;padding:24px 0}
+#gyLink{position:fixed;inset:0;z-index:100700;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;color:#f1f5f9}
+#gyLink .sh{width:100%;max-width:380px;max-height:90vh;overflow-y:auto;background:#0b1426;border:1px solid rgba(45,212,191,.45);border-radius:16px;padding:12px}
+</style>
+
+<style>
+.gyp-wh{margin:12px 0 4px}
+.gyp-wr{display:grid;grid-template-columns:46px minmax(0,1fr);gap:6px;padding:6px 0;border-bottom:1px solid rgba(148,163,184,.16);font-size:.8rem;white-space:nowrap}
+.gyp-wr b{overflow:hidden;text-overflow:ellipsis;font-size:.76rem}
+</style>
+<script>
+/* an approved training plan goes into the weekly schedule, from today on; past days stay as they were */
+window.gyApplyWorkouts = (p) => {
+  if (!p?.workouts || !window._v84GetPlanForSunIso || !window._gySavePlanForSun) return;
+  const now = new Date(), sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay(), 12);
+  [0, 1, 2].forEach((k) => {
+    const d = new Date(sun); d.setDate(d.getDate() + 7 * k);
+    const iso = d.toLocaleDateString('en-CA'), plan = JSON.parse(JSON.stringify(window._v84GetPlanForSunIso(iso)));
+    p.workouts.forEach((w, i) => {
+      if (k === 0 && i < now.getDay()) return;
+      const list = [];
+      if (w.s.length) list.push({ id: `pai${Date.now()}${k}${i}s`, kind: 'strength', title: `אימון כוח — ${w.s.join(' + ')}`, icon: '💪', timeSlot: '' });
+      if (w.c) list.push({ id: `pai${Date.now()}${k}${i}c`, kind: 'cardio', title: `${w.c.type} ${w.c.mins} דק׳`, icon: w.c.type === 'הליכה' ? '🚶' : w.c.type === 'אופניים' ? '🚴' : '🏃', timeSlot: '', mins: w.c.mins, cardioType: w.c.type });
+      plan[i] = list;
+    });
+    window._gySavePlanForSun(iso, plan);
+  });
+  window._renderV82WeeklySchedule?.();
+};
+</script>
+<style>
+/* rings fill up and graphs draw themselves every time they come on screen */
+.gyco-arc{animation:gyRingIn 1.5s cubic-bezier(.16,1,.3,1)}
+@keyframes gyRingIn{from{stroke-dasharray:0 200}}
+svg polyline:not(.chart-anim-line),svg polygon:not(.chart-anim-area){animation:gyWipeIn 1.4s cubic-bezier(.3,.7,.3,1)}
+@keyframes gyWipeIn{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% 0 -10% 0)}}
+</style>
+<style>
+html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
+</style>
+<script>
+/* day view: whatever was drawn only for night (dark surfaces, pale text) gets its day colors, on every screen */
+(() => {
+  const root = document.documentElement, done = new Map();
+  const day = () => root.getAttribute('data-gymy-theme') === 'light';
+  const cols = (s) => (String(s).match(/rgba?\([^)]*\)/g) || []).map((x) => { const n = x.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; });
+  const night = (c) => Math.max(c[0], c[1], c[2]) <= 92;
+  const lum = (c) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  const set = (el, prop, val) => {
+    let m = done.get(el); if (!m) done.set(el, m = {});
+    if (!(prop in m)) m[prop] = [el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)];
+    el.style.setProperty(prop, val, 'important');
+  };
+  const onLight = (el) => {
+    for (let n = el; n && n !== root; n = n.parentElement) {
+      if (n.dataset?.gylBg) return true;
+      const s = getComputedStyle(n), c = cols(s.backgroundColor)[0], g = cols(s.backgroundImage).filter((x) => x[3] > 0.5);
+      if (g.length) return g.reduce((a, x) => a + lum(x), 0) / g.length > 0.66;
+      if (c && c[3] > 0.6) return lum(c) > 0.66;
+    }
+    return true;
+  };
+  const ink = (c) => {
+    const hi = Math.max(c[0], c[1], c[2]), lo = Math.min(c[0], c[1], c[2]);
+    if (hi - lo < 70) return lum(c) > 0.78 ? '#0f172a' : '#475569';
+    return `rgb(${c.slice(0, 3).map((v) => Math.round(v * 0.52)).join(',')})`;
+  };
+  const one = (el) => {
+    const tag = el.tagName.toLowerCase();
+    if (/^(script|style|img|video|canvas|br|option)$/.test(tag)) return;
+    if (el instanceof SVGElement) {
+      if (tag === 'svg') return;
+        // the pictures inside the home rings keep their own colors
+        if (el.closest('#gycoGrid') && !(tag === 'circle' && el.getAttribute('r') === '19')) return;
+      ['stroke', 'fill'].forEach((p) => {
+        const c = cols(getComputedStyle(el)[p])[0]; if (!c || !c[3]) return;
+        const track = tag === 'circle' && el.getAttribute('r') === '19', box = tag === 'rect';
+        if (night(c)) { if (p === 'stroke' && track) set(el, p, '#dbe4f0'); else if (p === 'fill' && box) set(el, p, '#eef3fa'); }
+        else if (lum(c) > 0.82 && onLight(el.ownerSVGElement?.parentElement || el) && (tag === 'text' || p === 'stroke') && !el.closest('button[style*="background"]')) set(el, p, '#334155');
+        else if (lum(c) > 0.55 && tag !== 'text' && Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 70 && !el.closest('#gycoGrid') && onLight(el.ownerSVGElement?.parentElement || el)) set(el, p, ink(c));
+      });
+      return;
+    }
+    const s = getComputedStyle(el), bg = cols(s.backgroundColor)[0], grad = s.backgroundImage.includes('url(') ? [] : cols(s.backgroundImage).filter((x) => x[3] > 0.25);
+    const darkGrad = grad.length && (grad.every(night) || grad.reduce((a, c) => a + lum(c), 0) / grad.length < 0.24), darkBg = bg && bg[3] >= 0.35 && night(bg) && !grad.length;
+    if (darkGrad || darkBg) {
+      const nested = !!el.parentElement?.closest('[data-gyl-bg]'), a = Math.max(...(darkGrad ? grad : [bg]).map((x) => x[3]));
+      el.dataset.gylBg = '1';
+      set(el, 'background-image', 'none');
+      set(el, 'background-color', nested ? '#f1f5f9' : `rgba(255,255,255,${Math.max(0.93, a).toFixed(2)})`);
+    }
+    else if (bg && bg[3] >= 0.08 && bg[3] < 0.35 && night(bg) && !grad.length) set(el, 'background-color', 'rgba(15,23,42,0.05)');
+    const bc = cols(s.borderTopColor)[0];
+    if (bc && bc[3] > 0.3 && night(bc) && parseFloat(s.borderTopWidth) > 0) set(el, 'border-color', '#d8e2ef');
+    const hasText = /^(input|textarea|select)$/.test(tag) || [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (hasText) { const c = cols(getComputedStyle(el).color)[0]; if (c && lum(c) > 0.5 && onLight(el)) set(el, 'color', ink(c)); }
+    if (hasText && s.textShadow !== 'none' && onLight(el)) set(el, 'text-shadow', 'none');
+  };
+  const sweep = (node) => { if (!node.isConnected || node.nodeType !== 1) return; one(node); node.querySelectorAll('*').forEach(one); };
+  const restore = () => {
+    done.forEach((m, el) => { Object.entries(m).forEach(([p, [v, pr]]) => (v ? el.style.setProperty(p, v, pr) : el.style.removeProperty(p))); delete el.dataset?.gylBg; });
+    done.clear();
+  };
+  const queue = new Set(); let t = 0;
+  const run = () => { t = 0; const q = [...queue]; queue.clear(); if (day()) q.forEach(sweep); };
+  const later = (n) => { queue.add(n); if (!t) t = requestAnimationFrame(run); };
+  new MutationObserver((ms) => {
+    if (!day()) return;
+    ms.forEach((m) => {
+      if (m.type === 'childList') m.addedNodes.forEach((n) => n.nodeType === 1 ? later(n) : later(m.target));
+      else if (m.target !== root && m.target !== document.body) later(m.target);
+    });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  let was = null;
+  const flip = () => { const d = day(); if (d === was) return; was = d; restore(); if (d) later(document.body); };
+  new MutationObserver(flip).observe(root, { attributes: true, attributeFilter: ['data-gymy-theme'] });
+  flip();
+})();
+</script>
+<style>#gyDust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483600}</style>
+<script>
+/* a few faint stars that also drift over the cards and windows; never catch a touch, never hide text */
+(() => {
+  const cv = document.createElement('canvas'); cv.id = 'gyDust'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const ctx = cv.getContext('2d'); if (!ctx) return;
+  let w = 0, h = 0;
+  const size = () => { const d = Math.min(window.devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  const pts = Array.from({ length: 42 }, (_, i) => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: i < 5 ? 1.9 : 0.6 + Math.random() * 0.9, vx: (Math.random() - 0.5) * 0.3, vy: -0.1 - Math.random() * 0.3, ph: Math.random() * 6.28, c: i % 3 }));
+  const NIGHT = ['251,191,36', '45,212,191', '186,214,254'], DAY = ['217,119,6', '13,148,136', '37,99,235'];
+  const frame = () => {
+    if (!document.hidden) {
+      const t = performance.now(), dark = document.documentElement.getAttribute('data-gymy-theme') !== 'light';
+      ctx.clearRect(0, 0, w, h);
+      pts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < -6) { p.y = h + 6; p.x = Math.random() * w; }
+        if (p.x < -6) p.x = w + 6; if (p.x > w + 6) p.x = -6;
+        const a = (dark ? 0.34 : 0.26) * (0.55 + 0.45 * Math.sin(t * 0.0012 + p.ph));
+        ctx.fillStyle = `rgba(${(dark ? NIGHT : DAY)[p.c]},${a.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      });
+    }
+    setTimeout(() => requestAnimationFrame(frame), document.hidden ? 1500 : 50);
+  };
+  addEventListener('resize', size); size(); frame();
+})();
+</script>
+<script>
+/* the weekly scheduler: a fixed rule, not AI. Important muscles first, then whoever waited longest; 48 hours between the same muscle */
+(() => {
+  const KEY = 'gymy_week_prefs';
+  const MUS = ['חזה', 'גב', 'רגליים', 'כתפיים', 'ידיים', 'יד קדמית', 'יד אחורית', 'בטן / ליבה', 'גוף מלא'];
+  const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], SLOTS = ['בוקר', 'צהריים', 'אחה״צ', 'ערב'], MINS = [30, 45, 60, 90];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const btn = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', (ev) => { ev.stopPropagation(); fn(b); }); return b; };
+  const iso = (d) => d.toLocaleDateString('en-CA'), at = (s) => new Date(s + 'T12:00:00'), add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+  const num = (d) => Math.round(d.getTime() / 86400000), today = () => add(new Date(), 0), sunday = (d) => add(d, -d.getDay());
+  const prefs = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const keep = (p) => localStorage.setItem(KEY, JSON.stringify(p));
+  /* which muscles a line of text names */
+  const names = (t) => { const s = ` ${String(t || '')} `; return MUS.filter((m) => (m === 'בטן / ליבה' ? s.includes('בטן') : new RegExp(`(^|[\\s+,–—(·])${m}($|[\\s+,)·])`).test(s))); };
+  const done = (d) => {
+    const w = d?.workouts || {}, out = new Set();
+    if (Number(w.strength?.calories) > 0) { names(String(w.strength.desc || '').split('(')[0]).forEach((m) => out.add(m)); (w.strength.sessions || []).forEach((s) => names((s.muscles || []).join(' + ')).forEach((m) => out.add(m))); }
+    if (Number(w.abs?.calories) > 0) out.add('בטן / ליבה');
+    return [...out];
+  };
+  const plan = (sun) => window._v84GetPlanForSunIso?.(iso(sun)) || {};
+  const planned = (d) => (plan(sunday(d))[d.getDay()] || []).filter((x) => x.kind === 'strength');
+  const allDays = () => (typeof days !== 'undefined' ? days : []);
+  /* muscles that overlap for recovery */
+  const same = (a, b) => a === b || a === 'גוף מלא' || b === 'גוף מלא' || (a === 'ידיים' && b.startsWith('יד ')) || (b === 'ידיים' && a.startsWith('יד '));
+  /* the trainee's own split: the sets of muscles that really repeat */
+  const units = (count) => {
+    const p = prefs(); if (p.units?.length) return p.units;
+    const seen = new Map(), note = (m) => { if (!m.length) return; const k = [...m].sort().join('|'); seen.set(k, { m, n: (seen.get(k)?.n || 0) + 1 }); };
+    const from = num(today()) - 42;
+    allDays().forEach((d) => { if (d.date && num(at(d.date)) >= from) note(done(d)); });
+    for (let i = -28; i < 7; i++) planned(add(today(), i)).forEach((x) => note(names(x.title)));
+    const all = [...seen.values()].sort((a, b) => b.n - a.n); let list = all.filter((x) => x.n > 1); if (list.length < 2) list = all;
+    /* a muscle that was trained only once still belongs to the week */
+    all.forEach((x) => { if (x.m.some((m) => !list.some((u) => u.m.includes(m)))) list.push(x); });
+    if (list.length >= 2) return list.slice(0, 6).map((x) => x.m);
+    return count <= 2 ? [['חזה', 'גב', 'רגליים'], ['כתפיים', 'רגליים', 'בטן / ליבה']]
+      : [['חזה', 'יד אחורית'], ['גב', 'יד קדמית'], ['רגליים', 'בטן / ליבה'], ['כתפיים']];
+  };
+  const defaults = () => {
+    const p = prefs(), count = Array(7).fill(0), slot = {};
+    allDays().forEach((d) => { if (d.date && num(at(d.date)) >= num(today()) - 28 && done(d).length) count[at(d.date).getDay()]++; });
+    for (let i = -28; i < 7; i++) planned(add(today(), i)).forEach((x) => { const wd = add(today(), i).getDay(); if (x.timeSlot) slot[wd] = x.timeSlot; });
+    const when = {}; count.forEach((n, i) => { if (n >= 2 || (n && count.every((c) => c < 2))) when[i] = slot[i] || 'ערב'; });
+    const female = window.getUserProfile?.()?.gender === 'female';
+    return { when: p.when || when, mins: p.mins || 60, prio: p.prio || (female ? ['רגליים'] : ['חזה', 'גב', 'רגליים']) };
+  };
+  /* last day each muscle was worked, up to the first day we schedule */
+  const history = (start) => {
+    const last = {}, mark = (m, n) => { MUS.forEach((o) => { if (same(m, o) && !(last[o] >= n)) last[o] = n; }); };
+    allDays().forEach((d) => { if (d.date && num(at(d.date)) < num(start)) done(d).forEach((m) => mark(m, num(at(d.date)))); });
+    for (let d = today(); num(d) < num(start); d = add(d, 1)) if (!done(allDays().find((x) => x.date === iso(d))).length) planned(d).forEach((x) => names(x.title).forEach((m) => mark(m, num(d))));
+    return last;
+  };
+  const build = (sun, o) => {
+    const t = today(), first = num(sun) <= num(t) ? t : sun, chosen = [];
+    for (let d = first; num(d) <= num(sun) + 6; d = add(d, 1)) if (o.when[d.getDay()] !== undefined && !done(allDays().find((x) => x.date === iso(d))).length) chosen.push(d);
+    const list = units(Object.keys(o.when).length), last = history(first), times = {}, used = new Map(), out = {};
+    const gap = (m, n) => (last[m] === undefined ? 14 : Math.min(14, n - last[m]));
+    chosen.forEach((d) => {
+      const n = num(d);
+      const rested = list.map((u, i) => ({ u, i })).filter(({ u }) => u.every((m) => gap(m, n) >= 2));
+      let pool = rested.filter(({ u }) => u.every((m) => (times[m] || 0) < 2)); if (!pool.length) pool = rested;
+      const score = ({ u, i }) => { const s = u.map((m) => gap(m, n) * (o.prio.includes(m) ? 2 : 1) + (gap(m, n) > 9 ? 8 : 0)); return Math.max(...s) + 0.2 * (s.reduce((a, b) => a + b, 0) / s.length) - 6 * (used.get(i) || 0); };
+      const best = pool.sort((a, b) => score(b) - score(a))[0];
+      if (!best) return;
+      used.set(best.i, (used.get(best.i) || 0) + 1);
+      const m = [...best.u].sort((a, b) => o.prio.includes(b) - o.prio.includes(a)).slice(0, o.mins <= 45 ? 2 : 4);
+      out[d.getDay()] = m;
+      m.forEach((x) => { times[x] = (times[x] || 0) + 1; MUS.forEach((y) => { if (same(x, y)) last[y] = n; }); });
+    });
+    /* something left out for more than a week joins another session, when there is time for it */
+    if (o.mins >= 60) [...new Set(list.flat())].filter((m) => !times[m]).forEach((m) => {
+      const h = history(first); if (h[m] !== undefined && num(first) - h[m] <= 7) return;
+      const free = chosen.find((d) => out[d.getDay()]?.length < 3 && [-1, 1].every((s) => !(out[add(d, s).getDay()] || []).some((x) => same(x, m))));
+      if (free) { out[free.getDay()].push(m); times[m] = 1; }
+    });
+    return { out, chosen, list };
+  };
+  const apply = (sun, o, res) => {
+    const p = JSON.parse(JSON.stringify(plan(sun))), t = today();
+    for (let i = 0; i < 7; i++) {
+      const d = add(sun, i); if (num(d) < num(t) || done(allDays().find((x) => x.date === iso(d))).length) continue;
+      p[i] = (p[i] || []).filter((x) => x.kind !== 'strength');
+      if (res[i]?.length) p[i].unshift({ id: `pws${Date.now()}${i}`, kind: 'strength', title: `אימון כוח — ${res[i].join(' + ')}`, icon: '💪', timeSlot: o.when[i] || '' });
+    }
+    window._gySavePlanForSun?.(iso(sun), p); window._renderV82WeeklySchedule?.();
+  };
+  /* ---- screens ---- */
+  let ov, st;
+  const shut = () => ov.classList.remove('open');
+  const head = (title) => { const h = el('div', 'hd'); h.append(el('b', '', title), btn('✕', shut)); return h; };
+  const chips = (list, on, tap, cls) => { const r = el('div', cls || 'chips'); list.forEach((x) => r.appendChild(btn(String(x), () => tap(x), on(x) ? 'on' : ''))); return r; };
+  const ask = () => {
+    const sh = ov.firstChild, o = st.o; sh.innerHTML = '';
+    sh.append(head('🗓️ מתי נוח לך?'), chips(['השבוע', 'שבוע הבא'], (x) => (x === 'שבוע הבא') === st.next, (x) => { st.next = x === 'שבוע הבא'; ask(); }, 'chips big'), el('small', '', 'מסומן לפי מה שעשית לאחרונה. שינוי? לחץ.'));
+    DAYS.forEach((n, i) => {
+      const r = el('div', 'row'); r.appendChild(el('b', '', n));
+      SLOTS.forEach((s) => r.appendChild(btn(s, () => { if (o.when[i] === s) delete o.when[i]; else o.when[i] = s; ask(); }, o.when[i] === s ? 'on' : '')));
+      if (st.next || i >= today().getDay()) sh.appendChild(r);
+    });
+    sh.append(el('small', '', 'דקות לאימון'), chips(MINS, (m) => o.mins === m, (m) => { o.mins = m; ask(); }));
+    sh.append(el('small', '', 'שרירים חשובים לי (קודמים לאחרים)'), chips(MUS.filter((m) => m !== 'גוף מלא'), (m) => o.prio.includes(m), (m) => { o.prio = o.prio.includes(m) ? o.prio.filter((x) => x !== m) : [...o.prio, m]; ask(); }, 'chips wrap'));
+    sh.appendChild(btn('⚡ שבץ לי את השבוע', () => {
+      if (!Object.keys(o.when).length) return window.showToast?.('סמנו לפחות יום אחד');
+      keep({ ...prefs(), when: o.when, mins: o.mins, prio: o.prio });
+      st.sun = add(sunday(today()), st.next ? 7 : 0); st.res = build(st.sun, o); preview();
+    }, 'go'));
+  };
+  const preview = () => {
+    const sh = ov.firstChild, o = st.o, { out, list } = st.res; sh.innerHTML = '';
+    sh.appendChild(head(st.next ? 'ההצעה לשבוע הבא' : 'ההצעה לשבוע הזה'));
+    DAYS.forEach((n, i) => {
+      const d = add(st.sun, i); if (num(d) < num(today())) return;
+      const r = el('div', 'w'), sel = el('select'), did = done(allDays().find((x) => x.date === iso(d)));
+      const options = [[], ...list]; if (out[i] && !list.some((u) => u.join() === out[i].join())) options.push(out[i]);
+      options.forEach((u) => { const op = el('option', '', u.length ? '💪 ' + u.join(' + ') : 'מנוחה'); op.value = u.join('|'); sel.appendChild(op); });
+      sel.value = (out[i] || []).join('|'); sel.setAttribute('aria-label', n);
+      sel.addEventListener('change', () => { out[i] = sel.value ? sel.value.split('|') : []; if (out[i].length && !o.when[i]) o.when[i] = 'ערב'; preview(); });
+      const close = (out[i] || []).some((m) => [-1, 1].some((s) => i + s >= 0 && i + s < 7 && (out[i + s] || []).some((x) => same(x, m))));
+      r.append(el('b', '', n), el('span', '', did.length ? '✓' : out[i]?.length ? o.when[i] || '' : '—'));
+      if (did.length) r.appendChild(el('em', '', 'בוצע: ' + did.join(' + '))); else r.appendChild(sel);
+      if (close) r.appendChild(el('i', '', '⚠️'));
+      sh.appendChild(r);
+    });
+    if (Object.values(out).some((u, i) => u.length) === false) sh.appendChild(el('small', '', 'אין יום שבו השרירים כבר נחו. נסו ימים אחרים.'));
+    sh.appendChild(el('small', '', 'לחיצה על אימון משנה אותו · ⚠️ פחות מ-48 שעות'));
+    sh.append(btn('✅ להכניס ללוז', () => { apply(st.sun, o, out); shut(); window.showToast?.('השבוע נכנס ללוז'); document.getElementById('gyWeekCard')?.remove(); }, 'go'), btn('שינוי ימים ושעות', ask, 'o'));
+  };
+  window.gyWeekOpen = (next, preset) => {
+    if (!ov) { ov = el('div'); ov.id = 'gyWeek'; ov.appendChild(el('div', 'sh')); ov.addEventListener('click', (e) => { if (e.target === ov) shut(); }); document.body.appendChild(ov); }
+    st = { next: next !== false, o: defaults() };
+    if (preset) preset.forEach((i) => { if (st.o.when[i] === undefined) st.o.when[i] = 'ערב'; });
+    ov.classList.add('open'); ask();
+  };
+  /* an approved AI plan: its split becomes the split, and then we ask for days and hours */
+  const applyAi = window.gyApplyWorkouts;
+  window.gyApplyWorkouts = (p) => {
+    applyAi?.(p); if (!p?.workouts) return;
+    const list = []; p.workouts.forEach((w) => { if (w.s.length && !list.some((u) => u.join() === w.s.join())) list.push(w.s); });
+    if (!list.length) return;
+    const when = {}; p.workouts.forEach((w, i) => { if (w.s.length) when[i] = prefs().when?.[i] || 'ערב'; });
+    keep({ ...prefs(), units: list, when }); setTimeout(() => window.gyWeekOpen(false), 400);
+  };
+  const nextEmpty = () => !Object.values(plan(add(sunday(today()), 7))).some((l) => (l || []).some((x) => x.kind === 'strength'));
+  const button = (id, cls) => { const b = btn('⚡ שבץ לי את השבוע הבא', () => window.gyWeekOpen(true), cls); b.id = id; return b; };
+  setInterval(() => {
+    const train = document.getElementById('gy5-train');
+    if (train && !document.getElementById('gyWeekTrain')) train.prepend(button('gyWeekTrain', 'gyw-btn'));
+    const plannerBtn = document.getElementById('v73OpenPlannerBtn');
+    if (plannerBtn && !document.getElementById('gyWeekPlan')) plannerBtn.after(button('gyWeekPlan', 'gyw-btn'));
+    /* from Thursday evening, while next week is still empty */
+    const home = document.getElementById('gy5-today'), now = new Date(), due = (now.getDay() === 4 && now.getHours() >= 18) || now.getDay() >= 5;
+    const card = document.getElementById('gyWeekCard');
+    if (home && due && nextEmpty() && allDays().some((d) => done(d).length)) { if (!card) home.prepend(button('gyWeekCard', 'gyw-btn')); } else card?.remove();
+  }, 1500);
+  setTimeout(() => window.Capacitor?.Plugins?.GymyHealth?.scheduleWeekReminder?.().catch(() => {}), 6000);
+})();
+</script>
+<style>
+.gyw-btn{display:block;width:100%;font:inherit;font-weight:900;border:0;border-radius:12px;padding:11px;margin:6px 0;background:#2dd4bf;color:#04141a;white-space:nowrap;cursor:pointer}
+#gyWeek{display:none;position:fixed;inset:0;z-index:100660;background:rgba(2,6,23,.75);direction:rtl;color:#f1f5f9;align-items:flex-end;justify-content:center}
+#gyWeek.open{display:flex}
+#gyWeek .sh{width:100%;max-width:440px;max-height:92vh;overflow-y:auto;background:#0b1426;border:1px solid rgba(45,212,191,.45);border-radius:18px 18px 0 0;padding:12px 12px 40px}
+#gyWeek .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#gyWeek .hd b{font-size:1.05rem;white-space:nowrap}
+#gyWeek button{font:inherit;color:inherit;background:transparent;border:1px solid rgba(148,185,255,.3);border-radius:9px;padding:6px 9px;font-weight:800;font-size:.78rem;white-space:nowrap;cursor:pointer}
+#gyWeek button.on,#gyWeek button.go{background:#2dd4bf;border-color:#2dd4bf;color:#04141a}
+#gyWeek button.go,#gyWeek button.o{display:block;width:100%;margin-top:9px;padding:10px;font-size:.9rem}
+#gyWeek small{display:block;opacity:.75;margin:7px 0 4px;font-size:.74rem}
+#gyWeek .row{display:flex;align-items:center;gap:4px;margin-bottom:5px}
+#gyWeek .row b{width:46px;font-size:.8rem}#gyWeek .row button{flex:1;padding:5px 0}
+#gyWeek .chips{display:flex;gap:4px}#gyWeek .chips.big button{flex:1;padding:8px}#gyWeek .chips:not(.wrap) button{flex:1}
+#gyWeek .chips.wrap{flex-wrap:wrap}
+#gyWeek .w{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid rgba(148,163,184,.18);font-size:.8rem;white-space:nowrap}
+#gyWeek .w b{width:46px;flex:none}#gyWeek .w span{width:44px;flex:none;opacity:.7}
+#gyWeek .w select{flex:1;min-width:0;margin:0;font:inherit;font-weight:800;font-size:.78rem;color:inherit;background:#101b33;border:1px solid rgba(148,185,255,.25);border-radius:9px;padding:5px}
+#gyWeek .w em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-weight:800;opacity:.8}#gyWeek .w i{font-style:normal}
+</style>
 </body>
 </html>

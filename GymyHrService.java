@@ -652,6 +652,10 @@ public class GymyHrService extends Service {
             publishLiveState();
             return START_STICKY;
         }
+        if (ACTION_WEEK_REMINDER.equals(action)) {
+            handleWeekReminder();
+            return shouldStayConnected ? START_STICKY : START_NOT_STICKY;
+        }
         if (ACTION_SUPP_REMINDER.equals(action)) {
             handleSuppReminderIntent(intent);
             return shouldStayConnected ? START_STICKY : START_NOT_STICKY;
@@ -852,6 +856,74 @@ public class GymyHrService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    public static final String ACTION_WEEK_REMINDER = "com.gymy.app.WEEK_REMINDER";
+
+    // every Thursday at 18:00: time to schedule next week
+    public static void scheduleWeekReminder(Context ctx) {
+        try {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 18);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            while (cal.get(Calendar.DAY_OF_WEEK) != Calendar.THURSDAY || cal.getTimeInMillis() <= System.currentTimeMillis() + 60000L) {
+                cal.add(Calendar.DAY_OF_YEAR, 1);
+            }
+            Intent it = new Intent(ctx, GymyHrService.class);
+            it.setAction(ACTION_WEEK_REMINDER);
+            int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                ? PendingIntent.getForegroundService(ctx, 8900, it, pFlags)
+                : PendingIntent.getService(ctx, 8900, it, pFlags);
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+            } else {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void handleWeekReminder() {
+        try {
+            ensureSuppChannel();
+            String body = "רוצה לשבץ את האימונים לשבוע הבא?";
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (launch != null) launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int pFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            NotificationCompat.Builder b = new NotificationCompat.Builder(this, SUPP_CHANNEL_ID)
+                .setContentTitle("🗓️ ג׳ימי — השבוע הבא")
+                .setContentText(body)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setAutoCancel(true);
+            if (launch != null) b.setContentIntent(PendingIntent.getActivity(this, 9100, launch, pFlags));
+            if (cachedPenguinIcon != null) b.setSmallIcon(cachedPenguinIcon);
+            else b.setSmallIcon(getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.ic_popup_reminder);
+            Notification notif = b.build();
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (!shouldStayConnected) {
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        try { startForeground(52900, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE); }
+                        catch (Exception e34) { startForeground(52900, notif); }
+                    } else {
+                        startForeground(52900, notif);
+                    }
+                } catch (Exception ignored) {}
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_DETACH);
+                } catch (Exception ignored) {}
+                if (nm != null) nm.notify(52900, notif);
+                stopSelf();
+            } else if (nm != null) {
+                nm.notify(52900, notif);
+            }
+            scheduleWeekReminder(this);
+        } catch (Exception ignored) {}
     }
 
     private void ensureSuppChannel() {
