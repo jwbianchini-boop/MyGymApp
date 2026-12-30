@@ -35636,6 +35636,8 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   if (list) new MutationObserver((m) => { if (!painting && m.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && !n.matches?.('.gy1,.gy-cmp,.gy1-pencil,.gy-uni')))) queueMicrotask(paintAll); }).observe(list, { childList: true });
   setTimeout(paintAll, 1500);
 
+  window._gySet = { current: () => current(), defaults: (c) => defaults(c.ex, c.n.i, c.n.side, history()), finish: finishSet, ready: () => startNext(), slot, repaint: () => paintAll() };
+
   /* ---------- buttons on the notification (also on the lock screen) ---------- */
   const current = () => { const s = ls(); if (!s?.started) return null; const open = s.exercises.filter((e) => nextSet(e)); const ex = open.find((e) => e.sets.some((t) => num(t.reps) > 0)) || open[0]; if (!ex) return null; return nextIn(group(ex)); };
   (async () => {
@@ -35649,7 +35651,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     } catch (e) {}
   })();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return unnote(88450);
+    if (!document.hidden || window._gyPlayerOn) return unnote(88450);
     const c = !ls()?.wait && current();
     if (c && ls().exercises.some((e) => e.sets.some((t) => num(t.reps) > 0))) note(88450, Date.now() + 1500, `סט ${c.n.i + 1}: ${c.ex.name}`, 'סיימת? לחץ על הכפתור', 'GY_SET');
   });
@@ -38204,5 +38206,100 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
 #gyWeek .w select{flex:1;min-width:0;margin:0;font:inherit;font-weight:800;font-size:.78rem;color:inherit;background:#101b33;border:1px solid rgba(148,185,255,.25);border-radius:9px;padding:5px}
 #gyWeek .w em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-weight:800;opacity:.8}#gyWeek .w i{font-style:normal}
 </style>
+<script>
+/* body measurements: no typing. The last value shows, − and + change it. An untouched field is not recorded */
+(() => {
+  const FIX = { qmWeight: ['weight', 0.1], qmWaistRel: ['waistRelaxed', 0.5], qmWaistFlex: ['waistFlexed', 0.5], qmArm: ['arm', 0.5] };
+  const info = (inp) => FIX[inp.id] ? { key: FIX[inp.id][0], step: FIX[inp.id][1] } : { custom: inp.dataset.cmId, step: 0.5 };
+  const last = (i) => {
+    const date = document.getElementById('qmDate')?.value || new Date().toLocaleDateString('en-CA');
+    const list = (typeof days !== 'undefined' ? days : []).filter((d) => d.date && d.date <= date).sort((a, b) => (a.date < b.date ? 1 : -1));
+    for (const d of list) { const v = i.custom ? d.measurements?.custom?.[i.custom] : d.measurements?.[i.key]; if (Number(v) > 0) return Number(v); }
+    return null;
+  };
+  const move = (inp, dir) => {
+    const i = info(inp), base = Number(inp.value || inp.dataset.last);
+    if (!(base > 0)) { inp.focus(); return; }
+    inp.value = String(Math.max(0, Math.round((base + dir * i.step) * 10) / 10));
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const hold = (b, inp, dir) => {
+    let t, n = 0;
+    const stop = () => { clearTimeout(t); n = 0; };
+    const run = () => { move(inp, dir); n++; t = setTimeout(run, n > 12 ? 40 : 110); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); move(inp, dir); t = setTimeout(run, 450); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((x) => b.addEventListener(x, stop));
+    b.addEventListener('click', (e) => { if (e.detail === 0) move(inp, dir); });
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+  const dress = () => {
+    document.querySelectorAll('#qmWeight, #qmWaistRel, #qmWaistFlex, #qmArm, #customMeasInputs input[data-cm-id]').forEach((inp) => {
+      if (!inp.parentElement.classList.contains('gy-step')) {
+        const row = document.createElement('div'); row.className = 'gy-step';
+        inp.before(row);
+        const mk = (text, dir) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-label', dir < 0 ? 'פחות' : 'יותר'); hold(b, inp, dir); return b; };
+        row.append(mk('−', -1), inp, mk('+', 1));
+      }
+      const v = last(info(inp));
+      inp.dataset.last = v === null ? '' : String(v);
+      if (v !== null && inp.placeholder !== String(v)) inp.placeholder = String(v);
+      /* typing stays possible only for a measure that was never recorded */
+      inp.readOnly = v !== null;
+    });
+    const bmi = document.getElementById('qmBmi');
+    if (bmi) {
+      bmi.readOnly = true;
+      const w = Number(document.getElementById('qmWeight')?.value || document.getElementById('qmWeight')?.dataset.last), h = Number((typeof getUserProfile === 'function' ? getUserProfile()?.height : 0)) / 100;
+      if (w > 0 && h > 0) bmi.placeholder = (w / (h * h)).toFixed(1);
+    }
+  };
+  setInterval(dress, 300);
+})();
+</script>
+<style>
+.gy-step{display:flex;align-items:center;gap:5px;direction:rtl}
+.gy-step input{flex:1;min-width:0;width:100%;text-align:center!important;margin:0!important;padding-left:2px!important;padding-right:2px!important}
+.gy-step input::placeholder{color:inherit;opacity:.55}
+.gy-step button{flex:none;width:36px;height:42px;border-radius:11px;border:1px solid rgba(45,212,191,.5);background:rgba(45,212,191,.16);color:inherit;font:inherit;font-size:1.3rem;font-weight:900;cursor:pointer;touch-action:manipulation;user-select:none}
+</style>
+<script>
+/* the live strength workout as a player in the notification shade */
+(() => {
+  const P = () => window.Capacitor?.Plugins?.GymyHealth, ls = () => window._gymyLs?.get();
+  const keyOf = (c) => `${c.ex.id}|${c.n.i}|${c.n.side}`;
+  const state = () => {
+    const s = ls(), S = window._gySet;
+    if (!S || !s?.started || !s.exercises?.length) return '';
+    const age = Math.max(15, Math.min(95, Number((typeof getUserProfile === 'function' ? getUserProfile() : null)?.age) || 35));
+    const maxHr = Math.max(150, 220 - age), c = S.current();
+    if (!c) return JSON.stringify({ mode: 'done', maxHr });
+    const d = S.defaults(c), v = s.wait, other = s.exercises.find((e) => e !== c.ex && e.sets.some((t) => !(Number(t.reps) > 0)));
+    return JSON.stringify({ key: keyOf(c), mode: v ? 'rest' : 'set', ex: c.ex.name + (c.n.side ? ' · שמאל' : ''), no: c.n.i + 1, of: c.ex.sets.length,
+      kg: d.w === '' ? '' : Number(d.w), reps: Number(d.r), restSec: v ? v.sec : 0, restEnd: v ? v.since + v.sec * 1000 : 0, next: other ? other.name + ((w) => (w ? ` · ${w} ק״ג` : ''))(S.defaults({ ex: other, n: { i: 0, side: '' } }).w) : '', maxHr });
+  };
+  let sent = '', busy = false;
+  const push = () => {
+    const p = P(); if (!p?.workoutPlayer || busy) return;
+    const now = state(); if (now === sent) return;
+    busy = true;
+    Promise.resolve(p.workoutPlayer({ state: now })).then(() => { sent = now; window._gyPlayerOn = true; }).catch(() => {}).finally(() => { busy = false; });
+  };
+  window.gyPlayerAction = (m) => {
+    const s = ls(), S = window._gySet; if (!S || !s?.started || !m) return;
+    if (m.a === 'more' || m.a === 'less') {
+      const d = m.a === 'more' ? 30 : -30;
+      if (s.wait) { s.wait.sec = Math.max(1, s.wait.sec + d); if (s.restTargetSec) s.restTargetSec = Math.max(1, s.restTargetSec + d); }
+    } else if (m.a === 'ready') { if (s.wait) S.ready(); }
+    else {
+      const c = S.current(); if (!c || keyOf(c) !== m.key) return;
+      if (m.a === 'done') S.finish(c.ex.id, c.n.i, c.n.side, m.kg, m.reps);
+      else { const t = S.slot(c.ex, c.n.i, c.n.side); if (m.kg !== '') t.dw = Number(m.kg); t.dr = Number(m.reps); S.repaint(); }
+    }
+    window._gymyLs.save(false);
+    sent = ''; push();
+  };
+  setInterval(push, 700);
+})();
+</script>
 </body>
 </html>

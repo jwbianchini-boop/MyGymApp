@@ -59,9 +59,26 @@ public class GymyHealthPlugin extends Plugin {
     private volatile long ipcTs = 0L;
     private BroadcastReceiver hrReceiver = null;
 
+    private static GymyHealthPlugin live;
+
+    static void sendPlayerAction(final String json) {
+        try {
+            if (live == null || live.getBridge() == null || live.getBridge().getWebView() == null) return;
+            live.getBridge().getWebView().post(() -> live.getBridge().getWebView().evaluateJavascript(
+                    "window.gyPlayerAction && window.gyPlayerAction(" + json + ")", null));
+        } catch (Exception ignored) {}
+    }
+
+    @PluginMethod
+    public void workoutPlayer(PluginCall call) {
+        GymyHrService.updatePlayer(getContext(), call.getString("state", ""));
+        call.resolve();
+    }
+
     @Override
     public void load() {
         super.load();
+        live = this;
         try {
             hrReceiver = new BroadcastReceiver() {
                 @Override

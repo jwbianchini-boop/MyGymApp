@@ -360,7 +360,197 @@ public class GymyHrService extends Service {
         }
     }
 
+    /* ---------- the workout as a media player in the notification shade ---------- */
+    public static final String ACTION_PLAYER_BTN = "com.gymy.app.PLAYER_BTN";
+    private static GymyHrService self;
+    private static android.media.session.MediaSession player;
+    private static org.json.JSONObject playerState;
+    private static int playerBpm = 0;
+    private static long playerDoneAt = 0L;
+    private static final Handler playerHandler = new Handler(Looper.getMainLooper());
+    private static Context playerCtx;
+    private static final Runnable restOver = new Runnable() { @Override public void run() { showPlayer(); } };
+
+    public static void updatePlayer(Context ctx, String json) {
+        try {
+            playerCtx = ctx.getApplicationContext();
+            if (json == null || json.length() == 0) { clearPlayer(); return; }
+            playerState = new org.json.JSONObject(json);
+            showPlayer();
+        } catch (Exception ignored) {}
+    }
+
+    private static void clearPlayer() {
+        playerHandler.removeCallbacks(restOver);
+        boolean was = playerState != null;
+        playerState = null;
+        if (player != null) { player.setActive(false); player.release(); player = null; }
+        if (!was || playerCtx == null) return;
+        NotificationManager nm = (NotificationManager) playerCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (self != null) nm.notify(NOTIF_ID, self.buildNotif(self.latestBpm, self.latestDeviceName, self.isConnected));
+        else nm.cancel(NOTIF_ID);
+    }
+
+    private static boolean resting() {
+        return playerState != null && "rest".equals(playerState.optString("mode")) && System.currentTimeMillis() < playerState.optLong("restEnd");
+    }
+
+    private static String num(double v) {
+        return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(Math.round(v * 10) / 10.0);
+    }
+
+    private static void showPlayer() {
+        try {
+            if (playerState == null || playerCtx == null) return;
+            NotificationManager nm = (NotificationManager) playerCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIF_ID, buildPlayer(playerCtx, self != null ? self.latestBpm : playerBpm));
+        } catch (Exception ignored) {}
+    }
+
+    private static int icon(Context ctx, String name, int other) {
+        int id = ctx.getResources().getIdentifier(name, "drawable", ctx.getPackageName());
+        return id != 0 ? id : other;
+    }
+
+    private static android.graphics.Bitmap zoneArt(int zone) {
+        int[][] c = { {0xFF0F292A, 0xFF0B1C20, 0xFF2DD4BF}, {0xFF064E3B, 0xFF042F2E, 0xFF34D399}, {0xFF0C4A6E, 0xFF082F49, 0xFF38BDF8}, {0xFF7C2D12, 0xFF431407, 0xFFFB923C}, {0xFF7F1D1D, 0xFF450A0A, 0xFFF87171} };
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(640, 320, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(bmp);
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new android.graphics.LinearGradient(0, 0, 640, 320, c[zone][0], c[zone][1], android.graphics.Shader.TileMode.CLAMP));
+        cv.drawRect(0, 0, 640, 320, paint);
+        paint.setShader(null);
+        paint.setStyle(android.graphics.Paint.Style.STROKE);
+        paint.setStrokeWidth(8);
+        paint.setColor(c[zone][2]);
+        cv.drawRoundRect(new android.graphics.RectF(6, 6, 634, 314), 40, 40, paint);
+        return bmp;
+    }
+
+    private static Notification.Action action(Context ctx, int code, String cmd, int ic, String label) {
+        Intent it = new Intent(ctx, GymyHrService.class).setAction(ACTION_PLAYER_BTN).putExtra("cmd", cmd);
+        PendingIntent pi = PendingIntent.getService(ctx, code, it, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        return new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(ctx, ic), label, pi).build();
+    }
+
+    private static Notification buildPlayer(Context ctx, int bpm) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID, "אימון פעיל", NotificationManager.IMPORTANCE_LOW));
+        }
+        if (player == null) {
+            player = new android.media.session.MediaSession(ctx, "GymyWorkoutPlayer");
+            player.setCallback(new android.media.session.MediaSession.Callback() {
+                @Override public void onPlay() { press("play"); }
+                @Override public void onPause() { press("pause"); }
+                @Override public void onCustomAction(String a, android.os.Bundle extras) { press(a); }
+            }, playerHandler);
+            player.setActive(true);
+        }
+        playerBpm = bpm;
+        boolean rest = resting();
+        int maxHr = Math.max(150, playerState.optInt("maxHr", 185));
+        double pct = bpm > 0 ? bpm * 100.0 / maxHr : 0;
+        int zone = bpm <= 0 ? 0 : pct < 70 ? 1 : pct < 80 ? 2 : pct < 90 ? 3 : 4;
+        String[] dot = {"", "🟢", "🔵", "🟠", "🔴"};
+        String hr = bpm > 0 ? " · " + dot[zone] + " " + bpm : "";
+        boolean all = "done".equals(playerState.optString("mode"));
+        String set = playerState.optString("ex") + " " + playerState.optInt("no") + "/" + playerState.optInt("of");
+        String next = playerState.optString("next");
+        String kg = playerState.optString("kg").length() == 0 ? "" : num(playerState.optDouble("kg", 0)) + " ק״ג × ";
+        String values = kg + playerState.optInt("reps");
+        boolean lastSet = playerState.optInt("no") >= playerState.optInt("of") && next.length() > 0;
+        String title = all ? "כל הסטים בוצעו 💪" + hr : rest ? "מנוחה" + hr : set.replace(playerState.optString("ex") + " ", playerState.optString("ex") + " · סט ");
+        String sub = all ? "פתחו את ג׳ימי לסיום" : rest ? "אחר כך: " + set.replace(playerState.optString("ex") + " ", playerState.optString("ex") + " · סט ") + " · " + values
+                : values + hr + (lastSet ? " · התרגיל הבא: " + next : "");
+        long duration = rest ? Math.max(1, playerState.optInt("restSec")) * 1000L : -1L;
+        long position = rest ? Math.max(0L, duration - (playerState.optLong("restEnd") - System.currentTimeMillis())) : 0L;
+        player.setMetadata(new android.media.MediaMetadata.Builder()
+                .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, sub)
+                .putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, zoneArt(zone))
+                .putLong(android.media.MediaMetadata.METADATA_KEY_DURATION, duration)
+                .build());
+
+        /* the middle button belongs to Android (play / pause): play = set done, pause = ready for the next set */
+        java.util.List<String[]> btns = new java.util.ArrayList<>();
+        if (rest) {
+            btns.add(new String[]{"less30", "gy_p_time_minus", "30 שניות פחות"});
+            btns.add(new String[]{"more30", "gy_p_time_plus", "30 שניות יותר"});
+        } else if (!all) {
+            btns.add(new String[]{"kgUp", "gy_p_kg_plus", "יותר משקל"});
+            btns.add(new String[]{"repDown", "gy_p_rep_minus", "פחות חזרות"});
+            btns.add(new String[]{"kgDown", "gy_p_kg_minus", "פחות משקל"});
+            btns.add(new String[]{"repUp", "gy_p_rep_plus", "יותר חזרות"});
+        }
+        long actions = all ? 0L : rest ? android.media.session.PlaybackState.ACTION_PAUSE : android.media.session.PlaybackState.ACTION_PLAY;
+        android.media.session.PlaybackState.Builder state = new android.media.session.PlaybackState.Builder()
+                .setActions(actions)
+                .setState(rest ? android.media.session.PlaybackState.STATE_PLAYING : android.media.session.PlaybackState.STATE_PAUSED, position, rest ? 1f : 0f);
+        for (String[] b : btns) state.addCustomAction(b[0], b[2], icon(ctx, b[1], android.R.drawable.ic_menu_edit));
+        player.setPlaybackState(state.build());
+
+        Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        if (launch != null) { launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP); launch.putExtra("openLiveWorkout", true); }
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL_ID) : new Notification.Builder(ctx);
+        nb.setContentTitle(title).setContentText(sub).setOngoing(true).setOnlyAlertOnce(true)
+                .setSmallIcon(ctx.getApplicationInfo().icon != 0 ? ctx.getApplicationInfo().icon : android.R.drawable.ic_media_play)
+                .setLargeIcon(zoneArt(zone)).setVisibility(Notification.VISIBILITY_PUBLIC);
+        if (launch != null) nb.setContentIntent(PendingIntent.getActivity(ctx, 9200, launch, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0)));
+        /* older Android shows these; from Android 13 the buttons come from the playback state above */
+        int code = 9300;
+        if (!all) nb.addAction(action(ctx, code++, rest ? "pause" : "play", rest ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, rest ? "אני מוכן" : "סיימתי סט"));
+        for (String[] b : btns) nb.addAction(action(ctx, code++, b[0], icon(ctx, b[1], android.R.drawable.ic_menu_edit), b[2]));
+        nb.setStyle(new Notification.MediaStyle().setMediaSession(player.getSessionToken()));
+
+        playerHandler.removeCallbacks(restOver);
+        if (rest) playerHandler.postDelayed(restOver, Math.max(500L, playerState.optLong("restEnd") - System.currentTimeMillis() + 200L));
+        return nb.build();
+    }
+
+    private static void press(String cmd) {
+        try {
+            if (playerState == null) return;
+            double kg = playerState.optDouble("kg", 0);
+            int reps = playerState.optInt("reps");
+            String send = cmd;
+            if ("kgUp".equals(cmd) || "kgDown".equals(cmd)) {
+                double step = kg <= 10 ? 1 : 2.5;
+                playerState.put("kg", Math.max(0, kg + ("kgUp".equals(cmd) ? step : -step)));
+                send = "adj";
+            } else if ("repUp".equals(cmd) || "repDown".equals(cmd)) {
+                playerState.put("reps", Math.max(1, reps + ("repUp".equals(cmd) ? 1 : -1)));
+                send = "adj";
+            } else if ("less30".equals(cmd) || "more30".equals(cmd)) {
+                int d = "more30".equals(cmd) ? 30 : -30;
+                playerState.put("restSec", Math.max(1, playerState.optInt("restSec") + d));
+                playerState.put("restEnd", playerState.optLong("restEnd") + d * 1000L);
+                send = d > 0 ? "more" : "less";
+            } else if ("pause".equals(cmd)) {
+                playerState.put("mode", "set");
+                send = "ready";
+            } else if ("play".equals(cmd)) {
+                if (System.currentTimeMillis() - playerDoneAt < 1500L) return;
+                playerDoneAt = System.currentTimeMillis();
+                send = "done";
+            }
+            org.json.JSONObject out = new org.json.JSONObject();
+            out.put("a", send);
+            out.put("key", playerState.optString("key"));
+            out.put("kg", playerState.optString("kg").length() == 0 ? "" : playerState.optDouble("kg", 0));
+            out.put("reps", playerState.optInt("reps"));
+            GymyHealthPlugin.sendPlayerAction(out.toString());
+            showPlayer();
+        } catch (Exception ignored) {}
+    }
+
     private Notification buildNotif(int bpm, String devName, boolean conn) {
+        self = this;
+        if (playerState != null) {
+            if (playerCtx == null) playerCtx = getApplicationContext();
+            return buildPlayer(playerCtx, bpm);
+        }
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) {
             launch = new Intent(this, MainActivity.class);
@@ -652,6 +842,10 @@ public class GymyHrService extends Service {
             publishLiveState();
             return START_STICKY;
         }
+        if (ACTION_PLAYER_BTN.equals(action)) {
+            press(intent.getStringExtra("cmd"));
+            return START_STICKY;
+        }
         if (ACTION_WEEK_REMINDER.equals(action)) {
             handleWeekReminder();
             return shouldStayConnected ? START_STICKY : START_NOT_STICKY;
@@ -842,6 +1036,7 @@ public class GymyHrService extends Service {
 
     @Override
     public void onDestroy() {
+        self = null;
         stopVolDownSession();
         notifTickRunning = false;
         handler.removeCallbacks(notifTickRunnable);
