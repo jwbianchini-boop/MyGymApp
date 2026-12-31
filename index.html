@@ -40225,7 +40225,7 @@ body.v73-theme-light #gyRestPill,body.v73-theme-light #gyDevBtn{color:#0f766e}
 /* mascot by screen */
 .gyPose{width:54px;height:54px;border-radius:50%;flex:none;border:1px solid rgba(45,212,191,.45)}
 .gyHead{display:flex;justify-content:center;margin:4px 0 0}
-body:has(#aiOverlay.open) #gyNav,body:has(.ls-screen.open) #gyNav,body:has(#lwOverlay.open) #gyNav{display:none}
+body:has(#aiOverlay.open) #gyNav,body:has(.ls-screen.open) #gyNav,body:has(.lw-screen.open) #gyNav{display:none}
 #gyPick{display:flex;gap:8px;margin:0 0 10px;position:static}#gyPick button{flex:1;border:1px solid rgba(45,212,191,.35);background:none;color:#94a3b8;border-radius:14px;padding:12px 0;font-family:inherit;font-weight:900;white-space:nowrap}#gyPick button.on{background:#14b8a6;color:#fff}
 .gy-sleep-how{font-size:.72rem;opacity:.75;margin-top:4px}
 </style>
@@ -40435,6 +40435,160 @@ window.GY_MASCOTS={"male": {"strength": "data:image/webp;base64,UklGRpQaAABXRUJQ
       out.score = window.gySleepScore(out).score; return out;
     } catch (e) { return n; }
   };
+})();
+</script>
+<style>
+/* ===== v29: the look of the mockups ===== */
+body.gy5 .gy5-pg .card,body.gy5 .v73-card,body.gy5 .v73-mini-card,body.gy5 .v80-batt-card,body.gy5 .v82-sched-card,body.gy5 #metricsHudWrap,body.gy5 #gyTrends,body.gy5 #rwRatingsCard,body.gy5 #gyExtra,body.gy5 #gyGoalHome,body.gy5 #gyWk,body.gy5 #gyWantPlan,.gyX{
+  background:linear-gradient(160deg,rgba(30,62,76,.62),rgba(14,28,44,.72))!important;border:1px solid rgba(94,234,212,.26)!important;border-radius:22px!important;
+  box-shadow:0 0 0 1px rgba(6,182,212,.05),0 8px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.gy5.v73-theme-light .gy5-pg .card,body.gy5.v73-theme-light .v73-card,body.gy5.v73-theme-light .v73-mini-card,body.gy5.v73-theme-light .v80-batt-card,body.gy5.v73-theme-light .v82-sched-card,body.gy5.v73-theme-light #metricsHudWrap,body.gy5.v73-theme-light #gyTrends,body.gy5.v73-theme-light #rwRatingsCard,body.gy5.v73-theme-light #gyExtra,body.gy5.v73-theme-light #gyGoalHome,body.gy5.v73-theme-light #gyWk,body.gy5.v73-theme-light #gyWantPlan,body.v73-theme-light .gyX{
+  background:rgba(255,255,255,.9)!important;border-color:rgba(13,148,136,.25)!important;box-shadow:0 6px 18px rgba(15,23,42,.08)!important;color:#0f172a}
+.gyX{margin:10px 8px;padding:14px;direction:rtl;position:relative}
+.gyX h4{margin:0 0 10px;font-size:1.05rem;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}
+.gyChip{font-size:.72rem;font-weight:800;border-radius:999px;padding:4px 10px;background:rgba(148,163,184,.16);white-space:nowrap}
+.gyGo{display:block;width:100%;border:0;border-radius:14px;padding:13px;margin-top:10px;font-family:inherit;font-weight:900;font-size:1rem;color:#fff;background:linear-gradient(135deg,#06b6d4,#14b8a6);box-shadow:0 0 18px rgba(34,211,238,.35)}
+/* header */
+body.gy5 #gy5-today>#v74BrandHero{background:none!important;border:0!important;box-shadow:none!important}
+body.gy5 #gy5-today>#v74BrandHero .v74-brand-logo,body.gy5 #gy5-today>#v74BrandHero img{width:54px!important;height:54px!important;filter:drop-shadow(0 0 12px rgba(34,211,238,.55))}
+/* home order */
+#gy5-today.on>#gyCoach{order:2!important}#gy5-today.on>#gyPlanCard{order:3!important}#gy5-today.on>#gyExtra{order:4!important}#gy5-today.on>#gyGoalHome{order:5!important}#gy5-today.on>#gyWk{order:6!important}#gy5-today.on>#gyWeekProg{order:7!important}#gy5-today.on>#gyStepsMini{order:8!important}#gy5-today.on>#homeAiSmartGrid{order:9!important}#gy5-today.on>#gyWantPlan{order:10!important}
+/* greeting and rings as two glass cards */
+body.gy5 #gyCoach{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:8px!important}
+body.gy5 #gyCoach>.gy-sky{display:none}
+.gyHi{margin:0 0 10px!important;padding-left:14px!important;padding-right:76px!important;min-height:86px}
+.gyHi .gyAva{position:absolute;right:12px;top:14px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#14b8a655,#0b132055);border:1px solid rgba(94,234,212,.45);object-fit:contain}
+.gyRingsBox{margin:0!important;padding:14px 8px!important}
+.gyRingsBox h4{padding:0 6px}
+.gyRingsBox .gyDay2{margin:0;gap:0;background:rgba(148,163,184,.14);border-radius:999px;padding:3px}
+.gyRingsBox .gyDay2 button{border:0;padding:4px 14px}
+.gyRingsBox #gycoGrid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px 2px!important;justify-items:center}
+.gyRingsBox #gycoGrid>b{display:none!important}
+.gyRingsBox #gycoGrid>i{border:0!important;font-style:normal;font-weight:900;font-size:.76rem!important;opacity:.95}
+.gyRingsBox #gycoGrid .gyco-c svg{width:62px!important;height:62px!important;filter:drop-shadow(0 0 6px rgba(45,212,191,.28))}
+.gyRingsBox #gycoGrid .gyco-c small{font-size:.9rem}
+.gyRingsBox #gycoGrid .gyco-c em{font-size:.6rem}
+.gyRingsBox #gycoGrid .gyco-c em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* week progress */
+.gyDots{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-weight:900;font-size:.8rem}
+.gyDots i{display:block;width:32px;height:32px;margin:6px auto 0;border-radius:50%;border:4px solid rgba(148,163,184,.25);font-style:normal}
+.gyDots i.done{border-color:#34d399;background:radial-gradient(circle,#34d399 42%,transparent 46%);box-shadow:0 0 10px rgba(52,211,153,.45)}
+.gyDots i.now{border-color:#22d3ee #fbbf24 #fbbf24 #22d3ee}
+/* nutrition and body summary */
+.gyRingBig{display:flex;gap:14px;align-items:center}
+.gyRingBig svg{width:128px;height:128px;flex:none}
+.gyBars{flex:1;min-width:0}
+.gyBar{margin:6px 0;font-weight:900;font-size:.82rem}
+.gyBar div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.gyBar span{font-size:.72rem;opacity:.85}
+.gyBar u{display:block;height:7px;border-radius:9px;background:rgba(148,163,184,.2);overflow:hidden;text-decoration:none;margin-top:3px}
+.gyBar u b{display:block;height:100%;border-radius:9px}
+.gyTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 8px}
+.gyTiles .gyX{margin:0;padding:12px}
+.gyTiles span{font-size:.75rem;font-weight:800;opacity:.85}
+.gyTiles b{display:block;font-size:1.5rem;margin:2px 0}
+.gyStages{display:flex;height:12px;border-radius:9px;overflow:hidden;margin:8px 0;direction:ltr}
+/* each number once */
+#gySleepHost.gy-has-night #gySleepMetrics>.gysl:first-child{display:none}
+#gy5-food #v80DynBatteryCard .v80-m-row:has(#v80CalVal),#gy5-food #v80DynBatteryCard .v80-m-row:has(#v80ProtVal){display:none!important}
+body.gy5 #gy5-today>#v74BrandHero{grid-template-columns:60px minmax(0,1fr) auto!important;column-gap:8px}
+.gyRingsBox #gycoGrid>.gyco-c{min-width:0;width:100%;padding:0}
+.gyRingsBox #gycoGrid .gyco-c em{display:block;text-overflow:ellipsis}
+/* bottom bar with line icons */
+#gyNav button i svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#gyNav button.on i{filter:drop-shadow(0 0 7px #22d3ee)}
+body.gy5 #fabMainBtn{background:linear-gradient(135deg,#22d3ee,#0d9488)!important;box-shadow:0 0 22px rgba(34,211,238,.55)!important}
+/* live screens */
+.lw-screen .lw-timer-card{background:none!important;border:0!important;box-shadow:none!important}
+.lw-screen #lwTimerVal{font-size:4rem!important;color:#a5f3fc!important;text-shadow:0 0 24px rgba(34,211,238,.6)}
+.lw-screen #lwHrCard{background:none!important;border:0!important;box-shadow:none!important;text-align:center}
+.lw-screen #lwHrCard .lw-hr-row{flex-direction:column;align-items:center;gap:10px}
+.lw-screen #lwHrCard .lw-hr-left{flex-direction:column;justify-content:center;width:228px;height:228px;border-radius:50%;margin:0 auto;position:relative;text-align:center;box-shadow:0 0 34px rgba(45,212,191,.28),inset 0 0 30px rgba(34,211,238,.14)}
+.lw-screen #lwHrCard .lw-hr-left::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#22d3ee,#34d399,#22d3ee 70%,rgba(148,163,184,.2) 70%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px))}
+.lw-screen #lwHrBpm{font-size:4.2rem!important;color:#a5f3fc!important}
+.lw-screen #lwHrCard .lw-hr-sub{max-width:170px}
+.ls-screen .gy1-big:not(.wait){background:#00e07a!important;border-color:#00e07a!important;color:#022c17!important;font-size:1.25rem!important;padding:15px!important;box-shadow:0 0 22px rgba(0,224,122,.45)}
+.ls-screen .gy1-row button{width:52px!important;height:52px!important;min-width:52px;border-radius:50%!important;font-size:1.5rem!important}
+.ls-screen .lw-hr-card{border-radius:999px!important}
+.gyMu{padding:3px 10px!important;border-radius:14px!important;margin-bottom:6px!important}
+.gyMu .art{width:32px!important;height:32px!important}.gyMu button{height:30px!important}
+</style>
+<script>
+(() => {
+  const $ = (q, r = document) => r.querySelector(q);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const iso = (d = new Date()) => d.toLocaleDateString('en-CA');
+  const esc = (s) => String(s).replace(/[<>&"]/g, '');
+  const nf = (n) => Math.round(n).toLocaleString('he-IL');
+  const all = () => (typeof days !== 'undefined' ? days : []);
+  const shown = () => all()[typeof currentIndex === 'number' ? currentIndex : 0];
+  const set = (node, html) => { if (node._h !== html) { node._h = html; node.innerHTML = html; } };
+  const card = (id, parent, before) => { let c = document.getElementById(id); if (!c && parent) { c = el('div', 'gyX'); c.id = id; before ? before.before(c) : parent.appendChild(c); } return c; };
+  const ICONS = ['<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', '<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>', '<path d="M12 7c-2-2-7-2-7 4 0 5 3 10 5 10l2-1 2 1c2 0 5-5 5-10 0-6-5-6-7-4zM12 7c0-2 1-4 3-4"/>', '<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>', '<rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V4M9 13v1M15 13v1"/>'];
+  const icons = () => [...(document.querySelectorAll('#gyNav button i'))].forEach((i, k) => { if (!i.firstElementChild) i.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`; });
+
+  /* greeting and rings, each in its own card (both stay inside the coach block, so every tap still works) */
+  const split = () => {
+    const c = $('#gyCoach'), grid = $('#gycoGrid'); if (!c || !grid) return;
+    if (!$('.gyHi', c)) {
+      const hi = el('div', 'gyX gyHi', '<img class="gyAva" alt="">'), box = el('div', 'gyX gyRingsBox', '<h4><span>🎯 טבעות יומיות</span></h4>');
+      const h = $('.gyco-h', c) || c.firstElementChild; h.before(hi);
+      [h, $('#gycoText'), $('#gyMoreTx'), $('#gyGoNow'), $('#gyWin'), $('#gycoMore')].forEach((n) => n && hi.appendChild(n));
+      grid.before(box);
+      [$('.gyDay2', c), $('#gycoOver'), grid].forEach((n) => n && box.appendChild(n));
+    }
+    const box = $('.gyRingsBox', c), t = $('.gyDay2', c), head = $('h4', box); if (t && t.parentElement !== head) head.appendChild(t);
+    const hi = $('.gyHi', c), m = $('#gyMoreTx'); if (m && m.parentElement !== hi) $('#gycoText').after(m);
+    const ava = $('.gyAva', c), src = window.GY_MASCOTS?.[(typeof getAiPersona === 'function' && getAiPersona() === 'female') ? 'female' : 'male']?.logo; if (ava && src && ava.getAttribute('src') !== src) ava.src = src;
+  };
+
+  /* today's plan with one start button, and the week at a glance */
+  const plans = () => { const d = new Date(), s = new Date(d); s.setDate(d.getDate() - d.getDay()); try { return window._v84GetPlanForSunIso(iso(s)) || {}; } catch (e) { return {}; } };
+  const trained = (d) => d && ['strength', 'cardio1', 'cardio2'].some((k) => Number(d.workouts?.[k]?.calories) > 0);
+  const home = () => {
+    const h = $('#gy5-today'); if (!h) return;
+    const p = card('gyPlanCard', h), w = card('gyWeekProg', h), list = plans()[new Date().getDay()] || [], today = all().find((x) => x.date === iso());
+    const titles = list.map((x) => esc(String(x.title || '').replace('אימון כוח — ', 'כוח: ')));
+    set(p, `<h4><span>🏋️ תוכנית היום</span><span class="gyChip">${list.length ? (list.length === 1 ? 'אימון אחד' : list.length + ' אימונים') : 'יום מנוחה'}</span></h4><div style="font-weight:900;font-size:1.05rem">${titles.join('<br>') || 'לא תוכנן אימון להיום'}</div><button type="button" class="gyGo">${trained(today) ? '✓ התאמנת היום · להוסיף עוד' : '▶ התחל אימון'}</button>`);
+    $('.gyGo', p).onclick = () => $('#fabStartWorkoutBtn')?.click();
+    const sun = new Date(); sun.setDate(sun.getDate() - sun.getDay());
+    let done = 0;
+    const dots = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((n, i) => { const x = new Date(sun); x.setDate(sun.getDate() + i); const k = iso(x), ok = trained(all().find((y) => y.date === k)); if (ok) done++; return `<div>${n}׳<i class="${ok ? 'done' : k === iso() ? 'now' : ''}"></i></div>`; }).join('');
+    set(w, `<h4><span>📅 התקדמות שבועית</span><span class="gyChip">${done}/7 ימי אימון</span></h4><div class="gyDots">${dots}</div>`);
+  };
+
+  /* the day's food: a big ring and the three macros */
+  const food = () => {
+    const pg = $('#gy5-food'), d = shown(); if (!pg || !d || typeof computeDayStats !== 'function') return;
+    const anchor = $('#v80DynBatteryCard', pg); const c = card('gyMacro', pg, anchor);
+    const st = computeDayStats(d), eaten = Math.round(st.totalCals || 0), meals = d.meals || [];
+    const goalTx = ($('#v80CalVal')?.textContent || '').split('/')[1], goal = Number(String(goalTx || '').replace(/[^\d]/g, '')) || 0;
+    const protGoal = Number(String(($('#v80ProtVal')?.textContent || '').split('/')[1] || '').replace(/[^\d.]/g, '')) || 0;
+    const sum = (k) => k === 'tef' ? Math.round(meals.reduce((a, m) => a + (Number(m.tef) || (typeof estimateMealTefKcal === 'function' ? estimateMealTefKcal(m) : 0)), 0)) : Math.round(meals.reduce((a, m) => a + (Number(m[k]) || 0), 0)), missing = meals.some((m) => m.carbs === undefined || m.fat === undefined);
+    const prot = Math.round(st.proteinTotal || 0), fatGoal = goal ? Math.round(goal * 0.25 / 9) : 0, carbGoal = goal ? Math.max(0, Math.round((goal - protGoal * 4 - fatGoal * 9) / 4)) : 0;
+    const bar = (name, v, g, color) => `<div class="gyBar"><div><span style="font-size:.82rem">${name}</span><span><bdi>${v}${g ? ' / ' + g : ''} ג׳</bdi></span></div><u><b style="width:${g ? Math.min(100, v / g * 100) : 0}%;background:${color}"></b></u></div>`;
+    const pct = goal ? eaten / goal : 0, col = pct > 1.1 ? '#f87171' : pct >= 0.9 ? '#34d399' : '#fbbf24', L = 2 * Math.PI * 52;
+    set(c, `<h4><span>⚖️ מאזן קלורי יומי</span><span class="gyChip" style="color:#fb923c">🔥 TEF ${nf(sum('tef'))}</span></h4><div class="gyRingBig"><svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="52" fill="none" stroke="rgba(148,163,184,.2)" stroke-width="11"/><circle cx="64" cy="64" r="52" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(L * Math.min(1, pct)).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 64 64)"/><text x="64" y="62" text-anchor="middle" font-size="26" font-weight="900" fill="currentColor">${nf(eaten)}</text><text x="64" y="82" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">מתוך ${nf(goal)}</text></svg><div class="gyBars">${bar('חלבון', prot, protGoal, '#22d3ee')}${bar('פחמימות', sum('carbs'), carbGoal, '#fbbf24')}${bar('שומן', sum('fat'), fatGoal, '#34d399')}</div></div><div style="font-size:.68rem;opacity:.7;margin-top:8px">יעד שומן: 25% מהקלוריות. פחמימות: מה שנשאר.${missing ? ' בחלק מהארוחות אין פירוט פחמימות ושומן.' : ''}</div>`);
+  };
+
+  /* body tiles and the night in three colours */
+  const series = (k) => [...all()].filter((d) => Number(d.measurements?.[k]) > 0).sort((a, b) => a.date < b.date ? -1 : 1).map((d) => Number(d.measurements[k]));
+  const spark = (v) => { if (v.length < 2) return ''; const a = v.slice(-12), lo = Math.min(...a), hi = Math.max(...a) || 1; return `<svg width="100%" height="24" viewBox="0 0 100 24" preserveAspectRatio="none"><polyline fill="none" stroke="#34d399" stroke-width="2" points="${a.map((x, i) => `${(i / (a.length - 1) * 100).toFixed(1)},${(21 - (hi === lo ? 9 : (x - lo) / (hi - lo) * 18)).toFixed(1)}`).join(' ')}"/></svg>`; };
+  const bodyTiles = () => {
+    const pg = $('#gy5-body'), hud = $('#panel-metrics', pg || document); if (!pg || !hud) return;
+    const host = $('#gySleepHost'); if (!host) return;
+    let n = null; try { const map = JSON.parse(localStorage.getItem('gymy_sleep_v1') || '{}'); n = map[iso()] || null; } catch (e) {}
+    let c = $('#gySleepCard'); if (!c) { c = el('div', 'gyX'); c.id = 'gySleepCard'; host.prepend(c); }
+    c.classList.toggle('gy-off', !(n && n.stages)); host.classList.toggle('gy-has-night', Boolean(n && n.stages));
+    if (n && n.stages) {
+      const light = Math.max(0, n.total - n.deep - n.rem), hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, col = n.score >= 80 ? '#34d399' : n.score >= 60 ? '#fbbf24' : '#f87171';
+      set(c, `<h4><span>🌙 ציון שינה והתאוששות</span><b style="font-size:2rem;color:${col}">${n.score}</b></h4><div style="font-weight:900;font-size:.85rem;white-space:nowrap">${hm(n.total)} שעות שינה · ${n.awake} דק׳ ערות</div><div class="gyStages"><i style="width:${n.deep / n.total * 100}%;background:#8b5cf6"></i><i style="width:${n.rem / n.total * 100}%;background:#22d3ee"></i><i style="width:${light / n.total * 100}%;background:#34d399"></i></div><div style="display:flex;justify-content:space-between;font-weight:900;font-size:.8rem;white-space:nowrap"><span style="color:#a78bfa">● עמוק ${hm(n.deep)}</span><span style="color:#22d3ee">● REM ${hm(n.rem)}</span><span style="color:#34d399">● קל ${hm(light)}</span></div><button type="button" class="gyChip" style="border:0;color:inherit;margin-top:10px;font-family:inherit">? איך חושב הציון</button><div class="gyWhy" style="display:none">${window.gySleepWhy?.(n) || ''}</div>`);
+      const q = $('button.gyChip', c); if (q) q.onclick = () => { const w = $('.gyWhy', c); w.style.display = w.style.display === 'none' ? 'block' : 'none'; };
+    }
+  };
+  const tick = () => { for (const f of [icons, split, home, food, bodyTiles]) { try { f(); } catch (e) { console.error(e); } } };
+  window.addEventListener('load', () => { setTimeout(tick, 1600); setInterval(() => { if (document.visibilityState === 'visible') tick(); }, 900); });
+  document.addEventListener('click', () => setTimeout(tick, 150));
 })();
 </script>
 </body>
