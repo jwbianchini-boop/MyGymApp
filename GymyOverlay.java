@@ -56,6 +56,15 @@ public class GymyOverlay {
     private static android.widget.FrameLayout panel;
     private static boolean folded = false;
     private static android.widget.RemoteViews shown;
+    private static float alpha = 1f;
+    private static boolean autoFold = false;
+    private static long touched = 0L;
+
+    /* see-through level, and folding by itself when he watches a video */
+    static void style(int percent, boolean fold) {
+        alpha = Math.max(0.4f, Math.min(1f, percent / 100f));
+        autoFold = fold;
+    }
 
     /* the floating window: the same view as the notification, draggable, with working buttons */
     static void panel(final Context c, final android.widget.RemoteViews rv, final String pill) {
@@ -63,7 +72,8 @@ public class GymyOverlay {
             try {
                 if (appVisible || !canDraw(c)) { removeBubble(c); return; }
                 if (panel == null) {
-                    final WindowManager.LayoutParams p = params(dp(c, 312), WindowManager.LayoutParams.WRAP_CONTENT, 0);
+                    final WindowManager.LayoutParams p = params(dp(c, 330), WindowManager.LayoutParams.WRAP_CONTENT, 0);
+                    touched = System.currentTimeMillis();
                     p.gravity = Gravity.TOP | Gravity.LEFT;
                     p.x = dp(c, 14);
                     p.y = dp(c, 110);
@@ -81,14 +91,23 @@ public class GymyOverlay {
                             }
                             return false;
                         }
-                        @Override public boolean onInterceptTouchEvent(MotionEvent e) { return drag(e); }
-                        @Override public boolean onTouchEvent(MotionEvent e) { drag(e); return true; }
+                        void snap(MotionEvent e) {
+                            if (e.getAction() != MotionEvent.ACTION_UP) return;
+                            int free = c.getResources().getDisplayMetrics().widthPixels - getWidth();
+                            if (free <= 0) return;
+                            p.x = p.x + getWidth() / 2 < c.getResources().getDisplayMetrics().widthPixels / 2 ? 0 : free;
+                            try { wm(c).updateViewLayout(this, p); } catch (Exception ignored) {}
+                        }
+                        @Override public boolean onInterceptTouchEvent(MotionEvent e) { touched = System.currentTimeMillis(); return drag(e); }
+                        @Override public boolean onTouchEvent(MotionEvent e) { touched = System.currentTimeMillis(); drag(e); snap(e); return true; }
                     };
                     wm(c).addView(panel, p);
                     shown = null;
                 }
                 WindowManager.LayoutParams lp = (WindowManager.LayoutParams) panel.getLayoutParams();
-                lp.width = folded ? WindowManager.LayoutParams.WRAP_CONTENT : dp(c, 312);
+                if (autoFold && !folded && System.currentTimeMillis() - touched > 7000L) { folded = true; shown = null; }
+                lp.width = folded ? WindowManager.LayoutParams.WRAP_CONTENT : Math.min(dp(c, 330), c.getResources().getDisplayMetrics().widthPixels);
+                panel.setAlpha(alpha);
                 wm(c).updateViewLayout(panel, lp);
                 if (folded) {
                     TextView t = panel.getChildCount() == 1 && "pill".equals(panel.getChildAt(0).getTag()) ? (TextView) panel.getChildAt(0) : null;
@@ -96,7 +115,7 @@ public class GymyOverlay {
                         panel.removeAllViews();
                         t = label(c, "");
                         t.setTag("pill");
-                        t.setOnClickListener(v -> { folded = false; shown = null; panel(c, rv, pill); });
+                        t.setOnClickListener(v -> { folded = false; shown = null; touched = System.currentTimeMillis(); panel(c, rv, pill); });
                         panel.addView(t);
                     }
                     t.setText(pill);
@@ -105,7 +124,18 @@ public class GymyOverlay {
                 if (shown == rv) return;
                 shown = rv;
                 panel.removeAllViews();
-                panel.addView(rv.apply(c, panel));
+                View view = rv.apply(c, panel);
+                panel.addView(view);
+                View inFold = view.findViewById(c.getResources().getIdentifier("gy_fold", "id", c.getPackageName()));
+                View inOpen = view.findViewById(c.getResources().getIdentifier("gy_open", "id", c.getPackageName()));
+                if (inFold != null && inOpen != null) {
+                    /* the cardio strip keeps these two inside its own frame */
+                    inFold.setVisibility(View.VISIBLE);
+                    inOpen.setVisibility(View.VISIBLE);
+                    inFold.setOnClickListener(v -> { folded = true; panel(c, rv, pill); });
+                    inOpen.setOnClickListener(v -> openApp(c));
+                    return;
+                }
                 LinearLayout bar = new LinearLayout(c);
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
                 TextView fold = label(c, "▁"), open = label(c, "⤢");
@@ -114,7 +144,7 @@ public class GymyOverlay {
                 bar.addView(fold);
                 bar.addView(open);
                 android.widget.FrameLayout.LayoutParams bp = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
-                android.widget.FrameLayout.LayoutParams cp = (android.widget.FrameLayout.LayoutParams) panel.getChildAt(0).getLayoutParams();
+                android.widget.FrameLayout.LayoutParams cp = (android.widget.FrameLayout.LayoutParams) view.getLayoutParams();
                 cp.bottomMargin = dp(c, 32);
                 panel.addView(bar, bp);
             } catch (Exception ignored) {}

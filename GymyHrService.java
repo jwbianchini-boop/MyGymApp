@@ -590,6 +590,8 @@ public class GymyHrService extends Service {
             long ms = System.currentTimeMillis() - cardioState.optLong("base");
             pill = "●  " + (cardioState.optBoolean("paused") ? "⏸" : String.format(java.util.Locale.US, "%02d:%02d", ms / 60000, (ms / 1000) % 60));
         }
+        org.json.JSONObject mini = cardioState != null ? cardioState.optJSONObject("mini") : null;
+        GymyOverlay.style(mini != null ? mini.optInt("alpha", 92) : 100, mini != null && "video".equals(mini.optString("mode")));
         GymyOverlay.panel(playerCtx, floating, pill);
     }
 
@@ -618,6 +620,23 @@ public class GymyHrService extends Service {
             v.setChronometer(id(ctx, "gy_clock"), SystemClock.elapsedRealtime() - ran, null, !paused);
         }
         double a = cardioState.optDouble("a", 0), b = cardioState.optDouble("b", 0);
+        /* what the strip holds is chosen in the app settings */
+        org.json.JSONObject mini = cardioState.optJSONObject("mini");
+        if (mini == null) mini = new org.json.JSONObject();
+        show(ctx, big, "gy_spbox", mini.optBoolean("spotify", true));
+        show(ctx, big, "gy_clock", mini.optBoolean("time", true));
+        show(ctx, big, "gy_hr", mini.optBoolean("bpm", true));
+        show(ctx, big, "gy_done", mini.optBoolean("flag", true));
+        boolean full = !"video".equals(mini.optString("mode", "full"));
+        show(ctx, big, "gy_b_box", mini.optBoolean("speed", true));
+        show(ctx, big, "gy_a_box", mini.optBoolean("incline", true));
+        show(ctx, big, "gy_kc", mini.optBoolean("kcal", false));
+        show(ctx, big, "gy_row2", full);
+        big.setTextViewText(id(ctx, "gy_kc"), "🔥 " + cardioState.optInt("kcal"));
+        show(ctx, big, "gy_title", now < flashUntil);
+        tap(ctx, big, "gy_m_prev", 9411, "m:prev");
+        tap(ctx, big, "gy_m_toggle", 9412, "m:toggle");
+        tap(ctx, big, "gy_m_next", 9413, "m:next");
         big.setTextViewText(id(ctx, "gy_a_name"), el ? "שיפוע" : "שיפוע %");
         big.setTextViewText(id(ctx, "gy_b_name"), el ? "התנגדות" : "מהירות");
         big.setTextViewText(id(ctx, "gy_a"), num(a));
@@ -647,8 +666,16 @@ public class GymyHrService extends Service {
         return nb.build();
     }
 
+    private static void show(Context ctx, android.widget.RemoteViews v, String view, boolean on) {
+        v.setViewVisibility(id(ctx, view), on ? android.view.View.VISIBLE : android.view.View.GONE);
+    }
+
     private static void press(String cmd) {
         try {
+            if (cmd != null && cmd.startsWith("m:")) {
+                if (playerCtx != null) GymyMedia.command(playerCtx, cmd.substring(2));
+                return;
+            }
             if (cmd != null && cmd.startsWith("c:") && cardioState != null) {
                 String[] part = cmd.split(":");
                 String k = part[1];
