@@ -403,6 +403,7 @@ public class GymyHrService extends Service {
             if ((playerState == null && cardioState == null) || playerCtx == null) return;
             NotificationManager nm = (NotificationManager) playerCtx.getSystemService(Context.NOTIFICATION_SERVICE);
             int bpm = self != null ? self.latestBpm : playerBpm;
+            lastBpm = bpm;
             Notification n = playerState != null ? buildPlayer(playerCtx, bpm) : buildCardio(playerCtx, bpm);
             if (nm != null) nm.notify(NOTIF_ID, n);
             drawBubble();
@@ -580,6 +581,7 @@ public class GymyHrService extends Service {
     private static final int[] ZONE_LINE = {0xFF2DD4BF, 0xFF34D399, 0xFF38BDF8, 0xFFFB923C, 0xFFF87171};
 
     private static android.widget.RemoteViews floating;
+    private static int lastBpm = 0;
 
     static void drawBubble() {
         if (playerCtx == null) return;
@@ -588,8 +590,10 @@ public class GymyHrService extends Service {
         String pill = "●  אימון";
         if (cardioState != null) {
             long ms = System.currentTimeMillis() - cardioState.optLong("base");
-            pill = "●  " + (cardioState.optBoolean("paused") ? "⏸" : String.format(java.util.Locale.US, "%02d:%02d", ms / 60000, (ms / 1000) % 60));
+            pill = (cardioState.optBoolean("paused") ? "⏸" : String.format(java.util.Locale.US, "%02d:%02d", ms / 60000, (ms / 1000) % 60));
         }
+        /* the smallest window always shows the live heart rate, big */
+        pill = "♥ " + (lastBpm > 0 ? String.valueOf(lastBpm) : "--") + (cardioState != null ? "   " + pill : "");
         org.json.JSONObject mini = cardioState != null ? cardioState.optJSONObject("mini") : null;
         GymyOverlay.style(mini != null ? mini.optInt("alpha", 92) : 100, mini != null && "video".equals(mini.optString("mode")));
         GymyOverlay.panel(playerCtx, floating, pill);

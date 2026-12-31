@@ -110,15 +110,26 @@ public class GymyOverlay {
                 panel.setAlpha(alpha);
                 wm(c).updateViewLayout(panel, lp);
                 if (folded) {
-                    TextView t = panel.getChildCount() == 1 && "pill".equals(panel.getChildAt(0).getTag()) ? (TextView) panel.getChildAt(0) : null;
-                    if (t == null) {
+                    LinearLayout row = panel.getChildCount() == 1 && "pill".equals(panel.getChildAt(0).getTag()) ? (LinearLayout) panel.getChildAt(0) : null;
+                    if (row == null) {
                         panel.removeAllViews();
-                        t = label(c, "");
-                        t.setTag("pill");
-                        t.setOnClickListener(v -> { folded = false; shown = null; touched = System.currentTimeMillis(); panel(c, rv, pill); });
-                        panel.addView(t);
+                        row = new LinearLayout(c);
+                        row.setTag("pill");
+                        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        TextView beat = label(c, "");
+                        beat.setTextSize(22);
+                        beat.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                        beat.setOnClickListener(v -> { folded = false; shown = null; touched = System.currentTimeMillis(); panel(c, rv, pill); });
+                        TextView music = label(c, "\u266B");
+                        music.setTextSize(20);
+                        music.setBackground(box(c, 0xFF1DB954, 0xFF1ED760, 22));
+                        music.setOnClickListener(v -> GymyMedia.open(c, false));
+                        row.addView(beat);
+                        row.addView(music);
+                        panel.addView(row);
                     }
-                    t.setText(pill);
+                    ((TextView) row.getChildAt(0)).setText(pill);
                     return;
                 }
                 if (shown == rv) return;
