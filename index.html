@@ -30169,7 +30169,8 @@ const editBtn = document.createElement('button');
     setTxt('v89HcKpiStr', `${strDone}/${strPlan}`);
     setTxt('v89HcKpiCar', `${carDone}/${carPlan}`);
     setTxt('v89HcKpiAbs', `${absDone}/${absPlan}`);
-    setTxt('v89HcRatio', `${totalDone}/${totalPlanned} הושלמו`);
+    setTxt('v89HcRatio', totalPlanned ? `${totalDone}/${totalPlanned} הושלמו` : `${totalDone} הושלמו`);
+    for (const [id, a, b] of [['v89HcKpiStr', strDone, strPlan], ['v89HcKpiCar', carDone, carPlan], ['v89HcKpiAbs', absDone, absPlan]]) if (!b) setTxt(id, `${a}`);
 
     // v93: Update Compact 7-Day Home Card (all 7 days visible side-by-side, zero horizontal scroll)
     const compSub = document.getElementById('v93CompRangeSub');
@@ -40328,7 +40329,10 @@ window.GY_MASCOTS={"male": {"strength": "data:image/webp;base64,UklGRpQaAABXRUJQ
     const grid = $('#gycoGrid'); if (!grid) return;
     let t = grid.parentElement.querySelector('.gyDay2');
     if (!t) { t = el('div', 'gyDay2'); ['היום', 'אתמול'].forEach((n, i) => t.appendChild(btn(n, () => { dayView = i; grid._h = ''; rings(); grid.querySelectorAll('.gyco-arc').forEach((a) => { a.style.animation = 'none'; a.getBoundingClientRect(); a.style.animation = ''; }); count(grid); }))); grid.before(t); }
-    [...t.children].forEach((b, i) => b.classList.toggle('on', i === dayView));
+    const vd = (typeof days !== 'undefined' && days[currentIndex]?.date) || iso(), pv = new Date(vd + 'T12:00:00'); pv.setDate(pv.getDate() - 1);
+    const dn = (d) => 'יום ' + d.toLocaleDateString('he-IL', { weekday: 'long' }).replace('יום ', '');
+    const labels = vd === iso() ? ['היום', 'אתמול'] : [dn(new Date(vd + 'T12:00:00')), dn(pv)];
+    [...t.children].forEach((b, i) => { b.classList.toggle('on', i === dayView); if (b.textContent !== labels[i]) b.textContent = labels[i]; });
     grid.dataset.d = dayView;
     grid.querySelectorAll('.gyco-c').forEach((c) => c.classList.toggle('gy-full', /✓|100%/.test(c.textContent)));
     const tx = $('#gycoText');
@@ -40555,7 +40559,7 @@ body.gy5 #fabMainBtn{background:linear-gradient(135deg,#22d3ee,#0d9488)!importan
     const h = $('#gy5-today'); if (!h) return;
     const p = card('gyPlanCard', h), w = card('gyWeekProg', h), list = plans()[new Date().getDay()] || [], today = all().find((x) => x.date === iso());
     const titles = list.map((x) => esc(String(x.title || '').replace('אימון כוח — ', 'כוח: ')));
-    set(p, `<h4><span>🏋️ תוכנית היום</span><span class="gyChip">${list.length ? (list.length === 1 ? 'אימון אחד' : list.length + ' אימונים') : 'יום מנוחה'}</span></h4><div style="font-weight:900;font-size:1.05rem">${titles.join('<br>') || 'לא תוכנן אימון להיום'}</div><button type="button" class="gyGo">${trained(today) ? '✓ התאמנת היום · להוסיף עוד' : '▶ התחל אימון'}</button>`);
+    set(p, `<h4><span>🏋️ תוכנית היום</span><span class="gyChip">${list.length ? (list.length === 1 ? 'אימון אחד' : list.length + ' אימונים') : 'יום מנוחה'}</span></h4><div style="font-weight:900;font-size:1.05rem">${[...new Set(titles)].map((t) => { const n = titles.filter((x) => x === t).length; return n > 1 ? t + ' ×' + n : t; }).join('<br>') || 'לא תוכנן אימון להיום'}</div><button type="button" class="gyGo">${trained(today) ? '✓ התאמנת היום · להוסיף עוד' : '▶ התחל אימון'}</button>`);
     $('.gyGo', p).onclick = () => $('#fabStartWorkoutBtn')?.click();
     const sun = new Date(); sun.setDate(sun.getDate() - sun.getDay());
     let done = 0;
@@ -40613,5 +40617,31 @@ body.gy5 #fabMainBtn{background:linear-gradient(135deg,#22d3ee,#0d9488)!importan
   };
 })();
 </script>
+
+<style>#gyTopScrim{position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),34px);background:#07121e;z-index:900;pointer-events:none}</style>
+<script>
+(() => {
+  // the home screen is always about today: after a night in the background, on a fresh open, and on tapping "היום"
+  const iso = () => new Date().toLocaleDateString('en-CA');
+  let seen = iso(), hidAt = 0;
+  const goToday = () => {
+    if (!window.ensureDayByIso) return;
+    const i = window.ensureDayByIso(iso()); if (i < 0 || i === currentIndex) return;
+    currentIndex = i; if (typeof render === 'function') render();
+  };
+  const rolled = () => { if (iso() !== seen) { seen = iso(); goToday(); return true; } return false; };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') { hidAt = Date.now(); return; }
+    if (!rolled() && hidAt && Date.now() - hidAt > 10 * 60000) goToday();
+  });
+  setInterval(rolled, 30000);
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('#gyNav button'); if (b && b.textContent.trim() === 'היום') goToday(); });
+  window.addEventListener('load', () => {
+    setTimeout(goToday, 1500);
+    if (window.Capacitor?.isNativePlatform?.() && !document.getElementById('gyTopScrim')) { const s = document.createElement('div'); s.id = 'gyTopScrim'; document.body.appendChild(s); }
+  });
+})();
+</script>
+<style>body:not(.v73-theme-light) .ls-g-badge[style*="#0f172a"]{color:#f1f5f9!important}</style>
 </body>
 </html>
