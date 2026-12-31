@@ -33024,7 +33024,7 @@ setInterval(() => {
         const bal = { emoji: '⚖️', pct: row.bal ? 1 : 0, cls: '', ring: '#ffffff', line1: row.bal ? '\u200e' + row.bal : '—', line2: 'מאזן קלורי' };
         const w = days2[j].map((c) => ({ ...c })), wk = j === 0 && !f.viewIso ? window.gyWeekPct?.() : null;
         if (wk != null) w.forEach((c) => { if (/✓|🔥/.test(c.line1)) c.line2 = `שבוע ${wk}%`; });
-        return { name: row.name, cells: [prot, cal, bal, sleep].concat(w) };
+        return { name: row.name, cells: [prot, cal, bal, sleep, { ...row.cells[3], ...(wk != null && /✓/.test(row.cells[3].line1) ? { line2: `שבוע ${wk}%` } : {}) }] };
       });
     };
     const protModel = (p, g, final) => ({ icon: 'tub', pct: g ? p / g : 0, cls: protCls(p, g, final), line1: p >= g * 0.95 ? '✓ הושג' : Math.round(p / g * 100) + '%', line2: `${nf(p)}/${nf(g)}` });
@@ -33150,12 +33150,14 @@ setInterval(() => {
       const W = 360, H = Math.round(W * Math.max(0.46, Math.min(1.5, hdp / wdp))), k = Math.min(2.5, 900 / W);
       const cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       const g = cv.getContext('2d'); g.scale(k, k);
-      const bg = g.createLinearGradient(0, 0, W * 0.4, H); bg.addColorStop(0, '#0c1d30'); bg.addColorStop(1, '#171436');
-      box(g, 0.5, 0.5, W - 1, H - 1, 24, bg, 'rgba(45,212,191,.4)');
+      const bg = g.createLinearGradient(0, 0, W * 0.4, H); bg.addColorStop(0, '#14303f'); bg.addColorStop(0.55, '#0b1320'); bg.addColorStop(1, '#0e1c2c');
+      box(g, 0.5, 0.5, W - 1, H - 1, 24, bg, 'rgba(94,234,212,.55)');
+      for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(190,240,255,${0.12 + (i % 5) * 0.06})`; g.fillRect((i * 97.3) % (W - 16) + 8, (i * 53.7 + (i % 7) * 11) % (H - 16) + 8, 1.2, 1.2); }
+      const gyLogo = window.gyLogoImg?.();
       if (H < 270) {
         // half-size widget: same three tap zones (40% / 42% / 18%), both days
         const top = H * 0.33, mid = H * 0.495; // rings need the height for numbers underneath
-        const lg = [...document.images].find((i) => i.src.startsWith('data:image') && i.complete && i.width > 30);
+        const lg = gyLogo;
         if (lg) { g.save(); box(g, W - 36, 8, 26, 26, 8); g.clip(); g.drawImage(lg, W - 36, 8, 26, 26); g.restore(); }
         say(g, `${greet[f.part]}${f.name ? ', ' + String(f.name).split(' ')[0] : ''}`, W - 43, 22, 14.5, '#2dd4bf', 900, 'right');
         const w2 = $('gycoWx').textContent;
@@ -33165,14 +33167,15 @@ setInterval(() => {
         for (; sz > 10; sz -= 0.5) { ln = lines(g, tx, W - 26, 99, sz); if (ln.length <= 2) break; }
         lines(g, tx, W - 26, 2, sz).forEach((t, i) => say(g, t, W - 13, 42 + i * sz * 1.22, sz, '#f1f5f9', 600, 'right'));
         // today and yesterday: ring on top, its two lines underneath
-        const cw = (W - 10 - 34) / 6, rh = mid / 2, R = Math.max(8, Math.min(13, (rh - 25) / 2));
+        const cw = (W - 10 - 34) / 5, rh = (mid - 9) / 2, R = Math.max(8, Math.min(13, (rh - 23) / 2));
+        ['חלבון', 'קלוריות', 'מאזן', 'שינה', 'אימון'].forEach((h, i) => say(g, h, W - 36 - cw * i - cw / 2, top + 3, 8.5, '#cbd5e1'));
         const small = (t, x, y, size, color) => {
           while (size > 7) { g.font = `800 ${size}px sans-serif`; if (g.measureText(t).width <= cw - 3) break; size -= 0.5; }
           say(g, t, x, y, size, color);
         };
-        g.fillStyle = '#3a4d70'; g.fillRect(W - 36 - cw * 4 - 0.75, top + 3, 1.5, mid - 6);
+        
         widgetModel(f).forEach((row, j) => {
-          const y = top + rh * j + R + 2;
+          const y = top + 9 + rh * j + R + 2;
           say(g, row.name, W - 20, y, 10, '#94a3b8');
           row.cells.forEach((c, i) => {
             if (!c) return;
@@ -33198,23 +33201,25 @@ setInterval(() => {
         return cv.toDataURL('image/png').split(',')[1];
       }
       // top 40%: greeting, weather, insight
-      const top = H * 0.4, logo = [...document.images].find((i) => i.src.startsWith('data:image') && i.complete && i.width > 30);
+      const top = H * 0.4, logo = gyLogo;
       if (logo) { g.save(); box(g, W - 46, 10, 32, 32, 9); g.clip(); g.drawImage(logo, W - 46, 10, 32, 32); g.restore(); }
       say(g, `${greet[f.part]}${f.name ? ', ' + String(f.name).split(' ')[0] : ''}`, W - 54, 26, 17, '#2dd4bf', 900, 'right');
       const wx = $('gycoWx').textContent;
       if (wx && $('gycoWx').style.display !== 'none') { box(g, 14, 13, 68, 26, 13, 'rgba(255,255,255,.09)'); say(g, wx, 48, 27, 13, '#f1f5f9'); }
       const tip = ai?.short || ai?.text || localText(f, false);
       let size = 19, wrapped = [];
-      for (; size > 12; size -= 0.5) { wrapped = lines(g, tip, W - 30, 99, size); if (wrapped.length * size * 1.4 <= top - 68) break; }
-      wrapped = lines(g, tip, W - 30, Math.max(1, Math.floor((top - 68) / (size * 1.4))), size);
+      const plan = window.gyWidgetPlan?.() || '', room = top - 68 - (plan ? 18 : 0);
+      for (; size > 12; size -= 0.5) { wrapped = lines(g, tip, W - 30, 99, size); if (wrapped.length * size * 1.4 <= room) break; }
+      wrapped = lines(g, tip, W - 30, Math.max(1, Math.floor(room / (size * 1.4))), size);
+      if (plan) say(g, fit(g, '🏋️ ' + plan, W - 34, 12, 800), W - 15, top - 27, 12, '#5eead4', 800, 'right');
       wrapped.forEach((t, i) => say(g, t, W - 15, 60 + i * size * 1.4, size, '#f1f5f9', 600, 'right'));
       say(g, 'עוד מהמאמן ‹', 15, top - 8, 12, '#2dd4bf', 900, 'left');
       // middle 42%: rings
-      const mid = H * 0.42, cw = (W - 24 - 40) / 6, cx = (i) => W - 12 - 40 - cw * i - cw / 2;
+      const mid = H * 0.42, cw = (W - 24 - 40) / 5, cx = (i) => W - 12 - 40 - cw * i - cw / 2;
       ['חלבון', 'קלוריות', 'מאזן קלורי', 'שינה'].forEach((h, i) => say(g, h, cx(i), top + 9, 11, '#94a3b8'));
-      say(g, 'אימונים', (cx(4) + cx(5)) / 2, top + 9, 11, '#94a3b8');
+      say(g, 'אימון', cx(4), top + 9, 11, '#94a3b8');
       const rh = (mid - 18) / 2, R = Math.max(10, Math.min(19, (rh - 27) / 2));
-      g.fillStyle = '#3a4d70'; g.fillRect(W - 12 - 40 - cw * 4 - 0.75, top + 4, 1.5, mid - 6);
+      
       widgetModel(f).forEach((row, j) => {
         const y = top + 18 + rh * j + R + 3;
         say(g, row.name, W - 32, y, 11.5, '#94a3b8');
@@ -33241,6 +33246,7 @@ setInterval(() => {
       btn(0, stepsLabel()); btn(1, '🍽️ ארוחה'); btn(2, '🏋️ התחל אימון', true);
       return cv.toDataURL('image/png').split(',')[1];
     };
+    window.gyWidgetTest = (w, h) => lastF && drawWidget(lastF, w, h);
     const widgetRefresh = async () => {
       const hc = hcp();
       if (!hc?.widgetInfo || document.visibilityState !== 'visible') return;
@@ -33256,7 +33262,7 @@ setInterval(() => {
       const hc = hcp();
       if (!lastF || !hc?.widgetUpdate || document.visibilityState !== 'visible') return;
       const w = widget?.count && widget.w ? widget.w : 333, h = widget?.count && widget.h ? widget.h : 0;
-      const sig = JSON.stringify([widgetModel(lastF), ai?.short, lastF.part, $('gycoWx').textContent, stepsToday, w, h, $('gycoText').textContent]);
+      const sig = JSON.stringify([widgetModel(lastF), ai?.short, lastF.part, $('gycoWx').textContent, stepsToday, w, h, $('gycoText').textContent, window.gyWidgetPlan?.(), Boolean(window.gyLogoImg?.()), window.gyLogoImg?.()?.src.length]);
       if (sig === widgetSig) return;
       widgetSig = sig;
       try { await hc.widgetUpdate({ png: drawWidget(lastF, w, h && h < 270 ? h : 185), full: drawWidget(lastF, w, h >= 270 ? h : 381), date: iso(0) }); } catch (e) { widgetSig = ''; }
@@ -40589,6 +40595,22 @@ body.gy5 #fabMainBtn{background:linear-gradient(135deg,#22d3ee,#0d9488)!importan
   const tick = () => { for (const f of [icons, split, home, food, bodyTiles]) { try { f(); } catch (e) { console.error(e); } } };
   window.addEventListener('load', () => { setTimeout(tick, 1600); setInterval(() => { if (document.visibilityState === 'visible') tick(); }, 900); });
   document.addEventListener('click', () => setTimeout(tick, 150));
+})();
+</script>
+<script>
+(() => {
+  const cache = {};
+  window.gyLogoImg = () => {
+    const p = (typeof getAiPersona === 'function' && getAiPersona() === 'female') ? 'female' : 'male';
+    if (!cache[p] && window.GY_MASCOTS) { cache[p] = new Image(); cache[p].src = window.GY_MASCOTS[p].logo; }
+    return cache[p]?.complete && cache[p].width ? cache[p] : null;
+  };
+  window.gyLogoImg();
+  window.gyWidgetPlan = () => {
+    const plan = (document.getElementById('gyFocus')?.textContent || '').split('• היום:')[1]?.trim() || '';
+    const week = document.querySelector('#gyWeekProg .gyChip')?.textContent || '';
+    return [plan && 'היום: ' + plan, week].filter(Boolean).join(' · ');
+  };
 })();
 </script>
 </body>
