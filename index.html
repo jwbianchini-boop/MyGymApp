@@ -45529,8 +45529,9 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
     if (i === 0) {
       add('gySc-p', 'המשקלים שלך מול מתאמנים באותו מין, גיל ומשקל גוף. 50 = מתאמן ממוצע. מחושב מהסט הטוב ביותר ב־90 הימים האחרונים, וכל קבוצת שריר שווה.');
       if (!r.rows.length) add('gySc-bl', 'עוד אין אימוני כוח מתאימים. אחרי אימון עם מוט, משקולות או פולי יופיע ציון.');
-      r.rows.sort((a, b) => b.score - a.score).forEach((x) => ln(x.name, `${Math.round(x.mine)} / ממוצע ${Math.round(x.aver)} ק״ג${x.hand ? ' ליד' : ''}`, x.score));
-      if (r.rows.length) add('gySc-p', 'המספרים הם מקסימום לחזרה אחת, מוערך מהסטים שלך.');
+      if (r.rows.length) { const h = add('gySc-ln'); h.style.cssText = 'background:none;color:#5eead4;margin:0'; h.append(el('span', '', 'תרגיל'), el('small', '', 'ק״ג לחזרה אחת, משוער'), el('b', '', 'ציון')); }
+      r.rows.sort((a, b) => b.score - a.score).forEach((x) => ln(x.name, `אתה ${Math.round(x.mine)} · ממוצע ${Math.round(x.aver)}${x.hand ? ' ליד' : ''}`, x.score));
+      if (r.rows.length) add('gySc-p', 'המספרים משוערים: מחושבים מהסטים שלך, לא משקל שהרמת בפועל בחזרה אחת.');
     } else if (i === 1) {
       add('gySc-p', 'כושר אירובי (VO2max) מול אנשים בגילך ובמינך. הציון הוא האחוזון: 50 = האמצע.');
       if (r.score !== null) { ln('ה־VO2max שלך', r.manual ? 'מהשעון' : 'משוער'); s.lastChild.lastChild.textContent = String(Math.round(r.vo2)); ln('ממוצע לגילך', ''); s.lastChild.lastChild.textContent = String(Math.round(r.mid)); if (r.now?.rest) { ln('דופק מנוחה', 'ממוצע חודשי'); s.lastChild.lastChild.textContent = String(Math.round(r.now.rest)); } }
