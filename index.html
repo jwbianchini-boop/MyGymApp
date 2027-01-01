@@ -23003,9 +23003,9 @@ const editBtn = document.createElement('button');
             if (!hc || typeof hc.getLiveHrState !== 'function') return;
             const st = await hc.getLiveHrState();
             // HR runs only during a workout: 20s grace for pairing, then stop
-            if (st?.connected && !window._gymyWorkoutActive?.() && document.visibilityState !== 'visible') {
+            if (st?.connected && !window._gymyWorkoutActive?.() && !window._gymyLs?.get?.()?.started && !window._gymyLs?.get?.()?.pilot?.on && document.visibilityState !== 'visible') {
               window._gymyIdleSince = window._gymyIdleSince || Date.now();
-              if (Date.now() - window._gymyIdleSince > 600000) { window._gymyIdleSince = 0; await hc.stopHrService?.(); }
+              if (Date.now() - window._gymyIdleSince > 3000) { window._gymyIdleSince = 0; await hc.stopHrService?.(); }
             } else window._gymyIdleSince = 0;
             if (!st) return;
             const stTs = Number(st.lastUpdateMs || st.ts) || 0;
@@ -44587,12 +44587,12 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
 
   /* ---------- 3: live heart rate from the moment the app is open ---------- */
   let mine = false, askedHr = 0, off = 0;
-  const busy = () => Boolean(LS()?.started || $('#lwActivePill.show') || $('#liveWorkoutOverlay.open') || LS()?.pilot?.on);
+  const busy = () => Boolean(['jimmy_live_workout_v1', 'jimmy_live_strength_v1', 'gymy_walk_v1'].some((k) => { const w = J(k, null); return w && w.startTs && w.started !== false; }) || LS()?.started || $('#lwActivePill.show') || $('#liveWorkoutOverlay.open') || LS()?.pilot?.on);
   const liveHr = () => {
     const H = window.Capacitor?.Plugins?.GymyHealth; if (!H?.startHrService) return;
     const w = J('gymy_saved_watch_v1', null); if (!w?.deviceId) return;
-    /* leaving the app keeps the link for 10 minutes; coming back asks again at once */
-    if (document.visibilityState !== 'visible') { askedHr = 0; if (mine && !busy() && !off) off = setTimeout(() => { off = 0; if (document.visibilityState !== 'visible' && !busy()) { mine = false; H.stopHrService?.(); } }, 600000); return; }
+    /* leaving the app outside a workout drops the link at once; coming back asks again at once */
+    if (document.visibilityState !== 'visible') { askedHr = 0; if (!busy() && !window._gymyWorkoutActive?.()) { mine = false; H.stopHrService?.(); } return; }
     clearTimeout(off); off = 0;
     if (busy()) { mine = false; return; }
     /* ask again if the link is not up: something else may have stopped it */
