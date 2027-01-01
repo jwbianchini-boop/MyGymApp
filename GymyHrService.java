@@ -899,6 +899,7 @@ public class GymyHrService extends Service {
         @Override
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
+                hrLog("מחובר");
                 isConnected = true;
                 isConnecting = false;
                 reconnectAttempts = 0;
@@ -906,6 +907,7 @@ public class GymyHrService extends Service {
                 refreshNotif(true);
                 try { g.discoverServices(); } catch (Exception ignored) {}
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                hrLog("התנתק, קוד " + status + (status == 8 ? " (הקשר אבד: מרחק או הצמיד הפסיק לשדר)" : status == 19 ? " (הצמיד ניתק)" : status == 22 || status == 0 ? " (הטלפון ניתק)" : status == 133 ? " (תקלת בלוטות׳ באנדרואיד)" : ""));
                 isConnected = false;
                 isConnecting = false;
                 latestBpm = 0;
@@ -926,7 +928,7 @@ public class GymyHrService extends Service {
             }
             try {
                 BluetoothGattService svc = g.getService(HR_SVC_UUID);
-                if (svc == null) return;
+                if (svc == null) { hrLog("הצמיד לא משדר דופק (שיתוף דופק כבוי?)"); return; }
                 BluetoothGattCharacteristic chr = svc.getCharacteristic(HR_CHR_UUID);
                 if (chr == null) return;
                 g.setCharacteristicNotification(chr, true);
@@ -959,6 +961,8 @@ public class GymyHrService extends Service {
                 reconnectAttempts = 0;
                 latestBpm = bpm;
                 long nowMs = System.currentTimeMillis();
+                if (lastUpdateMs == 0L) hrLog("מגיע דופק: " + bpm);
+                else if (nowMs - lastUpdateMs > 10000L) hrLog("הפסקה של " + ((nowMs - lastUpdateMs) / 1000) + " שנ׳ בלי נתונים");
                 lastUpdateMs = nowMs;
                 recordWorkoutBpm(bpm, nowMs);
                 refreshNotif(false);
@@ -992,10 +996,12 @@ public class GymyHrService extends Service {
         closeGatt();
         latestDeviceAddress = clean;
         isConnecting = true;
+        hrLog("מנסה להתחבר" + (autoConnect ? " (חיבור אוטומטי)" : ""));
         try {
             BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
             BluetoothAdapter adapter = bm != null ? bm.getAdapter() : BluetoothAdapter.getDefaultAdapter();
             if (adapter == null || !adapter.isEnabled()) {
+                hrLog("הבלוטות׳ בטלפון כבוי");
                 scheduleReconnect();
                 return;
             }
@@ -1005,9 +1011,25 @@ public class GymyHrService extends Service {
             } else {
                 gatt = dev.connectGatt(this, autoConnect, gattCb);
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            hrLog("שגיאה בחיבור: " + e.getClass().getSimpleName() + " " + e.getMessage());
             scheduleReconnect();
         }
+    }
+
+    /* a short diary of the link to the watch, to see why it drops */
+    private synchronized void hrLog(String what) {
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), "hr_link_log.txt");
+            if (f.length() > 40000) {
+                java.util.List<String> all = java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+                java.nio.file.Files.write(f.toPath(), all.subList(all.size() / 2, all.size()), java.nio.charset.StandardCharsets.UTF_8);
+            }
+            String line = new java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.US).format(new java.util.Date()) + "  " + what + "\n";
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f, true);
+            out.write(line.getBytes("UTF-8"));
+            out.close();
+        } catch (Exception ignored) {}
     }
 
     @SuppressLint("MissingPermission")
@@ -1032,6 +1054,7 @@ public class GymyHrService extends Service {
         }
 
         if (ACTION_STOP.equals(action)) {
+            hrLog("האפליקציה ביקשה לנתק");
             clearCardio();
             stopVolDownSession();
             notifTickRunning = false;
@@ -1256,6 +1279,7 @@ public class GymyHrService extends Service {
 
     @Override
     public void onDestroy() {
+        hrLog("שירות הדופק נסגר");
         self = null;
         stopVolDownSession();
         notifTickRunning = false;

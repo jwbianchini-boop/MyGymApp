@@ -23005,7 +23005,7 @@ const editBtn = document.createElement('button');
             // HR runs only during a workout: 20s grace for pairing, then stop
             if (st?.connected && !window._gymyWorkoutActive?.() && !window._gymyLs?.get?.()?.started && !window._gymyLs?.get?.()?.pilot?.on && document.visibilityState !== 'visible') {
               window._gymyIdleSince = window._gymyIdleSince || Date.now();
-              if (Date.now() - window._gymyIdleSince > 3000) { window._gymyIdleSince = 0; await hc.stopHrService?.(); }
+              if (Date.now() - window._gymyIdleSince > 120000) { window._gymyIdleSince = 0; await hc.stopHrService?.(); }
             } else window._gymyIdleSince = 0;
             if (!st) return;
             const stTs = Number(st.lastUpdateMs || st.ts) || 0;
@@ -44730,8 +44730,13 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
   const liveHr = () => {
     const H = window.Capacitor?.Plugins?.GymyHealth; if (!H?.startHrService) return;
     const w = J('gymy_saved_watch_v1', null); if (!w?.deviceId) return;
-    /* leaving the app outside a workout drops the link at once; coming back asks again at once */
-    if (document.visibilityState !== 'visible') { askedHr = 0; if (!busy() && !window._gymyWorkoutActive?.()) { mine = false; H.stopHrService?.(); } return; }
+    /* leaving the app outside a workout drops the link after a short grace; coming back asks again at once */
+    if (document.visibilityState !== 'visible') {
+      askedHr = 0;
+      /* two minutes of grace: a short look at another app keeps the link */
+      if (!off) off = setTimeout(() => { off = 0; if (document.visibilityState !== 'visible' && !busy() && !window._gymyWorkoutActive?.()) { mine = false; H.stopHrService?.(); } }, 120000);
+      return;
+    }
     clearTimeout(off); off = 0;
     if (busy()) { mine = false; return; }
     /* ask again if the link is not up: something else may have stopped it */
@@ -44742,12 +44747,31 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
     }).catch(() => {});
   };
 
+  /* the connection diary, at the end of the settings screen */
+  const hrDiary = async () => {
+    let text = ''; try { text = (await window.Capacitor.Plugins.GymyHealth.getHrLog()).log || ''; } catch (e) {}
+    $('#gyItem')?.remove();
+    const o = document.createElement('div'); o.id = 'gyItem'; const s = document.createElement('div'); o.appendChild(s);
+    const h = document.createElement('b'); h.textContent = '🩺 יומן חיבור הדופק'; h.style.cssText = 'text-align:center;white-space:nowrap'; s.appendChild(h);
+    const lines = text.trim() ? text.trim().split('\n').slice(-40).reverse() : ['היומן עוד ריק, או שצריך להתקין APK חדש'];
+    for (const l of lines) { const e = document.createElement('div'); e.textContent = l; e.style.cssText = 'font-size:.7rem;line-height:1.4;border-bottom:1px solid rgba(148,163,184,.15)'; s.appendChild(e); }
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'cl'; x.textContent = 'סגור'; x.onclick = () => o.remove(); s.appendChild(x);
+    document.body.appendChild(o);
+  };
+  const diaryButton = () => {
+    const host = $('#gySettings'); if (!host || $('#gyHrDiary', host)) return;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'gyHrDiary'; b.textContent = '🩺 יומן חיבור הדופק';
+    b.style.cssText = 'display:block;width:100%;margin:10px 0;padding:11px;border-radius:14px;border:1px solid #2dd4bf;background:rgba(13,30,45,.9);color:#f1f5f9;font:800 .85rem Heebo,sans-serif;white-space:nowrap';
+    b.addEventListener('click', (e) => { e.stopPropagation(); hrDiary(); });
+    host.appendChild(b);
+  };
+
   window.addEventListener('load', () => {
     document.addEventListener('visibilitychange', liveHr);
     setTimeout(liveHr, 2500);
     setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      askTargets(); liveHr();
+      askTargets(); liveHr(); diaryButton();
       const sum = $('#lsSumDoneBtn');
       if (sum && !$('#gyKeepTpl') && $('#lsSummaryOverlay.open')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gyKeepTpl'; b.className = 'gy-tool'; b.style.cssText = 'width:100%;margin-bottom:6px;white-space:nowrap'; b.textContent = '⭐ שמור כאימון קבוע'; sum.parentElement.insertBefore(b, sum); }
     }, 1500);

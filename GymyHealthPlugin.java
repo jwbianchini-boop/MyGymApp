@@ -1901,6 +1901,17 @@ public class GymyHealthPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getHrLog(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            File f = new File(getContext().getFilesDir(), "hr_link_log.txt");
+            String all = f.exists() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8") : "";
+            ret.put("log", all.length() > 6000 ? all.substring(all.length() - 6000) : all);
+        } catch (Exception e) { ret.put("log", ""); }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void getLiveHrState(PluginCall call) {
         boolean conn = ipcConn;
         int bpm = ipcBpm;
