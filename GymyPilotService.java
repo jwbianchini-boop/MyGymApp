@@ -157,9 +157,10 @@ public class GymyPilotService extends Service {
         String set = "";
         try { JSONObject o = new JSONObject(next.raw); set = o.optInt("setNumber") + "/" + o.optInt("totalSets"); } catch (Exception ignored) {}
         String state = paused ? "מושהה" : s.rest ? s.title : "זמן לסט";
-        String line = (s.rest ? "הבא: " : "") + next.title + " · " + set + " · " + next.text;
+        String line = (s.rest ? "הבא: " : "") + next.title;
+        float part = s.sec > 0 ? Math.min(1f, left / (s.sec * 1000f)) : 0f;
         int bpm = System.currentTimeMillis() - GymyHrService.lastUpdateMs < 15000 ? GymyHrService.latestBpm : 0;
-        GymyOverlay.pilot(this, state, String.format(Locale.US, "%d:%02d", t / 60, t % 60), bpm, line, set, paused, s.rest);
+        GymyOverlay.pilot(this, state, String.format(Locale.US, "%d:%02d", t / 60, t % 60), bpm, line, set, paused, s.rest, part, next.text);
     }
 
     /** a new step began: say what it is */

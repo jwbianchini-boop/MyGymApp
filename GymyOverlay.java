@@ -235,7 +235,7 @@ public class GymyOverlay {
         ui.post(() -> { if (pilotView != null) { try { wm(c).removeView(pilotView); } catch (Exception ignored) {} pilotView = null; } });
     }
 
-    static void pilot(final Context c, final String state, final String time, final int bpm, final String line, final String set, final boolean paused, final boolean rest) {
+    static void pilot(final Context c, final String state, final String time, final int bpm, final String line, final String set, final boolean paused, final boolean rest, final float left, final String detail) {
         ui.post(new Runnable() { @Override public void run() {
             try {
                 if (appVisible || !canDraw(c)) { if (pilotView != null) { try { wm(c).removeView(pilotView); } catch (Exception ignored) {} pilotView = null; } return; }
@@ -247,9 +247,12 @@ public class GymyOverlay {
                     ((TextView) pilotView.findViewWithTag("t")).setText("\u26A1 " + time + "  " + heart + "  " + set);
                 } else {
                     ((TextView) pilotView.findViewWithTag("s")).setText("\u26A1 " + state);
-                    ((TextView) pilotView.findViewWithTag("t")).setText(time);
+                    Dial dial = (Dial) pilotView.findViewWithTag("t");
+                    dial.time = time; dial.left = left; dial.color = rest ? 0xFFFBBF24 : 0xFF34D399; dial.invalidate();
                     ((TextView) pilotView.findViewWithTag("h")).setText(heart);
                     ((TextView) pilotView.findViewWithTag("l")).setText(line);
+                    ((TextView) pilotView.findViewWithTag("d")).setText(detail);
+                    pilotView.findViewWithTag("ok").setVisibility(rest ? View.GONE : View.VISIBLE);
                     ((TextView) pilotView.findViewWithTag("p")).setText(paused ? "\u25B6" : "\u23F8");
                     ((TextView) pilotView.findViewWithTag("p")).setOnClickListener(v -> pilotTap(c, paused ? "resume" : "pause"));
                 }
@@ -301,10 +304,11 @@ public class GymyOverlay {
             v.setOrientation(LinearLayout.VERTICAL);
             LinearLayout top = new LinearLayout(c);
             top.setGravity(Gravity.CENTER_VERTICAL);
-            TextView s = line(c, "", 13, 0xFF5EEAD4), t = line(c, "", 28, Color.WHITE), h = line(c, "", 14, 0xFFF87171);
+            TextView s = line(c, "", 13, 0xFF5EEAD4), h = line(c, "", 16, 0xFFF87171);
+            Dial t = new Dial(c);
             s.setTag("s"); t.setTag("t"); h.setTag("h");
             top.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
-            top.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            top.addView(t, new LinearLayout.LayoutParams(dp(c, 96), dp(c, 96)));
             top.addView(s, new LinearLayout.LayoutParams(0, -2, 1.2f));
             v.addView(top);
             TextView l = line(c, "", 13, 0xFFFBBF24);
@@ -312,21 +316,49 @@ public class GymyOverlay {
             l.setEllipsize(android.text.TextUtils.TruncateAt.END);
             l.setTextDirection(View.TEXT_DIRECTION_RTL);
             v.addView(l);
+            TextView d = line(c, "", 16, Color.WHITE);
+            d.setTag("d");
+            d.setTextDirection(View.TEXT_DIRECTION_RTL);
+            v.addView(d);
+            TextView ok = label(c, "\u2713 סיימתי");
+            ok.setTag("ok");
+            ok.setOnClickListener(x -> pilotTap(c, "done"));
+            v.addView(ok, new LinearLayout.LayoutParams(-1, dp(c, 40)));
             LinearLayout keys = new LinearLayout(c);
             keys.setGravity(Gravity.CENTER_VERTICAL);
-            TextView pause = label(c, "\u23F8"), skip = label(c, "\u23ED דלג"), more = label(c, "+15"), small = label(c, "\u2581"), open = label(c, "\u2922");
+            TextView pause = label(c, "\u23F8"), skip = label(c, "\u23ED"), less = label(c, "-15"), more = label(c, "+15"), small = label(c, "\u2581"), open = label(c, "\u2922");
             pause.setTag("p");
             skip.setOnClickListener(x -> pilotTap(c, "skip"));
             more.setOnClickListener(x -> pilotTap(c, "add15"));
+            less.setOnClickListener(x -> pilotTap(c, "sub15"));
             small.setOnClickListener(x -> pilotSmall = true);
             open.setOnClickListener(x -> openApp(c));
-            for (TextView b : new TextView[]{pause, skip, more}) keys.addView(b, new LinearLayout.LayoutParams(0, dp(c, 38), 1f));
+            for (TextView b : new TextView[]{pause, less, more, skip}) b.setPadding(0, 0, 0, 0);
+            for (TextView b : new TextView[]{pause, less, more, skip}) keys.addView(b, new LinearLayout.LayoutParams(0, dp(c, 38), 1f));
             keys.addView(spotify(c), new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
             for (TextView b : new TextView[]{small, open}) { b.setPadding(0, 0, 0, 0); b.setBackground(null); keys.addView(b, new LinearLayout.LayoutParams(dp(c, 30), dp(c, 38))); }
             v.addView(keys);
         }
         wm(c).addView(v, p);
         pilotView = v;
+    }
+
+    /* the countdown ring of the small window */
+    static class Dial extends View {
+        String time = "";
+        float left = 0;
+        int color = 0xFF34D399;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Dial(Context c) { super(c); }
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth(), stroke = w * 0.08f;
+            android.graphics.RectF r = new android.graphics.RectF(stroke, stroke, w - stroke, getHeight() - stroke);
+            paint.setStyle(android.graphics.Paint.Style.STROKE); paint.setStrokeWidth(stroke); paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setColor(0xFF1E293B); canvas.drawOval(r, paint);
+            paint.setColor(color); canvas.drawArc(r, -90, 360 * Math.max(0, Math.min(1, left)), false, paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL); paint.setColor(Color.WHITE); paint.setTextAlign(android.graphics.Paint.Align.CENTER); paint.setTextSize(w * 0.26f); paint.setFakeBoldText(true);
+            canvas.drawText(time, w / 2, getHeight() / 2f + w * 0.09f, paint);
+        }
     }
 
     private static TextView label(Context c, String s) {
