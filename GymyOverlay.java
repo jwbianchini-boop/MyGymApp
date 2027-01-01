@@ -55,6 +55,7 @@ public class GymyOverlay {
 
     private static android.widget.FrameLayout panel;
     private static boolean folded = false;
+    private static boolean tunes = false;
     private static android.widget.RemoteViews shown;
     private static float alpha = 1f;
     private static boolean autoFold = false;
@@ -110,12 +111,14 @@ public class GymyOverlay {
                 panel.setAlpha(alpha);
                 wm(c).updateViewLayout(panel, lp);
                 if (folded) {
-                    LinearLayout row = panel.getChildCount() == 1 && "pill".equals(panel.getChildAt(0).getTag()) ? (LinearLayout) panel.getChildAt(0) : null;
-                    if (row == null) {
+                    LinearLayout col = panel.getChildCount() == 1 && "pill".equals(panel.getChildAt(0).getTag()) ? (LinearLayout) panel.getChildAt(0) : null;
+                    if (col == null) {
                         panel.removeAllViews();
-                        row = new LinearLayout(c);
-                        row.setTag("pill");
-                        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                        col = new LinearLayout(c);
+                        col.setTag("pill");
+                        col.setOrientation(LinearLayout.VERTICAL);
+                        col.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                        LinearLayout row = new LinearLayout(c);
                         row.setGravity(Gravity.CENTER_VERTICAL);
                         TextView beat = label(c, "");
                         beat.setTextSize(22);
@@ -124,12 +127,44 @@ public class GymyOverlay {
                         TextView music = label(c, "\u266B");
                         music.setTextSize(20);
                         music.setBackground(box(c, 0xFF1DB954, 0xFF1ED760, 22));
-                        music.setOnClickListener(v -> GymyMedia.open(c, false));
+                        /* the note only opens and closes the buttons; Spotify itself opens by a long press or the arrow */
+                        music.setOnClickListener(v -> { tunes = !tunes; touched = System.currentTimeMillis(); panel(c, rv, pill); });
+                        music.setOnLongClickListener(v -> { GymyMedia.open(c, false); return true; });
                         row.addView(beat);
                         row.addView(music);
-                        panel.addView(row);
+                        col.addView(row);
+                        LinearLayout bar = new LinearLayout(c);
+                        bar.setOrientation(LinearLayout.VERTICAL);
+                        TextView song = label(c, "");
+                        song.setTextSize(12);
+                        song.setSingleLine(true);
+                        song.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+                        song.setMarqueeRepeatLimit(-1);
+                        song.setSelected(true);
+                        bar.addView(song, new LinearLayout.LayoutParams(dp(c, 196), LinearLayout.LayoutParams.WRAP_CONTENT));
+                        LinearLayout keys = new LinearLayout(c);
+                        String[][] k = {{"\u23EE", "prev"}, {"\u23EF", "toggle"}, {"\u23ED", "next"}};
+                        for (final String[] one : k) {
+                            TextView b = label(c, one[0]);
+                            b.setTextSize(17);
+                            b.setOnClickListener(v -> { touched = System.currentTimeMillis(); GymyMedia.quiet(c, one[1]); });
+                            keys.addView(b, new LinearLayout.LayoutParams(dp(c, 52), dp(c, 38)));
+                        }
+                        TextView away = label(c, "\u2197");
+                        away.setOnClickListener(v -> GymyMedia.open(c, false));
+                        keys.addView(away, new LinearLayout.LayoutParams(dp(c, 40), dp(c, 38)));
+                        bar.addView(keys);
+                        col.addView(bar);
+                        panel.addView(col);
                     }
-                    ((TextView) row.getChildAt(0)).setText(pill);
+                    ((TextView) ((LinearLayout) col.getChildAt(0)).getChildAt(0)).setText(pill);
+                    LinearLayout bar = (LinearLayout) col.getChildAt(1);
+                    bar.setVisibility(tunes ? View.VISIBLE : View.GONE);
+                    if (tunes) {
+                        TextView song = (TextView) bar.getChildAt(0);
+                        String now = GymyMedia.title(c);
+                        if (!now.contentEquals(song.getText())) song.setText(now);
+                    }
                     return;
                 }
                 if (shown == rv) return;

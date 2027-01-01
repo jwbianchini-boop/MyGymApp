@@ -112,6 +112,21 @@ public class GymyMedia {
         am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
     }
 
+    /* the song now playing, for the small floating window */
+    static String title(Context c) {
+        MediaController k = current(c);
+        if (k == null || k.getMetadata() == null) return "\u266B";
+        String t = k.getMetadata().getString(MediaMetadata.METADATA_KEY_TITLE);
+        return t == null || t.length() == 0 ? "\u266B" : t;
+    }
+
+    /* like command(), but never brings Spotify to the front */
+    static void quiet(Context c, String cmd) {
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (current(c) == null && am != null && !am.isMusicActive() && "toggle".equals(cmd)) { play(c); return; }
+        command(c, cmd);
+    }
+
     private static void playKey(Context c, int action) {
         Intent it = new Intent(Intent.ACTION_MEDIA_BUTTON);
         it.setPackage(SPOTIFY);

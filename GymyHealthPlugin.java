@@ -1449,6 +1449,42 @@ public class GymyHealthPlugin extends Plugin {
         call.resolve();
     }
 
+    // ---------- Black workout screen, also over the lock screen ----------
+    private volatile boolean darkOn = false;
+
+    private void applyDark(boolean on) {
+        android.app.Activity a = getActivity();
+        if (a == null) return;
+        darkOn = on;
+        if (Build.VERSION.SDK_INT >= 27) { a.setShowWhenLocked(on); a.setTurnScreenOn(on); }
+        android.view.Window w = a.getWindow();
+        int keep = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (on) w.addFlags(keep); else w.clearFlags(keep);
+        android.view.WindowManager.LayoutParams p = w.getAttributes();
+        p.screenBrightness = on ? 0.02f : -1f;
+        w.setAttributes(p);
+    }
+
+    @PluginMethod
+    public void darkScreen(PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        if (getActivity() == null) { call.resolve(); return; }
+        getActivity().runOnUiThread(() -> { applyDark(on); call.resolve(); });
+    }
+
+    /* leaving the app while the screen is on (home button) ends it, so the app never stays open over the lock */
+    @Override
+    protected void handleOnStop() {
+        super.handleOnStop();
+        if (!darkOn || getContext() == null) return;
+        PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        if (pm != null && pm.isInteractive()) {
+            applyDark(false);
+            if (getBridge() != null && getBridge().getWebView() != null)
+                getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript("window.gyDarkClose&&window.gyDarkClose()", null));
+        }
+    }
+
     // ---------- Home screen widget ----------
     private static volatile String pendingWidgetAction = null;
 

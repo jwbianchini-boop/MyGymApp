@@ -677,7 +677,7 @@ public class GymyHrService extends Service {
     private static void press(String cmd) {
         try {
             if (cmd != null && cmd.startsWith("m:")) {
-                if (playerCtx != null) GymyMedia.command(playerCtx, cmd.substring(2));
+                if (playerCtx != null) GymyMedia.quiet(playerCtx, cmd.substring(2));
                 return;
             }
             if (cmd != null && cmd.startsWith("c:") && cardioState != null) {
