@@ -22408,11 +22408,8 @@ const editBtn = document.createElement('button');
         });
         const _isWorkoutRunningNow = window._gymyWorkoutActive;
         setTimeout(() => {
-              if (_isWorkoutRunningNow()) {
-                nativeBleAutoReconnect();
-              } else { try {                  const _hcStop0 = getPlugins().GymyHealth;
-                  if (_hcStop0 && typeof _hcStop0.stopHrService === 'function') _hcStop0.stopHrService(); } catch (e) {}
-              }
+              /* no disconnect here: the heart rate is live whenever the app is open */
+              if (_isWorkoutRunningNow()) nativeBleAutoReconnect();
             }, 2200);
             document.addEventListener('visibilitychange', () => {
               if (document.visibilityState === 'visible' && _isWorkoutRunningNow()) {
