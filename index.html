@@ -42780,7 +42780,7 @@ html.gy-day #gyRd .o i{background:#fff}
   };
   const askAi = async (slots, g, avoid) => {
     const sys = `אתה תזונאי ספורט. החזר JSON בלבד: {"meals":[{"slot":"b|l|s|d","items":[{"name":"","grams":0,"kcal100":0,"p100":0}]}]}. 2 עד 4 רכיבים לארוחה, שמות קצרים בעברית, אוכל ביתי פשוט. פזר חלבון באופן שווה, עם מנה טובה אחרי אימון. אסור בהחלט: ${bans().join(', ') || 'אין'}. יעד היום ${g.kcal} קלוריות ו־${g.prot} גרם חלבון. העדף מהרשימה: ${Object.keys(F).filter(allowed).join(', ')}.`;
-    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gemini-flash-latest', stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: `ארוחות: ${slots.join(',')}. ${avoid ? 'בלי לחזור על: ' + avoid : ''}` }] }], generationConfig: { temperature: .9, responseMimeType: 'application/json' } } }) });
+    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gemini-3.6-flash', stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: `ארוחות: ${slots.join(',')}. ${avoid ? 'בלי לחזור על: ' + avoid : ''}` }] }], generationConfig: { temperature: .9, responseMimeType: 'application/json' } } }) });
     if (!r.ok) throw new Error(r.status);
     const raw = await r.text(), pick = (j) => (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
     const text = /^\s*data:/m.test(raw) ? raw.split('\n').filter((l) => l.startsWith('data:')).map((l) => { try { return pick(JSON.parse(l.slice(5))); } catch (e) { return ''; } }).join('') : pick([].concat(JSON.parse(raw))[0]);
