@@ -42828,7 +42828,9 @@ html.gy-day .gy41c{background:#fff;color:#0f172a}
 #gyRd .o i{width:68px;height:68px;border-radius:50%;background:#0b1e2b;display:grid;place-items:center;font:900 1.7rem Heebo,sans-serif;font-style:normal;color:var(--c)}
 html.gy-day #gyRd .o i{background:#fff}
 #gyRd .l{font-size:.82rem;font-weight:700;line-height:1.7;white-space:nowrap}
-#gyCoTitle{font:900 .92rem Heebo,sans-serif;color:#fbbf24;white-space:nowrap;margin-bottom:6px;direction:rtl}
+/* the penguin is drawn by the style at a fixed side, so no text rewrite or direction change can move it */
+#gyCoTitle{display:flex;flex-direction:row-reverse;direction:ltr!important;justify-content:center;align-items:center;gap:.35em;font:900 .92rem Heebo,sans-serif;color:#fbbf24;white-space:nowrap;margin-bottom:6px}
+#gyCoTitle::after{content:'🐧'}
 #gyRepl{margin-top:8px;font-size:.8rem;font-weight:700;direction:rtl}#gyRepl button{margin-top:6px;border:1px solid #fbbf24;background:none;color:inherit;border-radius:10px;padding:6px 12px;font:800 .78rem Heebo,sans-serif}
 #gyWk .g>div{cursor:pointer;transition:transform .15s}#gyWk .g>div:active{transform:scale(.93)}
 #gyDrill,#gyMenuPick{position:fixed;inset:0;z-index:100006;background:rgba(2,6,12,.7);display:flex;align-items:flex-end;direction:rtl;font-family:Heebo,sans-serif}
@@ -43054,7 +43056,8 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     let t = document.querySelector('#gyCoTitle'); if (!t) { t = document.createElement('div'); t.id = 'gyCoTitle'; }
     const hi = document.querySelector('.gyHi') || card; if (t.parentElement !== hi) hi.prepend(t);
     const h = new Date().getHours(), part = h >= 4 && h < 12 ? 'בוקר' : h >= 12 && h < 17 ? 'צהריים' : 'ערב';
-    const text = `🐧 פידבק ${part} מ${fem() ? 'ג׳ימה המאמנת' : 'ג׳ימי המאמן'} שלך`;
+    /* icon at the end = on the left, as every title; otherwise the title fixer and this line keep rewriting each other */
+    const text = `פידבק ${part} מ${fem() ? 'ג׳ימה המאמנת' : 'ג׳ימי המאמן'} שלך`;
     if (t.textContent !== text) t.textContent = text;
     t.style.display = shownIso() === iso() ? '' : 'none';
     let box = $('#gyRepl'); if (!box) { box = document.createElement('div'); box.id = 'gyRepl'; hi.appendChild(box); box.addEventListener('click', (e) => {
