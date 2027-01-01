@@ -23,7 +23,7 @@ jobs:
         npx cap add android && npx cap sync android
     - run: |
         D=android/app/src/main/java/com/gymy/app && mkdir -p "$D"
-        cp GymyHealthPlugin.java GymyHrService.java GymyWalkService.java GymyDayService.java GymyWidget.java GymyOverlay.java GymyMedia.java GymyMediaListener.java GymyUpdate.java GymyReminders.java "$D/"
+        cp GymyHealthPlugin.java GymyHrService.java GymyWalkService.java GymyDayService.java GymyWidget.java GymyOverlay.java GymyMedia.java GymyMediaListener.java GymyUpdate.java GymyReminders.java GymyPilotService.java PilotCore.java "$D/"
         cp -r gyres/. android/app/src/main/res/
         cp gymy-debug.keystore android/app/
         pip install -q pillow || true
@@ -37,13 +37,14 @@ jobs:
          for k,x in [("min",26),("compile",35),("target",35)]:v=re.sub(rf"{k}SdkVersion\s*=\s*\d+",f"{k}SdkVersion = {x}",v)
          open(vp,"w").write(v)
         mp=f"{A}/src/main/AndroidManifest.xml";m=open(mp).read()
-        P="POST_NOTIFICATIONS SYSTEM_ALERT_WINDOW health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_HEART_RATE_VARIABILITY health.READ_RESPIRATORY_RATE health.READ_OXYGEN_SATURATION health.READ_BODY_TEMPERATURE health.READ_SLEEP health.READ_EXERCISE health.READ_WEIGHT health.READ_HEALTH_DATA_HISTORY VIBRATE RECORD_AUDIO POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE FOREGROUND_SERVICE_LOCATION WAKE_LOCK ACTIVITY_RECOGNITION ACCESS_BACKGROUND_LOCATION".split()
+        P="POST_NOTIFICATIONS SYSTEM_ALERT_WINDOW health.READ_STEPS health.READ_HEART_RATE health.READ_RESTING_HEART_RATE health.READ_HEART_RATE_VARIABILITY health.READ_RESPIRATORY_RATE health.READ_OXYGEN_SATURATION health.READ_BODY_TEMPERATURE health.READ_SLEEP health.READ_EXERCISE health.READ_WEIGHT health.READ_HEALTH_DATA_HISTORY health.READ_HEALTH_DATA_IN_BACKGROUND VIBRATE RECORD_AUDIO POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED BLUETOOTH BLUETOOTH_ADMIN BLUETOOTH_SCAN BLUETOOTH_CONNECT FOREGROUND_SERVICE FOREGROUND_SERVICE_CONNECTED_DEVICE FOREGROUND_SERVICE_LOCATION FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK ACTIVITY_RECOGNITION ACCESS_BACKGROUND_LOCATION".split()
         L=[f'<uses-permission android:name="android.permission.{p}"/>' for p in P if p not in m]
         # location for the outdoor walk map (replace any library limit such as maxSdkVersion)
         m=re.sub(r'<uses-permission[^>]*android\.permission\.ACCESS_(FINE|COARSE)_LOCATION[^>]*/>','',m)
         if "xmlns:tools" not in m:m=m.replace("<manifest ",'<manifest xmlns:tools="http://schemas.android.com/tools" ',1)
         L+=[f'<uses-permission android:name="android.permission.ACCESS_{k}_LOCATION" tools:node="replace"/>' for k in ("FINE","COARSE")]
         if "healthdata" not in m:L.append('<queries><package android:name="com.google.android.apps.healthdata"/></queries>')
+        if "TTS_SERVICE" not in m:L.append('<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>')
         if "speech.RecognitionService" not in m:L.append('<queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>')
         m=m.replace("<application","\n".join(L)+"\n<application",1)
         m=m.replace("</activity>",'<intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/></intent-filter><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="gymy" android:host="meal"/></intent-filter></activity>',1)
@@ -66,7 +67,7 @@ jobs:
         open(f"{R}/xml/gy_widget_info.xml","w").write('<?xml version="1.0" encoding="utf-8"?><appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="250dp" android:minHeight="110dp" android:minResizeHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="2" android:updatePeriodMillis="1800000" android:initialLayout="@layout/gy_widget" android:previewImage="@drawable/gy_widget_preview" android:previewLayout="@layout/gy_widget_preview" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>')
         m=m.replace("<application",'<queries><package android:name="com.spotify.music"/></queries>\n<application',1)
         m=m.replace("</application>",'<service android:name=".GymyMediaListener" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service></application>',1)
-        m=m.replace("</application>",'<receiver android:name=".GymyReminders" android:exported="false"/><receiver android:name=".GymyWidget" android:exported="false" android:label="Gymy"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/gy_widget_info"/></receiver></application>',1)
+        m=m.replace("</application>",'<service android:name=".GymyPilotService" android:exported="false" android:foregroundServiceType="mediaPlayback"/><receiver android:name=".GymyReminders" android:exported="false"/><receiver android:name=".GymyWidget" android:exported="false" android:label="Gymy"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/gy_widget_info"/></receiver></application>',1)
         open(mp,"w").write(m)
         gp=f"{A}/build.gradle";g=open(gp).read()
         g=g.replace("dependencies {","dependencies {\n implementation 'androidx.health.connect:connect-client:1.1.0-alpha07'\n implementation 'com.google.android.gms:play-services-auth:21.2.0'",1)

@@ -1858,6 +1858,32 @@ public class GymyHealthPlugin extends Plugin {
         }
     }
 
+    /* ---- Auto-Pilot ---- */
+    @PluginMethod
+    public void pilotSend(PluginCall call) {
+        try {
+            Intent it = new Intent(getContext(), GymyPilotService.class);
+            it.setAction(call.getString("cmd", "done"));
+            String steps = call.getString("steps", null);
+            if (steps != null) it.putExtra("steps", steps);
+            it.putExtra("voice", Boolean.TRUE.equals(call.getBoolean("voice", true)));
+            it.putExtra("vib", Boolean.TRUE.equals(call.getBoolean("vib", true)));
+            it.putExtra("countdown", Boolean.TRUE.equals(call.getBoolean("countdown", true)));
+            if (android.os.Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(it);
+            else getContext().startService(it);
+            call.resolve(new JSObject());
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    @PluginMethod
+    public void pilotState(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("state", getContext().getSharedPreferences(GymyPilotService.PREFS, android.content.Context.MODE_PRIVATE).getString("state", ""));
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void getLiveHrState(PluginCall call) {
         boolean conn = ipcConn;
@@ -2181,6 +2207,8 @@ public class GymyHealthPlugin extends Plugin {
         o.put("checkinDate", p.getString("c_date", ""));
         o.put("checkin", p.getString("c_value", ""));
         o.put("overlay", Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(getContext()));
+        o.put("wakeSupported", Build.VERSION.SDK_INT >= 34);
+        o.put("wakeAllowed", GymyReminders.canReadInBackground(getContext()));
         call.resolve(o);
     }
 
@@ -2188,6 +2216,13 @@ public class GymyHealthPlugin extends Plugin {
     public void setCheckin(PluginCall call) {
         GymyReminders.prefs(getContext()).edit().putString("c_date", call.getString("date", "")).putString("c_value", call.getString("value", "")).apply();
         ((android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE)).cancel(880002);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void wakeRequest(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 34 && getActivity() != null)
+            getActivity().requestPermissions(new String[]{"android.permission.health.READ_SLEEP", "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"}, 7314);
         call.resolve();
     }
 

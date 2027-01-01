@@ -9,9 +9,12 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -20,13 +23,25 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.app.NotificationCompat;
+import androidx.health.connect.client.HealthConnectClient;
+import androidx.health.connect.client.records.SleepSessionRecord;
+import androidx.health.connect.client.request.ReadRecordsRequest;
+import androidx.health.connect.client.response.ReadRecordsResponse;
+import androidx.health.connect.client.time.TimeRangeFilter;
 
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.CoroutineContext;
+import kotlin.coroutines.EmptyCoroutineContext;
+import kotlin.jvm.JvmClassMappingKt;
 
 /* Supplement reminders that do not get lost when swiped away, and the morning check-in answered from the notification. */
 public class GymyReminders extends BroadcastReceiver {
@@ -157,22 +172,118 @@ public class GymyReminders extends BroadcastReceiver {
         } catch (Exception e) { return false; }
     }
 
-    /* ---------- morning check-in ---------- */
+    /* ---------- morning check-in: half an hour after the watch says the night ended ---------- */
+    static final long MIN = 60000L, STEP = 15 * MIN;
+
+    /* when to look next: every quarter hour from two hours before the usual wake-up until an hour and a half after it */
+    static long nextCheck(long now, long dayStart, int targetMin, boolean done) {
+        long start = dayStart + (targetMin - 150) * MIN, end = dayStart + (targetMin + 60) * MIN;
+        if (!done) {
+            if (now < start) return start;
+            long next = start + ((now - start) / STEP + 1) * STEP;
+            if (next <= end) return next;
+        }
+        return start + 24 * 60 * MIN;
+    }
+
+    private static final int WAIT = 0, SEND = 1, SEND_LATER = 2;
+
+    /* wake = end of last night as the watch recorded it, 0 when there is none (or no permission to read it) */
+    static int decide(long now, long dayStart, int targetMin, long wake, boolean canRead) {
+        if (wake > 0) return now >= wake + 30 * MIN ? SEND : SEND_LATER;
+        long last = dayStart + (targetMin + (canRead ? 60 : 0)) * MIN;
+        return now >= last - MIN ? SEND : WAIT;
+    }
+
+    private static long dayStart() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    static boolean canReadInBackground(Context c) {
+        return Build.VERSION.SDK_INT >= 34 && c.checkSelfPermission("android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND") == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static void alarm(Context c, int code, long at) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = act(c, MORNING, code, null);
+        try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); }
+        catch (Exception e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); }
+    }
+
+    private static void scheduleNext(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.getInt("m_hour", -1) < 0) return;
+        String t = today();
+        boolean done = t.equals(p.getString("c_date", "")) || t.equals(p.getString("m_sent", ""));
+        alarm(c, 880001, nextCheck(System.currentTimeMillis(), dayStart(), p.getInt("m_hour", 7) * 60 + p.getInt("m_min", 30), done));
+    }
+
     static void scheduleMorning(Context c, int hour, int minute, String name) {
         prefs(c).edit().putInt("m_hour", hour).putInt("m_min", minute).putString("m_name", name).apply();
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, hour); cal.set(Calendar.MINUTE, minute); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0);
-        if (cal.getTimeInMillis() <= System.currentTimeMillis() + 30000L) cal.add(Calendar.DAY_OF_YEAR, 1);
-        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent pi = act(c, MORNING, 880001, null);
-        try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi); }
-        catch (Exception e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi); }
+        scheduleNext(c);
+    }
+
+    interface Wake { void found(long end); }
+
+    /* the latest sleep of three hours or more that ended this morning */
+    private static void lastWake(Context c, final Wake then) {
+        try {
+            Instant now = Instant.now();
+            ReadRecordsRequest<SleepSessionRecord> req = new ReadRecordsRequest<>(
+                    JvmClassMappingKt.getKotlinClass(SleepSessionRecord.class),
+                    TimeRangeFilter.between(now.minusSeconds(86400L), now),
+                    Collections.emptySet(), false, 100, null);
+            final long from = dayStart() + 3 * 60 * MIN;
+            Continuation<ReadRecordsResponse<SleepSessionRecord>> done = new Continuation<ReadRecordsResponse<SleepSessionRecord>>() {
+                @Override
+                public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+                @Override
+                @SuppressWarnings("unchecked")
+                public void resumeWith(Object result) {
+                    long best = 0;
+                    try {
+                        if (result instanceof ReadRecordsResponse) {
+                            for (SleepSessionRecord r : ((ReadRecordsResponse<SleepSessionRecord>) result).getRecords()) {
+                                long s = r.getStartTime().toEpochMilli(), e = r.getEndTime().toEpochMilli();
+                                if (e >= from && e - s >= 180 * MIN && e > best) best = e;
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                    then.found(best);
+                }
+            };
+            Object direct = HealthConnectClient.getOrCreate(c).readRecords(req, done);
+            if (direct instanceof ReadRecordsResponse) done.resumeWith(direct);
+        } catch (Throwable e) { then.found(0); }
+    }
+
+    private void check(final Context c) {
+        final SharedPreferences p = prefs(c);
+        final String t = today();
+        if (p.getInt("m_hour", -1) < 0) return;
+        if (t.equals(p.getString("c_date", "")) || t.equals(p.getString("m_sent", ""))) { scheduleNext(c); return; }
+        final int target = p.getInt("m_hour", 7) * 60 + p.getInt("m_min", 30);
+        final boolean canRead = canReadInBackground(c);
+        final PendingResult pending = goAsync();
+        final Handler h = new Handler(Looper.getMainLooper());
+        final boolean[] over = {false};
+        final Wake then = wake -> h.post(() -> {
+            if (over[0]) return;
+            over[0] = true;
+            int what = decide(System.currentTimeMillis(), dayStart(), target, wake, canRead);
+            if (what == SEND) { p.edit().putString("m_sent", t).apply(); morning(c); }
+            else if (what == SEND_LATER) alarm(c, 880004, wake + 30 * MIN);
+            scheduleNext(c);
+            pending.finish();
+        });
+        h.postDelayed(() -> then.found(0), 8000);
+        if (canRead) lastWake(c, then); else then.found(0);
     }
 
     private static void morning(Context c) {
         SharedPreferences p = prefs(c);
-        if (p.getInt("m_hour", -1) >= 0) scheduleMorning(c, p.getInt("m_hour", 7), p.getInt("m_min", 30), p.getString("m_name", ""));
-        if (today().equals(p.getString("c_date", ""))) return;
         String name = p.getString("m_name", "");
         NotificationCompat.Builder b = builder(c, "בוקר טוב" + (name.isEmpty() ? "" : ", " + name) + "! ☕", "איך קמת היום?");
         String[][] a = {{"fresh", "רענן ⚡"}, {"ok", "רגיל 🙂"}, {"tired", "עייף 😴"}};
@@ -193,7 +304,7 @@ public class GymyReminders extends BroadcastReceiver {
             if (taken(c, name)) return;
             if (!window(c, name, dose, id)) { suppNotify(c, name, dose, id); snooze(c, name, dose, id, 5); }
         } else if (a.equals(SNOOZE)) { if (!taken(c, name)) suppNotify(c, name, dose, id); }
-        else if (a.equals(MORNING)) morning(c);
+        else if (a.equals(MORNING)) check(c);
         else if (a.equals(ANSWER)) {
             String v = it.getStringExtra("v");
             prefs(c).edit().putString("c_date", today()).putString("c_value", v).apply();
