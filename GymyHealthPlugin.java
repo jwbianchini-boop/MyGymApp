@@ -367,8 +367,10 @@ public class GymyHealthPlugin extends Plugin {
             final JSArray missing = new JSArray();
             out.put("available", true);
             final Runnable done = () -> { out.put("missing", missing); call.resolve(out); };
+            final Runnable vo2 = () -> readVit(client, androidx.health.connect.client.records.Vo2MaxRecord.class, end.minusSeconds(180L * 24 * 3600), end, "vo2",
+                r -> new double[]{r.getTime().toEpochMilli(), r.getVo2MillilitersPerMinuteKilogram()}, out, missing, done);
             final Runnable temp = () -> readVit(client, androidx.health.connect.client.records.BodyTemperatureRecord.class, start, end, "temp",
-                r -> new double[]{r.getTime().toEpochMilli(), r.getTemperature().getCelsius()}, out, missing, done);
+                r -> new double[]{r.getTime().toEpochMilli(), r.getTemperature().getCelsius()}, out, missing, vo2);
             final Runnable spo = () -> readVit(client, androidx.health.connect.client.records.OxygenSaturationRecord.class, start, end, "spo2",
                 r -> new double[]{r.getTime().toEpochMilli(), r.getPercentage().getValue()}, out, missing, temp);
             final Runnable resp = () -> readVit(client, androidx.health.connect.client.records.RespiratoryRateRecord.class, start, end, "resp",
