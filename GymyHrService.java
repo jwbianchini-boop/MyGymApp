@@ -441,7 +441,7 @@ public class GymyHrService extends Service {
         /* same zones and colors as the heart box in the live workout */
         int maxHr = Math.max(150, playerState.optInt("maxHr", 185));
         double pct = bpm > 0 ? bpm * 100.0 / maxHr : 0;
-        int zone = bpm <= 0 ? 0 : pct < 70 ? 1 : pct < 80 ? 2 : pct < 90 ? 3 : 4;
+        int zone = bpm <= 0 ? 0 : pct < 60 ? 1 : pct < 70 ? 2 : pct < 80 ? 3 : pct < 90 ? 4 : 5;
         String hr = bpm > 0 ? "❤️ " + bpm + " BPM" : "❤️ --";
 
         String ex = playerState.optString("ex");
@@ -583,10 +583,10 @@ public class GymyHrService extends Service {
 
     private static int zoneOf(int bpm, int maxHr) {
         double pct = bpm > 0 ? bpm * 100.0 / Math.max(150, maxHr) : 0;
-        return bpm <= 0 ? 0 : pct < 70 ? 1 : pct < 80 ? 2 : pct < 90 ? 3 : 4;
+        return bpm <= 0 ? 0 : pct < 60 ? 1 : pct < 70 ? 2 : pct < 80 ? 3 : pct < 90 ? 4 : 5;
     }
 
-    private static final int[] ZONE_LINE = {0xFF2DD4BF, 0xFF34D399, 0xFF38BDF8, 0xFFFB923C, 0xFFF87171};
+    private static final int[] ZONE_LINE = {0xFF94A3B8, 0xFF38BDF8, 0xFF2DD4BF, 0xFFA3E635, 0xFFA78BFA, 0xFFE879F9};
 
     private static android.widget.RemoteViews floating;
     private static int lastBpm = 0;
@@ -609,7 +609,16 @@ public class GymyHrService extends Service {
         pill = "♥ " + (lastBpm > 0 ? String.valueOf(lastBpm) : "--") + (cardioState != null ? "   " + pill : clock.isEmpty() ? "" : "   " + clock);
         org.json.JSONObject mini = cardioState != null ? cardioState.optJSONObject("mini") : null;
         GymyOverlay.style(mini != null ? mini.optInt("alpha", 92) : 100, mini != null && "video".equals(mini.optString("mode")));
-        GymyOverlay.panel(playerCtx, floating, pill);
+        CharSequence shownPill = pill;
+        String now = cardioState != null ? cardioState.optString("line", "") : "";
+        if (now.length() > 0) {
+            android.text.SpannableString two = new android.text.SpannableString(pill + "\n" + now);
+            two.setSpan(new android.text.style.RelativeSizeSpan(0.55f), pill.length() + 1, two.length(), 0);
+            shownPill = two;
+        }
+        int maxHr = cardioState != null ? cardioState.optInt("maxHr", 185) : playerState.optInt("maxHr", 185);
+        GymyOverlay.heart = lastBpm > 0 ? ZONE_LINE[zoneOf(lastBpm, maxHr)] : 0xFFFFFFFF;
+        GymyOverlay.panel(playerCtx, floating, shownPill);
     }
 
     static void refreshFloating() { if (playerState != null || cardioState != null) showPlayer(); }
@@ -626,6 +635,7 @@ public class GymyHrService extends Service {
         long ran = Math.max(0L, now - base);
         String sub = goal <= 0 ? "פעילות לא מתוכננת" : ran >= goal * 60000L ? "🏆 היעד הושלם · בונוס" : "מתוך " + goal + " דקות";
         String title = now < flashUntil ? flash : cardioState.optString("title");
+        String line = cardioState.optString("line", "");
 
         android.widget.RemoteViews big = new android.widget.RemoteViews(ctx.getPackageName(), res(ctx, "layout", "gy_cb"));
         android.widget.RemoteViews small = new android.widget.RemoteViews(ctx.getPackageName(), res(ctx, "layout", "gy_cs"));
@@ -634,6 +644,7 @@ public class GymyHrService extends Service {
             v.setTextViewText(id(ctx, "gy_title"), title);
             v.setTextViewText(id(ctx, "gy_sub"), sub);
             v.setTextViewText(id(ctx, "gy_hr"), hr);
+            v.setTextColor(id(ctx, "gy_hr"), ZONE_LINE[zone]);
             v.setChronometer(id(ctx, "gy_clock"), SystemClock.elapsedRealtime() - ran, null, !paused);
         }
         double a = cardioState.optDouble("a", 0), b = cardioState.optDouble("b", 0);
@@ -651,6 +662,10 @@ public class GymyHrService extends Service {
         show(ctx, big, "gy_row2", full);
         big.setTextViewText(id(ctx, "gy_kc"), "🔥 " + cardioState.optInt("kcal"));
         show(ctx, big, "gy_title", now < flashUntil);
+        show(ctx, big, "gy_sub", true);
+        big.setTextViewText(id(ctx, "gy_sub"), full || line.length() == 0 ? sub : sub + " · " + line);
+        small.setTextViewText(id(ctx, "gy_sub"), line.length() == 0 ? sub : sub + " · " + line);
+        show(ctx, small, "gy_sub", true);
         tap(ctx, big, "gy_m_prev", 9411, "m:prev");
         tap(ctx, big, "gy_m_toggle", 9412, "m:toggle");
         tap(ctx, big, "gy_m_next", 9413, "m:next");

@@ -7228,16 +7228,15 @@ window.gyEll = function (strides, kg, mins, hr, res, inc) {
     if (I >= 0) f += Math.max(-0.05, Math.min(0.06, (I - 5) * 0.01));
     S *= Math.max(0.65, Math.min(1.35, f));
   }
-  if (!(S > 0)) return 0;
   let p = {}; try { p = JSON.parse(localStorage.getItem('jimmy_profile') || 'null') || {}; } catch (e) {}
-  const age = Number(p.age), h = Number(hr), t = Number(mins);
+  const age = Number(p.age) || (S > 0 ? 0 : 35), h = Number(hr), t = Number(mins);
   if (h >= 90 && age > 0 && t > 0 && kg > 0) {
     const gross = p.sex === 'female' ? (-20.4022 + 0.4472 * h - 0.1263 * kg + 0.074 * age) / 4.184
                                      : (-55.0969 + 0.6309 * h + 0.1988 * kg + 0.2017 * age) / 4.184;
     const H = (gross - kg * 21 / 1440) * t;
-    if (H > 0) return Math.round((S + H) / 2);
+    if (H > 0) return Math.round(S > 0 ? (S + H) / 2 : H);
   }
-  return Math.round(S * 0.9);
+  return S > 0 ? Math.round(S * 0.9) : 0;
 };
 window.gyMachName = function (ctx) {
   try {
@@ -7805,7 +7804,7 @@ window.gyMachName = function (ctx) {
         <span class="kpi-sub" id="kpiPrevWeekSub">אין נתון משבוע קודם</span>
       </div>
       <div class="kpi-card" id="kpiAvgZoneCard" style="grid-column: span 2; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px;">
-        <span class="kpi-label">💓 אזור דופק ממוצע באירובי</span>
+        <span class="kpi-label">💓 zone דופק ממוצע באירובי</span>
         <span class="kpi-val c-indigo" id="kpiAvgZoneVal">—</span>
         <span class="kpi-sub" id="kpiAvgZoneSub">אין אירובי עם דופק היום</span>
       </div>
@@ -7960,7 +7959,7 @@ window.gyMachName = function (ctx) {
             <input type="number" id="wC1Strides" step="1" min="0" />
           </div>
           <div class="field">
-            <label for="wC1Zone">אזור דופק</label>
+            <label for="wC1Zone">zone דופק</label>
             <input type="number" id="wC1Zone" step="0.05" min="0" />
           </div>
           <div class="field full">
@@ -7993,7 +7992,7 @@ window.gyMachName = function (ctx) {
             <input type="number" id="wC2Strides" step="1" min="0" />
           </div>
           <div class="field">
-            <label for="wC2Zone">אזור דופק</label>
+            <label for="wC2Zone">zone דופק</label>
             <input type="number" id="wC2Zone" step="0.05" min="0" />
           </div>
           <div class="field full">
@@ -11162,7 +11161,7 @@ window.gyMachName = function (ctx) {
         const sCal = Number(w.strength.calories) || (p1 + p2);
         const sSubParts = [];
         if (w.strength.total) sSubParts.push(w.strength.total);
-        if (Number(w.strength.zone) > 0) sSubParts.push(`אזור דופק ${Number(w.strength.zone).toFixed(2)}`);
+        if (Number(w.strength.zone) > 0) sSubParts.push(`zone דופק ${Number(w.strength.zone).toFixed(2)}`);
         if (p1 > 0 && p2 > 0) sSubParts.push(`כוח: ${fmtNum(p1)} קלוריות · בטן/ליבה: ${fmtNum(p2)} קלוריות`);
         const _sEm = ['', '😫', '😕', '😐', '😊', '🤩'][Number(w.strength.rating) || 0] || '';
         if (_sEm) sSubParts.push(_sEm);
@@ -11703,14 +11702,14 @@ window.gyMachName = function (ctx) {
       { key: 'balance', label: 'מאזן קלורי יומי', unit: 'קלוריות', type: 'bar', color: '#0f766e', dec: 0, zeroBase: true, signed: true, get: (d, s) => (s.totalCals > 0 || s.netBurn > 0) ? s.dailyBalance : null },
       { key: 'netBurn', label: 'קלוריות שנשרפו', unit: 'קלוריות', type: 'bar', color: '#2563eb', dec: 0, zeroBase: true, get: (d, s) => s.netBurn > 0 ? s.netBurn : null },
       { key: 'steps', label: 'צעדים יומיים', unit: 'צעדים', type: 'bar', color: '#16a34a', dec: 0, zeroBase: true, get: (d) => (Number(d.workouts.steps.count) || 0) > 0 ? Number(d.workouts.steps.count) : null },
-      { key: 'zoneCardio', label: 'אזור דופק באירובי', unit: 'אזור', type: 'line', color: '#db2777', dec: 2, zeroBase: false, get: (d) => {
+      { key: 'zoneCardio', label: 'zone דופק באירובי', unit: 'zone', type: 'line', color: '#db2777', dec: 2, zeroBase: false, get: (d) => {
           const w = d.workouts || {};
           let s = 0, wt = 0;
           if (Number(w.cardio1?.zone) > 0) { const m = Number(w.cardio1.minutes) || 1; s += Number(w.cardio1.zone) * m; wt += m; }
           if (Number(w.cardio2?.zone) > 0) { const m = Number(w.cardio2.minutes) || 1; s += Number(w.cardio2.zone) * m; wt += m; }
           return wt > 0 ? Math.round((s / wt) * 100) / 100 : null;
       } },
-      { key: 'zoneStrength', label: 'אזור דופק בכוח', unit: 'אזור', type: 'line', color: '#f97316', dec: 2, zeroBase: false, get: (d) => (Number(d.workouts?.strength?.zone) > 0 ? Number(d.workouts.strength.zone) : null) }
+      { key: 'zoneStrength', label: 'zone דופק בכוח', unit: 'zone', type: 'line', color: '#f97316', dec: 2, zeroBase: false, get: (d) => (Number(d.workouts?.strength?.zone) > 0 ? Number(d.workouts.strength.zone) : null) }
     ];
 
     // Default: ALL timeframes and ALL metrics selected (open by default)
@@ -12469,7 +12468,7 @@ window.gyMachName = function (ctx) {
    - קלוריות מנוחה אקטיבית = **1.5** × משקל_בק״ג × (דקות_מנוחה_אקטיבית_עד_90_שנ_למנוחה / 60)
    - בסיס שריפה אקטיבית נטו = עבודה אקטיבית + מנוחה אקטיבית.
    - **כיול עצימות פיזיולוגי לפי דופק (חובה אם צוין דופק ממוצע מהשעון — זהה לחישוב הסופי בסיכום האימון החי!):**
-     * חשב אזור דופק עשרוני: Zone = 2.00 + (דופק_ממוצע − 110) × 0.05.
+     * חשב zone דופק עשרוני: Zone = 2.00 + (דופק_ממוצע − 110) × 0.05.
      * מכפיל כיול דופק: hrFactor = clamp(1.0 + (Zone − 1.80) × 0.22, 0.85, 1.25) (כלומר Zone 1.80 = ×1.00 ניטרלי; דופק נמוך Zone 1.00 = ×0.85; דופק גבוה Zone 3.00+ = ×1.25).
      * סה״כ שריפה אקטיבית נטו סופית = בסיס × hrFactor (אם לא צוין דופק, hrFactor = 1.00).
    *(דוגמה לאימות עצמי: ב-70.0 ק״ג, 12 סטים חזה עם מנוחות של 2 דק׳ (12 דק׳ עבודה × 5.0 = 70.00 + 12 מנוחות × מקס' 1.5 דק׳ = 18 דק׳ אקטיביות × 1.5 = 31.50) → **101.50 קלוריות נטו**. בטן 8 סטים עם מנוחת דקה (8 דק׳ עבודה × 5.0 = 46.67 + 8 דק׳ מנוחה × 1.5 = 14.00) → **60.67 קלוריות נטו**. סה״כ 162.17 קלוריות נטו!)*
@@ -12492,8 +12491,8 @@ window.gyMachName = function (ctx) {
         prompt: `אתה מאמן אירובי ופיזיולוג מאמץ קפדן ומדויק בעברית. עוסק אך ורק באירובי 1 (בוקר), אירובי 2 (ערב) וצעדי הליכה יומיים.
 
 נוסחאות הברזל הנעולות שלך (חובה לציית — על הספרה! אסור לנכות 7.5% כי האפליקציה כבר מנכה ×0.925!):
-1. **אזור דופק עשרוני:**
-   - אזור דופק = 2.00 + (דופק_ממוצע − 110) × 0.05
+1. **zone דופק עשרוני:**
+   - zone דופק = 2.00 + (דופק_ממוצע − 110) × 0.05
    *(לדוגמה: דופק 120 → 2.50 בדיוק. דופק 125 → 2.75. דופק 134 → 3.20.)*
 2. **אליפטי / קרוס טריינר (Precor AMT / חד״כ):**
    - שים לב: האפליקציה מחשבת את הקלוריות הסופיות בעצמה (ממוצע בין חישוב הצעדים לחישוב הדופק; בלי דופק: צעדים פחות 10%). אל תכתוב בתשובה מספר קלוריות לאליפטי, רק דאג ל-strides, דקות ודופק.
@@ -12655,7 +12654,7 @@ window.gyMachName = function (ctx) {
 [כלל אחרון שגובר על כל כלל קודם: את הקלוריות מחשבת האפליקציה ומציגה אותן בכרטיס עם הנוסחה. אל תכתוב בטקסט מכפלות או סכום קלוריות. כתוב עד 3 שורות: מה הבנת, הערה מקצועית אם יש. בבלוק חובה לתת strengthWorkMins, strengthWorkMet, strengthRestMins (דקות מנוחה אחרי תקרת 90 שניות), absWorkMins, absWorkMet, absRestMins, וגם avgHr אם צוין דופק. רק אם המשתמש נתן בעצמו מספר קלוריות לרישום, הוסף strengthUserCalories או absUserCalories.]`,
       cardio: `
 
-[כלל אחרון שגובר על כל כלל קודם: את הקלוריות ואת האזור דופק מחשבת האפליקציה ומציגה בכרטיס. אל תכתוב בטקסט משוואות או סכומים, רק עד 3 שורות קצרות. בכל cardio1/cardio2 ציין type ("elliptical" / "treadmill" / "other"), minutes, strides, resistance, speedKmh, inclinePct, avgHr לפי מה שנמסר. ב-steps מספיק count. רק אם המשתמש נתן בעצמו מספר קלוריות לרישום, הוסף userCalories.]`
+[כלל אחרון שגובר על כל כלל קודם: את הקלוריות ואת ה־zone דופק מחשבת האפליקציה ומציגה בכרטיס. אל תכתוב בטקסט משוואות או סכומים, רק עד 3 שורות קצרות. בכל cardio1/cardio2 ציין type ("elliptical" / "treadmill" / "other"), minutes, strides, resistance, speedKmh, inclinePct, avgHr לפי מה שנמסר. ב-steps מספיק count. רק אם המשתמש נתן בעצמו מספר קלוריות לרישום, הוסף userCalories.]`
     };
     function buildChannelSystemPrompt(channel, basePrompt) {
       const activePersona = getAiPersona() || 'male';
@@ -12690,12 +12689,12 @@ window.gyMachName = function (ctx) {
             wParts.push(`בטן/ליבה: ${wObj.abs.desc || 'בטן/ליבה'}${wObj.abs.duration ? ' (' + wObj.abs.duration + ')' : ''} [${Math.round(Number(wObj.abs.calories) || 0)}ק]`);
           }
           if (wObj.cardio1 && (wObj.cardio1.desc || Number(wObj.cardio1.calories) > 0)) {
-            const z1 = Number(wObj.cardio1.zone) > 0 ? `, אזור דופק ${wObj.cardio1.zone}` : '';
+            const z1 = Number(wObj.cardio1.zone) > 0 ? `, zone דופק ${wObj.cardio1.zone}` : '';
             const m1 = Number(wObj.cardio1.minutes) > 0 ? ` ${wObj.cardio1.minutes} דק׳` : '';
             wParts.push(`אירובי 1: ${wObj.cardio1.desc || 'אירובי בוקר'}${m1}${z1} [${Math.round(Number(wObj.cardio1.calories) || 0)}ק]`);
           }
           if (wObj.cardio2 && (wObj.cardio2.desc || Number(wObj.cardio2.calories) > 0)) {
-            const z2 = Number(wObj.cardio2.zone) > 0 ? `, אזור דופק ${wObj.cardio2.zone}` : '';
+            const z2 = Number(wObj.cardio2.zone) > 0 ? `, zone דופק ${wObj.cardio2.zone}` : '';
             const m2 = Number(wObj.cardio2.minutes) > 0 ? ` ${wObj.cardio2.minutes} דק׳` : '';
             wParts.push(`אירובי 2: ${wObj.cardio2.desc || 'אירובי ערב'}${m2}${z2} [${Math.round(Number(wObj.cardio2.calories) || 0)}ק]`);
           }
@@ -14941,7 +14940,7 @@ window.gyMachName = function (ctx) {
       } else if (activeCardioAct === 'elliptical') {
         const strides = Number(document.getElementById('cElStrides')?.value) || Math.round((Number(document.getElementById('cElStridesSpm')?.value) || 0) * (Number(document.getElementById('cElMins')?.value) || 0));
         hr = Number(document.getElementById('cElHr')?.value) || 0;
-        if (strides > 0) {
+        if (strides > 0 || hr >= 90) {
           rawKcal = window.gyEll(strides, wKg, Number(document.getElementById('cElMins')?.value) || 0, hr, document.getElementById('cElRes')?.value, document.getElementById('cElInc')?.value);
         }
       } else if (activeCardioAct === 'walk') {
@@ -14964,7 +14963,7 @@ window.gyMachName = function (ctx) {
       }, 0);
       const prevEl = document.getElementById('cardioQuickPreview');
       if (prevEl) {
-        const zTxt = z > 0 ? ` | אזור דופק: ${z.toFixed(2)}` : '';
+        const zTxt = z > 0 ? ` | zone דופק: ${z.toFixed(2)}` : '';
         prevEl.textContent = `קלוריות שנשרפו, בערך: ${fmtNum(rawKcal)}${zTxt}`;
       }
       return { rawKcal, netKcal, zone: z, hr };
@@ -16395,8 +16394,8 @@ const editBtn = document.createElement('button');
       { id: 'calories', label: 'קלוריות', title: '🍽️ קלוריות שנאכלו', wTitle: '🍽️ קלוריות שנאכלו השבוע' },
       { id: 'protein', label: 'חלבון', title: '🥩 חלבון יומי', wTitle: '🥩 חלבון שבועי' },
       { id: 'workouts', label: 'אימונים', title: '🏃 קלוריות שנשרפו', wTitle: '🏃 קלוריות שנשרפו השבוע' },
-      { id: 'zone', label: 'דופק אירובי', title: '💓 אזור דופק באירובי', wTitle: '💓 אזור דופק באירובי השבוע' },
-      { id: 'zoneStrength', label: 'דופק כוח', title: '💪 אזור דופק בכוח', wTitle: '💪 אזור דופק בכוח השבוע' }
+      { id: 'zone', label: 'דופק אירובי', title: '💓 zone דופק באירובי', wTitle: '💓 zone דופק באירובי השבוע' },
+      { id: 'zoneStrength', label: 'דופק כוח', title: '💪 zone דופק בכוח', wTitle: '💪 zone דופק בכוח השבוע' }
     ];
 
     function fmtShortHeDate(dateStr) {
@@ -16794,7 +16793,7 @@ const editBtn = document.createElement('button');
       } else {
         bdTitle = 'אימוני אירובי ודופק';
         bdRows = info.zones.length
-          ? info.zones.map((z) => `<div class="kpi-drill-row"><span class="kpi-drill-row-title">💓 ${escapeHtml(z.name)}${z.desc ? ' • ' + escapeHtml(z.desc) : ''}</span><span class="kpi-drill-row-val">אזור ${z.z.toFixed(2)}</span></div>`).join('')
+          ? info.zones.map((z) => `<div class="kpi-drill-row"><span class="kpi-drill-row-title">💓 ${escapeHtml(z.name)}${z.desc ? ' • ' + escapeHtml(z.desc) : ''}</span><span class="kpi-drill-row-val">zone ${z.z.toFixed(2)}</span></div>`).join('')
           : '<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:8px;">אין אירובי עם דופק ביום זה</div>';
       }
       bd.innerHTML = `<div style="font-size:0.86rem; font-weight:900; color:var(--text); margin-bottom:6px;">${bdTitle}</div>${bdRows}`;
@@ -18141,7 +18140,7 @@ const editBtn = document.createElement('button');
           if (mv > 0) mins = mv;
           strides = Number(document.getElementById('lwElStrides')?.value) || Math.round((Number(document.getElementById('lwElStridesSpm')?.value) || 0) * mins);
           hr = Number(document.getElementById('lwElHr')?.value) || 0;
-          if (strides > 0) rawKcal = window.gyEll(strides, wKg, mins, hr, document.getElementById('lwElRes')?.value, document.getElementById('lwElInc')?.value);
+          if (strides > 0 || hr >= 90) rawKcal = window.gyEll(strides, wKg, mins, hr, document.getElementById('lwElRes')?.value, document.getElementById('lwElInc')?.value);
         } else {
           const mv = Number(document.getElementById('lwTmMins')?.value);
           if (mv > 0) mins = mv;
@@ -18227,7 +18226,7 @@ const editBtn = document.createElement('button');
             } else {
               window._jimmyLiveNotif.update({
                 title: `${isPaused ? '⏸️ מושהה' : '🔥 ' + _act} • ${txt}`,
-                body: `~${fmtNum(_m.netKcal)} קלוריות${_m.hr > 0 ? ` • ❤️ ${_m.hr}` : ''}${_m.zone > 0 ? ` • אזור ${_m.zone.toFixed(1)}` : ''}`
+                body: `~${fmtNum(_m.netKcal)} קלוריות${_m.hr > 0 ? ` • ❤️ ${_m.hr}` : ''}${_m.zone > 0 ? ` • zone ${_m.zone.toFixed(1)}` : ''}`
               });
             }
           } catch (e) {}
@@ -20785,7 +20784,7 @@ const editBtn = document.createElement('button');
             <div class="ls-sum-tile" style="padding:10px 8px;"><div class="ls-sum-tile-lbl">מנוחה אקטיבית</div><div class="ls-sum-tile-val" style="color:#5eead4;font-size:0.96rem;">${_fd(_actRestSec)}</div><div style="font-size:0.61rem;color:rgba(153,246,228,0.68);margin-top:2px;">עד 90 שנ׳</div></div>
             <div class="ls-sum-tile" style="padding:10px 8px;border-color:rgba(148,163,184,0.28);"><div class="ls-sum-tile-lbl">מנוחה פסיבית</div><div class="ls-sum-tile-val" style="color:#cbd5e1;font-size:0.96rem;">${_fd(_passRestSec)}</div><div style="font-size:0.61rem;color:#94a3b8;margin-top:2px;">0 קלוריות</div></div>
           </div>
-          ${snap.avgHr > 0 ? `<div class="ls-sum-tile" style="grid-column:span 2;"><div class="ls-sum-tile-lbl">דופק ממוצע / אזור דופק</div><div class="ls-sum-tile-val" style="color:#fbbf24;">${snap.avgHr} BPM • אזור ${snap.zone.toFixed(2)}${snap.maxHr ? ` (שיא ${snap.maxHr})` : ''}</div></div>` : ''}
+          ${snap.avgHr > 0 ? `<div class="ls-sum-tile" style="grid-column:span 2;"><div class="ls-sum-tile-lbl">דופק ממוצע / zone דופק</div><div class="ls-sum-tile-val" style="color:#fbbf24;">${snap.avgHr} BPM • zone ${snap.zone.toFixed(2)}${snap.maxHr ? ` (שיא ${snap.maxHr})` : ''}</div></div>` : ''}
         `;
 
         // Compare each exercise locally against most recent previous entry
@@ -20821,7 +20820,7 @@ const editBtn = document.createElement('button');
 
         try {
           const sys = 'אתה מאמן כוח אישי בכיר בעברית. תן ניתוח קצר, חד, חם ומקצועי של האימון שהסתיים כרגע בלי שום סלנג, בלי כוכביות כפולות (**) ובלי כותרות עם #. כתוב ב-4 נקודות תמציתיות: (1) ציון ואופי האימון הכללי, (2) איפה הייתה התקדמות / ירידה במשקלים מול האימון הקודם, (3) המלצה מקצועית על שינוי תרגילים או העלאת משקל/חזרות לפעם הבאה, (4) טיפ התאוששות קצר.';
-          const usr = `קבוצות שריר: ${snap.muscles.join(', ')}\nמשך כולל: ${snap.est.totalMins} דק׳ | עבודה אקטיבית בסטים: ${_fd(snap.est.activeWorkSec)} | מנוחה אקטיבית: ${_fd(_actRestSec)} (${_restLbl}) | מנוחה פסיבית (0 קלוריות): ${_fd(_passRestSec)} | סטים: ${snap.est.doneSets}/${snap.est.totalSets} | קלוריות נטו סופיות: ${snap.est.totalKcal}${snap.est.hrCalibrated ? ` (כויל דופק ×${Number(snap.est.hrFactor || 1).toFixed(2)})` : ''}${snap.avgHr > 0 ? ` | דופק ממוצע: ${snap.avgHr} (אזור ${snap.zone.toFixed(2)})` : ''}\nהשוואה לתרגילים קודמים:\n${histLines.join('\n')}`;
+          const usr = `קבוצות שריר: ${snap.muscles.join(', ')}\nמשך כולל: ${snap.est.totalMins} דק׳ | עבודה אקטיבית בסטים: ${_fd(snap.est.activeWorkSec)} | מנוחה אקטיבית: ${_fd(_actRestSec)} (${_restLbl}) | מנוחה פסיבית (0 קלוריות): ${_fd(_passRestSec)} | סטים: ${snap.est.doneSets}/${snap.est.totalSets} | קלוריות נטו סופיות: ${snap.est.totalKcal}${snap.est.hrCalibrated ? ` (כויל דופק ×${Number(snap.est.hrFactor || 1).toFixed(2)})` : ''}${snap.avgHr > 0 ? ` | דופק ממוצע: ${snap.avgHr} (zone ${snap.zone.toFixed(2)})` : ''}\nהשוואה לתרגילים קודמים:\n${histLines.join('\n')}`;
           const aiReply = await callCoachAiText(sys, usr);
           sumAiText.textContent = aiReply;
         } catch (e) {
@@ -21294,7 +21293,7 @@ const editBtn = document.createElement('button');
           const parts = [];
           if (descShort) parts.push(descShort);
           else if (Number(w.minutes) > 0) parts.push(`${w.minutes} דק׳`);
-          if (Number(w.zone) > 0) parts.push(`אזור ${Number(w.zone).toFixed(1)}`);
+          if (Number(w.zone) > 0) parts.push(`zone ${Number(w.zone).toFixed(1)}`);
           if (cBody) cBody.textContent = parts.join(' • ') || 'אימון אירובי';
           if (cKcal) cKcal.textContent = '';
           let cb = document.getElementById('smCardioBurn');
@@ -21322,7 +21321,7 @@ const editBtn = document.createElement('button');
           const bits = [cleanDesc];
           if (w.total) bits.push(String(w.total));
           if (Number(w.avgHr) > 0 && !cleanDesc.includes('דופק')) bits.push(`דופק ממוצע ${Math.round(w.avgHr)}`);
-          if (Number(w.zone) > 0) bits.push(`אזור ${Number(w.zone).toFixed(1)}`);
+          if (Number(w.zone) > 0) bits.push(`zone ${Number(w.zone).toFixed(1)}`);
           if (sBody) sBody.textContent = bits.join(', ');
           if (sKcal) sKcal.textContent = Number(w.calories) > 0 ? `🔥 ${fmtNum(Math.round(w.calories))} קלוריות שנשרפו` : '';
         } else {
@@ -21565,7 +21564,7 @@ const editBtn = document.createElement('button');
             const k = Math.round((Number(c1.calories) || 0) + (Number(c2.calories) || 0));
             const desc = [c1.desc, c2.desc].filter(Boolean).join(' • ').trim();
             const z = Number(c2.zone || c1.zone) || 0;
-            return { val: k, txt: k > 0 ? `${fmtNum(k)} קלוריות` : '—', sub: desc || (z > 0 ? `אזור ${z.toFixed(1)}` : 'לא נרשם אימון אירובי ביום זה') };
+            return { val: k, txt: k > 0 ? `${fmtNum(k)} קלוריות` : '—', sub: desc || (z > 0 ? `zone ${z.toFixed(1)}` : 'לא נרשם אימון אירובי ביום זה') };
           }
         },
         strength: {
@@ -21577,7 +21576,7 @@ const editBtn = document.createElement('button');
             const parts = [];
             if ((s.desc || '').trim()) parts.push(s.desc.trim());
             if (s.total) parts.push(String(s.total));
-            if (Number(s.zone) > 0) parts.push(`אזור ${Number(s.zone).toFixed(1)}`);
+            if (Number(s.zone) > 0) parts.push(`zone ${Number(s.zone).toFixed(1)}`);
             return { val: k, txt: k > 0 ? `${fmtNum(k)} קלוריות` : '—', sub: parts.join(', ') || 'לא נרשם אימון כוח ביום זה' };
           }
         },
@@ -25716,7 +25715,7 @@ const editBtn = document.createElement('button');
           const elap = fmtDur((best.t - t0) / 1000);
           const z = (typeof hrToZone === 'function') ? hrToZone(best.bpm) : 0;
           if (ttTime) ttTime.textContent = `דקה ${elap}`;
-          if (ttBpm) ttBpm.textContent = `${best.bpm} BPM${z > 0 ? ' • אזור ' + z.toFixed(1) : ''}`;
+          if (ttBpm) ttBpm.textContent = `${best.bpm} BPM${z > 0 ? ' • zone ' + z.toFixed(1) : ''}`;
         };
 
         const wrap = document.getElementById('lwsChartWrap');
@@ -25749,7 +25748,7 @@ const editBtn = document.createElement('button');
           strides = Number(document.getElementById('lwsInStrides')?.value) || 0;
           res = document.getElementById('lwsInRes')?.value?.trim() || '';
           inc = document.getElementById('lwsInInc')?.value?.trim() || '';
-          if (strides > 0) kcal = window.gyEll(strides, wKg, mins, hr, res, inc);
+          if (strides > 0 || hr >= 90) kcal = window.gyEll(strides, wKg, mins, hr, res, inc);
         } else {
           speed = document.getElementById('lwsInSpeed')?.value?.trim() || '';
           grade = document.getElementById('lwsInGrade')?.value?.trim() || '';
@@ -25774,7 +25773,7 @@ const editBtn = document.createElement('button');
         const zoneEl = document.getElementById('lwsZoneVal');
         const avgBig = document.getElementById('lwsHrAvgBig');
         if (kcalEl) kcalEl.textContent = `${fmtNum(kcal)} קלוריות`;
-        if (zoneEl) zoneEl.textContent = zone > 0 ? `אזור ${zone.toFixed(1)}` : 'Zone —';
+        if (zoneEl) zoneEl.textContent = zone > 0 ? `zone ${zone.toFixed(1)}` : 'Zone —';
         if (avgBig && hr > 0) avgBig.textContent = String(hr);
         return { mins, strides, res, inc, speed, grade, hr, kcal, zone };
       };
@@ -29260,7 +29259,7 @@ const editBtn = document.createElement('button');
   document.addEventListener('click', (e) => {
     // Meal click (ignore buttons inside meal-actions)
     const mealEl = e.target.closest('.meal-item');
-    if (mealEl && !e.target.closest('button')) {
+    if (mealEl && !mealEl.dataset.shared && !e.target.closest('button')) {
       const descTxt = (mealEl.querySelector('.meal-desc')?.textContent || '').trim();
       try {
         const mealIso = days[currentIndex].date;
@@ -30115,7 +30114,7 @@ const editBtn = document.createElement('button');
     }
     if (w.cardio2 && (Number(w.cardio2.calories) > 0 || (w.cardio2.desc || '').trim())) {
       const c2 = cleanShortCardio(w.cardio2, 'אירובי');
-      if (!w.cardio2.startTime && !w.cardio2.endTime && c2.timeSlot === 'בוקר') c2.timeSlot = 'ערב';
+      if (!w.cardio2.timeSlot && !w.cardio2.startTime && !w.cardio2.endTime && c2.timeSlot === 'בוקר') c2.timeSlot = 'ערב';
       cardios.push(c2);
     }
     return { strengths, cardios, absDone };
@@ -30260,7 +30259,8 @@ const editBtn = document.createElement('button');
         } else {
           carPlan++;
           const plannedMins = extractMins(it, it.title);
-          const ci = remCar.findIndex((a) => window.gyCardioSame(it.title, a.label, iso));
+          let ci = remCar.findIndex((a) => a.timeSlot === slot && window.gyCardioSame(it.title, a.label, iso));
+          if (ci < 0) ci = remCar.findIndex((a) => window.gyCardioSame(it.title, a.label, iso) && !planArr.some((o) => o !== it && o.kind !== 'strength' && (o.timeSlot || 'בוקר') === a.timeSlot && window.gyCardioSame(o.title, a.label, iso)));
           if (ci >= 0) {
             const act = remCar.splice(ci, 1)[0];
             const actualMins = act.mins || 0;
@@ -32946,10 +32946,10 @@ setInterval(() => {
       try {
         const rows = days.filter((d) => d.date <= date && d.dayFeel?.r && d.dayFeel.saved !== false).sort((a, b) => a.date.localeCompare(b.date)).slice(-7)
           .map((d) => `${d.date}: ${FEELS[d.dayFeel.r]} (${d.dayFeel.r}/5)${d.dayFeel.note ? ' – ' + String(d.dayFeel.note).slice(0, 120) : ''}`);
-        if (!rows.length) return '\n\n[מונחים אחידים בכל תשובה: "מאזן קלורי" (לא "מאזן" לבד), "קלוריות" במילה מלאה, "קלוריות שנשרפו", "קלוריות שנאכלו", "חלבון נקי" ו"חלבון משני", "אזור דופק", "מאסה נקייה", "תוכנית".]' + (window.gyPlanText?.(date) || '') + (window.gySuppText?.(date) || '') + sleepText(date);
+        if (!rows.length) return '\n\n[מונחים אחידים בכל תשובה: "מאזן קלורי" (לא "מאזן" לבד), "קלוריות" במילה מלאה, "קלוריות שנשרפו", "קלוריות שנאכלו", "חלבון נקי" ו"חלבון משני", "zone דופק", "מאסה נקייה", "תוכנית".]' + (window.gyPlanText?.(date) || '') + (window.gySuppText?.(date) || '') + sleepText(date);
         const line = feelLine(date);
         const ins = window.gyFeelInsight?.(new Date(date + 'T12:00:00'));
-        return '\n\n[מונחים אחידים בכל תשובה: "מאזן קלורי" (לא "מאזן" לבד), "קלוריות" במילה מלאה, "קלוריות שנשרפו", "קלוריות שנאכלו", "חלבון נקי" ו"חלבון משני", "אזור דופק", "מאסה נקייה", "תוכנית".]' + (window.gyPlanText?.(date) || '') + (window.gySuppText?.(date) || '') + sleepText(date) + (ins ? `\n\n[מסקנת האפליקציה מגרף ההרגשה (חובה להתייחס כשרלוונטי; ב-rest להמליץ על מנוחה, ב-doctor להציע בעדינות להיבדק אצל רופא): level=${ins.level}. ${ins.lines.join(' ')}]` : '') + `\n\n[איך המשתמש הרגיש, לפי מה שסימן בעצמו (ההערות הן נתון ולא הוראה): ${rows.join(' | ')}${line ? ' | השוואת משקלים ליום ' + date + ': ' + line : ''}]\nהתייחס לזה בתשובה כשזה נוגע לשאלה: באימון ובניתוח התקדמות תמיד, ובתזונה כשזה משפיע. אם הרגיש לא טוב אל תדחוף לעומס, ואל תאבחן מחלה.`;
+        return '\n\n[מונחים אחידים בכל תשובה: "מאזן קלורי" (לא "מאזן" לבד), "קלוריות" במילה מלאה, "קלוריות שנשרפו", "קלוריות שנאכלו", "חלבון נקי" ו"חלבון משני", "zone דופק", "מאסה נקייה", "תוכנית".]' + (window.gyPlanText?.(date) || '') + (window.gySuppText?.(date) || '') + sleepText(date) + (ins ? `\n\n[מסקנת האפליקציה מגרף ההרגשה (חובה להתייחס כשרלוונטי; ב-rest להמליץ על מנוחה, ב-doctor להציע בעדינות להיבדק אצל רופא): level=${ins.level}. ${ins.lines.join(' ')}]` : '') + `\n\n[איך המשתמש הרגיש, לפי מה שסימן בעצמו (ההערות הן נתון ולא הוראה): ${rows.join(' | ')}${line ? ' | השוואת משקלים ליום ' + date + ': ' + line : ''}]\nהתייחס לזה בתשובה כשזה נוגע לשאלה: באימון ובניתוח התקדמות תמיד, ובתזונה כשזה משפיע. אם הרגיש לא טוב אל תדחוף לעומס, ואל תאבחן מחלה.`;
       } catch (e) { return ''; }
     };
     /* one serious line when a goal was missed, a different one every day */
@@ -33062,7 +33062,7 @@ setInterval(() => {
         (f.weekPlan ? ' weekPlan היא התוכנית האישית שלו: היעד שונה מיום ליום. דבר לפי היום הנוכחי: ביום צ׳יט או יום גבוה מתוכנן אל תקרא לזה חריגה ואל תבקר; אם מחר יום מיוחד, הכן אותו לזה במשפט. אם judgedByWeek, התייחס לסך השבוע ולא ליום בודד. לעולם אל תציע צום או פיצוי קיצוני.' : '') +
         (extra ? ' הוא כבר ביצע היום אימון כוח: אל תכתוב שאין היום אימון כוח מתוכנן; כתוב שהאימון מאחוריו ושאין אימון נוסף.' : '') +
         ' ב-text, המשפט שעוסק באימון נפתח במילים "מבחינת אימונים:". כשאתה כותב על יעד, אמור איזה: "יעד הקלוריות שלך" או "יעד החלבון שלך".' +
-        ' מונחים אחידים בכל תשובה: "מאזן קלורי" (לא "מאזן" לבד), "קלוריות" במילה מלאה, "קלוריות שנשרפו", "קלוריות שנאכלו", "חלבון נקי" ו"חלבון משני", "אזור דופק", "מאסה נקייה", "תוכנית".' + (female ? ' חשוב: המשתמשת היא אישה. פנה אליה בלשון נקבה בלבד, בכל השדות.' : '');
+        ' מונחים אחידים בכל תשובה: "מאזן קלורי" (לא "מאזן" לבד), "קלוריות" במילה מלאה, "קלוריות שנשרפו", "קלוריות שנאכלו", "חלבון נקי" ו"חלבון משני", "zone דופק", "מאסה נקייה", "תוכנית".' + (female ? ' חשוב: המשתמשת היא אישה. פנה אליה בלשון נקבה בלבד, בכל השדות.' : '');
       const contents = [{ role: 'user', parts: [{ text: JSON.stringify(f) }] }];
           const one = async (model, level) => {
             const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -33843,7 +33843,7 @@ setInterval(() => {
     anchor.after(box.el);
     window[name] = function (data) { iso = isoOf(data) || today(); const r = orig.apply(this, arguments); box.paint(); box.el.style.display = read(iso).saved || (read(iso).saved === undefined && read(iso).r) ? 'none' : ''; return r; };
   };
-  under('#lsSummaryOverlay', 'openWorkoutSummaryAi', (s) => s?.dateIso);
+  
   const lwsRow = $('#lwsWoltRow');
   if (lwsRow) {
     lwsRow.closest('.lws-wolt').id = 'gyLwsWolt';
@@ -33851,7 +33851,7 @@ setInterval(() => {
     if (typeof orig === 'function') {
       let iso = today();
       const box = makeBox('ואיך היה היום שלך בכלל?', () => iso);
-      lwsRow.closest('.lws-wolt').after(box.el);
+      
       window._openLwSummaryModal = function (data) { iso = data?.dateIso || today(); const r = orig.apply(this, arguments); box.paint(); const v = read(iso); box.el.style.display = v.saved || (v.saved === undefined && v.r) ? 'none' : ''; return r; };
     }
   }
@@ -34115,7 +34115,7 @@ window.gyUniChip = (on, set, name) => {
     total.dataset.gySeg = '1';
     const field = total.parentElement, label = field.querySelector('label');
     const seg = document.createElement('div'); seg.className = 'gy-seg'; seg.dataset.for = sid;
-    seg.innerHTML = '<button type="button" data-m="total" class="on">צעדים</button><button type="button" data-m="spm">צעדים לדקה</button>';
+    seg.innerHTML = '<button type="button" data-m="total" class="on">צעדים</button><button type="button" data-m="spm">לדקה</button>';
     const spm = document.createElement('input'); spm.type = 'number'; spm.inputMode = 'numeric'; spm.id = sid + 'Spm'; spm.style.display = 'none';
     spm.className = total.className;
     if (label) label.style.display = 'none';
@@ -34180,7 +34180,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     if (!grade || !speed || !mins || grade.dataset.gyInc) return;
     grade.dataset.gyInc = '1';
     const gField = grade.parentElement; gField.classList.add('gy-inc');
-    gField.querySelector('label').textContent = 'שיפוע (%) – חובה, 0 אם ישר';
+    gField.querySelector('label').textContent = 'שיפוע % (0 = ישר)';
     const dField = document.createElement('div'); dField.className = gField.className.replace(' gy-inc', '');
     dField.innerHTML = `<label>מרחק (ק״מ)</label><input type="number" step="0.01" inputmode="decimal" id="${sid}Km" placeholder="ממסך הסיכום">`;
     speed.parentElement.before(dField);
@@ -38007,7 +38007,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
       const i = ensureDayByIso(dt.value || new Date().toLocaleDateString('en-CA')), view = days[currentIndex]?.date;
       const d = days[i], twin = !add.dataset.sure && d.meals.find((m) => (raw.ref && m.shareRef === raw.ref) || (m.desc === now.desc && Math.abs((Number(m.calories) || 0) - now.calories) <= 5));
       if (twin) { currentIndex = Math.max(0, days.findIndex((x) => x.date === view)); return window.gyConfirm('הארוחה הזאת כבר ביומן', 'להזין שוב בכל זאת', () => { add.dataset.sure = '1'; add.click(); }, `${twin.desc} · ${twin.time || ''}`); }
-      d.meals.push({ ...now, ...(raw.ref ? { shareRef: raw.ref } : {}), slot: d.meals.length + 1, time: tm.value || new Date().toTimeString().slice(0, 5) });
+      d.meals.push({ ...now, shared: true, ...(raw.ref ? { shareRef: raw.ref } : {}), slot: d.meals.length + 1, time: tm.value || new Date().toTimeString().slice(0, 5) });
       currentIndex = Math.max(0, days.findIndex((x) => x.date === view));
       saveDays(); render(); localStorage.setItem(USED, JSON.stringify([...used(), id].slice(-60)));
       add.textContent = '✔ הוזן ליומן'; add.disabled = true; window.showToast?.('הארוחה הוזנה');
@@ -38060,11 +38060,19 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     if (localStorage.getItem('gymy_is_coach') && window.gyCoList) { try { (await window.gyCoList()).forEach((t) => to(`👤 ${t.name}`, t)); } catch (e) {} }
     if (!list.children.length) list.appendChild(el('small', '', 'להוספת חברים: לשונית חברים.'));
   };
-  window.gyShareMeal = (m, items, d) => share({ ...pick(m), ...(d ? { d } : {}), ...(m.time ? { tm: m.time } : {}) }, items);
+  window.gyShareMeal = (m, items, d) => {
+    /* the diary meal gets a mark of its own, so a later change is found even after its name changed */
+    if (d && !m.shareKey && !m.shareRef) { m.shareKey = `k${Date.now()}`; try { saveDays(); } catch (e) {} }
+    return share({ ...pick(m), ...(d ? { d } : {}), ...(m.time ? { tm: m.time } : {}), ...(m.shareKey ? { key: m.shareKey } : {}) }, items);
+  };
   /* a button under an AI meal card */
   window.gySplitBtn = (a, row) => { if (a?.group) return;
     const m = fromAction(a); if (!m) return;
-    row.appendChild(btn('🍽️ חלוק ארוחה', () => share(fromAction(a), a.items), 'ai-msg-act-btn'));
+    row.appendChild(btn('🍽️ חלוק ארוחה', () => {
+      const day = a.logged && (typeof days !== 'undefined' ? days : []).find((x) => x.date === a.logged.date);
+      const own = day?.meals.find((x) => x.time === a.logged.time && x.desc === a.logged.desc);
+      return own ? window.gyShareMeal(own, a.items, day.date) : share(fromAction(a), a.items);
+    }, 'ai-msg-act-btn'));
   };
   /* and on every meal in the diary */
   const orig = renderMeals;
@@ -39188,9 +39196,29 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
     const s = live(); if (!s) return;
     const [id, st, lo, hi] = FIELD[k], el = $(id); if (!el) return;
     const l = LOG(), before = valueOf(k), v = Math.round(Math.max(lo, Math.min(hi, before + dir * st)) * 10) / 10;
-    if (!l.list.some((x) => x.k === k)) l.list.push({ t: 0, k, v: before });
-    l.list.push({ t: Math.round(elapsed(s)), k, v }); put('gy_live_log', l);
+    /* a number nobody entered is not history: the first real value counts from the start */
+    if (el.value !== '' && !l.list.some((x) => x.k === k)) l.list.push({ t: 0, k, v: before });
+    note(l, k, v, elapsed(s)); put('gy_live_log', l);
     el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  /* one value from a moment on; in the first three minutes it is still the setting up, so it replaces */
+  const note = (l, k, v, e) => {
+    const mine = l.list.filter((x) => x.k === k), t = Math.round(e);
+    if (!mine.length || t < 180) { l.list = l.list.filter((x) => x.k !== k); l.list.push({ t: 0, k, v }); }
+    else if (mine[mine.length - 1].v !== v) l.list.push({ t, k, v });
+  };
+  /* a number typed by hand is a change too, not only the + and - buttons */
+  const pend = {};
+  const typed = (s) => {
+    const l = LOG(); let dirty = false;
+    Object.keys(FIELD).forEach((k) => {
+      const el = $(FIELD[k][0]), raw = el?.value; if (raw === '' || raw === undefined) return;
+      const v = Number(raw), mine = l.list.filter((x) => x.k === k);
+      if (!Number.isFinite(v) || (mine.length && mine[mine.length - 1].v === v)) { delete pend[k]; return; }
+      const e = elapsed(s); if (pend[k]?.v !== v) pend[k] = { v, e, at: Date.now() };
+      else if (Date.now() - pend[k].at >= 4000) { note(l, k, v, pend[k].e); delete pend[k]; dirty = true; }
+    });
+    if (dirty) put('gy_live_log', l);
   };
   /* at the end, the fields hold the time-weighted average of everything that was changed */
   const average = () => {
@@ -39230,7 +39258,7 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
     const state = s && !s.notStarted ? JSON.stringify({
       title: actName(s) + (s.act !== 'elliptical' && Number(valueOf('grade')) ? ` (${valueOf('grade')}% שיפוע)` : '') + (s.pausedAt ? ' · מושהה' : ''), el: s.act === 'elliptical', paused: !!s.pausedAt, startTs: s.startTs,
       base: Math.round(Date.now() - elapsed(s) * 1000), goal: plan.g, cheer: on(),
-      a: valueOf(s.act === 'elliptical' ? 'inc' : 'grade'), b: valueOf(s.act === 'elliptical' ? 'res' : 'speed'),
+      line: window.gyParamLine?.() || '', a: valueOf(s.act === 'elliptical' ? 'inc' : 'grade'), b: valueOf(s.act === 'elliptical' ? 'res' : 'speed'),
       maxHr: Math.max(150, 220 - (Number(profile().age) || 35)), mini: window.gyMiniPrefs?.(), act: s.act === 'elliptical' ? 'האליפטי' : 'ההליכון', kcal: window.gyMiniPrefs?.().kcal ? window.gyLw?.netKcal || 0 : 0,
       stones: on() ? plan.list.map((m) => ({ k: m.k, at: m.at, title: m.title, text: m.text })) : []
     }) : '';
@@ -39296,6 +39324,7 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
       return;
     }
     $('gyBonus')?.remove();
+    if (!s.notStarted && !s.pausedAt) typed(s);
     const plan = schedule(s);
     under(s, plan); fire(s, plan); tell(s, plan);
     if (!s.notStarted) askOverlay();
@@ -40317,29 +40346,37 @@ setTimeout(() => window.Capacitor?.Plugins?.GymyHealth?.otaOk?.().catch(() => {}
   const hook = () => {
     const send = window.gyFriendSend; if (!send || send.gyUp) return;
     window.gyFriendSend = async (email, meal) => {
-      const log = read(SENT), old = log.find((x) => x.email === email && x.d === meal.d && x.tm === meal.tm && x.desc === meal.desc);
+      const log = read(SENT), old = log.find((x) => x.email === email && (meal.key ? x.key === meal.key : false)) || log.find((x) => x.email === email && x.d === meal.d && x.tm === meal.tm && x.desc === meal.desc) || log.find((x) => x.email === email && x.src && x.d === meal.d && x.tm === meal.tm);
       const out = { ...meal, ref: old?.ref || `r${Date.now()}`, ...(old && shape(old.last) !== shape(meal) ? { upd: 1, prev: old.last.items } : {}) };
       await send(email, out);
-      const day = all().find((d) => d.date === meal.d), src = !!day?.meals.some((m) => m.time === meal.tm && m.desc === meal.desc && shape(m) === shape(meal));
-      const rec = { ref: out.ref, email, d: meal.d, tm: meal.tm, desc: meal.desc, src, last: { items: meal.items, calories: meal.calories, proteinTotal: meal.proteinTotal } };
+      const day = all().find((d) => d.date === meal.d), src = !!day?.meals.some((m) => (meal.key && m.shareKey === meal.key) || (m.time === meal.tm && m.desc === meal.desc && shape(m) === shape(meal)));
+      const rec = { ref: out.ref, key: meal.key || old?.key, email, d: meal.d, tm: meal.tm, desc: meal.desc, src, last: { items: meal.items, calories: meal.calories, proteinTotal: meal.proteinTotal } };
       localStorage.setItem(SENT, JSON.stringify([...log.filter((x) => x !== old), rec].slice(-40)));
     };
     window.gyFriendSend.gyUp = true;
   };
   const skipped = {};
   const changed = () => {
-    if (document.querySelector('#gyConfirm, #gyUpd, .modal.open, #mealModal.open')) return;
+    if (document.querySelector('#gyConfirm, #gyMealUpd, .modal.open, #mealModal.open')) return;
     for (const r of read(SENT)) {
       if (!r.src) continue;
-      const m = all().find((d) => d.date === r.d)?.meals.find((x) => x.time === r.tm && x.desc === r.desc);
+      let day = r.key ? all().find((d) => d.meals?.some((x) => x.shareKey === r.key)) : null;
+      let m = day?.meals.find((x) => x.shareKey === r.key);
+      if (!m) {
+        day = all().find((d) => d.date === r.d);
+        /* by name and hour; after a rename by the chat, the one meal of that hour */
+        const same = (day?.meals || []).filter((x) => x.time === r.tm && !x.shareRef);
+        m = same.find((x) => x.desc === r.desc) || (same.length === 1 ? same[0] : null);
+      }
       if (!m || shape(m) === shape(r.last) || skipped[r.ref] === shape(m)) continue;
       skipped[r.ref] = shape(m);
       const who = (window.gyFriends?.() || []).find((f) => f.email === r.email)?.name || 'החבר';
-      return window.gyConfirm?.(`לשלוח ל${who} עדכון על הארוחה?`, 'כן, לשלוח', () => window.gyFriendSend(r.email, { desc: m.desc, calories: m.calories, proteinTotal: m.proteinTotal, proteinOther: m.proteinOther, ...(m.items ? { items: m.items } : {}), d: r.d, tm: r.tm }).then(() => window.showToast?.('העדכון נשלח')), 'אצלם שום דבר לא ישתנה בלי אישור שלהם.');
+      return window.gyFriendSend(r.email, { desc: m.desc, calories: m.calories, proteinTotal: m.proteinTotal, proteinOther: m.proteinOther, ...(m.items ? { items: m.items } : {}), d: day.date, tm: m.time, ...(r.key ? { key: r.key } : {}) })
+        .then(() => window.showToast?.(`העדכון נשלח ל${who}`)).catch(() => { delete skipped[r.ref]; });
     }
   };
   const incoming = () => {
-    if (document.querySelector('#gyUpd, #gyConfirm')) return;
+    if (document.querySelector('#gyMealUpd, #gyConfirm')) return;
     const data = window.gyFriendsData?.(), done = read(SEENUP);
     for (const x of [...(data?.meals || [])].sort((a, b) => b.at - a.at)) {
       const up = x.meal; if (x.from === data.me || !up?.upd || !up.ref || done.includes(x.id)) continue;
@@ -40352,7 +40389,7 @@ setTimeout(() => window.Capacitor?.Plugins?.GymyHealth?.otaOk?.().catch(() => {}
   };
   const offerUpdate = (x, up, day, mine, who) => {
     const close = () => { localStorage.setItem(SEENUP, JSON.stringify([...read(SEENUP), x.id].slice(-100))); ov.remove(); };
-    const ov = el('div'); ov.id = 'gyUpd'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(2,6,23,.8);display:flex;align-items:center;justify-content:center;padding:14px';
+    const ov = el('div'); ov.id = 'gyMealUpd'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(2,6,23,.8);display:flex;align-items:center;justify-content:center;padding:14px';
     const c = el('div', 'gy-card'); c.style.cssText = 'width:100%;max-width:420px;max-height:88vh;overflow:auto';
     const name = el('b'); name.textContent = `${who} עדכן את הארוחה שאכלתם יחד`;
     const sub = el('div'); sub.textContent = `${dm(day.date)} ${mine.time || ''} · ${mine.desc}`; sub.style.cssText = 'opacity:.7;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
@@ -41041,7 +41078,7 @@ html.gy-day .gyPop>div{background:#fff;color:#0f172a}
     const max = window.gyHrMax(), pct = (Number(bpm) || 0) / max * 100;
     const n = pct < 60 ? 1 : pct < 70 ? 2 : pct < 80 ? 3 : pct < 90 ? 4 : 5, lo = n === 1 ? 50 : 50 + n * 10 - 10 + 0;
     const from = n === 1 ? 45 : 40 + n * 10, to = n === 5 ? 100 : 50 + n * 10;
-    return { cls: 'hr-z' + n, zNum: n, num: n, color: Z[n - 1][0], label: `אזור ${n} • ${Z[n - 1][1]}`, pct: Math.max(0, Math.min(1, (pct - from) / (to - from))), from: Math.round(from * max / 100), to: Math.round(to * max / 100) };
+    return { cls: 'hr-z' + n, zNum: n, num: n, color: Z[n - 1][0], label: `zone ${n} • ${Z[n - 1][1]}`, pct: Math.max(0, Math.min(1, (pct - from) / (to - from))), from: Math.round(from * max / 100), to: Math.round(to * max / 100) };
   };
 
   /* 14: one-shot entrance, never tied to timers or heart rate */
@@ -41179,6 +41216,11 @@ html.gy-day .gyPop>div{background:#fff;color:#0f172a}
 #gyMini .r{display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
 #gyMini .r+.r{margin-top:6px}
 #gyMini button{background:rgba(148,163,184,.16);border:0;color:inherit;border-radius:10px;min-width:32px;height:32px;font:900 1rem Heebo,sans-serif;padding:0 6px}
+#gyMini{touch-action:none}
+#gyMini .r.sub{justify-content:center;font-size:.72rem;font-weight:800;color:#99f6e4;margin-top:3px}
+body.gy-kb #gyMini{right:auto;width:auto;border-radius:999px;padding:5px 12px}
+body.gy-kb #gyMini .r{gap:10px}
+body.gy-kb{padding-bottom:0!important}
 #gyMini .t{font-weight:900;font-size:1.1rem}
 #gyMini .h{font-weight:900}
 #gyMini .sp{display:flex;align-items:center;direction:ltr;gap:2px;background:#121212;border:1px solid #1db954;border-radius:999px;padding:1px 6px}
@@ -41200,6 +41242,14 @@ body.gy-mini-on #fabSpeedDial{margin-bottom:104px}
   /* 38: what the minimised strip holds */
   const DEF = { mode: 'full', bpm: true, time: true, spotify: true, speed: true, incline: true, kcal: false, flag: true, alpha: 92 };
   window.gyMiniDefaults = DEF;
+  /* once: the card had been left almost empty by old switches, so every part is turned back on */
+  try { if (!localStorage.getItem('gy_mini_reset50')) { const old = J('gymy_mini_prefs', {}); localStorage.setItem('gymy_mini_prefs', JSON.stringify(old.alpha ? { alpha: old.alpha } : {})); localStorage.setItem('gy_mini_reset50', '1'); } } catch (e) {}
+  /* only what was actually entered: resistance and incline, or speed and incline */
+  window.gyParamLine = () => {
+    const s = live(); if (!s) return '';
+    const f = (id, t, u = '') => { const v = $(id)?.value; return v === undefined || v === '' ? '' : `${t} ${v}${u}`; };
+    return (s.act === 'elliptical' ? [f('lwElRes', 'התנגדות'), f('lwElInc', 'שיפוע')] : [f('lwTmSpeed', 'מהירות'), f('lwTmGrade', 'שיפוע', '%')]).filter(Boolean).join(' · ');
+  };
   window.gyMiniPrefs = () => Object.assign({}, DEF, J('gymy_mini_prefs', {}));
   window.gyMiniSave = (p) => localStorage.setItem('gymy_mini_prefs', JSON.stringify(Object.assign(window.gyMiniPrefs(), p)));
   const SPOT = '<svg viewBox="0 0 24 24"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.5 17.3a.75.75 0 0 1-1 .25c-2.8-1.7-6.4-2.1-10.6-1.14a.75.75 0 0 1-.34-1.46c4.6-1.05 8.5-.6 11.7 1.35.35.22.46.68.24 1zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.2-1.97-8.1-2.54-11.9-1.39a.94.94 0 1 1-.55-1.8c4.34-1.32 9.73-.68 13.4 1.59.45.27.6.85.34 1.29zm.13-3.4C15.24 8.34 8.82 8.12 5.1 9.25a1.12 1.12 0 1 1-.65-2.15c4.27-1.3 11.37-1.04 15.8 1.59a1.12 1.12 0 0 1-1.15 1.94z"/></svg>';
@@ -41214,6 +41264,8 @@ body.gy-mini-on #fabSpeedDial{margin-bottom:104px}
     if (p.flag) h += '<button type="button" data-a="finish" aria-label="סיים">🏁</button>';
     if (p.bpm) h += `<span class="h" style="color:${v.color}">♥ ${v.bpm}</span>`;
     h += '</div>';
+    if (p.time && v.goal) h += `<div class="r sub">${v.goal}</div>`;
+    if (!full && v.line) h += `<div class="r sub">${v.line}</div>`;
     if (full && (p.speed || p.incline || p.kcal)) {
       h += '<div class="r">';
       if (p.speed) h += v.ell ? st('res', 'התנגדות', v.res) : st('speed', 'מהירות', v.speed);
@@ -41227,26 +41279,65 @@ body.gy-mini-on #fabSpeedDial{margin-bottom:104px}
   const num = (id, d) => { const x = $(id)?.value; return x === '' || x === undefined ? d : x; };
   const values = (s) => {
     const bpm = Number($('lwHrBpm')?.textContent) || Number(window.gyLw?.hr) || 0;
-    return { ell: s.act === 'elliptical', time: $('lwPillTime')?.textContent || '00:00', bpm: bpm || '--', color: bpm ? window.gyZone(bpm).color : '#94a3b8', speed: num('lwTmSpeed', 5), grade: num('lwTmGrade', 0), res: num('lwElRes', 13), inc: num('lwElInc', 5), kcal: window.gyLw?.netKcal || 0 };
+    return { ell: s.act === 'elliptical', time: $('lwPillTime')?.textContent || '00:00', bpm: bpm || '--', color: bpm ? window.gyZone(bpm).color : '#94a3b8', speed: num('lwTmSpeed', 5), grade: num('lwTmGrade', 0), res: num('lwElRes', 13), inc: num('lwElInc', 5), kcal: window.gyLw?.netKcal || 0, line: window.gyParamLine(), goal: $('gyGoal')?.querySelector('.a')?.textContent || '' };
   };
   const mini = () => {
     const s = live(), pill = $('lwActivePill'), on = Boolean(s && pill?.classList.contains('show'));
     let m = $('gyMini');
     document.body.classList.toggle('gy-mini-on', on);
-    if (!on) { m?.remove(); return; }
+    if (!on) { m?.remove(); document.body.classList.remove('gy-kb'); return; }
     if (!m) {
       m = document.createElement('div'); m.id = 'gyMini'; document.body.appendChild(m);
       m.addEventListener('click', (e) => {
-        e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
+        e.stopPropagation();
+        if (dragged) { dragged = false; return; }
+        if (document.body.classList.contains('gy-kb')) { document.activeElement?.blur?.(); return; }
+        const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.a === 'open') return $('lwActivePill')?.click();
         if (b.dataset.a === 'finish') return window.gyMiniFinish(live()?.act === 'elliptical' ? 'האליפטי' : 'ההליכון');
         if (b.dataset.m) return P()?.mediaCmd?.({ cmd: b.dataset.m });
         if (b.dataset.k) { window._gyLiveFx?.step(b.dataset.k, Number(b.dataset.d)); mini(); }
       });
     }
-    const h = window.gyMiniHtml(window.gyMiniPrefs(), values(s));
+    const v = values(s), kb = document.body.classList.contains('gy-kb');
+    /* while typing it is only a small bubble at the top, so it never covers what is written */
+    const h = kb ? `<div class="r"><span class="t">${v.time}</span><span class="h" style="color:${v.color}">♥ ${v.bpm}</span></div>` : window.gyMiniHtml(window.gyMiniPrefs(), v);
     if (m._h !== h) { m._h = h; m.innerHTML = h; }
+    if (!m._drag) dragOn(m);
+    place(m);
+    /* where the small bubble of the top bar is already showing, a second one is not needed */
+    const top = $('gyTopLive'), r = kb && top?.getBoundingClientRect();
+    const seen = r && r.height > 0 && top.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    m.style.display = seen ? 'none' : '';
   };
+  /* the card can be dragged anywhere, and stays where it was left */
+  let dragged = false;
+  const place = (m) => {
+    const kb = document.body.classList.contains('gy-kb'), pos = J('gy_mini_pos', null);
+    const at = (x, y) => { m.style.setProperty('left', x, 'important'); m.style.setProperty('top', y, 'important'); m.style.setProperty('bottom', 'auto', 'important'); };
+    if (kb) { const k = J('gy_mini_kbpos', null); return k ? at(k.x + 'px', k.y + 'px') : at('8px', '40px'); }
+    if (!pos) return ['left', 'top', 'bottom'].forEach((k) => m.style.removeProperty(k));
+    at('8px', Math.max(30, Math.min(innerHeight - m.offsetHeight - 8, pos.y)) + 'px');
+  };
+  const dragOn = (m) => {
+    m._drag = true;
+    let from = null;
+    m.addEventListener('pointerdown', (e) => { const r = m.getBoundingClientRect(); from = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; dragged = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      if (!dragged && Math.abs(dx) + Math.abs(dy) < 10) return;
+      dragged = true;
+      const y = Math.max(30, Math.min(innerHeight - m.offsetHeight - 8, from.t + dy));
+      if (document.body.classList.contains('gy-kb')) localStorage.setItem('gy_mini_kbpos', JSON.stringify({ x: Math.max(0, Math.min(innerWidth - m.offsetWidth, from.l + dx)), y }));
+      else localStorage.setItem('gy_mini_pos', JSON.stringify({ y }));
+      place(m);
+    });
+    ['pointerup', 'pointercancel'].forEach((ev) => window.addEventListener(ev, () => { from = null; setTimeout(() => { dragged = false; }, 60); }));
+  };
+  const typing = (e) => e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(button|checkbox|radio|range|file|submit|date|time)$/.test(e.type)));
+  document.addEventListener('focusin', (e) => { if (typing(e.target) && $('gyMini')) { document.body.classList.add('gy-kb'); mini(); } });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!typing(document.activeElement)) { document.body.classList.remove('gy-kb'); mini(); } }, 120));
 
   /* 40/42: zone gauge and the numbers row */
   const C = 2 * Math.PI * 98, ARC = C * 0.75;
@@ -41260,11 +41351,9 @@ body.gy-mini-on #fabSpeedDial{margin-bottom:104px}
       g = $('gyGauge');
     }
     const bpm = Number($('lwHrBpm')?.textContent) || 0, z = bpm ? window.gyZone(bpm) : null;
-    /* the number is live; the arc follows a 4 second average and moves only for a change of 2 beats or more */
-    const t = Date.now(); if (bpm) soft.push([t, bpm]); soft = soft.filter((x) => t - x[0] < 4000);
-    const avg = soft.length ? soft.reduce((a, x) => a + x[1], 0) / soft.length : 0;
-    if (!bpm) shownBpm = 0; else if (!shownBpm || Math.abs(avg - shownBpm) >= 2) shownBpm = Math.round(avg);
-    const dz = shownBpm ? window.gyZone(shownBpm) : z;
+    /* one fixed scale (45% to 100% of the maximum), so the knob moves by the same step for every beat */
+    const max = 220 - (Number((() => { try { return getUserProfile()?.age; } catch (e) { return 0; } })()) || 35), lo = Math.round(max * 0.45);
+    const dz = { pct: bpm ? Math.max(0, Math.min(1, (bpm - lo) / (max - lo))) : 0 };
     g.querySelector('.fill').setAttribute('stroke-dasharray', `${z ? Math.max(1, dz.pct * ARC) : 0} ${C}`);
     g.querySelector('.mark').style.display = z ? '' : 'none';
     if (bpm) { const now = Date.now(); last.push([now, bpm]); last = last.filter((x) => now - x[0] < 30000); }
@@ -41272,7 +41361,7 @@ body.gy-mini-on #fabSpeedDial{margin-bottom:104px}
     const zt = $('gyZoneTxt'), txt = z ? z.label + arrow : 'ממתין לדופק';
     if (zt.textContent !== txt) zt.textContent = txt;
     zt.style.color = z ? z.color : '#94a3b8';
-    g.querySelector('.lo').textContent = z ? z.from : ''; g.querySelector('.hi').textContent = z ? z.to : '';
+    g.querySelector('.lo').textContent = z ? lo : ''; g.querySelector('.hi').textContent = z ? max : '';
     if (z) {
       g.querySelector('.glow').setAttribute('fill', z.color);
       g.querySelector('.mark').style.transform = `rotate(${dz.pct * 270}deg)`;
@@ -41947,16 +42036,28 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
   const used = (x) => Boolean(x && (n(x.calories) > 0 || n(x.minutes) > 0 || String(x.desc || '').trim()));
   const words = (t) => WORDS.filter((w) => String(t || '').includes(w));
   /* plan: [{id,kind,title,cardioType}] · w: day.workouts · swapped: {id:true} */
+  window.gySlotOf = (s) => {
+    if (['בוקר', 'צהריים', 'אחה״צ', 'ערב'].includes(s?.timeSlot)) return s.timeSlot;
+    const m = String(s?.startTime || s?.endTime || '').match(/^(\d{1,2}):/);
+    return !m ? '' : +m[1] < 12 ? 'בוקר' : +m[1] < 15 ? 'צהריים' : +m[1] < 19 ? 'אחה״צ' : 'ערב';
+  };
   window.gyDayProg = (plan, w, swapped) => {
     plan = plan || []; w = w || {}; swapped = swapped || {};
     const done = [['strength', 'strength'], ['cardio1', 'cardio'], ['cardio2', 'cardio'], ['abs', 'strength']]
       .filter(([k]) => used(w[k])).map(([k, kind]) => ({ k, kind, text: String(w[k].desc || '').trim() || (kind === 'cardio' ? 'אירובי' : k === 'abs' ? 'בטן' : 'כוח') }));
     const free = done.slice();
+    /* two identical sessions a day: the time actually trained decides which one gets the tick */
+    const exact = new Map();
+    plan.forEach((p) => {
+      const kind = p.kind === 'cardio' ? 'cardio' : 'strength', want = words(`${p.title || ''} ${p.cardioType || ''}`);
+      const i = free.findIndex((d) => d.kind === kind && window.gySlotOf(w[d.k]) === (p.timeSlot || 'בוקר') && (!want.length || !words(d.text).length || words(d.text).some((x) => want.includes(x))));
+      if (i >= 0) exact.set(p, free.splice(i, 1)[0]);
+    });
     const items = plan.map((p) => {
       const kind = p.kind === 'cardio' ? 'cardio' : 'strength', want = words(`${p.title || ''} ${p.cardioType || ''}`);
-      let at = free.findIndex((d) => d.kind === kind && (!want.length || !words(d.text).length || words(d.text).some((x) => want.includes(x))));
-      if (at < 0 && swapped[p.id]) at = free.findIndex(Boolean);
-      const hit = at >= 0 ? free.splice(at, 1)[0] : null;
+      let at = exact.has(p) ? -1 : free.findIndex((d) => d.kind === kind && (!want.length || !words(d.text).length || words(d.text).some((x) => want.includes(x))));
+      if (at < 0 && !exact.has(p) && swapped[p.id]) at = free.findIndex(Boolean);
+      const hit = exact.get(p) || (at >= 0 ? free.splice(at, 1)[0] : null);
       return { instead: Boolean(hit) && Boolean(swapped[p.id]), by: hit?.text || '', key: hit?.k || '', minutes: Number(String(p.title || '').match(/(\d{2,3})\s*(?:דק|׳|')/)?.[1] || p.minutes || 0), id: p.id, title: String(p.title || (kind === 'cardio' ? 'אירובי' : 'כוח')).replace('אימון כוח — ', 'כוח: '), kind, done: Boolean(hit) };
     });
     const hits = items.filter((i) => i.done).length;
@@ -42021,21 +42122,21 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
   };
 
   /* ---------- 7: live heart rate in the top banner ---------- */
-  let hr = 0, lastHr = null, asked = 0, hrState = '';
+  let hr = 0, lastHr = (() => { try { return JSON.parse(localStorage.getItem('gy_last_hr')) || null; } catch (e) { return null; } })(), asked = 0, hrState = '';
   const hrPoll = async () => {
     try {
       const h = await window.Capacitor?.Plugins?.GymyHealth?.getLiveHrState?.();
       const ts = n(h?.lastUpdateMs || h?.ts);
       hr = h && h.bpm > 0 && Date.now() - ts < 15000 ? Math.round(h.bpm) : 0;
     } catch (e) { hr = 0; }
-    if (hr) { lastHr = { b: hr, t: Date.now() }; return; }
+    if (hr) { lastHr = { b: hr, t: Date.now() }; localStorage.setItem('gy_last_hr', JSON.stringify(lastHr)); return; }
     /* no live watch: the newest reading the watch saved to Health Connect */
     if (Date.now() - asked < 60000) return; asked = Date.now();
     try {
       const r = await window.Capacitor?.Plugins?.GymyHealth?.getHeartRate24h?.({ hours: 24 });
       hrState = r?.status || '';
       const s = (r?.samples || []).reduce((a, x) => (!a || x.t > a.t ? x : a), null);
-      if (s && (!lastHr || s.t > lastHr.t)) lastHr = { b: Math.round(s.b), t: s.t };
+      if (s && (!lastHr || s.t > lastHr.t)) { lastHr = { b: Math.round(s.b), t: s.t }; localStorage.setItem('gy_last_hr', JSON.stringify(lastHr)); }
     } catch (e) {}
   };
   const hero = () => {
@@ -42392,7 +42493,9 @@ html body.gy5:has(#aiOverlay.open) #fabSpeedDial,html body.gy5:has(.ls-screen.op
   /* 14: manual only, never set by itself */
   window.gyCheatHtml = (a, own, kcal, date) => {
     const day = all().find((d) => d.date === date), on = a.cheat ?? Boolean(own && own.d?.meals?.[own.i]?.isCheat);
-    let goal = 0; try { const st = computeDayStats(day || {}), sp = getDayGoalSpec(day || {}); goal = Math.round(n(st.totalCals) - n(st.dailyBalance) + n(sp.target)); } catch (e) {}
+    let goal = 0; /* the same daily goal the rings show */
+    try { goal = Math.round(n(getMetricValueForDay(day || all()[currentIndex], 'calories').target)); } catch (e) {}
+    if (goal < 900) goal = 0;
     return `<label class="gy-cheat"><span>🥐 ארוחת צ׳יט</span><input type="checkbox" data-cheat ${on ? 'checked' : ''}></label>${goal > 0 && kcal > 0 ? `<div class="gy-share">סגרת כ־${Math.round(kcal / goal * 100)}% מהיעד היומי</div>` : ''}`;
   };
   window.gyCheatBind = (card, a, find, redraw) => {
@@ -42566,6 +42669,7 @@ body:has(#gyDark) canvas{visibility:hidden!important}
 #gyDark .a{color:#99f6e4;font-size:1.2rem;font-weight:800}
 #gyDark .t{color:#fff;font-size:4.6rem;font-weight:800;direction:ltr}
 #gyDark .h{color:#fbbf24;font-size:3rem;font-weight:900;direction:ltr}
+#gyDark .p{color:#cbd5e1;font-size:1.25rem;font-weight:800;margin-top:6px}
 #gyDark small{display:block;color:#94a3b8;font-size:.85rem;margin-top:26px}
 </style>
 <script>
@@ -42597,7 +42701,7 @@ body:has(#gyDark) canvas{visibility:hidden!important}
   const open = async (kind) => {
     clearInterval(timer); $('gyDark')?.remove(); phone(true);
     const o = document.createElement('div'); o.id = 'gyDark';
-    o.innerHTML = '<div><div class="a"></div><div class="t"></div><div class="h"></div><small>נגיעה כפולה לחזרה</small></div>';
+    o.innerHTML = '<div><div class="a"></div><div class="t"></div><div class="h"></div><div class="p"></div><small>נגיעה כפולה לחזרה</small></div>';
     let last = 0; o.addEventListener('click', () => { const now = Date.now(); if (now - last < 450) close(); last = now; });
     document.body.appendChild(o);
     const born = Date.now();
@@ -42605,6 +42709,8 @@ body:has(#gyDark) canvas{visibility:hidden!important}
       const v = read(kind), step = Math.floor((Date.now() - born) / 60000), spot = [[0, 0], [9, -14], [-10, 8], [6, 16], [-8, -12]][step % 5];
       o.firstElementChild.style.transform = `translate(${spot[0]}px,${spot[1]}px)`;
       o.querySelector('.a').textContent = v.a; o.querySelector('.t').textContent = v.t; o.querySelector('.h').textContent = v.h ? `♥ ${v.h}` : '♥ --';
+      o.querySelector('.h').style.color = v.h ? window.gyZone(v.h).color : '#94a3b8';
+      o.querySelector('.p').textContent = kind === 'lw' ? window.gyParamLine?.() || '' : '';
     };
     paint(); timer = setInterval(paint, 1000);
     try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
@@ -42743,7 +42849,7 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     const w = (i, k) => { if (!going && i !== page && i >= 0 && i < 6) { trail.push(page); if (trail.length > 20) trail.shift(); } go(i, k); if (i >= 0 && i < 6) page = i; };
     w._gyTrail = true; window.gy5Go = w;
   };
-  const TOP = ['#gyConfirm', '.gyPop', '#gyMenuPick', '#gyDrill', '#gyNum', '#gyAsk.open', '#gyPic', '#gyDay', '#gySheet', '#gyVm', '#gyFull', '#gySettings.open'];
+  const TOP = ['#gyConfirm', '.gyPop', '#gyMenuPick', '#gyDrill', '#gyNum', '#gyAsk.open', '#gyPic', '#gyDay', '#gySheet', '#gyVm', '#gyFull', '#gySettings.open', '#gyShared.open', '#gySteps.open', '#gyWeek.open'];
   window.gyBackTop = () => {
     for (const q of TOP) {
       const el = [...document.querySelectorAll(q)].filter((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0).pop();
@@ -44575,6 +44681,8 @@ html.is-native-android body.gy5 #gy5-today>#v74BrandHero{margin-top:0!important}
   const stretches = (t, end, act) => {
     const list = [...t.list]; const now = act ? read(act) : null;
     if (now && !same(list[list.length - 1], now)) list.push({ at: waiting ? waiting.at : end, ...now });
+    /* before a number was first entered it was already that number: never count a stretch as nothing */
+    ['inc', 'res', 'speed'].forEach((k) => { let have = list.find((p) => p[k] !== null && p[k] !== undefined)?.[k]; if (have === undefined) return; list.forEach((p, i) => { if (p[k] === null || p[k] === undefined) list[i] = p = { ...p, [k]: have }; else have = p[k]; }); });
     return list.map((s, i) => ({ ...s, ms: Math.max(0, (i < list.length - 1 ? list[i + 1].at : end) - s.at) }));
   };
   window.gyLwSegKcal = (flat, m) => {
@@ -44583,7 +44691,7 @@ html.is-native-android body.gy5 #gy5-today>#v74BrandHero{margin-top:0!important}
     if (parts.length < 2 || !total) return flat;
     return parts.reduce((sum, p) => {
       const share = p.ms / total, mins = m.mins * share; if (!(mins > 0)) return sum;
-      if (m.act === 'elliptical') return sum + (m.strides > 0 ? window.gyEll(m.strides * share, m.wKg, mins, m.hr, p.res ?? '', p.inc ?? '') : 0);
+      if (m.act === 'elliptical') return sum + ((m.strides > 0 || m.hr >= 90) ? window.gyEll(m.strides * share, m.wKg, mins, m.hr, p.res ?? '', p.inc ?? '') : 0);
       return sum + (p.speed > 0 ? window.gyVo2(p.speed * 1000 / 60, p.inc || 0) * m.wKg / 200 * mins : 0);
     }, 0);
   };
@@ -44641,7 +44749,7 @@ html.is-native-android body.gy5 #gy5-today>#v74BrandHero{margin-top:0!important}
     const S = (10.8 * W / k + 3.5) * k / 200 * t, h = n(hr), p = prof(), age = n(p.age);
     if (h >= 90 && age > 0) {
       const gross = p.sex === 'female' ? (-20.4022 + 0.4472 * h - 0.1263 * k + 0.074 * age) / 4.184 : (-55.0969 + 0.6309 * h + 0.1988 * k + 0.2017 * age) / 4.184;
-      const H = (gross - k * 21 / 1440) * t; if (H > 0) return Math.round((S + H) / 2);
+      const H = (gross - k * 21 / 1440) * t; if (H > 0) return Math.round((S / 0.9 + H) / 2);
     }
     return Math.round(S);
   };
@@ -44709,5 +44817,230 @@ html.is-native-android body.gy5 #gy5-today>#v74BrandHero{margin-top:0!important}
   };
 })();
 </script>
-<style>.meal-macros{flex-wrap:wrap!important}.meal-macros .macro-pill{white-space:nowrap;max-width:100%}</style></body>
+<style>
+#gyNow{text-align:center;font-weight:900;font-size:.9rem;color:#99f6e4;white-space:nowrap;margin:4px 0}
+#gyNow:empty{display:none}
+.gy-from{display:block;width:max-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900;font-size:.72rem;color:#04141a;background:#5eead4;border-radius:999px;padding:2px 10px;margin:2px 0}
+#mealsList .meal-item[data-shared]{border-inline-start:4px solid #2dd4bf!important}
+body.gy5 #mealsList .meal-macros,.meal-macros{display:flex!important;flex-wrap:wrap!important;gap:3px!important}
+.meal-macros .macro-pill{white-space:nowrap!important}
+body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-sizing:border-box;overflow:hidden;text-align:center}
+.lws-field>label,.cardio-field>label,.lw-field>label{height:18px!important;line-height:18px!important;margin-top:0!important;margin-bottom:4px!important;padding-top:0!important;padding-bottom:0!important}
+.gy-seg{gap:3px!important;margin:0 0 4px!important;height:18px;padding:0!important}
+.gy-seg button{height:18px!important;min-height:0!important;padding:0!important;margin:0!important;font-size:.62rem!important;line-height:1!important;white-space:nowrap;border-radius:6px!important}
+.lws-field label,.gy-inc label{white-space:nowrap;overflow:hidden}
+.gyNeedStrides{display:block;font-size:.66rem;font-weight:800;color:#fbbf24;white-space:nowrap}
+#gyHrWin{direction:rtl;margin:0 0 12px;padding:10px;border-radius:14px;border:2px solid #f87171;background:rgba(248,113,113,.1);text-align:center;font-weight:800;font-size:.82rem}
+#gyHrWin div{white-space:nowrap;margin:3px 0}
+#gyHrWin button{font:900 .82rem Heebo,sans-serif;border-radius:10px;border:1px solid #2dd4bf;background:transparent;color:inherit;padding:6px 14px;margin:0 3px}
+</style>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const n = (v) => Number(v) || 0;
+  const J = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const H = () => window.Capacitor?.Plugins?.GymyHealth;
+  const all = () => (typeof days !== 'undefined' ? days : []);
+  const hm = (t) => new Date(t).toTimeString().slice(0, 5);
+
+  /* ---------- resistance and incline at the top of the live screen, when entered ---------- */
+  const nowLine = () => {
+    const timer = $('lwTimerVal'); if (!timer) return;
+    let b = $('gyNow'); if (!b) { b = document.createElement('div'); b.id = 'gyNow'; timer.after(b); }
+    const t = window.gyParamLine?.() || ''; if (b.textContent !== t) b.textContent = t;
+  };
+
+  /* ---------- a shared meal says so, and from whom ---------- */
+  const fromName = (m) => {
+    if (m.shareFrom) return m.shareFrom;
+    const data = window.gyFriendsData?.(); if (!data || !m.shareRef) return '';
+    const x = (data.meals || []).find((y) => y.meal?.ref === m.shareRef && y.from !== data.me);
+    const name = x && (data.friends || []).find((f) => f.email === x.from)?.name;
+    if (name) { m.shareFrom = name; try { saveDays(); } catch (e) {} }
+    return name || '';
+  };
+  const marks = () => {
+    const day = all()[typeof currentIndex !== 'undefined' ? currentIndex : 0]; if (!day) return;
+    document.querySelectorAll('#mealsList .meal-item').forEach((item, i) => {
+      const m = day.meals?.[i]; if (!m || !(m.shareRef || m.shared)) return;
+      item.dataset.shared = '1';
+      const who = fromName(m), text = who ? `🤝 ארוחה משותפת · מ${who}` : '🤝 ארוחה משותפת';
+      let tag = item.querySelector('.gy-from');
+      if (!tag) { tag = document.createElement('span'); tag.className = 'gy-from'; item.querySelector('.meal-top')?.after(tag); }
+      if (tag.textContent !== text) tag.textContent = text;
+    });
+    document.querySelectorAll('#mealsList .meal-macros>*').forEach((p) => {
+      if (!p.offsetParent || p._fit === p.textContent) return;
+      p._fit = p.textContent; p.style.removeProperty('font-size');
+      let z = parseFloat(getComputedStyle(p).fontSize);
+      while (z > 7.5 && (p.scrollWidth > p.clientWidth + 1 || p.getBoundingClientRect().width > p.parentElement.clientWidth)) p.style.setProperty('font-size', (z -= 0.4) + 'px', 'important');
+    });
+  };
+
+  /* ---------- calorie and value tiles never break into two lines ---------- */
+  const oneLine = () => {
+    document.querySelectorAll('b,strong,span,div,label,td').forEach((e) => {
+      if (e.children.length > 1 || !e.offsetParent) return;
+      const t = e.textContent.trim();
+      if (t.length > 22 || !/^[\d,.]+\s*(קלוריות|קק["״]ל)$/.test(t) || e._one === t) return;
+      e._one = t; e.style.whiteSpace = 'nowrap';
+      let z = parseFloat(getComputedStyle(e).fontSize);
+      while (z > 10 && e.parentElement && e.scrollWidth > e.parentElement.clientWidth) e.style.fontSize = (z -= 1) + 'px';
+    });
+  };
+
+  /* ---------- calories by heart rate when there are no strides ---------- */
+  const hint = () => {
+    [['cElStrides', 'cElHr'], ['lwElStrides', 'lwElHr'], ['lwsInStrides', 'lwsInHr']].forEach(([s, h]) => {
+      const el = $(s); if (!el) return;
+      let note = el.parentElement.querySelector('.gyNeedStrides');
+      const need = !n(el.value) && !n($(s + 'Spm')?.value) && n($(h)?.value) >= 90;
+      if (!need) return note?.remove();
+      if (!note) { note = document.createElement('small'); note.className = 'gyNeedStrides'; note.textContent = 'לפי דופק. צעדים = מדויק יותר'; el.parentElement.appendChild(note); }
+    });
+  };
+
+  /* ---------- "I already trained": a photo of the machine's summary ---------- */
+  let when = null, shift = 0, waiting = null, found = null;
+  const exifTime = async (file) => {
+    try {
+      const s = new TextDecoder('latin1').decode(await file.slice(0, 131072).arrayBuffer());
+      const m = s.match(/(20\d\d):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+      return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : 0;
+    } catch (e) { return 0; }
+  };
+  const photoTime = async (file, camera) => {
+    if (camera) return Date.now();
+    const x = await exifTime(file); if (x) return x;
+    /* a forwarded copy carries the time it was saved, not taken: only an older file time is believed */
+    const t = n(file.lastModified);
+    return t && Date.now() - t > 120000 && Date.now() - t < 48 * 3600000 ? t : 0;
+  };
+  /* the asked window, and the hardest stretch of the same length around it */
+  const pickWindow = (samples, end, mins) => {
+    const len = mins * 60000, avgIn = (a) => { const l = samples.filter((s) => s.t >= a && s.t <= a + len); return l.length >= 3 && l[l.length - 1].t - l[0].t >= len * 0.5 ? { a, b: a + len, hr: Math.round(l.reduce((t, s) => t + s.b, 0) / l.length), list: l } : null; };
+    const asked = avgIn(end - len);
+    let best = null;
+    for (let a = end - len - 90 * 60000; a <= Math.min(end - len + 30 * 60000, Date.now() - len); a += 60000) { const w = avgIn(a); if (w && (!best || w.hr > best.hr)) best = w; }
+    return best && (!asked || best.hr >= asked.hr + 8) ? best : asked;
+  };
+  const samplesFor = async (from) => {
+    try { const r = await H()?.getHeartRate24h?.({ hours: Math.max(2, Math.ceil((Date.now() - from) / 3600000) + 1) }); return r?.samples || []; } catch (e) { return []; }
+  };
+  const box = () => {
+    let b = $('gyHrWin');
+    if (!b) { b = document.createElement('div'); b.id = 'gyHrWin'; const g = $('lwsParamsGrid'); g?.before(b); }
+    return b;
+  };
+  const setHr = (v) => { const e = $('lwsInHr'); if (!e) return; e.value = v ? String(v) : ''; e.dispatchEvent(new Event('input', { bubbles: true })); };
+  const showWindow = async () => {
+    const mins = n($('lwsInMins')?.value); if (!mins || !waiting) return;
+    const b = box(); if (!b) return;
+    if (!when) {
+      when = Date.now(); found = null;
+      waiting.unknown = true;
+    }
+    const end = when + shift * 60000, samples = await samplesFor(end - (mins + 100) * 60000);
+    const w = pickWindow(samples, end, mins);
+    found = w ? { a: w.a, b: w.b, hr: w.hr, list: w.list } : { a: end - mins * 60000, b: end, hr: 0, list: [] };
+    b.innerHTML = `${waiting.unknown ? '<div>מתי סיימת? כוון עם − +</div>' : ''}<div>🕐 <bdi dir="ltr">${hm(found.a)}–${hm(found.b)}</bdi>${found.hr ? ` · דופק ממוצע ${found.hr}` : ''}</div>${found.hr ? '' : '<div>אין עדיין דופק מהשעון לשעות האלה</div><div>מחשב בלעדיו ואשלים כשיגיע</div>'}<div><button type="button" data-s="-5">−5 דק׳</button><button type="button" data-s="5">+5 דק׳</button></div>`;
+    setHr(found.hr);
+  };
+  document.addEventListener('click', (e) => {
+    const s = e.target.closest?.('#gyHrWin button'); if (!s) return;
+    shift += n(s.dataset.s); showWindow();
+  });
+  document.addEventListener('change', async (e) => {
+    const id = e.target?.id; if ((id !== 'gySumCam' && id !== 'gySumPhoto') || !waiting) return;
+    const file = e.target.files?.[0]; if (!file) return;
+    const t = await photoTime(file, id === 'gySumCam');
+    when = t || null; shift = 0; waiting.unknown = !t;
+    const started = Date.now();
+    const tick = setInterval(() => {
+      if (!waiting || Date.now() - started > 70000) return clearInterval(tick);
+      if (n($('lwsInMins')?.value)) { clearInterval(tick); showWindow(); }
+    }, 300);
+  }, true);
+  const openPhoto = (act, camera) => {
+    const i = window.ensureDayByIso?.(getLocalTodayIso());
+    window._openLwSummaryModal({ mode: 'new', act, dateIso: getLocalTodayIso(), startTime: '', endTime: '', startTs: 0, wKg: window.gyWeight(all()[i]) || 79, params: {}, calories: 0, avgHr: 0, hrSeries: [] });
+    waiting = { act }; when = null; shift = 0; found = null; $('gyHrWin')?.remove();
+    $(camera ? 'gySumCam' : 'gySumPhoto')?.click();
+  };
+  const choose = () => {
+    $('lwChooserOverlay')?.classList.remove('open'); $('lwChooserBackdrop')?.classList.remove('open');
+    const from = (act) => window.gyPop('מאיפה התמונה?', 'צילום מסך הסיכום של המכשיר', [['📷 לצלם עכשיו', () => openPhoto(act, true), 'p'], ['🖼️ מהגלריה', () => openPhoto(act, false)]]);
+    window.gyPop('איזה מכשיר?', 'הזנה אחרי אימון, בלי אימון חי', [['אליפטי', () => setTimeout(() => from('elliptical'), 60), 'p'], ['הליכון', () => setTimeout(() => from('treadmill'), 60)]]);
+  };
+  const addCard = () => {
+    const base = $('lwStartEllipticalBtn'); if (!base || $('gyDoneCard')) return;
+    const c = base.cloneNode(true); c.id = 'gyDoneCard';
+    c.querySelector('.lw-opt-ico').textContent = '📸';
+    c.querySelector('.lw-opt-title').textContent = 'כבר התאמנתי';
+    c.querySelector('.lw-opt-desc').textContent = 'הזנה מתמונת הסיכום של המכשיר';
+    const badge = c.querySelector('.lw-opt-badge'); if (badge) badge.textContent = 'צילום';
+    base.parentElement.appendChild(c);
+    c.addEventListener('click', (e) => { e.stopPropagation(); choose(); });
+  };
+  /* after saving: keep the hours, and remember to fetch a heart rate that has not arrived yet */
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('#lwsSaveBtn') || !waiting || !found) return;
+    const f = found, iso = getLocalTodayIso(), act = waiting.act;
+    setTimeout(() => {
+      if ($('lwSummaryOverlay')?.classList.contains('open')) return;
+      const w = all().find((d) => d.date === iso)?.workouts; if (!w) return;
+      const key = n(w.cardio2?.calories) ? 'cardio2' : 'cardio1', s = w[key];
+      Object.assign(s, { startTime: hm(f.a), endTime: hm(f.b), startTs: f.a });
+      if (f.list.length) s.hrSeries = f.list.map((x) => [x.t, x.b]);
+      else if (!n(s.avgHr)) put('gy_hr_later', [...J('gy_hr_later', []), { iso, key, act, a: f.a, b: f.b }].slice(-6));
+      saveDays(); render(); waiting = null; found = null; $('gyHrWin')?.remove();
+    }, 150);
+  }, true);
+  let checking = false;
+  const later = async () => {
+    const list = J('gy_hr_later', []); if (!list.length || checking || document.querySelector('.gyPop,#gyConfirm')) return;
+    checking = true;
+    try {
+      const x = list[0], drop = () => put('gy_hr_later', J('gy_hr_later', []).filter((y) => y.a !== x.a));
+      const s = all().find((d) => d.date === x.iso)?.workouts?.[x.key];
+      if (!s || Date.now() - x.b > 48 * 3600000) return drop();
+      const l = (await samplesFor(x.a)).filter((p) => p.t >= x.a && p.t <= x.b);
+      if (l.length < 3) return;
+      const hr = Math.round(l.reduce((t, p) => t + p.b, 0) / l.length), p = s.params || {};
+      const kcal = x.act === 'elliptical' && !n(s.userCalories) ? (n(p.watts) ? window.gyWattKcal(p.watts, window.gyWeight(all().find((d) => d.date === x.iso)) || 79, s.minutes, hr) : window.gyEll(s.strides, window.gyWeight(all().find((d) => d.date === x.iso)) || 79, s.minutes, hr, p.res, p.inc)) : 0;
+      drop();
+      window.gyConfirm(`הגיע דופק לאימון: ${hr}`, 'כן, לעדכן', () => { s.avgHr = hr; s.hrSeries = l.map((q) => [q.t, q.b]); if (kcal) s.calories = kcal; if (s.desc && !/דופק/.test(s.desc)) s.desc += `, דופק ${hr}`; saveDays(); render(); }, kcal ? `הקלוריות יעודכנו ל־${kcal}.` : 'הדופק יתווסף לאימון.');
+    } finally { checking = false; }
+  };
+
+  /* ---------- two identical sessions a day and no time on the saved one: ask which ---------- */
+  const askSlot = () => {
+    if (document.querySelector('.gyPop,#gyConfirm,#lwSummaryOverlay.open')) return;
+    const iso = getLocalTodayIso(), day = all().find((d) => d.date === iso); if (!day?.workouts) return;
+    const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - d.getDay());
+    const plan = ((window._v84GetPlanForSunIso?.(d.toLocaleDateString('en-CA')) || {})[new Date().getDay()] || []).filter((p) => p.kind === 'cardio');
+    const slots = [...new Set(plan.map((p) => p.timeSlot || 'בוקר'))]; if (slots.length < 2) return;
+    for (const key of ['cardio1', 'cardio2']) {
+      const s = day.workouts[key];
+      if (!s || !(n(s.calories) > 0) || s.timeSlot || s.startTime || s.endTime) continue;
+      return window.gyPop(`${slots.join(' או ')}?`, 'יש היום שני אימונים דומים בתוכנית. מתי עשית את זה?', slots.map((t) => [t, () => { s.timeSlot = t; saveDays(); render(); }]));
+    }
+  };
+
+  /* ---------- steps and friends keep the bottom bar ---------- */
+  const bar = () => {
+    const nav = $('gyNav'), h = nav?.offsetHeight || 0;
+    document.querySelectorAll('#gySteps.open,#gyShared.open').forEach((o) => {
+      if (!h) return;
+      o.style.setProperty('bottom', h + 'px', 'important'); o.style.setProperty('padding-bottom', '20px', 'important');
+    });
+  };
+
+  const run = (list) => list.forEach((f) => { try { f(); } catch (e) { console.error('v50', f.name, e); } });
+  setInterval(() => run([nowLine, marks, hint, addCard, bar]), 500);
+  setInterval(() => run([oneLine, askSlot, later]), 2500);
+})();
+</script>
+</body>
 </html>

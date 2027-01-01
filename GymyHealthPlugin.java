@@ -967,6 +967,13 @@ public class GymyHealthPlugin extends Plugin {
                         o.put("b", p[1]);
                         outSamples.put(o);
                     }
+                    /* thinning must never drop the newest reading: it is what the home screen shows */
+                    if (step > 1 && (count - 1) % step != 0) {
+                        JSObject o = new JSObject();
+                        o.put("t", raw.get(count - 1)[0]);
+                        o.put("b", raw.get(count - 1)[1]);
+                        outSamples.put(o);
+                    }
                     JSObject ret = new JSObject();
                     ret.put("available", true);
                     ret.put("status", "ok");

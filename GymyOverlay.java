@@ -68,7 +68,9 @@ public class GymyOverlay {
     }
 
     /* the floating window: the same view as the notification, draggable, with working buttons */
-    static void panel(final Context c, final android.widget.RemoteViews rv, final String pill) {
+    static int heart = 0xFFFFFFFF;
+
+    static void panel(final Context c, final android.widget.RemoteViews rv, final CharSequence pill) {
         ui.post(new Runnable() { @Override public void run() {
             try {
                 if (appVisible || pilotView != null || !canDraw(c)) { removeBubble(c); return; }
@@ -124,11 +126,23 @@ public class GymyOverlay {
                         beat.setTextSize(22);
                         beat.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                         beat.setOnClickListener(v -> { folded = false; shown = null; touched = System.currentTimeMillis(); panel(c, rv, pill); });
-                        TextView music = label(c, "\u266B");
-                        music.setTextSize(20);
-                        music.setBackground(box(c, 0xFF1DB954, 0xFF1ED760, 22));
+                        /* the Spotify button is exactly the size of the heart pill: an icon drawable must not decide it */
                         android.graphics.drawable.Drawable sp = GymyMedia.appIcon(c);
-                        if (sp != null) { music.setText(""); music.setPadding(0, 0, 0, 0); music.setBackground(sp); music.setMinWidth(dp(c, 40)); music.setMinHeight(dp(c, 40)); music.setWidth(dp(c, 40)); music.setHeight(dp(c, 40)); }
+                        final View music;
+                        if (sp != null) {
+                            android.widget.ImageView icon = new android.widget.ImageView(c);
+                            icon.setImageDrawable(sp);
+                            icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                            icon.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+                            music = icon;
+                        } else {
+                            TextView note = label(c, "\u266B");
+                            note.setTextSize(16);
+                            note.setPadding(0, 0, 0, 0);
+                            note.setBackground(box(c, 0xFF1DB954, 0xFF1ED760, 17));
+                            note.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+                            music = note;
+                        }
                         /* the note only opens and closes the buttons; Spotify itself opens by a long press or the arrow */
                         music.setOnClickListener(v -> { tunes = !tunes; touched = System.currentTimeMillis(); panel(c, rv, pill); });
                         music.setOnLongClickListener(v -> { GymyMedia.open(c, false); return true; });
@@ -173,7 +187,9 @@ public class GymyOverlay {
                         col.addView(bar);
                         panel.addView(col);
                     }
-                    ((TextView) ((LinearLayout) col.getChildAt(0)).getChildAt(0)).setText(pill);
+                    TextView live = (TextView) ((LinearLayout) col.getChildAt(0)).getChildAt(0);
+                    live.setText(pill);
+                    live.setTextColor(heart);
                     LinearLayout bar = (LinearLayout) col.getChildAt(1);
                     bar.setVisibility(tunes ? View.VISIBLE : View.GONE);
                     if (tunes) {
