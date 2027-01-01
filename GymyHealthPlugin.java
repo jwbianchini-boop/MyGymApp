@@ -910,7 +910,7 @@ public class GymyHealthPlugin extends Plugin {
                 JvmClassMappingKt.getKotlinClass(HeartRateRecord.class),
                 TimeRangeFilter.between(start, now),
                 new HashSet<>(),
-                true,
+                false, // newest first, so a long day never cuts off the latest readings
                 1000,
                 null
             );
@@ -955,6 +955,7 @@ public class GymyHealthPlugin extends Plugin {
                             }
                         }
                     }
+                    java.util.Collections.sort(raw, (x, y) -> Long.compare(x[0], y[0]));
                     int count = raw.size();
                     JSArray outSamples = new JSArray();
                     // Keep payload compact (max ~360 evenly spaced points) while stats stay exact
@@ -973,6 +974,12 @@ public class GymyHealthPlugin extends Plugin {
                     ret.put("min", count > 0 ? min : 0);
                     ret.put("max", count > 0 ? max : 0);
                     ret.put("avg", count > 0 ? Math.round((double) sum / count) : 0);
+                    if (count > 0 && (count - 1) % step != 0) {
+                        JSObject o = new JSObject();
+                        o.put("t", raw.get(count - 1)[0]);
+                        o.put("b", raw.get(count - 1)[1]);
+                        outSamples.put(o);
+                    }
                     ret.put("samples", outSamples);
                     call.resolve(ret);
                 }

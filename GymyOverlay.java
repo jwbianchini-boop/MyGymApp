@@ -71,7 +71,7 @@ public class GymyOverlay {
     static void panel(final Context c, final android.widget.RemoteViews rv, final String pill) {
         ui.post(new Runnable() { @Override public void run() {
             try {
-                if (appVisible || !canDraw(c)) { removeBubble(c); return; }
+                if (appVisible || pilotView != null || !canDraw(c)) { removeBubble(c); return; }
                 if (panel == null) {
                     final WindowManager.LayoutParams p = params(dp(c, 330), WindowManager.LayoutParams.WRAP_CONTENT, 0);
                     touched = System.currentTimeMillis();
@@ -127,6 +127,8 @@ public class GymyOverlay {
                         TextView music = label(c, "\u266B");
                         music.setTextSize(20);
                         music.setBackground(box(c, 0xFF1DB954, 0xFF1ED760, 22));
+                        android.graphics.drawable.Drawable sp = GymyMedia.appIcon(c);
+                        if (sp != null) { music.setText(""); music.setPadding(0, 0, 0, 0); music.setBackground(sp); music.setMinWidth(dp(c, 40)); music.setMinHeight(dp(c, 40)); music.setWidth(dp(c, 40)); music.setHeight(dp(c, 40)); }
                         /* the note only opens and closes the buttons; Spotify itself opens by a long press or the arrow */
                         music.setOnClickListener(v -> { tunes = !tunes; touched = System.currentTimeMillis(); panel(c, rv, pill); });
                         music.setOnLongClickListener(v -> { GymyMedia.open(c, false); return true; });
@@ -135,22 +137,36 @@ public class GymyOverlay {
                         col.addView(row);
                         LinearLayout bar = new LinearLayout(c);
                         bar.setOrientation(LinearLayout.VERTICAL);
+                        bar.setBackground(box(c, 0xFF000000, 0xFF1DB954, 16));
+                        bar.setPadding(dp(c, 8), dp(c, 6), dp(c, 8), dp(c, 6));
                         TextView song = label(c, "");
-                        song.setTextSize(12);
+                        song.setBackground(null);
+                        song.setTextSize(13);
+                        song.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                         song.setSingleLine(true);
                         song.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
                         song.setMarqueeRepeatLimit(-1);
                         song.setSelected(true);
                         bar.addView(song, new LinearLayout.LayoutParams(dp(c, 196), LinearLayout.LayoutParams.WRAP_CONTENT));
+                        TextView singer = label(c, "");
+                        singer.setBackground(null);
+                        singer.setTextSize(11);
+                        singer.setTextColor(0xFFB3B3B3);
+                        singer.setSingleLine(true);
+                        bar.addView(singer, new LinearLayout.LayoutParams(dp(c, 196), LinearLayout.LayoutParams.WRAP_CONTENT));
                         LinearLayout keys = new LinearLayout(c);
                         String[][] k = {{"\u23EE", "prev"}, {"\u23EF", "toggle"}, {"\u23ED", "next"}};
                         for (final String[] one : k) {
                             TextView b = label(c, one[0]);
                             b.setTextSize(17);
+                            boolean mid = "toggle".equals(one[1]);
+                            b.setBackground(mid ? box(c, 0xFF1DB954, 0xFF1DB954, 20) : null);
+                            if (mid) b.setTextColor(Color.BLACK);
                             b.setOnClickListener(v -> { touched = System.currentTimeMillis(); GymyMedia.quiet(c, one[1]); });
                             keys.addView(b, new LinearLayout.LayoutParams(dp(c, 52), dp(c, 38)));
                         }
                         TextView away = label(c, "\u2197");
+                        away.setBackground(null);
                         away.setOnClickListener(v -> GymyMedia.open(c, false));
                         keys.addView(away, new LinearLayout.LayoutParams(dp(c, 40), dp(c, 38)));
                         bar.addView(keys);
@@ -163,7 +179,7 @@ public class GymyOverlay {
                     if (tunes) {
                         TextView song = (TextView) bar.getChildAt(0);
                         String now = GymyMedia.title(c);
-                        if (!now.contentEquals(song.getText())) song.setText(now);
+                        if (!now.contentEquals(song.getText())) { song.setText(now); ((TextView) bar.getChildAt(1)).setText(GymyMedia.artist(c)); }
                     }
                     return;
                 }
@@ -195,6 +211,122 @@ public class GymyOverlay {
                 panel.addView(bar, bp);
             } catch (Exception ignored) {}
         } });
+    }
+
+    /* ---- Auto-Pilot: a card, or a small bubble, each with its own buttons ---- */
+    private static LinearLayout pilotView;
+    private static boolean pilotSmall = false;
+    private static int pilotX = 14, pilotY = 110;
+
+    private static void pilotTap(Context c, String action) {
+        Intent i = new Intent(c, GymyPilotService.class).setAction(action);
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+    }
+
+    private static View spotify(final Context c) {
+        android.widget.ImageView v = new android.widget.ImageView(c);
+        android.graphics.drawable.Drawable d = GymyMedia.appIcon(c);
+        if (d != null) v.setImageDrawable(d); else v.setBackground(box(c, 0xFF1DB954, 0xFF1ED760, 18));
+        v.setOnClickListener(x -> GymyMedia.open(c, false));
+        return v;
+    }
+
+    static void pilotHide(final Context c) {
+        ui.post(() -> { if (pilotView != null) { try { wm(c).removeView(pilotView); } catch (Exception ignored) {} pilotView = null; } });
+    }
+
+    static void pilot(final Context c, final String state, final String time, final int bpm, final String line, final String set, final boolean paused, final boolean rest) {
+        ui.post(new Runnable() { @Override public void run() {
+            try {
+                if (appVisible || !canDraw(c)) { if (pilotView != null) { try { wm(c).removeView(pilotView); } catch (Exception ignored) {} pilotView = null; } return; }
+                removeBubble(c);
+                if (pilotView != null && !((pilotSmall ? "small" : "card")).equals(pilotView.getTag())) { try { wm(c).removeView(pilotView); } catch (Exception ignored) {} pilotView = null; }
+                if (pilotView == null) build(c);
+                String heart = "\u2665 " + (bpm > 0 ? String.valueOf(bpm) : "--");
+                if (pilotSmall) {
+                    ((TextView) pilotView.findViewWithTag("t")).setText("\u26A1 " + time + "  " + heart + "  " + set);
+                } else {
+                    ((TextView) pilotView.findViewWithTag("s")).setText("\u26A1 " + state);
+                    ((TextView) pilotView.findViewWithTag("t")).setText(time);
+                    ((TextView) pilotView.findViewWithTag("h")).setText(heart);
+                    ((TextView) pilotView.findViewWithTag("l")).setText(line);
+                    ((TextView) pilotView.findViewWithTag("p")).setText(paused ? "\u25B6" : "\u23F8");
+                    ((TextView) pilotView.findViewWithTag("p")).setOnClickListener(v -> pilotTap(c, paused ? "resume" : "pause"));
+                }
+            } catch (Exception ignored) {}
+        } });
+    }
+
+    private static void build(final Context c) {
+        final WindowManager.LayoutParams p = params(pilotSmall ? WindowManager.LayoutParams.WRAP_CONTENT : dp(c, 300), WindowManager.LayoutParams.WRAP_CONTENT, 0);
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        p.x = dp(c, pilotX);
+        p.y = dp(c, pilotY);
+        final LinearLayout v = new LinearLayout(c) {
+            float x, y; int sx, sy; boolean moved;
+            @Override public boolean onInterceptTouchEvent(MotionEvent e) { return move(e); }
+            @Override public boolean onTouchEvent(MotionEvent e) {
+                move(e);
+                if (e.getAction() == MotionEvent.ACTION_UP && !moved && pilotSmall) { pilotSmall = false; }
+                return true;
+            }
+            boolean move(MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) { x = e.getRawX(); y = e.getRawY(); sx = p.x; sy = p.y; moved = false; }
+                else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                    float dx = e.getRawX() - x, dy = e.getRawY() - y;
+                    if (Math.abs(dx) + Math.abs(dy) > dp(c, 10)) {
+                        moved = true;
+                        p.x = sx + Math.round(dx); p.y = sy + Math.round(dy);
+                        float den = c.getResources().getDisplayMetrics().density;
+                        pilotX = Math.round(p.x / den); pilotY = Math.round(p.y / den);
+                        try { wm(c).updateViewLayout(this, p); } catch (Exception ignored) {}
+                    }
+                }
+                return moved;
+            }
+        };
+        v.setTag(pilotSmall ? "small" : "card");
+        v.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        v.setBackground(box(c, 0xF50B1C2E, 0xFF2DD4BF, pilotSmall ? 24 : 18));
+        v.setPadding(dp(c, 8), dp(c, 6), dp(c, 8), dp(c, 6));
+        if (pilotSmall) {
+            v.setGravity(Gravity.CENTER_VERTICAL);
+            TextView t = line(c, "", 15, Color.WHITE);
+            t.setTag("t");
+            t.setPadding(dp(c, 4), dp(c, 4), dp(c, 8), dp(c, 4));
+            t.setOnClickListener(x -> pilotSmall = false);
+            v.addView(t);
+            v.addView(spotify(c), new LinearLayout.LayoutParams(dp(c, 32), dp(c, 32)));
+        } else {
+            v.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout top = new LinearLayout(c);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            TextView s = line(c, "", 13, 0xFF5EEAD4), t = line(c, "", 28, Color.WHITE), h = line(c, "", 14, 0xFFF87171);
+            s.setTag("s"); t.setTag("t"); h.setTag("h");
+            top.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
+            top.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            top.addView(s, new LinearLayout.LayoutParams(0, -2, 1.2f));
+            v.addView(top);
+            TextView l = line(c, "", 13, 0xFFFBBF24);
+            l.setTag("l");
+            l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            l.setTextDirection(View.TEXT_DIRECTION_RTL);
+            v.addView(l);
+            LinearLayout keys = new LinearLayout(c);
+            keys.setGravity(Gravity.CENTER_VERTICAL);
+            TextView pause = label(c, "\u23F8"), skip = label(c, "\u23ED דלג"), more = label(c, "+15"), small = label(c, "\u2581"), open = label(c, "\u2922");
+            pause.setTag("p");
+            skip.setOnClickListener(x -> pilotTap(c, "skip"));
+            more.setOnClickListener(x -> pilotTap(c, "add15"));
+            small.setOnClickListener(x -> pilotSmall = true);
+            open.setOnClickListener(x -> openApp(c));
+            for (TextView b : new TextView[]{pause, skip, more}) keys.addView(b, new LinearLayout.LayoutParams(0, dp(c, 38), 1f));
+            keys.addView(spotify(c), new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+            for (TextView b : new TextView[]{small, open}) { b.setPadding(0, 0, 0, 0); b.setBackground(null); keys.addView(b, new LinearLayout.LayoutParams(dp(c, 30), dp(c, 38))); }
+            v.addView(keys);
+        }
+        wm(c).addView(v, p);
+        pilotView = v;
     }
 
     private static TextView label(Context c, String s) {

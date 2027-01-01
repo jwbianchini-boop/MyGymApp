@@ -32,7 +32,7 @@ final class PilotCore {
 
     private void enter(long now) {
         Step st = steps.get(idx);
-        start = now; end = st.rest ? now + st.sec * 1000L : 0; rem = 0;
+        start = now; end = st.sec > 0 ? now + st.sec * 1000L : 0; rem = 0;
     }
 
     private void advance(long at, boolean skipped) {
@@ -45,7 +45,7 @@ final class PilotCore {
     /** true when a rest ran out and the next step started */
     boolean tick(long now) {
         Step st = current();
-        if (!"run".equals(status) || st == null || !st.rest || now < end) return false;
+        if (!"run".equals(status) || st == null || st.sec <= 0 || now < end) return false;
         advance(end, false);
         return true;
     }
@@ -53,12 +53,12 @@ final class PilotCore {
     void cmd(String c, long now) {
         Step st = current();
         if ("done".equals(status) || st == null) return;
-        if (c.equals("pause") && status.equals("run")) { status = "paused"; rem = st.rest ? Math.max(0, end - now) : 0; return; }
-        if (c.equals("resume") && status.equals("paused")) { status = "run"; if (st.rest) end = now + rem; return; }
+        if (c.equals("pause") && status.equals("run")) { status = "paused"; rem = st.sec > 0 ? Math.max(0, end - now) : 0; return; }
+        if (c.equals("resume") && status.equals("paused")) { status = "run"; if (st.sec > 0) end = now + rem; return; }
         if (c.equals("done") && !st.rest) { status = "run"; advance(now, false); return; }
         if (c.equals("skip")) { status = "run"; advance(now, true); return; }
-        if ((c.equals("add30") || c.equals("sub15")) && st.rest) {
-            long d = c.equals("add30") ? 30000 : -15000;
+        if ((c.equals("add30") || c.equals("sub15") || c.equals("add15")) && st.sec > 0) {
+            long d = c.equals("add30") ? 30000 : c.equals("add15") ? 15000 : -15000;
             if (status.equals("paused")) rem = Math.max(0, rem + d);
             else { end = Math.max(now, end + d); if (end <= now) advance(now, false); }
         }

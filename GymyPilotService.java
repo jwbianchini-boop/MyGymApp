@@ -97,7 +97,7 @@ public class GymyPilotService extends Service {
             core.cmd(a, now);
         }
         if (!before.equals(key())) announce();
-        save(); render(); schedule();
+        save(); render(); overlay(); schedule();
         return START_STICKY;
     }
 
@@ -105,6 +105,7 @@ public class GymyPilotService extends Service {
 
     private void finish() {
         main.removeCallbacksAndMessages(null);
+        GymyOverlay.pilotHide(this);
         if (lock != null && lock.isHeld()) lock.release();
         stopForeground(true);
         stopSelf();
@@ -114,10 +115,10 @@ public class GymyPilotService extends Service {
         @Override public void run() {
             long now = System.currentTimeMillis();
             PilotCore.Step s = core.current();
-            if ("run".equals(core.status) && s != null && s.rest) {
+            if ("run".equals(core.status) && s != null && s.sec > 0) {
                 long left = core.end - now;
-                if (countdown && s.sec > 12 && left <= 10500 && left > 3500 && warnedFor != core.end) { warnedFor = core.end; say(s.warn); buzz(new long[]{0, 120}); }
-                if (left <= 3000 && left > 0) {
+                if (s.rest && countdown && s.sec > 12 && left <= 10500 && left > 3500 && warnedFor != core.end) { warnedFor = core.end; say(s.warn); buzz(new long[]{0, 120}); }
+                if (s.rest && left <= 3000 && left > 0) {
                     long sec = (left + 999) / 1000;
                     if (beepedAt != core.end + sec) { beepedAt = core.end + sec; beep(ToneGenerator.TONE_PROP_BEEP, 150); buzz(new long[]{0, 80}); }
                 }
@@ -128,6 +129,7 @@ public class GymyPilotService extends Service {
                 }
                 render();
             }
+            overlay();
             schedule();
         }
     };
@@ -135,9 +137,29 @@ public class GymyPilotService extends Service {
     private void schedule() {
         main.removeCallbacks(loop);
         PilotCore.Step s = core.current();
-        boolean timing = "run".equals(core.status) && s != null && s.rest;
+        boolean timing = "run".equals(core.status) && s != null && s.sec > 0;
         if (timing) { if (!lock.isHeld()) lock.acquire(3 * 60 * 60 * 1000L); main.postDelayed(loop, 250); }
-        else if (lock.isHeld()) lock.release();
+        else {
+            if (lock.isHeld()) lock.release();
+            if ("paused".equals(core.status)) main.postDelayed(loop, 500); // the small window stays alive
+        }
+    }
+
+    /** the small window over other apps, only for Auto-Pilot */
+    private void overlay() {
+        PilotCore.Step s = core.current();
+        if (s == null) { GymyOverlay.pilotHide(this); return; }
+        boolean paused = "paused".equals(core.status);
+        long left = paused ? core.rem : Math.max(0, core.end - System.currentTimeMillis());
+        long t = (left + 999) / 1000;
+        PilotCore.Step next = s;
+        for (int i = core.idx; i < core.steps.size(); i++) if (!core.steps.get(i).rest) { next = core.steps.get(i); break; }
+        String set = "";
+        try { JSONObject o = new JSONObject(next.raw); set = o.optInt("setNumber") + "/" + o.optInt("totalSets"); } catch (Exception ignored) {}
+        String state = paused ? "מושהה" : s.rest ? s.title : "זמן לסט";
+        String line = (s.rest ? "הבא: " : "") + next.title + " · " + set + " · " + next.text;
+        int bpm = System.currentTimeMillis() - GymyHrService.lastUpdateMs < 15000 ? GymyHrService.latestBpm : 0;
+        GymyOverlay.pilot(this, state, String.format(Locale.US, "%d:%02d", t / 60, t % 60), bpm, line, set, paused, s.rest);
     }
 
     /** a new step began: say what it is */
@@ -204,10 +226,10 @@ public class GymyPilotService extends Service {
          .setContentIntent(PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         if (s == null) return b.setContentTitle("Auto-Pilot").setContentText("done".equals(core.status) ? "האימון הסתיים" : "").build();
         String title = s.title;
-        if (s.rest) {
+        if (s.sec > 0) {
             long left = "paused".equals(core.status) ? core.rem : Math.max(0, core.end - System.currentTimeMillis());
             long t = (left + 999) / 1000;
-            title = s.title + " • " + (t / 60) + ":" + String.format(Locale.US, "%02d", t % 60);
+            title = (s.rest ? s.title : s.title + " • זמן לסט") + " • " + (t / 60) + ":" + String.format(Locale.US, "%02d", t % 60);
         }
         b.setContentTitle(title).setContentText(s.text).setStyle(new Notification.BigTextStyle().bigText(s.text));
         if (s.rest) {
@@ -215,7 +237,10 @@ public class GymyPilotService extends Service {
             b.addAction(new Notification.Action.Builder(null, "דלג", act("skip", 3)).build());
         } else {
             b.addAction(new Notification.Action.Builder(null, "✓ סיימתי", act("done", 4)).build());
+            b.addAction(new Notification.Action.Builder(null, "+15 ש׳", act("add15", 5)).build());
         }
+        boolean paused = "paused".equals(core.status);
+        b.addAction(new Notification.Action.Builder(null, paused ? "▶ המשך" : "⏸ השהה", act(paused ? "resume" : "pause", 6)).build());
         return b.build();
     }
 
@@ -229,7 +254,7 @@ public class GymyPilotService extends Service {
 
     private void render() {
         PilotCore.Step s = core.current();
-        String now = key() + core.status + (s != null && s.rest ? String.valueOf((core.end - System.currentTimeMillis() + 999) / 1000) : "");
+        String now = key() + core.status + (s != null && s.sec > 0 ? String.valueOf((core.end - System.currentTimeMillis() + 999) / 1000) : "");
         if (now.equals(shown)) return;
         shown = now;
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(ID, build());
@@ -286,6 +311,7 @@ public class GymyPilotService extends Service {
 
     @Override public void onDestroy() {
         main.removeCallbacksAndMessages(null);
+        GymyOverlay.pilotHide(this);
         if (lock != null && lock.isHeld()) lock.release();
         if (tts != null) tts.shutdown();
         if (tone != null) tone.release();

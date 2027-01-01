@@ -376,8 +376,16 @@ public class GymyHrService extends Service {
             if (json == null || json.length() == 0) { clearPlayer(); return; }
             playerState = new org.json.JSONObject(json);
             showPlayer();
+            playerHandler.removeCallbacks(bubbleTick);
+            playerHandler.postDelayed(bubbleTick, 1000L);
         } catch (Exception ignored) {}
     }
+
+    private static final Runnable bubbleTick = new Runnable() { @Override public void run() {
+        if (playerState == null || playerCtx == null) return;
+        drawBubble();
+        playerHandler.postDelayed(this, 1000L);
+    } };
 
     private static void clearPlayer() {
         playerHandler.removeCallbacks(restOver);
@@ -592,8 +600,13 @@ public class GymyHrService extends Service {
             long ms = System.currentTimeMillis() - cardioState.optLong("base");
             pill = (cardioState.optBoolean("paused") ? "⏸" : String.format(java.util.Locale.US, "%02d:%02d", ms / 60000, (ms / 1000) % 60));
         }
-        /* the smallest window always shows the live heart rate, big */
-        pill = "♥ " + (lastBpm > 0 ? String.valueOf(lastBpm) : "--") + (cardioState != null ? "   " + pill : "");
+        /* the smallest window always shows the live heart rate, big, and the rest that is running */
+        String clock = "";
+        if (cardioState == null && playerState != null && "rest".equals(playerState.optString("mode"))) {
+            long left = Math.max(0, (playerState.optLong("restEnd") - System.currentTimeMillis() + 999) / 1000);
+            clock = String.format(java.util.Locale.US, "\u23F1 %d:%02d", left / 60, left % 60);
+        }
+        pill = "♥ " + (lastBpm > 0 ? String.valueOf(lastBpm) : "--") + (cardioState != null ? "   " + pill : clock.isEmpty() ? "" : "   " + clock);
         org.json.JSONObject mini = cardioState != null ? cardioState.optJSONObject("mini") : null;
         GymyOverlay.style(mini != null ? mini.optInt("alpha", 92) : 100, mini != null && "video".equals(mini.optString("mode")));
         GymyOverlay.panel(playerCtx, floating, pill);
