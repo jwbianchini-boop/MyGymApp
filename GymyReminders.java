@@ -110,6 +110,12 @@ public class GymyReminders extends BroadcastReceiver {
     private static void suppNotify(Context c, String name, String dose, int id) {
         NotificationCompat.Builder b = builder(c, "💊 עוד לא לקחת: " + name, dose.isEmpty() ? "זה עניין של שנייה אחת" : dose);
         decorate(c, b, name, dose, id);
+        Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (open != null) {
+            open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            open.putExtra("gymy_supp_name", name); open.putExtra("gymy_supp_dose", dose);
+            b.setContentIntent(PendingIntent.getActivity(c, 990000 + id, open, flags()));
+        }
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(c)) {
             Intent s = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + c.getPackageName()));
             s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

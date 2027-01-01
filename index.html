@@ -8653,7 +8653,7 @@ window.gyMachName = function (ctx) {
             <span class="lw-opt-ico">🗺️</span>
             <div>
               <div class="lw-opt-title">הליכה בחוץ (עם מפה)</div>
-              <div class="lw-opt-desc">מסלול על המפה • מרחק, מהירות ודופק</div>
+              <div class="lw-opt-desc">מפה, מרחק, מהירות ודופק</div>
             </div>
           </div>
           <span class="lw-opt-badge">התחל</span>
@@ -8663,7 +8663,7 @@ window.gyMachName = function (ctx) {
             <span class="lw-opt-ico">🚶</span>
             <div>
               <div class="lw-opt-title">הליכון</div>
-              <div class="lw-opt-desc">הליכה / ריצה, ישר או בשיפוע • מרחק, שיפוע ודופק</div>
+              <div class="lw-opt-desc">הליכה או ריצה, שיפוע ודופק</div>
             </div>
           </div>
           <span class="lw-opt-badge">התחל</span>
@@ -12438,6 +12438,10 @@ window.gyMachName = function (ctx) {
 6. **שעה וכמויות:**
    - אם המשתמש ציין שעה — חלץ אותה בפורמט HH:MM לשדה time; אחרת השאר "".
    - אם חסרות כמויות בגרמים — תן הערכה שמרנית ומדויקת ושאל בסוף בקצרה כדי לדייק.
+חישוב: אל תחשב בעצמך חלקים והמרות, האפליקציה מחשבת. שני שדות רשות לפריט:
+- כשהמשתמש נתן ערך ליחידה שלמה (למשל "74 קלוריות לפיתה") ואכל חלק או כמה יחידות: "unit": {"kcal": 74, "protein": 2.5, "carbs": 13, "fat": 1, "grams": 27}, "units": "1/6". המספר שנתן נשאר כמו שהוא, אל תמיר אותו לגרמים.
+- כשנתן משקל נא של כל הסיר, משקל מבושל של כל הסיר ומה אכל: grams = מה שאכל (מבושל), kcal100 והשאר של המוצר הנא, ו-"pot": {"raw": 500, "cooked": 1200}.
+רשום רק מה שנאכל. רשימת מה שנכנס לסיר היא מתכון, לא ארוחה.
 ארוחה קבוצתית: אם כמה אנשים אכלו יחד (המשתמש מציין כמה אנשים וכמויות, או מסומן בהודעה), החזר בלוק אחד בלבד עם "group": true, רשימת items אחת לכולם (בלי grams) ו-people: לכל סועד name ו-grams - מערך מספרים באותו סדר כמו items (0 אם לא אכל). הכותב הוא "אני" עם "me": true. ערכי ל-100 גרם משותפים לכולם, לכן תיקון של מוצר משתנה אצל כולם. 'התחלקנו שווה' - חלק את הסך שווה. שמן או רוטב משותף - חלק לפי גודל המנה. אם חסרה כמות - שאל, ואל תמציא. בתיקון החזר את כל הבלוק המעודכן.
 דוגמה: {"kind": "meal", "group": true, "desc": "חזה עוף וצ׳יפס", "time": "", "items": [{"name": "חזה עוף", "kcal100": 154, "protein100": 31, "carbs100": 0, "fat100": 3, "clean": true}], "people": [{"name": "אני", "me": true, "grams": [275]}, {"name": "אשתי", "grams": [300]}]}
 7. בכל תשובה עם ארוחה הוסף בסוף את הבלוק הבא (חובה 3 גרשיים בהתחלה ובסוף). לכל מרכיב: grams = הכמות שנאכלה בגרמים (יחידות כמו ביצים או פרוסות — המר לגרמים), kcal100, protein100, carbs100 ו-fat100 = ערכים ל-100 גרם (חובה את כל הארבעה לכל מרכיב, 0 אם אין), clean = true לחלבון נקי (בשר, עוף, דג, ביצים, חלבי, אבקה) ו-false לחלבון משני. אם זה תיקון לארוחה מההודעות הקודמות — החזר את כל מרכיבי הארוחה המעודכנת ושים update: true. אל תחבר ואל תסכם בעצמך.
@@ -13747,8 +13751,8 @@ window.gyMachName = function (ctx) {
         const _hasImgInReq = contents.some((c) => c.parts.some((p) => p.inline_data));
         const systemText = buildChannelSystemPrompt(channel, cfg.prompt) + buildRetroChatMemory(channel) + (channel === 'nutrition' ? window.gyMealLog?.() || '' : '');
         const res = await gyAskGemini(systemText, contents, {
-          smart: channel === 'insights' || _hasImgInReq || window.gyIsQuestion?.(userText),
-          deep: channel === 'insights' || (!_hasImgInReq && window.gyIsQuestion?.(userText)),
+          smart: channel === 'nutrition' || channel === 'insights' || _hasImgInReq || window.gyIsQuestion?.(userText),
+          deep: channel === 'nutrition' || channel === 'insights' || (!_hasImgInReq && window.gyIsQuestion?.(userText)),
           hasImg: _hasImgInReq,
           temperature: channel === 'insights' ? 0.35 : 0.15,
           onText: (t) => {
@@ -13763,11 +13767,13 @@ window.gyMachName = function (ctx) {
         });
         let rawText = res.text || 'לא התקבלה תשובה.';
         let parsed = parseActionJson(rawText), _warn = '';
+        window.gyMealMath?.(parsed.actionData);
         const _bad = !res.partial && channel === 'nutrition' && window.gyMealCheck?.(parsed.cleanText, parsed.actionData);
         if (_bad) {
           try {
             const fix = await gyAskGemini(systemText, contents.concat([{ role: 'model', parts: [{ text: rawText }] }, { role: 'user', parts: [{ text: 'בדיקה אוטומטית של האפליקציה: ' + _bad + ' חשב מחדש כל מוצר מההתחלה, גם אם הנתונים מארוחה קודמת. grams הוא תמיד המשקל האמיתי בגרמים (יחידה או גביע = המשקל שלהם), והסכום בבלוק חייב להיות זהה למה שכתוב בטקסט. ענה שוב את התשובה המלאה למשתמש, בלי להזכיר את הבדיקה.' }] }]), { temperature: 0.1, hasImg: _hasImgInReq });
             const p2 = parseActionJson(fix.text || '');
+            window.gyMealMath?.(p2.actionData);
             if (!fix.partial && p2.actionData?.items?.length) { rawText = fix.text; parsed = p2; }
           } catch (e) {}
           if (window.gyMealCheck(parsed.cleanText, parsed.actionData)) _warn = '\n\n⚠️ המספרים בכרטיס לא תואמים. בדקו את הגרמים לפני ההזנה.';
@@ -24003,7 +24009,7 @@ const editBtn = document.createElement('button');
         snoozeMins = 10;
         const sc = getSnoozeMap()[`${today}_${item.id}`] || 0;
         document.getElementById('suppActTitle').textContent = `זמן לקחת ${item.name || 'תוסף'}`;
-        document.getElementById('suppActSub').textContent = item.dose ? `מינון: ${item.dose}` : '';
+        document.getElementById('suppActSub').textContent = item.dose ? `מינון: ${/^\s*[\d.]+\s*$/.test(item.dose) ? item.dose + ' יח׳' : item.dose}` : '';
         document.getElementById('suppSnoozeMinVal').textContent = String(snoozeMins);
         const cute = document.getElementById('suppActCuteMsg');
         if (cute) cute.style.display = sc >= 1 ? 'block' : 'none';
@@ -35657,6 +35663,10 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   .gy1-st label{flex:1;min-width:0;text-align:center;font-size:.6rem;color:#94a3b8;font-weight:800;line-height:1}
   .gy1-st input{width:100%;border:0;background:transparent;color:#f8fafc;text-align:center;font-weight:900;font-size:1.05rem;font-family:inherit;padding:2px 0 0;outline:0;-moz-appearance:textfield}
   .gy1-st input::-webkit-inner-spin-button{-webkit-appearance:none}
+.gy1-clock{text-align:center;font-weight:900;font-size:1rem;color:#34d399;margin:6px 0;white-space:nowrap}
+.gy1-clock b{font-size:1.7rem;margin-inline-start:6px}
+.gy1-clock.held{color:#fbbf24}
+.gy1-busy{width:100%;margin-top:6px;padding:10px;border-radius:12px;border:1px solid #fbbf24;background:rgba(251,191,36,.1);color:inherit;font:900 .95rem Heebo,sans-serif;white-space:nowrap}
   .gy1-big{display:block;width:100%;border-radius:16px;border:1.5px solid #2dd4bf;background:#2dd4bf;color:#04141a;font-weight:900;font-size:1.06rem;font-family:inherit;padding:14px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gy1-big.wait{background:rgba(45,212,191,.08);color:#2dd4bf}
   .gy1-big.over{background:#fb923c;border-color:#fb923c;color:#1a0a02}
@@ -35856,9 +35866,42 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   };
   const half = (ex, i, side) => document.querySelector(`#lsExList .ls-rest-half[data-ex-id="${ex.id}"][data-set-idx="${i}"][data-side="${side}"]`);
 
+  /* ---------- the set runs on a clock, like the auto-pilot ---------- */
+  const pace = () => { const v = Number(localStorage.getItem('gy_pace')); return v >= 2 && v <= 8 ? v : 3.5; };
+  const clockTxt = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  const begin = (exId) => {
+    const s = ls(), ex = s?.exercises.find((e) => e.id === exId); if (!ex) return;
+    const cur = nextIn(group(ex)); if (!cur) return;
+    const d = defaults(cur.ex, cur.n.i, cur.n.side, history()), st = slot(cur.ex, cur.n.i, cur.n.side);
+    const sec = Math.round(10 + (Number(st.dr ?? d.r) || 10) * pace());
+    s.set = { exId: cur.ex.id, i: cur.n.i, side: cur.n.side, sec, end: Date.now() + sec * 1000 };
+    s.lastAct = Date.now(); delete s.nudged;
+    unnote(88450);
+    note(9903, s.set.end, '⏱️ זמן הסט הסתיים', 'לפתוח את ג׳ימי כדי להתחיל מנוחה');
+    window._gymyLs.save(false);
+  };
+  const busy = () => {
+    const s = ls(); if (!s) return;
+    if (s.set && !s.set.held) { s.set.held = Date.now(); unnote(9903); }
+    else if (s.wait && !s.wait.held) { s.wait.held = Date.now(); unnote(9902, 88423); }
+    window._gymyLs.save(false); paintAll();
+  };
+  const free = () => {
+    const s = ls(); if (!s) return;
+    if (s.set?.held) {
+      /* the wait for the machine is rest: it goes onto the rest before this set */
+      const d = Math.round((Date.now() - s.set.held) / 1000), l = s.lastRest, ex = l && s.exercises.find((e) => e.id === l.exId);
+      if (ex?.sets[l.i]) { const t = slot(ex, l.i, l.side); t.restSec = num(t.restSec) + d; t.actualRestSec = t.restSec; t.restDone = true; }
+      const id = s.set.exId; delete s.set; begin(id); paintAll();
+    } else if (s.wait?.held) {
+      delete s.wait.held;
+      if (Date.now() - s.wait.since >= s.wait.sec * 1000) startNext('tap'); else { note(9902, s.wait.since + s.wait.sec * 1000, '⏱️ המנוחה הסתיימה', 'הסט הבא מתחיל'); window._gymyLs.save(false); paintAll(); }
+    }
+  };
   const finishSet = (exId, i, side, w, r) => {
     const s = ls(), ex = s?.exercises.find((e) => e.id === exId); if (!ex) return;
     if (s.wait) startNext(true);
+    const clock = s.set; delete s.set; unnote(9903);
     const st = slot(ex, i, side);
     { const kw = st.dw, kr = st.dr; delete st.dw; delete st.dr; const tg = defaults(ex, i, side, history()); st.tw = tg.w === '' ? '' : Number(tg.w); st.tr = Number(tg.r) || 0; if (kw !== undefined) st.dw = kw; if (kr !== undefined) st.dr = kr; }
     st.weight = w === '' ? '' : String(w); st.reps = String(r); st.done = true; delete st.dw; delete st.dr;
@@ -35871,7 +35914,8 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     if (!sec) { paintAll(); return; }
     (half(ex, i, side) || group(ex).map((x) => half(x, i, '')).find(Boolean))?.querySelector('.ls-rest-play-mini')?.click();
     const more = ex.supersetId ? nextIn(group(ex))?.n : nextSet(ex);
-    s.wait = { since: Date.now(), sec, exId, i, side, next: more ? more.i + 1 : 0 };
+    s.wait = { since: clock && !clock.held ? Math.min(Date.now(), clock.end) : Date.now(), sec, exId, i, side, next: more ? more.i + 1 : 0 };
+    s.lastRest = { exId, i, side };
     window._gymyLs.save(true);
     note(9902, Date.now() + sec * 1000, '⏱️ המנוחה הסתיימה', autoSet() ? 'הסט הבא התחיל. יאללה!' : 'לחץ "מתחיל סט" כשאתה מתחיל', autoSet() ? undefined : 'GY_GO');
     if (strict() && !autoSet()) note(88423, Date.now() + (sec + 60) * 1000, '⏱️ עברה דקה מעל המנוחה', 'יאללה, לסט הבא');
@@ -35880,8 +35924,9 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   const startNext = (silent) => {
     const s = ls(), v = s?.wait; if (!v) return;
     delete s.wait;
+    const waited = v.held; 
     let took = Math.max(1, Math.round((Date.now() - v.since) / 1000));
-    if (autoSet() && silent !== 'tap') took = Math.min(took, v.sec);
+    if (autoSet() && silent !== 'tap' && !waited) took = Math.min(took, v.sec);
     if (X()?.running()) X().commit();
     const ex = s.exercises.find((e) => e.id === v.exId);
     if (ex?.sets[v.i]) { const t = slot(ex, v.i, v.side); t.restSec = took; t.restDone = true; }
@@ -35890,7 +35935,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     unnote(9902, 88423);
     const val = document.getElementById('lsRestVal'); val?.classList.remove('gy-over');
     window._gymyLs.save(!silent);
-    if (!silent) paintAll();
+    if (silent !== true) { begin(v.exId); paintAll(); }
   };
   const finishAll = (exId) => {
     const s = ls(), ex = s?.exercises.find((e) => e.id === exId); if (!ex) return;
@@ -35908,7 +35953,7 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     const waiting = s.wait && group(ex).some((x) => x.id === s.wait.exId) && strict();
     if (waiting) {
       const nx = nextSet(ex), dw = nx && defaults(ex, nx.i, nx.side, hist);
-      box.innerHTML = (dw ? `<div class="gy1-row">${stepper('ק״ג', dw.w, 0.5, 'w')}${stepper('חזרות', dw.r, 1, 'r')}</div>` : '') + `<button type="button" class="gy1-big wait" data-go="1">▶ ${s.wait.next ? `מתחיל סט ${s.wait.next}` : 'סיימתי לנוח'}</button>`;
+      box.innerHTML = (dw ? `<div class="gy1-row">${stepper('ק״ג', dw.w, 0.5, 'w')}${stepper('חזרות', dw.r, 1, 'r')}</div>` : '') + `${s.wait.held ? '<div class="gy1-clock held">⏳ מחכה לציוד</div><button type="button" class="gy1-big" data-free="1">▶ פנוי, ממשיכים</button>' : `<button type="button" class="gy1-big wait" data-go="1">▶ ${s.wait.next ? `מתחיל סט ${s.wait.next}` : 'סיימתי לנוח'}</button><button type="button" class="gy1-busy" data-busy="1">⏳ הציוד תפוס</button>`}`;
     } else {
       const n = nextSet(ex); if (!n) return null;
       const d = defaults(ex, n.i, n.side, hist), up = suggest(ex, hist, n.i);
@@ -35917,7 +35962,10 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
       box.innerHTML = (up && d.w !== '' && num(d.w) < up.weight ? `<button type="button" class="gy1-try" data-up="${up.weight}" data-reps="${up.reps}">לנסות ${up.weight} ק״ג × ${up.reps}? ⬆️</button>` : '')
         + (isNew && started ? `<div class="gy1-eff"><span>איך היה הסט?</span>${[['easy', 'קל'], ['mid', 'בינוני'], ['hard', 'קשה']].map(([k, t]) => `<button type="button" data-eff="${k}" class="${ex.effort === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')
         + `<div class="gy1-row">${stepper('ק״ג', d.w, 0.5, 'w')}${stepper('חזרות', d.r, 1, 'r')}</div>`
-        + `<button type="button" class="gy1-big" data-done="${n.i}:${n.side}">✓ סיימתי סט ${n.i + 1}${tag}</button>`
+        + (s.set && s.set.exId === ex.id
+          ? (s.set.held ? `<div class="gy1-clock held">⏳ מחכה לציוד</div><button type="button" class="gy1-big" data-free="1">▶ פנוי, ממשיכים</button>`
+            : `<div class="gy1-clock">⏱ זמן לסט <b>${clockTxt(s.set.end - Date.now())}</b></div><button type="button" class="gy1-big" data-done="${n.i}:${n.side}">✓ סיימתי סט ${n.i + 1}${tag}</button><button type="button" class="gy1-busy" data-busy="1">⏳ הציוד תפוס</button>`)
+          : `<button type="button" class="gy1-big" data-begin="1">▶ זמן לסט ${n.i + 1}${tag}</button>`)
         + (ex.supersetId ? '' : `<button type="button" class="gy1-sub" data-all="1">עשיתי את כל הסטים כמתוכנן</button>`);
     }
     return box;
@@ -35984,7 +36032,10 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
     else if (b.dataset.eff) { ex.effort = b.dataset.eff; window._gymyLs.save(false); X()?.tick(); paintAll(); }
     else if (b.dataset.done) { const [i, side] = b.dataset.done.split(':'); finishSet(ex.id, Number(i), side, val('w') === '' ? '' : num(val('w')), Math.max(1, num(val('r')))); }
     else if (b.dataset.all) finishAll(ex.id);
-    else if (b.dataset.go) startNext();
+    else if (b.dataset.go) startNext('tap');
+    else if (b.dataset.begin) { begin(ex.id); paintAll(); }
+    else if (b.dataset.busy) busy();
+    else if (b.dataset.free) free();
   });
   document.addEventListener('change', (e) => {
     const inp = e.target.closest('#lsExList .gy1 [data-v]'); if (!inp) return;
@@ -35997,13 +36048,29 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   let chimed = 0;
   setInterval(() => {
     const s = ls(); if (!s || !s.started) return;
-    const now = Date.now(), v = s.wait;
-    if (v && !v.pausedAt) {
+    const now = Date.now(), v = s.wait, c = s.set;
+    if (c && !c.held && !v) {
+      const left = Math.ceil((c.end - now) / 1000), out = document.querySelector('#lsExList .gy1-clock b');
+      if (out) out.textContent = clockTxt(c.end - now);
+      if (left >= 1 && left <= 3) window._gymyCountBeep(left);
+      if (left <= 0) {
+        const ex = s.exercises.find((e) => e.id === c.exId), n = ex && nextSet(ex);
+        /* away for long: nothing is written without being asked */
+        if (!n || n.i !== c.i || n.side !== c.side || left < -120) { delete s.set; window._gymyLs.save(false); paintAll(); return; }
+        const st = slot(ex, n.i, n.side), d = defaults(ex, n.i, n.side, history());
+        window._gymyPlayRestChime();
+        finishSet(ex.id, n.i, n.side, st.dw ?? d.w, st.dr ?? d.r);
+        return;
+      }
+    }
+    if (c) return;
+    if (v && !v.pausedAt && !v.held) {
       const left = Math.ceil((v.since + v.sec * 1000 - now) / 1000);
       if (left >= 1 && left <= 3) window._gymyCountBeep(left);
       if (left <= 0 && left > -5) window._gymyPlayRestChime();
       if (left <= 0 && autoSet()) { startNext(); return; }
     }
+    if (v && v.held) return;
     if (v && strict() && !v.pausedAt) {
       const over = Math.floor((now - v.since) / 1000) - v.sec;
       const btn = document.querySelector('#lsExList [data-go]');
@@ -36036,14 +36103,14 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
 
   window._gySet = { last: (name) => lastTime(name, history()), restCtl: (a) => {
       const s = ls(), v = s?.wait; if (!v) return;
-      if (a === 'skip') { if (v.pausedAt) { v.since += Date.now() - v.pausedAt; delete v.pausedAt; } startNext(true); window._gymyLs.save(true); return paintAll(); }
+      if (a === 'skip') { if (v.pausedAt) { v.since += Date.now() - v.pausedAt; delete v.pausedAt; } startNext('tap'); return paintAll(); }
       if (a === 'pause') { if (v.pausedAt) { v.since += Date.now() - v.pausedAt; delete v.pausedAt; } else v.pausedAt = Date.now(); }
       if (a === 'add') v.sec += 30;
       unnote(9902, 88423);
       const end = v.since + v.sec * 1000;
       if (!v.pausedAt && end > Date.now()) { note(9902, end, '⏱️ המנוחה הסתיימה', window.gyAutoSet() ? 'הסט הבא התחיל. יאללה!' : 'לחץ "מתחיל סט" כשאתה מתחיל', window.gyAutoSet() ? undefined : 'GY_GO'); if (strict() && !window.gyAutoSet()) note(88423, end + 60000, '⏱️ עברה דקה מעל המנוחה', 'יאללה, לסט הבא'); }
       window._gymyLs.save(false);
-    }, current: () => current(), defaults: (c) => defaults(c.ex, c.n.i, c.n.side, history()), finish: finishSet, ready: () => startNext(), slot, repaint: () => paintAll() };
+    }, current: () => current(), defaults: (c) => defaults(c.ex, c.n.i, c.n.side, history()), finish: finishSet, ready: () => startNext(), begin, busy, free, slot, repaint: () => paintAll() };
 
   /* ---------- buttons on the notification (also on the lock screen) ---------- */
   const current = () => { const s = ls(); if (!s?.started) return null; const open = s.exercises.filter((e) => nextSet(e)); const ex = open.find((e) => e.sets.some((t) => num(t.reps) > 0)) || open[0]; if (!ex) return null; return nextIn(group(ex)); };
@@ -37449,7 +37516,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
   const msgsOf = async (uid) => (await docOf(uid)).list;
   /* shared meals and reactions have their own screen: they are not chat or feedback */
   const isChat = (m) => !m.meal && !m.react && !m.rcpt && m.kind !== 'rcpt';
-  const titleOf = (m, who, plain) => m.react ? `${m.react} תגובה ${who}` : m.meal ? `🍽️ ארוחה ששותפה ${who}` : plain;
+  const titleOf = (m, who, plain) => m.react ? `${m.react} תגובה ${who}` : m.meal ? `🍽️ ${m.meal.upd ? 'ארוחה עודכנה' : 'ארוחה ששותפה'} ${who}` : plain;
   const pull = async () => {
     const cfg = window.gyCoCfg?.(); if (!cfg) return;
     try { const list = await msgsOf(cfg.uid); localStorage.setItem(CACHE, JSON.stringify({ uid: cfg.uid, list })); setTimeout(() => window.gyTellGot?.(list), 0); list.filter((m) => m.id > Number(localStorage.getItem(SEEN) || 0)).slice(-5).forEach((m) => bell(titleOf(m, 'מהמאמן', '🎯 הודעה מהמאמן'), m)); place(); } catch (e) {}
@@ -37509,7 +37576,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     const rung = read('gymy_rung_v1', []); if (rung.includes(m.id)) return;
     localStorage.setItem('gymy_rung_v1', JSON.stringify([...rung, m.id].slice(-100)));
     const text = String(m.text || '📷 תמונה').slice(0, 80);
-    window._gymyLogNotif?.({ type: 'coach', title: esc(title), body: esc(`${text} · ${when(m.id)}`) });
+    window._gymyLogNotif?.({ type: 'coach', title: esc(title), body: esc(`${text} · ${when(m.id)}`), meta: { msg: m.id } });
     if (!chat) { jingle(); notify(title, text, m.id); }
   };
   /* two rising notes, "Ji-my" */
@@ -37526,10 +37593,10 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     try {
       if ((await ln.checkPermissions?.())?.display === 'prompt') await ln.requestPermissions();
       await ln.createChannel?.({ id: 'gymy_coach', name: 'הודעות מאמן', importance: 5, visibility: 1, vibration: true });
-      await ln.schedule({ notifications: [{ id: 50000 + (id % 9000), title, body, channelId: 'gymy_coach', extra: { coach: 1 } }] });
+      await ln.schedule({ notifications: [{ id: 50000 + (id % 9000), title, body, channelId: 'gymy_coach', extra: { coach: 1, msg: id } }] });
     } catch (e) {}
   };
-  setTimeout(() => { try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const n = e?.notification; if (!n?.extra?.coach) return; if (/תגובה|הגיב/.test(String(n.title)) && window.gySharedOpen) window.gySharedOpen(); else if (String(n.title).includes('מהמאמן')) openChat(null); else window.gyCoachOpen?.(); }); } catch (e) {} }, 3000);
+  setTimeout(() => { try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const n = e?.notification; if (!n?.extra?.coach) return; if (window.gyTapCoach?.(n)) return; if (/תגובה|הגיב/.test(String(n.title)) && window.gySharedOpen) window.gySharedOpen(); else if (String(n.title).includes('מהמאמן')) openChat(null); else window.gyCoachOpen?.(); }); } catch (e) {} }, 3000);
   document.addEventListener('click', (e) => {
     const card = e.target.closest?.('.gymy-nlog-card'); if (!card || e.target.closest('button') || !/מהמאמן/.test(card.textContent) || !window.gyCoCfg?.()) return;
     document.getElementById('gymyNotifDrawer')?.classList.remove('open'); openChat(null);
@@ -38066,7 +38133,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     return share({ ...pick(m), ...(d ? { d } : {}), ...(m.time ? { tm: m.time } : {}), ...(m.shareKey ? { key: m.shareKey } : {}) }, items);
   };
   /* a button under an AI meal card */
-  window.gySplitBtn = (a, row) => { if (a?.group) return;
+  window.gySplitBtn = (a, row) => { if (a?.group) return; setTimeout(() => window.gyChatMeal?.(a), 800);
     const m = fromAction(a); if (!m) return;
     row.appendChild(btn('🍽️ חלוק ארוחה', () => {
       const day = a.logged && (typeof days !== 'undefined' ? days : []).find((x) => x.date === a.logged.date);
@@ -38276,7 +38343,7 @@ setInterval(() => {
   const draw = () => { ov.innerHTML = ''; const p = current && people().find((x) => x.key === current); if (p) one(p); else list(); badge(); };
   const open = async () => { current = null; ov.classList.add('open'); draw(); await load(); if (ov.classList.contains('open') && !asked) draw(); };
   window.gySharedOpen = open;
-  window.gySharedTap = async (other) => { await load(); if (people().some(fresh) || (data.friends || []).some((f) => f.status === 'in')) return open(); other(); };
+  window.gySharedTap = async (other) => { await load(); const p = people().find(fresh); if (p) { await open(); current = p.key; draw(); return; } if ((data.friends || []).some((f) => f.status === 'in')) return open(); other(); };
   const check = () => { if (user() && document.visibilityState === 'visible' && !ov.classList.contains('open')) load(); };
   setTimeout(check, 9000); setInterval(check, 60000);
   setInterval(() => {
@@ -38816,7 +38883,7 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
       else if (d && (d.meals || []).length) { target += tg; soFar += Number(computeDayStats(d).dailyBalance) || 0; logged++; }
     });
     let daily = 0; try { daily = Number(getDayGoalSpec(dayOf(t)).target) || 0; } catch (e) {}
-    return { soFar: Math.round(soFar), target: Math.round(target), need: left ? Math.round((target - soFar) / left) : 0, daily, logged };
+    return { soFar: Math.round(soFar), target: Math.round(target), need: left ? Math.round((target - soFar) / left) : 0, rest: Math.round(target - soFar), daily, logged };
   };
   const tired = () => {
     try {
@@ -38871,7 +38938,7 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
     }
     if (b.logged) {
       if (Math.abs(b.need - b.daily) > 500) lines.push('⚖️ לא משלימים הכול בבת אחת. היום עומדים ביעד הרגיל.');
-      else lines.push(`⚖️ כדי לעמוד ביעד השבועי: ${b.need >= 0 ? 'פלוס' : 'גירעון'} של כ־${Math.abs(b.need).toLocaleString('en-US')} ביום.`);
+      else lines.push(`⚖️ לסגירת השבוע: ${b.need >= 0 ? 'פלוס' : 'גירעון'} ${Math.abs(b.rest).toLocaleString('en-US')} קלוריות, כ־${Math.abs(b.need).toLocaleString('en-US')} ביום.`);
     }
     if (back) lines.length = 0;
     const num = (v, c) => `<b dir="ltr" style="color:${c || 'inherit'}">${sg(v)}</b>`;
@@ -40346,11 +40413,11 @@ setTimeout(() => window.Capacitor?.Plugins?.GymyHealth?.otaOk?.().catch(() => {}
   const hook = () => {
     const send = window.gyFriendSend; if (!send || send.gyUp) return;
     window.gyFriendSend = async (email, meal) => {
-      const log = read(SENT), old = log.find((x) => x.email === email && (meal.key ? x.key === meal.key : false)) || log.find((x) => x.email === email && x.d === meal.d && x.tm === meal.tm && x.desc === meal.desc) || log.find((x) => x.email === email && x.src && x.d === meal.d && x.tm === meal.tm);
+      const log = read(SENT), old = log.find((x) => x.email === email && meal.ref && x.ref === meal.ref) || log.find((x) => x.email === email && (meal.key ? x.key === meal.key : false)) || log.find((x) => x.email === email && x.d === meal.d && x.tm === meal.tm && x.desc === meal.desc) || log.find((x) => x.email === email && x.src && x.d === meal.d && x.tm === meal.tm);
       const out = { ...meal, ref: old?.ref || `r${Date.now()}`, ...(old && shape(old.last) !== shape(meal) ? { upd: 1, prev: old.last.items } : {}) };
       await send(email, out);
       const day = all().find((d) => d.date === meal.d), src = !!day?.meals.some((m) => (meal.key && m.shareKey === meal.key) || (m.time === meal.tm && m.desc === meal.desc && shape(m) === shape(meal)));
-      const rec = { ref: out.ref, key: meal.key || old?.key, email, d: meal.d, tm: meal.tm, desc: meal.desc, src, last: { items: meal.items, calories: meal.calories, proteinTotal: meal.proteinTotal } };
+      const rec = { at: Date.now(), ref: out.ref, key: meal.key || old?.key, email, d: meal.d, tm: meal.tm, desc: meal.desc, src, last: { items: meal.items, calories: meal.calories, proteinTotal: meal.proteinTotal } };
       localStorage.setItem(SENT, JSON.stringify([...log.filter((x) => x !== old), rec].slice(-40)));
     };
     window.gyFriendSend.gyUp = true;
@@ -41538,6 +41605,9 @@ html.gy-day #gyFs{color:#0f172a}html.gy-day #gyFs .card,html.gy-day #gyFs .chips
     if (b.dataset.a === 'uni') { v.ex.uni = !window.gyUni(v.ex); v.ex.sets.forEach((t) => { if (v.ex.uni && !t.l) t.l = { weight: '', reps: '', restSec: 0, restDone: false }; }); return window._gymyLs.save(true); }
     if (b.dataset.nav) { const list = v.s.exercises, step = n(b.dataset.nav); let k = v.idx; do { k = (k + step + list.length) % list.length; } while (v.ex.supersetId && list[k].supersetId === v.ex.supersetId && k !== v.idx); pick = list[k].id; return; }
     if (b.dataset.a === 'ready') return window._gySet.ready();
+    if (b.dataset.a === 'begin') return window._gySet.begin(v.ex.id);
+    if (b.dataset.a === 'busy') return window._gySet.busy();
+    if (b.dataset.a === 'free') return window._gySet.free();
     if (!v.at) return;
     const set = window._gySet.slot(v.ex, v.at.i, v.at.side), d = window._gySet.defaults({ ex: v.ex, n: v.at });
     if (b.dataset.w) { set.dw = Math.max(0, Math.round((n(d.w) + n(b.dataset.w) * 2.5) * 1000) / 1000); window._gymyLs.save(false); }
@@ -41556,6 +41626,7 @@ html.gy-day #gyFs{color:#0f172a}html.gy-day #gyFs .card,html.gy-day #gyFs .chips
     const hr = ($('lsHrQuickChip')?.textContent || '').match(/\d{2,3}/)?.[0];
     const h = put('hr', `♥ ${hr || '--'}`); if (h) h.style.color = hr ? window.gyZone(hr).color : '#94a3b8';
     put('kc', `🔥 ${($('lsEstKcal')?.textContent || '0').match(/[\d,]+/)?.[0] || 0}`);
+    if (s.set) put('set', mm(Math.max(0, Math.ceil((s.set.end - Date.now()) / 1000))));
     if (s.wait) { const left = s.wait.sec - Math.floor(((s.wait.pausedAt || Date.now()) - s.wait.since) / 1000); put('rest', `${left < 0 ? '+' : ''}${mm(Math.abs(left))}${s.wait.pausedAt ? ' ⏸' : ''}`); }
   };
   const typed = (e) => {
@@ -41611,7 +41682,9 @@ html.gy-day #gyFs{color:#0f172a}html.gy-day #gyFs .card,html.gy-day #gyFs .chips
         body += window.gyTargetHtml?.(ex, at.i) || '';
         body += `<div class="steps"><div class="st"><button type="button" data-w="-1">−</button><label><input type="text" inputmode="decimal" data-in="w" value="${d.w}" placeholder="—"><small>ק״ג</small></label><button type="button" data-w="1">+</button></div>`
           + `<div class="st"><button type="button" data-r="-1">−</button><label><input type="text" inputmode="numeric" data-in="r" value="${d.r}"><small>חזרות</small></label><button type="button" data-r="1">+</button></div></div>`;
-        body += !s.started ? '<button type="button" class="go" data-a="start">▶ התחל אימון</button>' : waiting && (s.wait.exId === ex.id || g.some((e) => e.id === s.wait.exId)) ? `<button type="button" class="go w" data-a="ready">▶ מתחיל סט ${s.wait.next || ''}</button>` : `<button type="button" class="go" data-a="done">✓ סיימתי סט ${at.i + 1}</button>`;
+        const held = s.set?.held || s.wait?.held, running = s.set && s.set.exId === ex.id, busy = '<button type="button" class="gy1-busy" data-a="busy">⏳ הציוד תפוס</button>';
+        if (s.started && !held && running) body += '<div class="gy1-clock">⏱ זמן לסט <b data-live="set"></b></div>';
+        body += !s.started ? '<button type="button" class="go" data-a="start">▶ התחל אימון</button>' : held ? '<div class="gy1-clock held">⏳ מחכה לציוד</div><button type="button" class="go" data-a="free">▶ פנוי, ממשיכים</button>' : waiting && (s.wait.exId === ex.id || g.some((e) => e.id === s.wait.exId)) ? `<button type="button" class="go w" data-a="ready">▶ מתחיל סט ${s.wait.next || ''}</button>` + busy : !running && !s.wait ? `<button type="button" class="go" data-a="begin">▶ זמן לסט ${at.i + 1}</button>` : `<button type="button" class="go" data-a="done">✓ סיימתי סט ${at.i + 1}</button>` + (running ? busy : '');
       } else {
         const rest = s.exercises.slice(idx + 1).concat(s.exercises.slice(0, idx)).find((e) => open(e));
         body += `<div style="font-weight:900;margin:12px 0">כל הסטים בתרגיל הושלמו ✓</div>${rest ? `<button type="button" class="go" data-a="next" data-id="${rest.id}">תרגיל הבא ‹</button>` : '<button type="button" class="go" data-a="add">+ הוסף תרגיל</button>'}`;
@@ -43901,7 +43974,7 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
       if (kind === 'S') {
         if (ev.skipped) { (s.pilot.skipped = s.pilot.skipped || []).push(ev.key); continue; }
         const v = target(ex, +i, side === 'L' ? 'L' : 'R'), t = slot(ex, +i, side === 'L' ? 'L' : 'R');
-        const took = (ev.e - ev.s) / 1000, planned = Math.round(10 + v.r * pace());
+        const took = (ev.e - ev.s - (s.pilot.setWait || 0)) / 1000; delete s.pilot.setWait; const planned = Math.round(10 + v.r * pace());
         if (v.r >= 4 && took > 8 && took < 240 && Math.abs(took - planned) > 3) localStorage.setItem('gy_pace', (pace() * 0.8 + Math.max(2, Math.min(8, (took - 10) / v.r)) * 0.2).toFixed(2));
         Object.assign(t, { weight: String(v.w), reps: String(v.r), done: true, completedAtEpochMs: ev.e, spot: t.spot || 0, side: side === 'B' ? 'BOTH' : side === 'R' ? 'RIGHT' : 'LEFT' });
         s.lastAct = ev.e;
@@ -43971,10 +44044,17 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
     ex.sets.pop(); save(true); rebuild(); window.showToast?.('ירד סט');
   };
   /* the weights are taken: the clock waits, and everything carries on by itself afterwards */
-  const hold = async () => { const s = LS(); if (!s) return; s.pilot.hold = true; save(false); await send('pause'); };
+  const hold = async () => { const s = LS(); if (!s) return; s.pilot.hold = true; s.pilot.heldAt = Date.now(); save(false); await send('pause'); };
   const go = async () => {
     const s = LS(), st = engine?.steps?.[engine.idx]; if (!s || !st) return;
-    const held = s.pilot.hold; s.pilot.hold = false; save(false);
+    const held = s.pilot.hold; s.pilot.hold = false;
+    if (held && !st.rest && s.pilot.heldAt) {
+      /* waited with the set already on the clock: that time is rest too */
+      const d = Date.now() - s.pilot.heldAt; s.pilot.setWait = d;
+      const ev = (engine.events || []).slice().reverse().find((x) => !x.key.startsWith('S|'));
+      if (ev) { const [, id, i, side] = ev.key.split('|'), ex = exOf(s, id); if (ex?.sets[+i]) { const t = slot(ex, +i, side === 'L' ? 'L' : 'R'); t.restSec = (Number(t.restSec) || 0) + Math.round(d / 1000); t.actualRestSec = t.restSec; t.restDone = true; } }
+    }
+    save(false);
     await send(held && st.rest ? 'skip' : 'resume');
   };
   const jump = (id) => {
@@ -44978,7 +45058,7 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
     const c = base.cloneNode(true); c.id = 'gyDoneCard';
     c.querySelector('.lw-opt-ico').textContent = '📸';
     c.querySelector('.lw-opt-title').textContent = 'כבר התאמנתי';
-    c.querySelector('.lw-opt-desc').textContent = 'הזנה מתמונת הסיכום של המכשיר';
+    c.querySelector('.lw-opt-desc').textContent = 'צלם את מסך הסיכום לחישוב מהיר';
     const badge = c.querySelector('.lw-opt-badge'); if (badge) badge.textContent = 'צילום';
     base.parentElement.appendChild(c);
     c.addEventListener('click', (e) => { e.stopPropagation(); choose(); });
@@ -45040,6 +45120,448 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
   const run = (list) => list.forEach((f) => { try { f(); } catch (e) { console.error('v50', f.name, e); } });
   setInterval(() => run([nowLine, marks, hint, addCard, bar]), 500);
   setInterval(() => run([oneLine, askSlot, later]), 2500);
+})();
+</script>
+<style>
+#gyDoneCard{background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(45,212,191,.16))!important;border:2px solid #fbbf24!important;box-shadow:0 0 18px rgba(251,191,36,.25)}
+#gyDoneCard .lw-opt-title{color:#fbbf24}
+#gyDoneCard .lw-opt-desc{white-space:nowrap}
+#gyDoneCard .lw-opt-badge{background:#fbbf24!important;color:#1f1300!important;border-color:#fbbf24!important}
+#gyOrNow{text-align:center;font-size:12px;font-weight:800;opacity:.6;margin:2px 0;white-space:nowrap}
+#gyItem{position:fixed;inset:0;z-index:2147483100;background:rgba(2,6,23,.82);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl}
+#gyItem>div{width:100%;max-width:420px;max-height:88vh;overflow:auto;background:#0f1d2e;color:#f1f5f9;border:1px solid #2dd4bf;border-radius:18px;padding:14px;font-family:Heebo,sans-serif;display:flex;flex-direction:column;gap:8px}
+#gyItem button.cl{padding:10px;border-radius:12px;border:1px solid #2dd4bf;background:none;color:#2dd4bf;font:900 .9rem Heebo,sans-serif}
+</style>
+<script>
+(() => {
+  const $ = (i) => document.getElementById(i);
+  const J = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+
+  /* ---------- every title carries its icon on the left ---------- */
+  const LEAD = /^\s*((?:\p{Extended_Pictographic}|\uFE0F|\u200D|[\u{1F3FB}-\u{1F3FF}])+)\s*/u;
+  const TITLES = 'h1,h2,h3,h4,h5,.section-title,.card-title,[class*="-title"]:not(.lw-opt-title),.gyco-h';
+  const NAMES = /^(פידבק|טבעות יומיות|תוכנית היום|התקדמות שבועית|מוכנות לאימון|המאזן השבועי שלך)/;
+  const move = (h) => {
+    if (h.closest('button, .gymy-nlog-card')) return;
+    const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), t = []; let n;
+    while ((n = w.nextNode())) if (n.textContent.trim()) t.push(n);
+    if (!t.length) return;
+    const m = t[0].textContent.match(LEAD); if (!m) return;
+    const tx = t.find((x) => /[א-תA-Za-z]{2}/.test(x.textContent)); if (!tx) return;
+    t[0].textContent = t[0].textContent.slice(m[0].length);
+    tx.textContent = `${tx.textContent.trimEnd()} ${m[1]}`;
+  };
+  const titles = () => {
+    document.querySelectorAll(TITLES).forEach((h) => { if (h.textContent.length < 60) move(h); });
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+      const raw = n.textContent; if (raw.length > 50) continue;
+      const bare = raw.replace(LEAD, '').trim(); if (!NAMES.test(bare)) continue;
+      const p = n.parentElement; if (!p || p.closest('button,textarea,script,style')) continue;
+      if (bare === 'המאזן השבועי שלך' && !raw.includes('⚖️')) { n.textContent = 'המאזן השבועי שלך ⚖️'; continue; }
+      const own = p.closest('h1,h2,h3,h4,h5') || p; move(own);
+    }
+  };
+  let due = 0;
+  new MutationObserver(() => { if (!due) due = setTimeout(() => { due = 0; titles(); }, 120); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  setTimeout(titles, 600);
+
+  /* ---------- "already trained" sits first ---------- */
+  setInterval(() => {
+    const c = $('gyDoneCard'); if (!c || !c.parentElement || c.parentElement.firstElementChild === c) return;
+    c.parentElement.prepend(c);
+    let s = $('gyOrNow'); if (!s) { s = el('div', '', 'או מתחילים עכשיו'); s.id = 'gyOrNow'; }
+    c.after(s);
+  }, 400);
+
+  /* ---------- a tapped notification opens the thing itself ---------- */
+  const popup = (title, node) => {
+    $('gyItem')?.remove();
+    const o = el('div'); o.id = 'gyItem'; const s = el('div'); o.appendChild(s);
+    s.appendChild(el('b', '', title)); if (node) s.appendChild(node);
+    const x = el('button', 'cl', 'סגור'); x.type = 'button'; x.onclick = () => o.remove(); s.appendChild(x);
+    o.onclick = (e) => { if (e.target === o) o.remove(); };
+    document.body.appendChild(o);
+  };
+  const coachMsg = (id) => (J('gymy_msg_cache', {}).list || []).find((m) => String(m.id) === String(id));
+  const diaryMeal = (ref) => {
+    if (!ref) return null;
+    for (const d of (typeof days !== 'undefined' ? days : [])) { const m = (d.meals || []).find((x) => x.shareRef === ref); if (m) return { d, m }; }
+    return null;
+  };
+  /* to the day of the meal, and a glow around it */
+  const showInDiary = (hit) => {
+    currentIndex = days.indexOf(hit.d); render(); window.gy5Go?.(2);
+    setTimeout(() => {
+      const box = [...document.querySelectorAll('#mealsList .meal-item')].find((x) => x.textContent.includes(hit.m.desc));
+      if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.style.outline = '3px solid #fbbf24'; setTimeout(() => { box.style.outline = ''; }, 3500); }
+    }, 500);
+  };
+  const openMeal = (msg) => {
+    const hit = diaryMeal(msg.meal.ref);
+    if (hit) return showInDiary(hit);
+    popup('ארוחה ששותפה איתך 🍽️', window.gyMealOffer(msg.meal, msg.id));
+  };
+  window.gyOpenNote = (item) => {
+    const t = String(item.title || ''), close = () => $('gymyNotifDrawer')?.classList.remove('open');
+    if (item.type === 'supp') {
+      const list = typeof loadSuppSchedules === 'function' ? loadSuppSchedules() : (window.loadSuppSchedules?.() || []);
+      const s = list.find((x) => t.includes(x.name) || String(item.body).includes(x.name));
+      if (!s) return false;
+      close(); window._openSuppActionPopup(s); return true;
+    }
+    if (item.type === 'coach') {
+      const msg = item.meta?.msg ? coachMsg(item.meta.msg) : (J('gymy_msg_cache', {}).list || []).slice().reverse().find((m) => t.includes('ארוחה') ? m.meal : String(item.body).startsWith(String(m.text || '').slice(0, 30)));
+      if (t.includes('מדדים')) return false;
+      close();
+      if (msg?.meal) openMeal(msg);
+      else if (t.includes('ארוחה')) window.gySharedOpen?.();
+      else if (window.gyCoCfg?.()) window.gyOpenMyChat?.();
+      else window.gyCoachOpen?.();
+      return true;
+    }
+    if (item.type === 'meal') { close(); const hit = diaryMeal(item.meta?.ref); if (hit) showInDiary(hit); else window.gySharedOpen?.(); return true; }
+    return false;
+  };
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest?.('.gymy-nlog-card'); if (!card || e.target.closest('button')) return;
+    const item = J('gymy_notif_log_v1', []).find((x) => x.id === card.dataset.cardId);
+    if (item && window.gyOpenNote(item)) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  /* ---------- a shared meal the sender never logged, changed again in the chat ---------- */
+  const names = (m) => (m.items || []).map((i) => i.name);
+  const shape = (m) => JSON.stringify(m.items?.length ? m.items.map((i) => [i.name, Math.round(Number(i.grams) || 0)]) : [Math.round(Number(m.calories) || 0), Math.round(Number(m.proteinTotal) || 0)]);
+  window.gyChatMeal = (a) => {
+    const items = a?.items || []; if (!items.length || a.logged) return;
+    const now = { items }, sig = shape(now), seen = J('gy_meal_seen_v1', []);
+    if (seen.includes(sig)) return;
+    localStorage.setItem('gy_meal_seen_v1', JSON.stringify([...seen, sig].slice(-200)));
+    const r = J('gy_meal_sent_v1', []).slice().reverse().find((x) => {
+      if (x.src || !x.last?.items?.length || Date.now() - (x.at || 0) > 36 * 3600000 || shape(x.last) === sig) return false;
+      const old = names(x.last), same = old.filter((n) => names(now).includes(n)).length;
+      return same >= Math.max(1, Math.ceil(Math.max(old.length, items.length) * 0.6));
+    });
+    if (!r) return;
+    const who = (window.gyFriends?.() || []).find((f) => f.email === r.email)?.name || 'החבר';
+    const t = typeof gyMealTotals === 'function' ? gyMealTotals(items) : { cal: r.last.calories, pTot: r.last.proteinTotal, pOth: 0 };
+    window.gyConfirm?.(`לשלוח ל${who} את העדכון?`, 'כן, לשלוח', () => window.gyFriendSend(r.email, { ref: r.ref, desc: r.desc, calories: t.cal, proteinTotal: t.pTot, proteinOther: t.pOth, items, d: r.d, tm: r.tm, ...(r.key ? { key: r.key } : {}) }).then(() => window.showToast?.('העדכון נשלח')).catch(() => window.showToast?.('לא נשלח, נסו שוב')), `הארוחה ${r.desc} ששיתפת השתנתה.`);
+  };
+  /* a local notification of a shared meal, tapped outside the app */
+  window.gyTapCoach = (n) => {
+    const msg = coachMsg(n?.extra?.msg);
+    if (msg?.meal) { openMeal(msg); return true; }
+    return false;
+  };
+})();
+</script>
+<script>
+/* the model only says what was eaten; the app does the arithmetic */
+(() => {
+  const num = (v) => { const m = String(v ?? '').trim().match(/^([\d.]+)\s*\/\s*([\d.]+)$/); return m ? Number(m[1]) / Number(m[2]) : Number(v) || 0; };
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const KEYS = [['kcal', 'kcal100'], ['protein', 'protein100'], ['carbs', 'carbs100'], ['fat', 'fat100']];
+  window.gyMealMath = (a) => {
+    (a?.items || []).forEach((i) => {
+      const u = i.unit, p = i.pot;
+      if (u && num(u.kcal) > 0) {
+        /* a number given for a whole unit stays as written: a sixth of 74 is 12 */
+        const g = num(u.grams) || 100, n = num(i.units) || 1;
+        i.grams = r1(g * n);
+        KEYS.forEach(([k, K]) => { if (u[k] !== undefined) i[K] = num(u[k]) * 100 / g; });
+        delete i.unit; delete i.units;
+      } else if (p && num(p.raw) > 0 && num(p.cooked) > 0) {
+        /* cooked weight that was eaten, values of the raw product */
+        const q = num(p.raw) / num(p.cooked);
+        KEYS.forEach(([, K]) => { if (i[K] !== undefined) i[K] = r1(num(i[K]) * q); });
+        delete i.pot;
+      }
+    });
+    return a;
+  };
+  const check = window.gyMealCheck;
+  window.gyMealCheck = (text, a) => {
+    if (!a?.items?.length || a.group || a.batchInfo) return check(text, a);
+    const n = (v) => Number(v) || 0;
+    const odd = a.items.find((i) => n(i.kcal100) > 905 || n(i.protein100) + n(i.carbs100) + n(i.fat100) > 105);
+    if (odd) return `הערכים של "${odd.name}" ל־100 גרם לא אפשריים.`;
+    const total = a.items.reduce((s, i) => s + n(i.grams) * n(i.kcal100) / 100, 0);
+    if (total > 1600 && !window.gyBigAsked) { window.gyBigAsked = true; setTimeout(() => { window.gyBigAsked = false; }, 90000); return `יצא ${Math.round(total)} קלוריות לארוחה אחת. ודא שרשום רק מה שנאכל בפועל, ולא כל הסיר או כל האריזה.`; }
+    return check(text, a);
+  };
+})();
+</script>
+<style>
+#gyFs .gy1-clock{text-align:center;font-weight:900;font-size:1rem;color:#34d399;margin:6px 0;white-space:nowrap}
+#gyFs .gy1-clock b{font-size:1.9rem;margin-inline-start:8px}
+#gyFs .gy1-clock.held{color:#fbbf24}
+#gyFs .gy1-busy{width:100%;margin-top:8px;padding:11px;border-radius:14px;border:1px solid #fbbf24;background:rgba(251,191,36,.1);color:inherit;font:900 1rem Heebo,sans-serif;white-space:nowrap}
+</style>
+<style>
+#gyScales{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:relative;z-index:2}
+#gyScales button{background:none;border:0;color:inherit;padding:0;min-width:0;text-align:center;font-family:Heebo,sans-serif;cursor:pointer}
+#gyScales .nm{font-size:11px;font-weight:800;opacity:.75;white-space:nowrap}
+#gyScales .vl{font-size:15px;font-weight:900;white-space:nowrap}
+#gyScales .of{font-size:10px;opacity:.6;white-space:nowrap}
+.gyScH{text-align:center;justify-content:center;margin-top:14px!important;padding-top:12px;border-top:1px solid rgba(148,163,184,.18);position:relative;z-index:2;white-space:nowrap}
+.gySc-ln{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;white-space:nowrap;font-size:.8rem;font-weight:800;background:rgba(148,163,184,.08);border-radius:10px;padding:6px 10px;margin-bottom:4px}
+.gySc-ln span{overflow:hidden;text-overflow:ellipsis}
+.gySc-ln small{opacity:.7;font-weight:700}
+.gySc-p{font-size:.78rem;line-height:1.55;opacity:.85}
+.gySc-bl{font-weight:900;font-size:.85rem;border-top:1px solid rgba(148,163,184,.25);padding-top:8px;line-height:1.5}
+.gySc-st{display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr;margin:6px 0}
+.gySc-st button{width:38px;height:34px;border-radius:10px;border:1px solid #2dd4bf;background:none;color:inherit;font:900 1.2rem Heebo,sans-serif}
+.gySc-st b{min-width:64px;text-align:center;font-size:1.4rem;border:1px solid #34d399;border-radius:10px;padding:2px 6px}
+.gySc-src{font-size:.68rem;opacity:.65;text-align:center}
+.gySc-src a{color:#5eead4}
+</style>
+<script>
+(() => {
+  const J = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const n = (v) => Number(v) || 0, avg = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const all = () => (typeof days !== 'undefined' && Array.isArray(days) ? days : []);
+  const me = () => { let p = {}; try { p = getUserProfile() || {}; } catch (e) {} return { f: p.sex === 'female', age: n(p.age) || 30, kg: window.gyWeight?.() || n(p.weight) || 75, prot: n(p.proteinPerKg) || 1.6 }; };
+  const iso = (back) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return d.toLocaleDateString('en-CA'); };
+  const between = (d, a, b) => d.date > iso(b) && d.date <= iso(a);
+  /* piecewise line through [x, score] points */
+  const line = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + (q - p) * (x - a) / (b - a); } return pts[pts.length - 1][1]; };
+  const col = (v) => (v >= 70 ? '#34d399' : v >= 40 ? '#fbbf24' : '#f87171');
+
+  /* ---------- PowerScale: FitnessVolt strength standards (CC BY 4.0), pounds at 180 lb (men) / 130 lb (women) ---------- */
+  const LV = [5, 20, 50, 80, 95];
+  /* key, name, group, men, women, per hand */
+  const LIFTS = {
+    incdb: ['לחיצה בשיפוע (משקולות)', 'חזה', [36, 58, 85, 117, 153], [10, 22, 38, 59, 84], 1],
+    dbb: ['לחיצת חזה (משקולות)', 'חזה', [40, 64, 94, 130, 170], [11, 24, 42, 66, 93], 1],
+    inc: ['לחיצה בשיפוע (מוט)', 'חזה', [113, 152, 199, 252, 309], [32, 57, 91, 133, 180]],
+    bench: ['לחיצת חזה (מוט)', 'חזה', [121, 166, 221, 284, 352], [36, 63, 101, 148, 200]],
+    front: ['סקוואט קדמי', 'רגליים', [132, 178, 234, 297, 365], [50, 81, 122, 170, 223]],
+    hack: ['האק סקוואט', 'רגליים', [132, 225, 349, 501, 670], [75, 120, 181, 252, 332]],
+    squat: ['סקוואט', 'רגליים', [162, 221, 292, 373, 460], [63, 101, 152, 212, 279]],
+    rdl: ['דדליפט רומני', 'ירך אחורית', [139, 199, 274, 360, 454], [64, 99, 144, 197, 255]],
+    dead: ['דדליפט', 'ירך אחורית', [195, 261, 340, 430, 525], [80, 124, 180, 246, 319]],
+    hip: ['היפ תראסט', 'ישבן', [114, 198, 312, 451, 608], [67, 108, 163, 227, 299]],
+    latr: ['הרחקת כתפיים', 'כתפיים', [9, 20, 36, 57, 80], [3, 9, 19, 30, 43], 1],
+    dbsp: ['לחיצת כתפיים (משקולות)', 'כתפיים', [33, 51, 74, 101, 130], [10, 20, 32, 47, 64], 1],
+    ohp: ['לחיצת כתפיים (מוט)', 'כתפיים', [75, 106, 145, 189, 238], [26, 45, 69, 99, 132]],
+    row: ['חתירה עם מוט', 'גב', [102, 143, 193, 251, 313], [36, 58, 86, 119, 156]],
+    cable: ['חתירה בכבל', 'גב', [102, 144, 196, 256, 321], [42, 67, 98, 136, 178]],
+    lat: ['פולי עליון', 'גב', [95, 136, 187, 246, 311], [41, 65, 96, 134, 175]],
+    legp: ['לחיצת רגליים', 'רגליים', [221, 346, 506, 697, 908], [130, 200, 300, 420, 560]],
+    legx: ['פשיטת ברכיים', 'רגליים', [89, 147, 222, 313, 414], [37, 72, 122, 185, 258]],
+    legc: ['כפיפת ברכיים', 'ירך אחורית', [73, 120, 182, 257, 340], [33, 61, 100, 148, 203]],
+    curl: ['כפיפת מרפקים (מוט)', 'יד קדמית', [44, 72, 108, 151, 199], [13, 29, 51, 79, 112]],
+    push: ['פשיטת מרפקים (פולי)', 'יד אחורית', [45, 81, 130, 191, 260], [17, 36, 64, 99, 140]]
+  };
+  const liftKey = (name) => {
+    const s = String(name), db = /דאמבל|משקולות|משקולת/.test(s), bar = /מוט|ברביל/.test(s);
+    if (/סמית|מכונ|פרקור|precor/i.test(s) && !/לג|רגליים|ברכיים|האק|פולי|כבל/.test(s)) return '';
+    if (/לחיצ|בנץ/.test(s) && /חזה|בנץ|שיפוע/.test(s)) { if (/שליל|צר|פרפר/.test(s)) return ''; const up = /שיפוע|עליון/.test(s); return db ? (up ? 'incdb' : 'dbb') : bar || /בנץ/.test(s) ? (up ? 'inc' : 'bench') : ''; }
+    if (/האק/.test(s)) return 'hack';
+    if (/סקוואט|כריעה/.test(s)) return /בולגרי|גביע|קפיצ|פיסטול/.test(s) || db ? '' : /קדמי/.test(s) ? 'front' : 'squat';
+    if (/רומני/.test(s)) return db ? '' : 'rdl';
+    if (/דדליפט|מתים/.test(s)) return db || /רגליים ישרות|סומו/.test(s) ? '' : 'dead';
+    if (/היפ ?ת|גשר ירכיים|גשר אגן/.test(s)) return 'hip';
+    if (/לחיצ.*כתפ/.test(s)) return db ? 'dbsp' : bar || /מיליטרי/.test(s) ? 'ohp' : '';
+    if (/הרחק|לטרל/.test(s)) return db || /צד/.test(s) ? 'latr' : '';
+    if (/חתירה/.test(s)) return db ? '' : bar ? 'row' : /כבל|פולי|ישיבה/.test(s) ? 'cable' : '';
+    if (/פולי עליון|משיכה עליונה|משיכת פולי/.test(s)) return /פשיט|מרפק|טריצ/.test(s) ? 'push' : 'lat';
+    if (/לחיצת רגליים|לג ?פרס/.test(s)) return 'legp';
+    if (/פשיטת (ברכיים|רגליים|ברך)|לג ?אקסט/.test(s)) return 'legx';
+    if (/(כפיפת|כפיפות) (ברכיים|רגליים|ברך)|לג ?קרל/.test(s)) return 'legc';
+    if (/כפיפ.*(מרפק|יד)|בייספס|בייצפס|קרל/.test(s)) return bar ? 'curl' : '';
+    if (/פשיט.*(מרפק|יד)|פושדאון|טרייספס|טריצפס/.test(s)) return /כבל|פולי|פושדאון/.test(s) ? 'push' : '';
+    return '';
+  };
+  /* every finished set from the diary, with its estimated one-rep max (Epley, up to 12 reps) */
+  const sets = () => {
+    const out = [];
+    J('jimmy_lifts_v1', []).forEach((l) => {
+      const k = liftKey(l.exercise || l.name); if (!k) return;
+      (l.sets || []).forEach((s) => [s, s.l].forEach((t) => { const w = n(t?.weight), r = n(t?.reps); if (w > 0 && r > 0 && r <= 12) out.push({ k, date: l.date, w, r, max: r === 1 ? w : w * (1 + r / 30) }); }));
+    });
+    return out;
+  };
+  const AGE = [[15, .85], [20, .98], [25, 1], [40, 1], [45, .95], [50, .89], [55, .82], [60, .76], [65, .68], [70, .61], [75, .54], [90, .4]];
+  const power = () => {
+    const p = me(), list = sets(), ref = (p.f ? 130 : 180) * 0.45359;
+    const scale = Math.pow(p.kg / ref, p.f ? 0.7 : 0.9) * line(AGE, p.age) * 0.45359;
+    const best = (k, a, b) => Math.max(0, ...list.filter((s) => s.k === k && between(s, a, b)).map((s) => s.max));
+    const rows = Object.keys(LIFTS).map((k) => {
+      const mine = best(k, 0, 90); if (!mine) return null;
+      const L = LIFTS[k], lv = L[p.f ? 3 : 2].map((v) => v * scale);
+      const score = Math.round(line([[0, 0], ...lv.map((v, i) => [v, LV[i]]), [lv[4] * 1.15, 100]], mine));
+      const a = best(k, 0, 30), b = best(k, 30, 60);
+      return { k, name: L[0], group: L[1], hand: L[4], mine, aver: lv[2], score, change: a && b ? (a - b) / b * 100 : null };
+    }).filter(Boolean);
+    if (!rows.length) return { score: null, rows };
+    const groups = [...new Set(rows.map((r) => r.group))];
+    const ch = rows.filter((r) => r.change !== null).map((r) => r.change);
+    return { score: Math.round(avg(groups.map((g) => avg(rows.filter((r) => r.group === g).map((r) => r.score))))), rows, change: ch.length ? avg(ch) : null };
+  };
+
+  /* ---------- FitnessScale: VO2max against the FRIEND registry (treadmill tests, by decade) ---------- */
+  const PC = [5, 10, 25, 50, 75, 90, 95];
+  const VO = { m: [[25, [29, 32.1, 40.1, 48, 55.2, 61.8, 66.3]], [35, [27.2, 30.2, 35.9, 42.4, 49.2, 56.5, 59.8]], [45, [24.2, 26.8, 31.9, 37.8, 45, 52.1, 55.6]], [55, [20.9, 22.8, 27.1, 32.6, 39.7, 45.6, 50.7]], [65, [17.4, 19.8, 23.7, 28.2, 34.5, 40.3, 43]], [75, [16.3, 17.1, 20.4, 24.4, 30.4, 36.6, 39.7]]],
+    f: [[25, [21.7, 23.9, 30.5, 37.6, 44.7, 51.3, 56]], [35, [19, 20.9, 25.3, 30.2, 36.1, 41.4, 45.8]], [45, [17, 18.8, 22.1, 26.7, 32.4, 38.4, 41.7]], [55, [16, 17.3, 19.9, 23.4, 27.6, 32, 35.9]], [65, [13.4, 14.6, 17.2, 20, 23.8, 27, 29.4]], [75, [13.1, 13.6, 15.6, 18.3, 20.8, 23.1, 24.1]]] };
+  const row = (p) => VO[p.f ? 'f' : 'm'].reduce((a, b) => (Math.abs(b[0] - p.age) < Math.abs(a[0] - p.age) ? b : a))[1];
+  let rhr = J('gy_rhr_v1', []);
+  const pullRhr = async () => {
+    const hc = window.Capacitor?.Plugins?.GymyHealth; if (!hc?.getVitals) return;
+    try { const v = await hc.getVitals(); if (v?.rhr?.length) { rhr = v.rhr; localStorage.setItem('gy_rhr_v1', JSON.stringify(rhr.slice(-90))); } } catch (e) {}
+  };
+  const fitAt = (a, b) => {
+    const p = me(), max = 208 - 0.7 * p.age;
+    const rest = J('gy_rhr_v1', rhr).filter((x) => { const d = new Date(x[0]).toLocaleDateString('en-CA'); return d > iso(b) && d <= iso(a) && x[1] > 35; }).map((x) => x[1]);
+    const r = rest.length ? avg(rest) : 0;
+    /* treadmill: oxygen cost of the speed and slope (ACSM), scaled by how hard the heart worked */
+    const runs = [];
+    all().filter((d) => between(d, a, b)).forEach((d) => ['cardio1', 'cardio2'].forEach((k) => {
+      const w = d.workouts?.[k], q = w?.params || {}, hr = n(w?.avgHr), v = n(q.speed) * 1000 / 60, g = n(q.grade) / 100;
+      if (!v || !hr) return;
+      const vo2 = n(q.speed) >= 7.5 ? 3.5 + 0.2 * v + 0.9 * v * g : 3.5 + 0.1 * v + 1.8 * v * g, eff = (hr - (r || 65)) / (max - (r || 65));
+      if (eff >= 0.4 && eff <= 0.95) runs.push(3.5 + (vo2 - 3.5) / eff);
+    }));
+    const byRest = r ? 15.3 * max / r : 0;
+    const treadmill = runs.length ? runs.sort((x, y) => x - y)[Math.floor(runs.length / 2)] : 0;
+    const got = [byRest, treadmill].filter(Boolean);
+    return got.length ? { vo2: avg(got), rest: r, runs: runs.length } : null;
+  };
+  const fitness = () => {
+    const p = me(), manual = J('gy_vo2_manual', null), now = fitAt(0, 30), old = fitAt(30, 60);
+    const vo2 = manual?.v || now?.vo2 || 0;
+    if (!vo2) return { score: null };
+    const t = row(p), score = Math.round(line([[t[0] * 0.7, 0], ...t.map((v, i) => [v, PC[i]]), [t[6] * 1.15, 100]], vo2));
+    return { score, vo2, manual: !!manual, now, mid: t[3], change: now && old ? (now.vo2 - old.vo2) / old.vo2 * 100 : null };
+  };
+
+  /* ---------- FoodScale: fit to your own targets, and the quality of the food (in the spirit of the HEI) ---------- */
+  const CATS = ['veg', 'fruit', 'whole', 'refined', 'protein', 'dairy', 'nuts', 'fat', 'junk', 'other'];
+  const WORDS = [['junk', /שוקולד|עוגה|עוגיו|ממתק|גלידה|במבה|ביסלי|חטיף מלוח|קולה|משקה ממותק|נקניק|פסטרמה|שניצל מטוגן|צ.?יפס|בורקס|קרואסון|וופל|סוכר|ריבה|נוטלה|מטוגן/], ['whole', /שיבולת|קוואקר|מלא(ה)? |אורז מלא|לחם מלא|כוסמת|קינואה|בורגול|שיפון/], ['veg', /ירק|סלט|מלפפון|עגבני|חסה|גזר|ברוקולי|כרוב|פלפל|בצל|קישוא|דלעת|חציל|תרד|פטריות/], ['fruit', /תפוח(?! אדמה)|בננה|תות|ענב|תפוז|אבטיח|מלון|אפרסק|אגס|מנגו|תמר|אוכמני|פרי/], ['nuts', /אגוז|שקד|טחינה|חומוס|עדשים|שעועית|בוטנים|קטניות|אפונה/], ['dairy', /יוגורט|חלב|גבינה|קוטג|מעדן חלבון|לבן /], ['protein', /עוף|הודו|בשר|סטייק|דג|טונה|סלמון|ביצ|טופו|אבקת|פרוטאין|פרגית|טחול|כבד/], ['fat', /שמן|אבוקדו|זית/], ['refined', /לחם|פיתה|לחמנ|פסטה|אורז|קוסקוס|טורטיה|פתיתים|קרקר|דגני בוקר/]];
+  const catOf = (name) => J('gy_food_cls_v1', {})[name] || WORDS.find(([, r]) => r.test(name))?.[0] || 'other';
+  let asking = false;
+  const classify = async (names) => {
+    const cache = J('gy_food_cls_v1', {}), fresh = names.filter((x) => !cache[x]).slice(0, 60);
+    if (!fresh.length || asking || !window.gyAi || !navigator.onLine || Date.now() - n(localStorage.getItem('gy_food_cls_at')) < 3600000) return;
+    asking = true; localStorage.setItem('gy_food_cls_at', Date.now());
+    try {
+      const out = await window.gyAi(`סווג כל מאכל לאחת מהקבוצות בדיוק: ${CATS.join(', ')} (whole=דגן מלא, refined=דגן לבן, junk=ממתקים/חטיפים/משקה ממותק/בשר מעובד/מטוגן). החזר JSON בלבד: {"שם":"קבוצה"}`, JSON.stringify(fresh));
+      fresh.forEach((x) => { if (CATS.includes(out?.[x])) cache[x] = out[x]; });
+      localStorage.setItem('gy_food_cls_v1', JSON.stringify(cache));
+    } catch (e) {}
+    asking = false;
+  };
+  const foodAt = (a, b) => {
+    const p = me(), list = all().filter((d) => between(d, a, b) && (d.meals || []).length >= 2);
+    if (!list.length) return null;
+    const cals = [], prot = [], fats = [], g = {}, kc = {}; let total = 0; const names = [];
+    list.forEach((d) => {
+      let st = null, sp = null; try { st = computeDayStats(d); sp = getDayGoalSpec(d); } catch (e) {}
+      let c = 0, pr = 0, f = 0, fk = 0;
+      d.meals.forEach((m) => {
+        c += n(m.calories); pr += n(m.proteinTotal); if (m.fat !== undefined) { f += n(m.fat); fk += n(m.calories); }
+        (m.items?.length ? m.items : [{ name: m.desc, grams: 0, kcal100: 0, cal: n(m.calories) }]).forEach((i) => {
+          const k = catOf(i.name), cal = i.cal ?? n(i.grams) * n(i.kcal100) / 100;
+          names.push(i.name); g[k] = (g[k] || 0) + n(i.grams); kc[k] = (kc[k] || 0) + cal; total += cal;
+        });
+      });
+      if (st && sp) cals.push(Math.max(0, 100 - Math.max(0, Math.abs(n(st.dailyBalance) - n(sp.target)) - 100) / 6));
+      prot.push(Math.min(100, pr / (p.kg * p.prot) * 100));
+      if (fk > c * 0.7 && c) { const share = f * 9 / fk; fats.push(Math.max(0, 100 - Math.max(0, 0.2 - share, share - 0.35) * 500)); }
+    });
+    classify(names);
+    if (!total) return null;
+    const parts = [[cals, 0.5], [prot, 0.35], [fats, 0.15]].filter(([l]) => l.length);
+    const match = parts.reduce((t, [l, w]) => t + avg(l) * w, 0) / parts.reduce((t, [, w]) => t + w, 0);
+    const per = (k) => (g[k] || 0) / (total / 1000), up = (v, full, pts) => Math.min(1, v / full) * pts;
+    const q = [['ירקות', up(per('veg'), 150, 15), 15], ['פירות', up(per('fruit'), 80, 10), 10], ['דגן מלא', up(per('whole'), 45, 10), 10], ['חלבי', up(per('dairy'), 130, 10), 10], ['מקורות חלבון', up(per('protein'), 70, 10), 10], ['קטניות ואגוזים', up(per('nuts'), 25, 10), 10],
+      ['מעט דגן לבן', line([[50, 10], [120, 0]], per('refined')), 10], ['מעט מתוקים ומטוגן', line([[0.1, 35], [0.45, 0]], (kc.junk || 0) / total), 35]];
+    const quality = q.reduce((t, x) => t + x[1], 0) / q.reduce((t, x) => t + x[2], 0) * 100;
+    return { score: Math.round((match + quality) / 2), match: Math.round(match), quality: Math.round(quality), q, days: list.length };
+  };
+  const food = () => { const a = foodAt(1, 8), b = foodAt(8, 15); return a ? { ...a, change: b ? a.score - b.score : null } : { score: null }; };
+
+  /* ---------- StepsScale: against Fitbit wearers in the All of Us study ---------- */
+  const STEPS = [[0, 0], [5867, 25], [7731, 50], [9827, 75], [14000, 95], [18000, 100]];
+  const stepsAt = (a, b) => { const l = all().filter((d) => between(d, a, b)).map((d) => ({ date: d.date, c: n(d.workouts?.steps?.count) })).filter((x) => x.c > 0); return l.length ? { mean: avg(l.map((x) => x.c)), l } : null; };
+  const steps = () => { const a = stepsAt(1, 8), b = stepsAt(8, 15); return a ? { score: Math.round(line(STEPS, a.mean)), ...a, change: b ? (a.mean - b.mean) / b.mean * 100 : null } : { score: null }; };
+
+  /* ---------- the rings and their drill-downs ---------- */
+  const DEF = [['PowerScale', '🏋️', power], ['FitnessScale', '❤️', fitness], ['FoodScale', '🥗', food], ['StepsScale', '👟', steps]];
+  const arrow = (v) => (v === null || v === undefined || Math.abs(v) < 0.5 ? '' : v > 0 ? '<span style="color:#34d399">↑</span>' : '<span style="color:#f87171">↓</span>');
+  const cell = ([name, icon, fn], i) => {
+    let r = { score: null }; try { r = fn(); } catch (e) {}
+    const v = r.score, len = 2 * Math.PI * 21;
+    return `<button type="button" data-sc="${i}"><div class="nm">${name}</div><svg width="50" height="50" viewBox="0 0 50 50" style="margin:4px 0"><circle cx="25" cy="25" r="21" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="5"/>${v === null ? '' : `<circle cx="25" cy="25" r="21" fill="none" stroke="${col(v)}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(len * v / 100).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 25 25)"/>`}<text x="25" y="31" text-anchor="middle" font-size="17">${icon}</text></svg><div class="vl">${v === null ? '–' : v} ${arrow(r.change)}</div><div class="of">${v === null ? 'אין נתונים' : 'מתוך 100'}</div></button>`;
+  };
+  let sig = '';
+  const paint = () => {
+    const box = document.querySelector('.gyRingsBox'), grid = box?.querySelector('.gyco-grid'); if (!grid || document.visibilityState !== 'visible') return;
+    const html = DEF.map(cell).join(''); let d = document.getElementById('gyScales');
+    if (!d) {
+      const h = el('h4', box.querySelector('h4')?.className || '', 'איך אני ביחס לאחרים 🏆'); h.classList.add('gyScH');
+      d = el('div'); d.id = 'gyScales'; grid.after(h, d); sig = '';
+      d.addEventListener('click', (e) => { const b = e.target.closest('[data-sc]'); if (b) { e.stopPropagation(); open(n(b.dataset.sc)); } });
+    }
+    if (html !== sig) { sig = html; d.innerHTML = html; }
+  };
+
+  const self = (v, unit, span, up = '↑ עלית', down = '↓ ירדת') => (v === null || v === undefined ? '' : Math.abs(v) < 0.5 ? `כמו ${span}` : `${v > 0 ? up : down} ב־${Math.round(Math.abs(v))}${unit} מ${span}`);
+  const verdict = (v) => (v >= 70 ? 'מעל רוב האנשים. מעולה, לשמור על זה.' : v >= 40 ? 'באזור הממוצע. יש לאן לעלות.' : 'מתחת לממוצע. כאן הכי משתלם להשקיע.');
+  const open = (i) => {
+    const [name, icon, fn] = DEF[i], r = fn();
+    document.getElementById('gyItem')?.remove();
+    const o = el('div'); o.id = 'gyItem'; const s = el('div'); o.appendChild(s);
+    const add = (cls, text) => { const e = el('div', cls, text); s.appendChild(e); return e; };
+    const ln = (label, info, score) => { const e = add('gySc-ln'); e.append(el('span', '', label), el('small', '', info), el('b', '', score === undefined ? '' : String(score))); if (score !== undefined) e.lastChild.style.color = col(score); };
+    const h = el('b', '', `${name} ${icon}${r.score === null ? '' : ` · ${r.score} מתוך 100`}`); h.style.cssText = 'white-space:nowrap;text-align:center'; s.appendChild(h);
+    if (i === 0) {
+      add('gySc-p', 'המשקלים שלך מול מתאמנים באותו מין, גיל ומשקל גוף. 50 = מתאמן ממוצע. מחושב מהסט הטוב ביותר ב־90 הימים האחרונים, וכל קבוצת שריר שווה.');
+      if (!r.rows.length) add('gySc-bl', 'עוד אין אימוני כוח מתאימים. אחרי אימון עם מוט, משקולות או פולי יופיע ציון.');
+      r.rows.sort((a, b) => b.score - a.score).forEach((x) => ln(x.name, `${Math.round(x.mine)} / ממוצע ${Math.round(x.aver)} ק״ג${x.hand ? ' ליד' : ''}`, x.score));
+      if (r.rows.length) add('gySc-p', 'המספרים הם מקסימום לחזרה אחת, מוערך מהסטים שלך.');
+    } else if (i === 1) {
+      add('gySc-p', 'כושר אירובי (VO2max) מול אנשים בגילך ובמינך. הציון הוא האחוזון: 50 = האמצע.');
+      if (r.score !== null) { ln('ה־VO2max שלך', r.manual ? 'מהשעון' : 'משוער'); s.lastChild.lastChild.textContent = String(Math.round(r.vo2)); ln('ממוצע לגילך', ''); s.lastChild.lastChild.textContent = String(Math.round(r.mid)); if (r.now?.rest) { ln('דופק מנוחה', 'ממוצע חודשי'); s.lastChild.lastChild.textContent = String(Math.round(r.now.rest)); } }
+      else add('gySc-bl', 'אין עדיין דופק מנוחה מהשעון או אימון הליכון עם דופק.');
+      add('gySc-p', 'יש לך VO2max בשעון? אפשר להזין, והוא יחליף את ההערכה:');
+      const st = add('gySc-st'); let v = J('gy_vo2_manual', null)?.v || Math.round(r.vo2 || r.mid || 40);
+      const put = () => { localStorage.setItem('gy_vo2_manual', JSON.stringify({ v })); open(i); paint(); };
+      const btn = (t, f) => { const b = el('button', '', t); b.type = 'button'; b.onclick = f; st.appendChild(b); };
+      const set = (x) => { v = Math.max(10, Math.min(90, Math.round(x * 10) / 10)); num.textContent = v; };
+      btn('−', () => set(v - 1));
+      const num = el('b', '', String(v)); st.appendChild(num); num.onclick = () => { const inp = el('input'); inp.type = 'number'; inp.value = v; inp.style.cssText = 'width:70px;text-align:center;font:900 1.3rem Heebo'; num.replaceWith(inp); inp.focus(); inp.onchange = () => { inp.replaceWith(num); if (n(inp.value)) set(n(inp.value)); }; };
+      btn('+', () => set(v + 1));
+      const ask = (title, yes, fn, sub) => { o.remove(); window.gyConfirm ? window.gyConfirm(title, yes, fn, sub) : fn(); };
+      const ok = el('button', 'cl', 'שמור'); ok.type = 'button'; ok.onclick = () => ask(`לשמור VO2max ${v}?`, 'שמור', put, 'הציון יחושב לפי המספר הזה במקום ההערכה'); s.appendChild(ok);
+      if (r.manual) { const b = el('button', 'cl', 'לחזור להערכה'); b.type = 'button'; b.onclick = () => ask('לחזור להערכה?', 'כן', () => { localStorage.removeItem('gy_vo2_manual'); open(i); paint(); }, 'המספר שהזנת יימחק'); s.appendChild(b); }
+    } else if (i === 2) {
+      add('gySc-p', 'ממוצע של שבעת הימים האחרונים (ימים עם 2 ארוחות לפחות). חצי התאמה ליעדים שלך, חצי איכות האוכל.');
+      if (r.score !== null) {
+        ln('🎯 התאמה אליך', 'קלוריות, חלבון, שומן', r.match); ln('🥦 איכות האוכל', 'ממוצע באוכלוסייה 57', r.quality);
+        r.q.forEach((x) => ln(x[0], '', Math.round(x[1] / x[2] * 100)));
+      } else add('gySc-bl', 'צריך לפחות יום אחד עם 2 ארוחות ביומן בשבוע האחרון.');
+    } else {
+      add('gySc-p', 'ממוצע צעדים בשבעת הימים האחרונים מול עונדי Fitbit (מחקר All of Us). 50 = האמצע, 7,700 צעדים. יעד בריאות: 8,000–10,000.');
+      if (r.score !== null) r.l.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((x) => ln(x.date.slice(8) + '/' + x.date.slice(5, 7), `${Math.round(x.c).toLocaleString('en-US')} צעדים`, Math.round(line(STEPS, x.c))));
+      else add('gySc-bl', 'עוד אין צעדים מהשבוע האחרון.');
+    }
+    if (r.score !== null) {
+      const ch = self(r.change, i === 2 ? ' נקודות' : '%', i === 2 || i === 3 ? 'השבוע הקודם' : 'החודש שעבר', i === 0 ? '↑ התחזקת' : i === 1 ? '↑ השתפרת' : undefined, i === 0 ? '↓ נחלשת' : undefined);
+      if (ch) add('gySc-bl', ch);
+      add('gySc-bl', `שורה תחתונה: ${verdict(r.score)}`).style.color = col(r.score);
+    }
+    if (i === 0) { const src = add('gySc-src'); src.innerHTML = 'נתוני כוח: <a href="https://fitnessvolt.com/strength-standards/">Powered by FitnessVolt</a> (CC BY 4.0) · מודל הערכה'; }
+    if (i === 1) add('gySc-src', 'נתוני השוואה: מאגר FRIEND');
+    const x = el('button', 'cl', 'סגור'); x.type = 'button'; x.onclick = () => o.remove(); s.appendChild(x);
+    o.onclick = (e) => { if (e.target === o) o.remove(); };
+    document.body.appendChild(o);
+  };
+  window.gyScales = { power, fitness, food, steps, open };
+  setTimeout(pullRhr, 5000); setInterval(pullRhr, 1800000);
+  setInterval(paint, 2500);
 })();
 </script>
 </body>
