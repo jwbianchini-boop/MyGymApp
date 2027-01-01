@@ -695,7 +695,7 @@ public class GymyHrService extends Service {
             int reps = playerState.optInt("reps");
             String send = cmd;
             if ("kgUp".equals(cmd) || "kgDown".equals(cmd)) {
-                double step = kg <= 10 ? 1 : 2.5;
+                double step = 0.5;
                 playerState.put("kg", Math.max(0, kg + ("kgUp".equals(cmd) ? step : -step)));
                 send = "adj";
             } else if ("repUp".equals(cmd) || "repDown".equals(cmd)) {
@@ -1479,6 +1479,7 @@ public class GymyHrService extends Service {
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true);
             if (openPi != null) b.setContentIntent(openPi);
+            GymyReminders.decorate(this, b, name, dose, 52000 + (Math.abs(reqCode) % 500));
             if (cachedPenguinIcon != null) {
                 b.setSmallIcon(cachedPenguinIcon);
             } else {

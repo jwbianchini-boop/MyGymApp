@@ -23,7 +23,7 @@ jobs:
         npx cap add android && npx cap sync android
     - run: |
         D=android/app/src/main/java/com/gymy/app && mkdir -p "$D"
-        cp GymyHealthPlugin.java GymyHrService.java GymyWalkService.java GymyDayService.java GymyWidget.java GymyOverlay.java GymyMedia.java GymyMediaListener.java GymyUpdate.java "$D/"
+        cp GymyHealthPlugin.java GymyHrService.java GymyWalkService.java GymyDayService.java GymyWidget.java GymyOverlay.java GymyMedia.java GymyMediaListener.java GymyUpdate.java GymyReminders.java "$D/"
         cp -r gyres/. android/app/src/main/res/
         cp gymy-debug.keystore android/app/
         pip install -q pillow || true
@@ -66,7 +66,7 @@ jobs:
         open(f"{R}/xml/gy_widget_info.xml","w").write('<?xml version="1.0" encoding="utf-8"?><appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="250dp" android:minHeight="110dp" android:minResizeHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="2" android:updatePeriodMillis="1800000" android:initialLayout="@layout/gy_widget" android:previewImage="@drawable/gy_widget_preview" android:previewLayout="@layout/gy_widget_preview" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>')
         m=m.replace("<application",'<queries><package android:name="com.spotify.music"/></queries>\n<application',1)
         m=m.replace("</application>",'<service android:name=".GymyMediaListener" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service></application>',1)
-        m=m.replace("</application>",'<receiver android:name=".GymyWidget" android:exported="false" android:label="Gymy"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/gy_widget_info"/></receiver></application>',1)
+        m=m.replace("</application>",'<receiver android:name=".GymyReminders" android:exported="false"/><receiver android:name=".GymyWidget" android:exported="false" android:label="Gymy"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/gy_widget_info"/></receiver></application>',1)
         open(mp,"w").write(m)
         gp=f"{A}/build.gradle";g=open(gp).read()
         g=g.replace("dependencies {","dependencies {\n implementation 'androidx.health.connect:connect-client:1.1.0-alpha07'\n implementation 'com.google.android.gms:play-services-auth:21.2.0'",1)

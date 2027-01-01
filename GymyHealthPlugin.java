@@ -1461,7 +1461,7 @@ public class GymyHealthPlugin extends Plugin {
         int keep = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         if (on) w.addFlags(keep); else w.clearFlags(keep);
         android.view.WindowManager.LayoutParams p = w.getAttributes();
-        p.screenBrightness = on ? 0.02f : -1f;
+        p.screenBrightness = on ? 0.35f : -1f;
         w.setAttributes(p);
     }
 
@@ -1477,12 +1477,17 @@ public class GymyHealthPlugin extends Plugin {
     protected void handleOnStop() {
         super.handleOnStop();
         if (!darkOn || getContext() == null) return;
-        PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
-        if (pm != null && pm.isInteractive()) {
-            applyDark(false);
-            if (getBridge() != null && getBridge().getWebView() != null)
-                getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript("window.gyDarkClose&&window.gyDarkClose()", null));
-        }
+        /* locking the phone also stops the activity, sometimes before the screen counts as off: decide a moment later */
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (!darkOn || getContext() == null || getActivity() == null || getActivity().hasWindowFocus()) return;
+            PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+            android.app.KeyguardManager km = (android.app.KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE);
+            if (pm != null && pm.isInteractive() && (km == null || !km.isKeyguardLocked())) {
+                applyDark(false);
+                if (getBridge() != null && getBridge().getWebView() != null)
+                    getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript("window.gyDarkClose&&window.gyDarkClose()", null));
+            }
+        }, 1500);
     }
 
     // ---------- Home screen widget ----------
@@ -2162,6 +2167,45 @@ public class GymyHealthPlugin extends Plugin {
     public void scheduleWeekReminder(PluginCall call) {
         GymyHrService.scheduleWeekReminder(getContext());
         GymyHrService.scheduleDaySummary(getContext());
+        call.resolve();
+    }
+
+    // ---------- supplements taken / morning answer given from outside the app ----------
+    @PluginMethod
+    public void reminderState(PluginCall call) {
+        android.content.SharedPreferences p = GymyReminders.prefs(getContext());
+        JSObject o = new JSObject();
+        com.getcapacitor.JSArray t = new com.getcapacitor.JSArray();
+        for (String x : p.getStringSet("taken", new java.util.HashSet<String>())) t.put(x);
+        o.put("taken", t);
+        o.put("checkinDate", p.getString("c_date", ""));
+        o.put("checkin", p.getString("c_value", ""));
+        o.put("overlay", Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(getContext()));
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void setCheckin(PluginCall call) {
+        GymyReminders.prefs(getContext()).edit().putString("c_date", call.getString("date", "")).putString("c_value", call.getString("value", "")).apply();
+        ((android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE)).cancel(880002);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void scheduleMorningCheckin(PluginCall call) {
+        GymyReminders.scheduleMorning(getContext(), call.getInt("hour", 7), call.getInt("minute", 30), call.getString("name", ""));
+        call.resolve();
+    }
+
+    // ---------- the 3, 2, 1 and the end-of-rest sound, on the media volume ----------
+    @PluginMethod
+    public void beep(PluginCall call) {
+        final boolean end = Boolean.TRUE.equals(call.getBoolean("end", false));
+        try {
+            final android.media.ToneGenerator g = new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 100);
+            g.startTone(end ? android.media.ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD : android.media.ToneGenerator.TONE_PROP_BEEP, end ? 1200 : 180);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(g::release, end ? 1600 : 500);
+        } catch (Exception ignored) {}
         call.resolve();
     }
 
