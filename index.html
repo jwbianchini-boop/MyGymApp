@@ -44418,6 +44418,14 @@ body.gy5 #gy5-train .v73-card-head{flex-direction:row!important}
 })();
 </script>
 <style>
+/* the top line: clear of the phone's status bar, and the screen starts right under it */
+html.is-native-android body.gy5:not(.gy-top-on){padding-top:0!important}
+html.is-native-android body.gy5::before,html.is-native-android body.gy5::after{display:none!important}
+html.is-native-android body.gy5 #gyTopScrim{z-index:899}
+html.is-native-android body.gy5 #gy5Top{padding-top:calc(max(env(safe-area-inset-top,0px),34px) + 6px)!important}
+html.is-native-android body.gy5 #gy5-today>#v74BrandHero{margin-top:0!important}
+</style>
+<style>
 #gyTl{width:100%;grid-column:1/-1;display:flex;flex-direction:column;gap:3px;margin:6px 0}
 #gyTl b{font-size:.8rem;color:#5eead4;white-space:nowrap}
 #gyTl div{display:flex;justify-content:space-between;white-space:nowrap;font-size:.76rem;font-weight:800;background:rgba(148,163,184,.1);border-radius:9px;padding:4px 10px}
