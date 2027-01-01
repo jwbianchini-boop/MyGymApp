@@ -36056,7 +36056,16 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
       if (left <= 0) {
         const ex = s.exercises.find((e) => e.id === c.exId), n = ex && nextSet(ex);
         /* away for long: nothing is written without being asked */
-        if (!n || n.i !== c.i || n.side !== c.side || left < -120) { delete s.set; window._gymyLs.save(false); paintAll(); return; }
+        if (!n || n.i !== c.i || n.side !== c.side) { delete s.set; window._gymyLs.save(false); paintAll(); return; }
+        if (left < -120) {
+          delete s.set; window._gymyLs.save(false); paintAll();
+          const st2 = slot(ex, n.i, n.side), d2 = defaults(ex, n.i, n.side, history()), w = st2.dw ?? d2.w, r = st2.dr ?? d2.r;
+          window.gyConfirm?.(`סיימת את סט ${n.i + 1}?`, 'כן, לרשום', () => {
+            const t = ls(); if (!t) return; t.set = c; finishSet(ex.id, n.i, n.side, w, r);
+            const q = ls(); if (q?.wait && Date.now() > q.wait.since + q.wait.sec * 1000) { startNext(true); paintAll(); }
+          }, `${ex.name}: ${w === '' || w === undefined ? '' : w + ' ק״ג × '}${r} חזרות. אפשר לתקן אחר כך`);
+          return;
+        }
         const st = slot(ex, n.i, n.side), d = defaults(ex, n.i, n.side, history());
         window._gymyPlayRestChime();
         finishSet(ex.id, n.i, n.side, st.dw ?? d.w, st.dr ?? d.r);
