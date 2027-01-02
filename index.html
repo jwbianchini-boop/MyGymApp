@@ -45795,10 +45795,11 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
     } else if (i === 4) {
       add('gySc-p', 'מבנה הגוף לפי סרט מדידה: אחוז שומן (נוסחת הצי האמריקאי), פרופורציה ומסת שריר. בלי משקל חכם ובלי BMI.');
       const hist = (key) => () => [...new Set(all().filter((d) => d.measurements && Object.keys(d.measurements).length).map((d) => d.date))].sort().map((date) => { const back = Math.round((new Date(`${iso(0)}T12:00`) - new Date(`${date}T12:00`)) / 864e5), q = bodyAt(tapeAt(back))[key]; return q ? [date, Math.round(q * 100) / 100] : null; }).filter(Boolean);
-      if (r.fat) go(ln('🔥 אחוז שומן', `משוער ${r.fat.toFixed(1)}%`, Math.round(r.fatScore)), 'אחוז שומן', hist('fat'), 'גירעון קלורי מתון, הרבה חלבון ואימוני כוח.', false);
+      if (r.fat) go(ln('🔥 אחוז שומן', `לפי סרט ${r.fat.toFixed(1)}%`, Math.round(r.fatScore)), 'אחוז שומן', hist('fat'), 'גירעון קלורי מתון, הרבה חלבון ואימוני כוח.', false);
       if (r.v) go(ln(me().f ? '⏳ מותניים מול אגן' : '🔻 צורת V', me().f ? `${r.v.toFixed(2)} (יעד 0.70)` : `${r.v.toFixed(2)} (יעד 1.57)`, Math.round(r.vScore)), me().f ? 'מותניים מול אגן' : 'צורת V', hist('v'), me().f ? 'גירעון מתון להיקף מותניים, ואימוני ישבן.' : 'לבנות כתפיים וגב רחב, ולצמצם היקף מותניים.', !me().f);
       if (r.ffmi) go(ln('💪 מסת שריר', `FFMI ${r.ffmi.toFixed(1)}`, Math.round(r.mScore)), 'מסת שריר', hist('ffmi'), 'אימוני כוח עם עומס עולה, עודף קלורי קטן ושינה.', true);
       if (r.score === null) add('gySc-bl', 'מלא מותניים וצוואר (ולנשים גם אגן), ויופיע ציון.');
+      const fb = el('button', 'cl', '🔥 אחוז שומן: סרט, DEXA ותמונה'); fb.type = 'button'; fb.onclick = () => { o.remove(); window.gyFat?.(); }; s.appendChild(fb);
       tapeForm(add, o);
     } else {
       add('gySc-p', 'ממוצע צעדים בשבעת הימים האחרונים. הציון מול יעד בריאות של 10,000 צעדים (8,000 = 80).');
@@ -47474,6 +47475,12 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
 .gx .cl{display:block;width:100%;margin-top:8px;background:transparent}
 #gyHowBtn{display:block;margin:0 auto 6px 0;margin-inline-start:auto;margin-inline-end:0;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.45);color:#5eead4;border-radius:999px;padding:3px 10px;font:800 .7rem Heebo,sans-serif;white-space:nowrap;width:max-content;position:relative;z-index:3}
 #gyConfirm{z-index:2147483600!important}
+#gyFatEntry{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:8px 0;padding:9px 12px;border-radius:13px;border:1px solid rgba(251,146,60,.45);background:rgba(251,146,60,.09);color:inherit;font:800 .85rem Heebo,sans-serif;white-space:nowrap;direction:rtl}
+#gyFatEntry b{font-size:1.05rem}
+.gx .gyFatRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-radius:0;border-bottom:1px solid rgba(148,163,184,.16);color:inherit;padding:11px 0;direction:rtl;font-size:.86rem}
+.gx .gyFatRow:last-child{border-bottom:0}.gx .gyFatRow b{color:#5eead4}
+#gyFatDexa #gyFatDay{position:static!important;opacity:1!important;inset:auto!important;width:150px!important;height:auto!important;padding:8px;border-radius:12px;border:1.5px solid #2dd4bf;background:#06121c;color:#fff;font:900 .9rem Heebo}
+.gx .ck{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;font-weight:800;line-height:1.5}
 #gyFitRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;margin-top:8px;direction:rtl;position:relative;z-index:2}
 #gyFitRow button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:7px 2px;border-radius:13px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);color:inherit;font:800 .72rem Heebo,sans-serif;white-space:nowrap}
 #gyFitRow b{font-size:1.05rem}
@@ -47968,6 +47975,172 @@ ${card('מאיפה המספר? 🔬', '<p>הבסיס: Life\'s Essential 8 של �
     if (b._h !== html) { b._h = html; b.innerHTML = html; }
   };
 
+  /* ================= body fat: tape (US Navy), DEXA and an AI photo estimate, one answer ================= */
+  const fatData = () => J('gy_fat', {}) || {};
+  const fatPut = (patch) => { const x = { ...fatData(), ...patch }; Object.keys(x).forEach((k) => { if (x[k] === null) delete x[k]; }); localStorage.setItem('gy_fat', JSON.stringify(x)); };
+  const female = () => prof().sex === 'female';
+  const tapeUpTo = (date) => {
+    const got = {};
+    try { [...days].filter((d) => d.measurements && d.date <= date).sort((a, b) => a.date.localeCompare(b.date)).forEach((d) => ['waistRelaxed', 'neck', 'hips'].forEach((k) => { const v = n(d.measurements[k]); if (v > 0) { got[k] = v; got.date = d.date; } })); } catch (e) {}
+    return got;
+  };
+  /* Hodgdon and Beckett, US Navy */
+  const navy = (m) => {
+    const f = female(), h = n(prof().height), w = n(m.waistRelaxed), neck = n(m.neck), hips = n(m.hips), lg = Math.log10;
+    if (!(h && w && neck && w > neck && (!f || hips))) return null;
+    const v = f ? 495 / (1.29579 - 0.35004 * lg(w + hips - neck) + 0.221 * lg(h)) - 450 : 495 / (1.0324 - 0.19077 * lg(w - neck) + 0.15456 * lg(h)) - 450;
+    return v > 2 && v < 60 ? Math.round(v * 10) / 10 : null;
+  };
+  const ageDays = (date) => (date ? Math.round((new Date(`${dayIso(0)}T12:00`) - new Date(`${date}T12:00`)) / 864e5) : 9999);
+  /* DEXA leads while it is fresh; later it corrects the tape; without it the tape weighs twice as much as the photo */
+  const fatBest = () => {
+    const x = fatData(), tape = navy(tapeUpTo(dayIso(0))), dx = x.dexa, ph = x.photo && ageDays(x.photo.date) <= 30 ? x.photo : null;
+    const out = (v, half, how) => ({ v: Math.round(v * 10) / 10, lo: Math.max(3, Math.round(v - half)), hi: Math.round(v + half), how });
+    if (dx && ageDays(dx.date) <= 90) return out(dx.v, 2, 'לפי בדיקת ה־DEXA שלך');
+    if (dx && tape !== null) {
+      const then = tapeUpTo(new Date(new Date(`${dx.date}T12:00`).getTime() + 21 * 864e5).toLocaleDateString('en-CA'));
+      const old = navy(then);
+      if (old !== null && Math.abs(ageDays(then.date) - ageDays(dx.date)) <= 21) return out(tape + Math.max(-8, Math.min(8, dx.v - old)), 3, 'סרט מדידה, מתוקן לפי ה־DEXA שלך');
+    }
+    if (tape !== null && ph) return { ...out((tape * 2 + ph.v) / 3, 3.5, 'שילוב של סרט המדידה והתמונה'), split: Math.abs(tape - ph.v) > 5 };
+    if (tape !== null) return out(tape, 4, 'לפי סרט המדידה');
+    if (ph) return out(ph.v, 4, 'לפי התמונה בלבד');
+    return dx ? out(dx.v, 4, 'לפי DEXA ישנה') : null;
+  };
+  /* ACE body fat categories */
+  const fatKind = (v) => {
+    const t = female() ? [[14, 'נמוך מדי', '#f87171'], [21, 'רמה של ספורטאית', '#34d399'], [25, 'כושר טוב', '#34d399'], [32, 'ממוצע', '#fbbf24']] : [[6, 'נמוך מדי', '#f87171'], [14, 'רמה של ספורטאי', '#34d399'], [18, 'כושר טוב', '#34d399'], [25, 'ממוצע', '#fbbf24']];
+    const f = t.find((q) => v < q[0]); return f ? { name: f[1], color: f[2] } : { name: 'גבוה', color: '#f87171' };
+  };
+  const shortDay = (d) => (d ? d.split('-').reverse().join('.') : '');
+  const fatShow = () => {
+    const x = fatData(), t = tapeUpTo(dayIso(0)), tape = navy(t), best = fatBest();
+    const kg = n(window.gyWeight?.()) || n(prof().weight), kind = best ? fatKind(best.v) : null;
+    const line = (id, name, value) => `<button type="button" class="gyFatRow" id="${id}"><span>${name}</span><b>${value}</b></button>`;
+    const o = sheet('gyFat', `<h3>אחוז שומן 🔥</h3>${best
+      ? `<div class="big" style="color:${kind.color}">${best.v}% שומן</div><p class="sub">${best.how}<br>הטווח הסביר: ${best.lo}% עד ${best.hi}%${kg ? `<br>${Math.round(kg * best.v / 10) / 10} ק״ג שומן · ${Math.round(kg * (100 - best.v) / 10) / 10} ק״ג בלי שומן` : ''}</p>`
+      : '<div class="card"><p>עוד אין נתון. בחר דרך אחת, ואפשר את כולן.</p></div>'}
+<div class="card">${line('gyFatT', 'סרט מדידה 📏', tape !== null ? `${tape}%` : 'להשלמה')}${line('gyFatD', 'בדיקת DEXA 🩻', x.dexa ? `${x.dexa.v}% · ${shortDay(x.dexa.date)}` : 'להוספה')}${line('gyFatP', 'תמונה עם AI 📷', x.photo ? `${x.photo.v}% · ${shortDay(x.photo.date)}` : 'להוספה')}</div>
+${best ? `<div class="card"><p><b>שורה תחתונה:</b> ${kind.name} ל${female() ? 'אישה' : 'גבר'}. ${best.split ? 'הסרט והתמונה רחוקים זה מזה, כדאי למדוד שוב.' : 'עקוב אחרי השינוי לאורך זמן, הוא חשוב יותר מהמספר עצמו.'}</p></div>` : ''}
+${card('איך זה משולב? 🔬', '<p><b>DEXA</b> מהחודשים האחרונים קובעת לבד. אחר כך היא מתקנת את סרט המדידה.</p><p><b>סרט</b>: נוסחת הצי האמריקאי. <b>תמונה</b>: הערכה של AI.</p><p>בלי DEXA הסרט שוקל פי 2 מהתמונה. המשקלים והטווחים הם הערכה שלנו, וזו לא אבחנה.</p>')}${closeBtn()}`);
+    o.querySelector('#gyFatT').onclick = fatTape;
+    o.querySelector('#gyFatD').onclick = () => fatDexa();
+    o.querySelector('#gyFatP').onclick = fatPhoto;
+  };
+  window.gyFat = fatShow;
+  window.gyFatBest = fatBest;
+  const fatDone = (id) => { document.getElementById(id)?.remove(); fatShow(); fatRow(); };
+  const fatTape = () => {
+    const now = tapeUpTo(dayIso(0)), f = female(), noH = !n(prof().height);
+    const rows = [...(noH ? [['height', 'גובה (ס״מ)', 175]] : []), ['neck', 'צוואר (ס״מ)', f ? 32 : 38], ['waistRelaxed', f ? 'מותניים, הכי צר (ס״מ)' : 'מותניים בטבור (ס״מ)', f ? 72 : 85], ...(f ? [['hips', 'אגן, הכי רחב (ס״מ)', 98]] : [])];
+    const o = sheet('gyFatTape', `<h3>סרט מדידה 📏</h3><p class="sub">בבוקר, לפני אוכל, בלי להכניס בטן.</p><div class="card" id="gyFatBox"></div><button type="button" class="go">שמור מדידה</button>${closeBtn('ביטול')}`);
+    const box = o.querySelector('#gyFatBox'), read = rows.map(([k, label, start]) => [k, stepper(box, label, now[k] || start, k === 'height' ? 120 : 20, 230, 0.5)]);
+    o.querySelector('.go').onclick = () => {
+      const m = {}; read.forEach(([k, get]) => { m[k] = get(); });
+      ask('לשמור את המדידה?', 'שמור', () => {
+        try {
+          if (m.height) { saveUserProfile({ ...getUserProfile(), height: m.height }); delete m.height; }
+          const d = days[ensureDayByIso(dayIso(0))]; d.measurements = { ...(d.measurements || {}), ...m }; saveDays(); render();
+        } catch (e) {}
+        fatDone('gyFatTape');
+      }, 'היא תירשם על היום, גם במדדי הגוף');
+    };
+  };
+  const dexaRead = (text) => {
+    for (const l of String(text).split(/\n/)) {
+      if (!/body\s*fat|%\s*fat|fat\s*%|tissue|total|אחוז\s*שומן|סה.?כ/i.test(l)) continue;
+      const m = l.match(/(\d{1,2}(\.\d+)?)\s*%/) || (/body\s*fat|%\s*fat|fat\s*%|אחוז\s*שומן/i.test(l) ? l.match(/(\d{1,2}\.\d+)/) : null);
+      if (m && n(m[1]) >= 3 && n(m[1]) <= 60) return n(m[1]);
+    }
+    return 0;
+  };
+  window.gyDexaRead = dexaRead;
+  const fatDexa = (found) => {
+    const cur = fatData().dexa;
+    const o = sheet('gyFatDexa', `<h3>בדיקת DEXA 🩻</h3><p class="sub">${found?.v ? 'בדוק מול הדף ותקן אם צריך.' : 'קרא מקובץ, או הזן ידנית.'}</p><button type="button" class="go" id="gyFatFile">📷 לקרוא מצילום או קובץ</button><p class="sub">בטלפון בלבד. בלי שם ותעודת זהות, חתוך אותם לפני.</p><div class="mk"><div><input type="date" id="gyFatDay" style="width:150px" max="${dayIso(0)}" value="${found?.date || cur?.date || dayIso(0)}"></div><span style="direction:rtl">תאריך הבדיקה</span></div><div class="card" id="gyFatBox"></div><button type="button" class="go" id="gyFatSave">שמור</button>${cur ? '<button type="button" class="cl" id="gyFatDel">מחק את ה־DEXA</button>' : ''}${closeBtn('ביטול')}`);
+    const get = stepper(o.querySelector('#gyFatBox'), 'אחוז שומן כללי (%)', found?.v || cur?.v || (female() ? 25 : 18), 3, 60, 0.1);
+    o.querySelector('#gyFatSave').onclick = () => { const v = get(), date = o.querySelector('#gyFatDay').value || dayIso(0); ask(`לשמור DEXA ${v}%?`, 'שמור', () => { fatPut({ dexa: { v, date } }); fatDone('gyFatDexa'); }, 'התוצאה המשולבת תתעדכן'); };
+    const del = o.querySelector('#gyFatDel'); if (del) del.onclick = () => ask('למחוק את ה־DEXA?', 'מחק', () => { fatPut({ dexa: null }); fatDone('gyFatDexa'); }, 'הנתון יימחק מהטלפון');
+    o.querySelector('#gyFatFile').onclick = () => {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf';
+      i.onchange = async () => {
+        if (!i.files.length) return;
+        const wait = sheet('gyWait', '<h3>קורא בטלפון 🔒</h3><p class="sub" id="gyPct">טוען...</p><button type="button" class="cl" data-x>ביטול</button>');
+        try {
+          const text = await textOf(i.files[0], (p) => { const e = document.getElementById('gyPct'); if (e) e.textContent = `קורא... ${p}%`; });
+          if (!wait.isConnected) return; wait.remove();
+          const bad = personal(text);
+          if (bad.length) return note('לא התקבל 🔒', `<p>זוהו בקובץ: ${bad.join(', ')}. חתוך או הסתר אותם והעלה שוב. שום דבר לא נשמר.</p>`);
+          const v = dexaRead(text), at = dateOf(text);
+          fatDexa({ v, date: at ? new Date(at).toLocaleDateString('en-CA') : '' });
+          if (!v) note('לא מצאתי את האחוז 🔍', '<p>הזן אותו ידנית עם פלוס ומינוס, או בלחיצה על המספר.</p>');
+        } catch (e) { wait.remove(); note('הקריאה לא הצליחה', '<p>בדוק שיש אינטרנט ושהקובץ נפתח, או הזן ידנית.</p>'); }
+      };
+      i.click();
+    };
+  };
+  /* the photo goes to Google for the estimate. It is not kept by the app or by our server */
+  const shrink = async (file) => {
+    const img = await createImageBitmap(file), k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  };
+  const askPhoto = async (data) => {
+    const p = prof(), ask1 = `אתה מעריך אחוז שומן בגוף מתמונה, לצורכי מעקב כושר של אדם בוגר. נתונים: ${female() ? 'אישה' : 'גבר'}, גיל ${n(p.age)}, גובה ${n(p.height) || 'לא ידוע'} ס״מ, משקל ${n(window.gyWeight?.()) || n(p.weight) || 'לא ידוע'} ק״ג. החזר JSON בלבד: {"ok":true|false,"reason":"nude"|"minor"|"nobody"|"unclear"|"","low":number,"mid":number,"high":number}. ok=false אם יש עירום (איברים אינטימיים או חזה נשי חשופים), אם האדם נראה מתחת לגיל 18, אם אין אדם אחד שרואים את גופו, או אם הגוף מוסתר מדי. אל תזהה את האדם, אל תתייחס לפנים, ואל תוסיף הערות על המראה.`;
+    const send = async (model) => {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 40000);
+      try {
+        const res = await fetch('https://gymy-ai.jwbianchini.workers.dev', { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, body: { contents: [{ role: 'user', parts: [{ text: ask1 }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } } }) });
+        if (!res.ok) throw new Error(String(res.status));
+        const j = await res.json(), cand = j?.candidates?.[0];
+        if (!cand?.content && (j?.promptFeedback?.blockReason || cand?.finishReason === 'SAFETY')) return { ok: false, reason: 'nude' };
+        const txt = (cand?.content?.parts || []).filter((q) => !q.thought).map((q) => q.text || '').join('');
+        return JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+      } finally { clearTimeout(t); }
+    };
+    try { return await send('gemini-3.6-flash'); } catch (e) { return send('gemini-3.5-flash-lite'); }
+  };
+  const fatPhoto = () => {
+    const age = n(prof().age);
+    if (!age) return note('חסר גיל', '<p>מלא גיל בפרופיל. ההערכה מתמונה היא מגיל 18 בלבד.</p>');
+    if (age < 18) return note('מגיל 18 בלבד 🔒', '<p>אפשר להשתמש בסרט מדידה או ב־DEXA.</p>');
+    const cur = fatData().photo;
+    const o = sheet('gyFatPhoto', `<h3>תמונה עם AI 📷</h3><div class="card"><p><b>מה לצלם:</b> גוף מלפנים, באור טוב. עדיף בגדים שמראים את צורת הגוף, כמו בגד ים. תחתונים גם בסדר.</p><p><b>בלי עירום.</b></p><p><b>מחק או טשטש את הפנים</b> לפני ההעלאה.</p></div><div class="card warm"><h5>לאן התמונה הולכת? 🔒</h5><p>היא <b>נשלחת ל־Google (Gemini)</b> כדי לקבל הערכה, ומטופלת שם לפי התנאים של Google.</p><p>היא <b>לא נשמרת</b> באפליקציה ולא בשרת של ${app()}.</p><label class="ck"><input type="checkbox">אני מעל 18, זו תמונה שלי, בלי עירום, וההעלאה באחריותי.</label></div><button type="button" class="go" disabled style="opacity:.4">בחר תמונה</button>${cur ? '<button type="button" class="cl" id="gyFatDel">מחק את תוצאת התמונה</button>' : ''}${closeBtn('ביטול')}`);
+    const c = o.querySelector('input'), go = o.querySelector('.go');
+    c.onchange = () => { go.disabled = !c.checked; go.style.opacity = c.checked ? 1 : 0.4; };
+    const del = o.querySelector('#gyFatDel'); if (del) del.onclick = () => ask('למחוק את תוצאת התמונה?', 'מחק', () => { fatPut({ photo: null }); fatDone('gyFatPhoto'); }, 'הנתון יימחק מהטלפון');
+    go.onclick = () => {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+      i.onchange = async () => {
+        if (!i.files.length) return;
+        o.remove();
+        const wait = sheet('gyWait', '<h3>מעריך... 🔍</h3><p class="sub">זה לוקח כמה שניות.</p><button type="button" class="cl" data-x>ביטול</button>');
+        try {
+          const a = await askPhoto(await shrink(i.files[0]));
+          if (!wait.isConnected) return; wait.remove();
+          const why = { nude: 'זוהה עירום. העלה תמונה עם בגד ים או תחתונים.', minor: 'ההערכה היא מגיל 18 בלבד.', nobody: 'לא זיהיתי גוף של אדם אחד.', unclear: 'הגוף לא נראה מספיק ברור. נסה אור טוב ובגד צמוד.' };
+          if (!a?.ok || !(n(a.mid) >= 3 && n(a.mid) <= 60)) return note('אין הערכה', `<p>${why[a?.reason] || why.unclear}</p>`);
+          fatPhotoResult(a);
+        } catch (e) { wait.remove(); note('ה־AI לא זמין כרגע', '<p>בדוק שיש אינטרנט ונסה שוב בעוד כמה דקות.</p>'); }
+      };
+      i.click();
+    };
+  };
+  const fatPhotoResult = (a) => {
+    const o = sheet('gyFatRes', `<h3>ההערכה מהתמונה 📷</h3><div class="big">${n(a.mid)}% שומן</div><p class="sub">טווח: ${n(a.low) || n(a.mid) - 3}% עד ${n(a.high) || n(a.mid) + 3}%<br>זו הערכה בעין של AI, לא מדידה.</p><div class="card" id="gyFatBox"></div><button type="button" class="go">שמור</button>${closeBtn('ביטול')}`);
+    const get = stepper(o.querySelector('#gyFatBox'), 'אחוז שומן (%)', n(a.mid), 3, 60, 0.5);
+    o.querySelector('.go').onclick = () => { const v = get(); ask(`לשמור ${v}% מהתמונה?`, 'שמור', () => { fatPut({ photo: { v, date: dayIso(0) } }); fatDone('gyFatRes'); }, 'רק המספר נשמר, לא התמונה'); };
+  };
+  const fatRow = () => {
+    const top = document.querySelector('#metricsHudWrap .metrics-hud-top'); if (!top) return;
+    let b = document.getElementById('gyFatEntry');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'gyFatEntry'; b.addEventListener('click', (e) => { e.stopPropagation(); fatShow(); }); }
+    if (top.nextElementSibling !== b) top.after(b);
+    const x = fatBest();
+    const html = `<span>אחוז שומן 🔥</span><span>${x ? `<b style="color:${fatKind(x.v).color}">${x.v}%</b> שומן` : 'להשלמה'}</span><span>›</span>`;
+    if (b._h !== html) { b._h = html; b.innerHTML = html; }
+  };
+
   /* ================= more accurate cardio ================= */
   const KEY = 'gy_lw_extra';
   const val = (id) => n(document.getElementById(id)?.value);
@@ -48104,7 +48277,7 @@ ${ell ? '' : card('לא להחזיק בידיות ✋', '<p><b>החישוב מנ
     wire();
     setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      try { row(); giRow(); } catch (e) {}
+      try { row(); giRow(); fatRow(); } catch (e) {}
       const hi = document.querySelector('.gyHi');
       if (hi && document.getElementById('gyHowBtn')?.nextElementSibling !== hi) {
         document.getElementById('gyHowBtn')?.remove();
