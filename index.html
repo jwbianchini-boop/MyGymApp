@@ -44090,7 +44090,7 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
 
   /* ---------- building the workout ---------- */
   let warmUp = null, pending = null;
-  let draft = null, view = '', tab = '', goalStyle = 'כוח', minutes = 45, other = false, thinking = false, muscles = [];
+  let draft = null, view = '', tab = '', goalStyle = 'כוח', minutes = 45, other = false, thinking = false, muscles = [], anyArea = false;
   const META = () => window.gyExMuscles || {};
   const mName = (m) => META()[m]?.label || META()[m]?.name || META()[m]?.he || m;
   const myEx = () => { try { return JSON.parse(localStorage.getItem('gy_my_ex') || '{}'); } catch (e) { return {}; } };
@@ -44138,8 +44138,8 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
         <div class="tgrid">${[20, 30, 40, 45, 60, 75, 90].map((x) => `<button type="button" class="tg" data-go="${x}">${x} דק׳</button>`).join('')}<button type="button" class="tg" data-x="free">בלי הגבלה</button></div>
         <div class="c exact"><span>או זמן מדויק (דק׳)</span><div class="tstep"><button type="button" data-tm="-5">−</button><b>${want}</b><button type="button" data-tm="5">+</button></div><button type="button" class="cta" data-go="${want}">בנה אימון ל־${want} דק׳</button></div></div>`);
     } else if (view === 'add') {
-      const keys = Object.keys(window.gyExDb || {}); if (!keys.includes(tab)) tab = muscles.find((m) => keys.includes(m)) || keys[0];
-      h = top('הוספת תרגיל') + `<div class="body"><div class="chips">${keys.map((m) => `<button type="button" class="tg ${m === tab ? 'on' : ''}" data-tab="${m}">${esc(mName(m))}</button>`).join('')}</div><button type="button" class="opt" data-x="own">➕ תרגיל משלי</button>${dbList(tab).map((x) => `<button type="button" class="opt" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+      const every = Object.keys(window.gyExDb || {}), picked = every.filter((m) => muscles.includes(m)), keys = picked.length && !anyArea ? picked : every; if (!keys.includes(tab)) tab = keys[0];
+      h = top('הוספת תרגיל') + `<div class="body"><div class="chips">${keys.map((m) => `<button type="button" class="tg ${m === tab ? 'on' : ''}" data-tab="${m}">${esc(mName(m))}</button>`).join('')}${keys.length < every.length ? '<button type="button" class="tg" data-x="more">➕ אזור נוסף</button>' : ''}</div><button type="button" class="opt" data-x="own">➕ תרגיל משלי</button>${dbList(tab).map((x) => `<button type="button" class="opt" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
     } else {
       const cards = draft.map((e, k) => `<div class="c"><div class="hd"><b>${e.supersetId ? '🔗 ' : ''}${esc(e.name)}</b><span><button type="button" data-mv="${k}:-1">▲</button><button type="button" data-mv="${k}:1">▼</button><button type="button" data-rm="${k}">🗑️</button></span></div>
           <div class="chips types"><button type="button" class="tg ${e.uni ? 'on' : ''}" data-uni="${k}">✋ יד־יד</button><button type="button" class="tg ${size(e) === 2 ? 'on' : ''}" data-gr="${k}:2">סופר־סט</button><button type="button" class="tg ${size(e) === 3 ? 'on' : ''}" data-gr="${k}:3">טריפל סט</button><button type="button" class="tg ${e.sets.some((x) => x.drop) ? 'on' : ''}" data-drop="${k}">דרופ סט</button></div>
@@ -44231,7 +44231,8 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
     else if (x === 'tpl') return window.gyTplPick((t) => { draftNote = ''; draftBy = t.by === 'ai' ? 'ai' : 'me'; fromTpl(t); });
     else if (x === 'usual') other = false; else if (x === 'other') other = true;
     else if (x === 'make') return make();
-    else if (x === 'add') view = 'add';
+    else if (x === 'add') { view = 'add'; anyArea = false; }
+    else if (x === 'more') anyArea = true;
     else if (x === 'own') return ownExercise(tab);
     else if (x === 'warm') return window.gyWarmup((w) => { warmUp = w; draw(); });
     else if (x === 'nowarm') warmUp = null;
@@ -47378,6 +47379,14 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
   });
   window.gyDay55 = { list, watch, askWhich, quiet, weekNeed };
 })();
+</script>
+
+<style>/* the muscle tags come first, above the body drawing */
+#lsSelectOverlay .ls-body{display:flex;flex-direction:column}
+#lsSelectOverlay #lsMuscleChips{order:-1;flex-shrink:0}</style>
+<script>
+/* exercises the person added themselves are offered in the regular strength workout as well */
+(() => { const add = () => { const db = window.gyExDb; if (!db) return; let mine = {}; try { mine = JSON.parse(localStorage.getItem('gy_my_ex') || '{}'); } catch (e) {} Object.entries(mine).forEach(([m, l]) => l.forEach((n) => { if (db[m] && !db[m].includes(n)) db[m].push(n); })); }; add(); setInterval(add, 1500); })();
 </script>
 </body>
 </html>
