@@ -47318,10 +47318,22 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     if (w.capped) return pick(['עדיף לסיים קצת מתחת ליעד מאשר לשנות את כל התפריט ביום אחד.', 'לא רודפים אחרי כל הפער. שבוע קצת מתחת ליעד זה בסדר גמור.', 'יום אחד קיצוני לא שווה את זה. מתקרבים ליעד וממשיכים משם.']);
     return w.left === 1 ? pick(['היעד בהישג יד היום.', 'עוד יום אחד כמו שצריך, והשבוע סגור.']) : pick(['יש מספיק ימים לסגור את זה בנחת.', 'מחלקים את הפער על הימים שנשארו, בלי לחץ.']);
   };
+  /* why the whole gap is not asked of one day, in words a child follows */
+  const whyNot = (w) => {
+    const up = w.target >= 0, cal = (v) => `<bdi dir="ltr">${nf(Math.abs(v))}</bdi> קלוריות`, rest = Math.abs(w.total) - Math.abs(w.safe), last = w.left === 1;
+    const li = (icon, text) => `<div class="kid"><span>${icon}</span><span>${text}</span></div>`;
+    return `<div class="kids"><h4>למה לא לסגור את הכל היום? 🧒</h4>`
+      + li('🍽️', `היום אוכלים <b>${cal(w.eat)}</b>. זה מה שהגוף צריך, ועוד <b>${cal(w.safe)}</b> ${up ? 'לבניית שריר' : 'פחות, כדי לרדת'}.`)
+      + li('🥛', up ? 'הגוף בונה שריר לאט. זה כמו למלא כוס: כשהיא מלאה, מה שמוסיפים נשפך.' : 'הגוף שורף שומן לאט. אם אוכלים מעט מדי, הוא מפרק גם שריר.')
+      + li(up ? '🧈' : '😴', up ? 'מה שנשפך לא נהפך לשריר. הוא נשמר <b>כשומן</b>.' : 'וגם נהיים רעבים, עייפים, ואחר כך אוכלים יותר.')
+      + li('📅', last ? `לכן השבוע לא תגיע ליעד, ויחסרו <b>${cal(rest)}</b>.` : `לכן את שאר הפער, <b>${cal(rest)}</b>, מחלקים על הימים הבאים.`)
+      + li('💚', last ? 'וזה <b>בסדר גמור</b>. שבוע חדש מתחיל מאפס, לא מחזירים חוב.' : 'וזה <b>בסדר גמור</b>. לאט ובטוח.')
+      + '</div>';
+  };
   const weekCardHtml = (w) => {
     const dir = Math.sign(w.target) || 1, goal = Math.abs(w.target), pct = goal ? Math.max(0, Math.min(100, Math.round(w.soFar * dir / goal * 100))) : 0;
     const left = w.total * dir > 0;
-    return `<section><h3>השבוע שלי 📊</h3>${row('🎯', 'היעד לשבוע', signed(w.target))}${row('✅', 'ביצוע עד אתמול', signed(w.soFar))}${row('⏳', left ? 'חסר לסגירת השבוע' : 'מעבר ליעד', signed(w.total), 'miss')}<div class="r"><span>📅</span><div>ימים לסגירת השבוע</div><b>${w.left === 1 ? 'יום אחד' : `${w.left} ימים`}</b></div><div class="say verdict">${esc(verdict(w))}</div>`
+    return `<section><h3>השבוע שלי 📊</h3>${row('🎯', 'היעד לשבוע', signed(w.target))}${row('✅', 'ביצוע עד אתמול', signed(w.soFar))}${row('⏳', left ? 'חסר לסגירת השבוע' : 'מעבר ליעד', signed(w.total), 'miss')}<div class="r"><span>📅</span><div>ימים לסגירת השבוע</div><b>${w.left === 1 ? 'יום אחד' : `${w.left} ימים`}</b></div>${w.capped && left ? whyNot(w) : `<div class="say verdict">${esc(verdict(w))}</div>`}`
       + (goal ? `<div class="bar"><i style="width:${pct}%"></i></div><small class="dim">עשית ${pct}% מהיעד השבועי</small>` : '') + '</section>';
   };
   const todayCardHtml = (w, t) => {
@@ -47338,7 +47350,10 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
 #gyWeekPop section{background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);border-radius:18px;padding:11px 10px;margin:10px 0}
 #gyWeekPop small{display:block;font-size:.65rem;color:#94a3b8;white-space:nowrap;line-height:1.3}
 #gyWeekPop .dim{text-align:center}
-#gyWeekPop .dim{text-align:center}
+#gyWeekPop .kids{margin:10px 0;padding:10px;border:1.5px solid rgba(251,191,36,.6);border-radius:16px;background:rgba(251,191,36,.08)}
+#gyWeekPop .kids h4{margin:0 0 6px;text-align:center;font-size:.9rem;font-weight:900;color:#fde68a;white-space:nowrap}
+#gyWeekPop .kid{display:flex;gap:8px;padding:5px 0;font-size:.84rem;line-height:1.55}
+#gyWeekPop .kid b{color:#fde68a;white-space:nowrap}
 #gyWeekPop .r{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid rgba(148,163,184,.16);white-space:nowrap}
 #gyWeekPop .r>div{flex:1;min-width:0}
 #gyWeekPop .r b{font-size:.92rem;font-weight:900}
@@ -47459,10 +47474,10 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
 .gx .cl{display:block;width:100%;margin-top:8px;background:transparent}
 #gyHowBtn{display:block;margin:0 auto 6px 0;margin-inline-start:auto;margin-inline-end:0;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.45);color:#5eead4;border-radius:999px;padding:3px 10px;font:800 .7rem Heebo,sans-serif;white-space:nowrap;width:max-content;position:relative;z-index:3}
 #gyConfirm{z-index:2147483600!important}
-#gyFitRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;padding:8px 11px;border-radius:13px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);color:inherit;font:800 .82rem Heebo,sans-serif;white-space:nowrap;direction:rtl;position:relative;z-index:3}
-#gyFitRow b{font-size:1rem}
-#gyJimRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;padding:8px 11px;border-radius:13px;border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08);color:inherit;font:800 .82rem Heebo,sans-serif;white-space:nowrap;direction:rtl}
-#gyJimRow b{font-size:1rem}
+#gyFitRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;margin-top:8px;direction:rtl;position:relative;z-index:2}
+#gyFitRow button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:7px 2px;border-radius:13px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);color:inherit;font:800 .72rem Heebo,sans-serif;white-space:nowrap}
+#gyFitRow b{font-size:1.05rem}
+#gyFitRow #gyJimRow{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
 .gx .gyGiRow{display:grid;grid-template-columns:1fr auto 30px;align-items:center;gap:6px;width:100%;background:none;border:0;border-radius:0;border-bottom:1px solid rgba(148,163,184,.16);color:inherit;padding:9px 0;font:800 .8rem Heebo,sans-serif;direction:rtl;text-align:right;white-space:nowrap}
 .gx .gyGiRow:last-child{border-bottom:0}.gx .gyGiRow small{opacity:.75;font-weight:700}.gx .gyGiRow b{text-align:left;font-size:1rem}
 .gyAccBtn{display:block;width:100%;margin:0 0 10px;padding:9px;border-radius:12px;border:1px solid #fbbf24;background:rgba(251,191,36,.14);color:#fde68a;font:900 .84rem Heebo,sans-serif;white-space:nowrap;cursor:pointer}
@@ -47591,13 +47606,21 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
     if (/כתובת|(^|\n)\s*address/i.test(t)) found.push('כתובת');
     return found;
   };
+  /* a lab line without its thresholds, whichever way round the phone's PDF reader lays out the Hebrew */
+  const noLimits = (l) => l.replace(/(קטן|גדול|מעל|מתחת|עד)\s*(מ|-|:)*\s*\d+(\.\d+)?\s*-?|\d+(\.\d+)?\s*-?\s*(מ\s*-?\s*)?(קטן|גדול|מעל|מתחת|עד)(\s*מ)?|[<>≤≥]\s*=?\s*\d+(\.\d+)?(?=.*\d)/g, ' ')
+    .replace(/(קטן|גדול|מעל|מתחת)[^\n]*/, (m) => m.replace(/(?<![\d.])(\d+(\.\d+)?\s*-(?!\s*\d)|-\s*\d+(\.\d+)?)/g, ' '))
+    .replace(/(?<![\d.])(\d+(\.\d+)?\s*-(?!\s*\d)|(?<!\d\s*)-\s*\d+(\.\d+)?)(?=[^\n]*(קטן|גדול|מעל|מתחת))/g, ' ');
+  /* the number printed next to a unit is the result */
+  const byUnit = (l) => { const m = l.match(/(\d+(?:\.\d+)?)\s*(?=%|(mg|g|mmol|mEq|nmol|pg|ng)\s*\/|U\/L|[KM]\/[µu]|fl\b)/i); return m ? m[1] : null; };
   const parse = (text) => {
     const out = {};
     String(text).split(/\n/).forEach((lineText) => {
       M.forEach(([k, , , , , lo, hi, re, skip, fix]) => {
         if (out[k] || /הערות/.test(lineText) || !re.test(lineText) || (skip && skip.test(lineText))) return;
-        const rest = lineText.replace(re, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/(קטן|גדול|מעל|מתחת|עד)\s*(מ|-|:)*\s*\d+(\.\d+)?\s*-?|[<>≤≥]\s*=?\s*\d+(\.\d+)?(?=.*\d)/g, ' ').replace(/\d+(\.\d+)?\s*%?\s*[-–—]\s*\d+(\.\d+)?/g, ' ').replace(/10\s*\^\s*\d+|x\s*10\S*/gi, ' ');
-        for (const m of rest.match(/\d+(\.\d+)?/g) || []) {
+        const rest = lineText.replace(re, ' ').replace(/(\d),(\d)/g, '$1.$2');
+        const body = noLimits(rest).replace(/\d+(\.\d+)?\s*%?\s*[-–—]\s*\d+(\.\d+)?/g, ' ').replace(/10\s*\^\s*\d+|x\s*10\S*/gi, ' ');
+        const u = byUnit(body);
+        for (const m of (u ? [u] : []).concat(body.match(/\d+(\.\d+)?/g) || [])) {
           const v = fix ? fix(n(m), lineText) : n(m);
           if (v >= lo && v <= hi) { out[k] = Math.round(v * 100) / 100; break; }
         }
@@ -47611,8 +47634,8 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
     const read = (want, skip) => {
       for (const l of lines) {
         if (!want.test(l) || (skip && skip.test(l))) continue;
-        const rest = l.replace(want, ' ').replace(/(קטן|גדול|מעל|מתחת|עד)\s*(מ|-|:)*\s*\d+(\.\d+)?\s*-?|[<>≤≥]\s*=?\s*\d+(\.\d+)?(?=.*\d)/g, ' ').replace(/\d+(\.\d+)?\s*[-–—]\s*\d+(\.\d+)?/g, ' ');
-        const m = rest.match(/\d+(\.\d+)?/); if (m) return n(m[0]);
+        const rest = noLimits(l.replace(want, ' ')).replace(/\d+(\.\d+)?\s*[-–—]\s*\d+(\.\d+)?/g, ' ');
+        const u = byUnit(rest), m = u !== null ? [u] : rest.match(/\d+(\.\d+)?/); if (m) return n(m[0]);
       }
       return 0;
     };
@@ -47630,10 +47653,11 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
       if (!dir && /תקין|—/.test(l)) return;
       const name = (l.replace(/(mg|g|mmol|mEq|nmol|pg|ng|K|M)\s*\/\s*(dL|L|µ?l)\b|\bdL\/mg\b|\bm?IU\/m?L\b|\bU\/L\b|\bfl\b|%/gi, ' ').match(/[A-Za-z][A-Za-z0-9 .()\/_-]*/g) || []).map((x) => x.trim()).map((x) => x.replace(/\s+\d.*$/, '')).sort((a, b) => b.length - a.length)[0];
       if (!name || name.length < 2) return;
-      const bare = l.replace(name, ' ').replace(/(קטן|גדול|מעל|מתחת|עד)\s*(מ|-|:)*\s*\d+(\.\d+)?\s*-?|[<>≤≥]\s*=?\s*\d+(\.\d+)?/g, ' ');
+      const bare = noLimits(l.replace(name, ' '));
       const range = bare.match(/(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)/);
       const rest = bare.replace(/\d+(\.\d+)?\s*%?\s*[-–—]\s*\d+(\.\d+)?/g, ' ').match(NUMS) || [];
-      const v = rest.length ? n(rest[0]) : null;
+      const u = byUnit(bare.replace(/\d+(\.\d+)?\s*%?\s*[-–—]\s*\d+(\.\d+)?/g, ' '));
+      const v = u !== null ? n(u) : rest.length ? n(rest[0]) : null;
       if (v === null) return;
       if (!dir && range && rest.length === 1) { const lo = Math.min(n(range[1]), n(range[2])), hi = Math.max(n(range[1]), n(range[2])); dir = v > hi ? 'גבוה' : v < lo ? 'נמוך' : ''; }
       const label = name.replace(/^[)\s]+|[(\s]+$/g, '') + ((name.match(/\(/g) || []).length > (name.match(/\)/g) || []).length ? ')' : '');
@@ -47808,12 +47832,17 @@ ${agesCard()}
   window.gyFitAge = open;
   const row = () => {
     const sc = document.getElementById('gyScales'); if (!sc) return;
-    let b = document.getElementById('gyFitRow');
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'gyFitRow'; b.addEventListener('click', (e) => { e.stopPropagation(); open(); }); }
-    if (sc.nextElementSibling !== b) sc.after(b);
+    let box = document.getElementById('gyFitRow');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'gyFitRow';
+      box.innerHTML = '<button type="button" id="gyFitB"></button><button type="button" id="gyBioB"></button><button type="button" id="gyJimRow"></button>';
+      box.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.id === 'gyFitB') open(); else if (b.id === 'gyBioB') consent(); else window.gyJim(); });
+    }
+    if (sc.nextElementSibling !== box) sc.after(box);
     const r = fit(), age = n(prof().age), bio = pheno(blood(), age), has = r.score !== null && r.score !== undefined;
-    const html = `<span>🎂 גיל כושר</span><span>${has ? `<b style="color:${colAge(r.age, age || 30)}">${r.age}</b> שנים` : 'אין עדיין נתונים'}${bio !== null ? ` · 🧬 ${missing(blood()).length ? '~' : ''}<b>${bio}</b>` : ''}</span><span>›</span>`;
-    if (b._h !== html) { b._h = html; b.innerHTML = html; }
+    const fill = (id, name, value) => { const b = box.querySelector(id), html = `<span>${name}</span><span>${value}</span>`; if (b._h !== html) { b._h = html; b.innerHTML = html; } };
+    fill('#gyFitB', 'גיל כושר 🎂', has ? `<b style="color:${colAge(r.age, age || 30)}">${r.age}</b> שנים` : 'אין נתונים');
+    fill('#gyBioB', 'גיל ביולוגי 🧬', bio !== null ? `<b style="color:${bio <= age ? '#34d399' : bio <= age + 5 ? '#fbbf24' : '#f87171'}">${missing(blood()).length ? '~' : ''}${bio}</b> שנים` : 'להשלמה');
   };
 
   /* ================= Jimmy index: AHA Life's Essential 8, waist instead of BMI, plus VO2max and strength ================= */
@@ -47933,12 +47962,9 @@ ${card('מאיפה המספר? 🔬', '<p>הבסיס: Life\'s Essential 8 של �
   window.gyJim = giShow;
   window.gyJimCalc = giCalc;
   const giRow = () => {
-    const after = document.getElementById('gyFitRow'); if (!after) return;
-    let b = document.getElementById('gyJimRow');
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'gyJimRow'; b.addEventListener('click', (e) => { e.stopPropagation(); giShow(); }); }
-    if (after.nextElementSibling !== b) after.after(b);
+    const b = document.getElementById('gyJimRow'); if (!b) return;
     const c = giCalc();
-    const html = `<span>⭐ ${giName()}</span><span>${c.score === null ? 'אין עדיין נתונים' : `<b style="color:${giCol(c.score)}">${c.have < GI.length ? '~' : ''}${c.score}</b> מתוך 100`}</span><span>›</span>`;
+    const html = `<span>${giName()} ⭐</span><span>${c.score === null ? 'להשלמה' : `<b style="color:${giCol(c.score)}">${c.have < GI.length ? '~' : ''}${c.score}</b> מתוך 100`}</span>`;
     if (b._h !== html) { b._h = html; b.innerHTML = html; }
   };
 
