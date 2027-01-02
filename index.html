@@ -42418,7 +42418,35 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
     const r = window.gyReadyCalc({ checkin: J('gy_checkin', {})[date] || (today?.dayFeel?.r ? (today.dayFeel.r >= 5 ? 'fresh' : today.dayFeel.r >= 3 ? 'ok' : 'tired') : ''), rhrDiff, load48, sleep, sleepMin: night.total, row, kg: kg(), food: prev ? macros(prev) : null, balance, lowFatDays,
       heavyCardio: n(prev?.workouts?.cardio1?.minutes) + n(prev?.workouts?.cardio2?.minutes) >= 60, trainsToday: planned || trained(today),
       sick: (today?.dayFeel?.tags || []).includes('מחלה / חולשה') });
-    return Object.assign(r, { sleep, row });
+    Object.assign(r, { sleep, row, morning: r.score });
+    if (date === iso()) live(r, date, n(night.total));
+    return r;
+  };
+  /* the morning figure moves during the day: an afternoon nap lifts it (more after a short night), training already done lowers it.
+     The sizes are our own estimate; that 30-60 minute naps help, mostly from an hour after waking, is from a meta-analysis */
+  const live = (r, date, nightMin) => {
+    const add2 = [], hit = (pts, short, text) => add2.push({ pts, short, text });
+    const p = J('gymy_nap_v1', {})[date];
+    if (p && !p.deleted) {
+      const slept = n(p.asleep || p.min), end = n(p.start) + n(p.min) * 60000, short = nightMin > 0 && nightMin < 420;
+      if (slept >= 10 && end <= Date.now()) {
+        let pts = slept < 30 ? (short ? 5 : 2) : slept <= 90 ? (short ? 10 : 5) : (short ? 6 : 2);
+        if (p.feel === 3) pts = Math.max(0, pts - 3);
+        if (pts) hit(pts, 'תנומה עזרה', `תנומה של ${slept} דקות בצהריים`);
+        const ago = Math.round((Date.now() - end) / 60000);
+        if (ago < 60) r.wait = 60 - ago;
+      }
+    }
+    const w = by(date)?.workouts || {}, cardio = n(w.cardio1?.calories) + n(w.cardio2?.calories);
+    if (n(w.strength?.calories) > 0) hit(-12, 'כבר התאמנת היום', 'אימון כוח שנרשם היום');
+    else if (trained(by(date))) hit(-10, 'כבר התאמנת היום', 'אירובי מאומץ שנרשם היום');
+    else if (cardio >= 150) hit(-4, 'כבר עשית אירובי', `אירובי קל היום: ${Math.round(cardio)} קלוריות`);
+    if (n(w.strength?.calories) > 0 || cardio > 0) delete r.wait;
+    if (!add2.length) return;
+    r.score = Math.max(5, Math.min(100, r.morning + add2.reduce((a, x) => a + x.pts, 0)));
+    r.why = add2.concat(r.why);
+    r.level = r.score >= 75 ? 'טוב' : r.score >= 55 ? 'בינוני' : 'נמוך';
+    r.line = `${r.level} — ${add2.map((x) => x.short).join(' ו')}`;
   };
   const readyCard = () => {
     const host = $('#gymBody'); if (!host) return;
@@ -42428,8 +42456,8 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
     let h = '<h4>🔋 כמה הגוף מוכן היום?</h4>';
     if (!r) h += '<p>אין עדיין נתוני שינה ללילה הזה, אז אין ציון.</p>';
     else {
-      h += `<div class="big" style="color:${color}"><span class="bt"><i style="width:${r.score}%"></i></span>${r.score}%</div><p>${r.line}</p><button type="button" class="gym-ai" data-why="1">? למה הציון כזה</button>`;
-      if (c.dataset.open) h += `<div class="why">${r.why.length ? r.why.map((w) => `<div>${w.pts ? `<bdi dir="ltr">${w.pts}</bdi> · ` : ''}${w.text}</div>`).join('') : 'שינה טובה, בלי עומס חריג, והאוכל של אתמול בטווח.'}<div>אלה אומדנים לפי מחקר (ISSN / ACSM), לא אבחנה רפואית.</div></div>`;
+      h += `<div class="big" style="color:${color}"><span class="bt"><i style="width:${r.score}%"></i></span>${r.score}%</div>${r.morning !== r.score ? `<p style="white-space:nowrap">בבוקר <b>${r.morning}%</b> ← עכשיו <b style="color:${color}">${r.score}%</b></p>` : ''}<p>${r.line}</p>${r.wait ? `<p>⏳ קמת לא מזמן. עדיף להתאמן בעוד ${r.wait} דקות.</p>` : ''}<button type="button" class="gym-ai" data-why="1">? למה הציון כזה</button>`;
+      if (c.dataset.open) h += `<div class="why">${r.why.length ? r.why.map((w) => `<div>${w.pts ? `<bdi dir="ltr">${w.pts > 0 ? '+' : ''}${w.pts}</bdi> · ` : ''}${w.text}</div>`).join('') : 'שינה טובה, בלי עומס חריג, והאוכל של אתמול בטווח.'}<div>אלה אומדנים לפי מחקר (ISSN / ACSM), לא אבחנה רפואית.</div><div>כמה נקודות שווה תנומה או אימון מהיום: הערכה שלנו.</div></div>`;
     }
     set(c, h);
   };
@@ -43108,6 +43136,8 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     const color = r.score >= 75 ? '#34d399' : r.score >= 55 ? '#fbbf24' : '#f87171';
     const rhr = J('gy_rhr', {})[date], load = [1, 2].reduce((a, i) => { const w = by(iso(i))?.workouts || {}; return a + n(w.strength?.calories) + n(w.cardio1?.calories) + n(w.cardio2?.calories); }, 0);
     let h = `<h4>🔋 מוכנות לאימון</h4><div class="top"><span class="o" style="--p:${r.score};--c:${color}"><i>${r.score}</i></span><div class="l">שינה: ${r.sleep}/100<br>דופק מנוחה: ${rhr ? `${rhr} BPM` : 'אין נתון'}<br>עומס 48 שעות: ${load > 1200 ? 'כבד' : load > 300 ? 'מאוזן' : 'קל'}</div></div><div class="gy-lines"><span><b>ציון שינה</b><i>${Math.round(r.sleep)} נקודות</i></span>${r.why.filter((w) => w.pts).map((w) => `<span class="${w.pts < 0 ? 'm' : 'p'}"><b>${w.short}</b><i>${w.pts < 0 ? 'מינוס' : 'פלוס'} ${Math.abs(w.pts)} נקודות</i></span>`).join('')}<span class="t"><b>מוכנות</b><i style="color:${color}">${r.score} מתוך 100</i></span></div><small style="display:block;white-space:nowrap;font-size:.7rem;opacity:.75">כמה הגוף מוכן: שינה, אוכל, עומס, דופק והרגשה</small>`;
+    if (r.morning !== undefined && r.morning !== r.score) h += `<small style="white-space:nowrap">בבוקר <b>${r.morning}</b> ← עכשיו <b style="color:${color}">${r.score}</b> מתוך 100</small>`;
+    if (r.wait) h += `<small>⏳ עדיף להתאמן בעוד ${r.wait} דקות, אחרי שהתעוררת לגמרי.</small>`;
     if (mine) h += `<small>✓ סימנת: קמת ${FEEL[mine][0]}</small>`;
     else if (date === iso()) h += `<small>איך קמת היום?</small><div class="row">${Object.entries(FEEL).map(([k, v]) => `<button type="button" data-f="${k}">${v[0]}</button>`).join('')}</div>`;
     h += `<small style="margin-top:8px">${r.score >= 75 ? 'שורה תחתונה: אפשר להתאמן כמתוכנן.' : r.score >= 55 ? 'שורה תחתונה: להתאמן, בלי לרדוף אחרי שיאים.' : 'שורה תחתונה: כדאי להקל היום או להזיז אימון.'}</small>`;
@@ -47427,9 +47457,14 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
 .gx button{font:900 .95rem Heebo,sans-serif;border-radius:14px;border:1.5px solid #1f4b56;background:#10323a;color:#2dd4bf;padding:11px 10px;cursor:pointer;white-space:nowrap}
 .gx .go{display:block;width:100%;margin-top:10px;background:#2dd4bf;border-color:#2dd4bf;color:#04201d}
 .gx .cl{display:block;width:100%;margin-top:8px;background:transparent}
-#gyHowBtn{display:block;margin:6px 0 0 auto;margin-inline-start:auto;margin-inline-end:0;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.45);color:#5eead4;border-radius:999px;padding:3px 10px;font:800 .7rem Heebo,sans-serif;white-space:nowrap;width:max-content;position:relative;z-index:3}
+#gyHowBtn{display:block;margin:0 auto 6px 0;margin-inline-start:auto;margin-inline-end:0;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.45);color:#5eead4;border-radius:999px;padding:3px 10px;font:800 .7rem Heebo,sans-serif;white-space:nowrap;width:max-content;position:relative;z-index:3}
+#gyConfirm{z-index:2147483600!important}
 #gyFitRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;padding:8px 11px;border-radius:13px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);color:inherit;font:800 .82rem Heebo,sans-serif;white-space:nowrap;direction:rtl;position:relative;z-index:3}
 #gyFitRow b{font-size:1rem}
+#gyJimRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;padding:8px 11px;border-radius:13px;border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08);color:inherit;font:800 .82rem Heebo,sans-serif;white-space:nowrap;direction:rtl}
+#gyJimRow b{font-size:1rem}
+.gx .gyGiRow{display:grid;grid-template-columns:1fr auto 30px;align-items:center;gap:6px;width:100%;background:none;border:0;border-radius:0;border-bottom:1px solid rgba(148,163,184,.16);color:inherit;padding:9px 0;font:800 .8rem Heebo,sans-serif;direction:rtl;text-align:right;white-space:nowrap}
+.gx .gyGiRow:last-child{border-bottom:0}.gx .gyGiRow small{opacity:.75;font-weight:700}.gx .gyGiRow b{text-align:left;font-size:1rem}
 .gyAccBtn{display:block;width:100%;margin:0 0 10px;padding:9px;border-radius:12px;border:1px solid #fbbf24;background:rgba(251,191,36,.14);color:#fde68a;font:900 .84rem Heebo,sans-serif;white-space:nowrap;cursor:pointer}
 .gx .big{font-size:2.6rem;font-weight:900;text-align:center;line-height:1.1}
 .gx .mk{display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap;padding:5px 0;border-bottom:1px solid rgba(148,163,184,.14)}
@@ -47451,6 +47486,7 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
 .gyHold button.on{background:#fb923c;border-color:#fb923c;color:#251003}
 .gyHold button[data-v="0"].on{background:#34d399;border-color:#34d399;color:#04201d}
 .gyHold small{display:block;margin-top:4px;font-size:.72rem;font-weight:800;color:#fb923c;white-space:nowrap}
+#gyBlood #gyDay{position:static!important;inset:auto!important;opacity:1!important;width:150px!important;height:36px!important;min-height:0!important;margin:0!important;padding:0 8px!important;transform:none!important;z-index:auto!important;pointer-events:auto!important;font:800 .85rem Heebo,sans-serif;color:#fff;background:#06121c;border:1px solid #2dd4bf;border-radius:10px;color-scheme:dark}
 </style>
 <script>
 (() => {
@@ -47474,6 +47510,7 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     up: '<svg viewBox="0 0 300 96"><g fill="#14b8a6"><rect x="236" y="62" width="34" height="20" rx="5"/><rect x="182" y="52" width="34" height="30" rx="5"/><rect x="128" y="40" width="34" height="42" rx="5"/><rect x="74" y="28" width="34" height="54" rx="5"/><rect x="20" y="14" width="34" height="68" rx="5"/></g><g font-size="11" text-anchor="middle"><text x="253" y="94">שבוע 1</text><text x="199" y="94">2</text><text x="145" y="94">3</text><text x="91" y="94">4</text><text x="37" y="94">5</text></g></svg>',
     rest: '<svg viewBox="0 0 300 90"><path d="M280 45C262 45 250 74 226 74S180 40 140 28 80 26 20 24" fill="none" stroke="#5eead4" stroke-width="3.5" stroke-linecap="round"/><path d="M20 45h260" stroke="#64748b" stroke-dasharray="4 5"/><g font-size="11" text-anchor="middle"><text x="262" y="34">אימון 🏋️</text><text x="222" y="89">עייפות</text><text x="70" y="16">מנוחה: מתחזקים 💪</text></g></svg>',
   };
+  const agesCard = () => card('גיל כושר וגיל ביולוגי: מה ההבדל? 🤔', `<p><b>🎂 גיל כושר</b>: כמה הלב והריאות שלך בכושר. מחושב מדופק ואימונים (VO2max).</p><p>גיל 28 אומר: הכושר האירובי שלך כמו של בן 28 ממוצע. משתפר באימונים, תוך שבועות.</p><p><b>🧬 גיל ביולוגי</b>: מה בדיקות הדם אומרות על הגוף מבפנים. גיל נמוך מהגיל שלך אומר שהמדדים קשורים בממוצע לסיכון בריאותי נמוך יותר.</p><p>אלה שני מדדים <b>שונים</b>. אפשר להיות בכושר מצוין עם בדיקות פחות טובות, ולהפך.</p>`);
   const how = () => sheet('gyHow', `<h3>איך זה עובד? 🐧</h3><p class="sub">אצלנו כל מתאמן מקבל יחס של מקצוען. לפני שמתחילים, כמה דברים שחשוב להבין.</p>
 ${card('לא מתאמנים? גם בשבילכם 🌱', `<p>לא צריך חדר כושר כדי להשתמש ב${app()}. אפשר לעקוב אחרי אוכל, הליכה, שינה ומשקל, ולשמור על אורח חיים בריא, בקצב שלכם.</p>`, 'warm')}
 ${card('למה עוקבים אחרי קלוריות? ⚖️', `${DRAW.scale}<p>קלוריה היא יחידה של אנרגיה. הגוף מקבל אותה מהאוכל ושורף אותה כל היום.</p><p>אכלת פחות ממה ששרפת: <b>גירעון</b>, והמשקל יורד. אכלת יותר: <b>+</b>, והמשקל עולה. אותו דבר: המשקל נשמר.</p>`)}
@@ -47485,6 +47522,8 @@ ${card('איך מתחזקים? 🏋️', `${DRAW.up}<p>קוראים לזה <b>ע
 ${card('למה לא להתאמן כל יום? 😴', `${DRAW.rest}<p>האימון נותן לגוף את הסימן, והגדילה קורית אחריו. שריר שעבד קשה צריך בדרך כלל יום עד יומיים ושינה טובה.</p><p>ציון <b>המוכנות</b> (0 עד 100) אומר כמה התאוששת.</p>`)}
 ${card('למה מסתכלים על שבוע? 📅', '<p>יום אחד כמעט לא משנה. אם עברת את היעד, ממשיכים כרגיל. לא צמים כדי לפצות.</p>')}
 ${card('כמה זה מדויק? 🎯', `<p>זו הערכה. מכשירים ומחשבונים יכולים לטעות מאוד, ו${app()} משתדלת להיות קרובה ככל האפשר. ככל שרושמים ומודדים יותר, זה מדויק יותר.</p>`)}
+${agesCard()}
+${card(`${giName()} ⭐`, '<p>ציון אחד מ־0 עד 100 לכל הבריאות: תזונה, אירובי, כוח, לב ריאה, שינה, עישון, מותניים, לחץ דם, שומנים וסוכר.</p><p>מה שהאפליקציה יודעת נכנס לבד. את השאר משלימים בלחיצה.</p>')}
 ${card('למה כל השאלות? 📋', '<p>מין, גיל, גובה ומשקל משפיעים על מה שהגוף שורף. המטרה קובעת את היעד. אלרגיות קובעות מה לא יוצע לך.</p>')}
 ${card('חשוב ⚠️', `<p>${app()} לא רופאה ולא תחליף לרופא. יש מצב רפואי, היריון או ספק? מתייעצים עם רופא. המטרה: לחיות בריא ולהגיע לתוצאות בסבלנות.</p>`, 'warm').replace(/לא רופאה/, app() === 'ג׳ימה' ? 'לא רופאה' : 'לא רופא')}
 <button type="button" class="go" data-x>הבנתי, מתחילים 🚀</button>`);
@@ -47513,7 +47552,7 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
   /* ================= fitness age + blood tests ================= */
   const M = [
     ['alb', 'Albumin', 'g/dL', 0.1, 4.5, 2, 6, /albumin|אלבומין/i, /micro|urine|שתן|ratio|creat/i, (v) => (v > 10 ? v / 10 : v)],
-    ['cre', 'Creatinine', 'mg/dL', 0.01, 0.9, 0.2, 8, /creatinine|קריאטינין/i, /urine|שתן|ratio|clear/i, (v) => (v > 20 ? v / 88.4 : v)],
+    ['cre', 'Creatinine', 'mg/dL', 0.01, 0.9, 0.2, 8, /creatinine|קריאטינין/i, /urine|שתן|ratio|clear|sample|-\s*u\b/i, (v) => (v > 20 ? v / 88.4 : v)],
     ['glu', 'Glucose (צום)', 'mg/dL', 1, 90, 40, 400, /glucose|גלוקוז|סוכר בצום/i, /urine|שתן|a1c|hemoglobin/i, (v) => (v < 30 ? v * 18.016 : v)],
     ['crp', 'CRP', 'mg/L', 0.1, 1, 0.01, 200, /\bc[\s.-]?r[\s.-]?p\b|c[\s-]?reactive/i, null, (v, l) => (/mg\s*\/\s*dl/i.test(l) ? v * 10 : v)],
     ['lym', 'Lymphocytes', '%', 1, 30, 7, 75, /lymph|lym\b|לימפוציט/i, /abs|#|atyp/i, null],
@@ -47524,11 +47563,17 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
   ];
   const blood = () => J('gy_blood', {}) || {};
   const saveBlood = (b) => localStorage.setItem('gy_blood', JSON.stringify(b));
-  const complete = (b) => M.every(([k]) => n(b[k]?.v) > 0 && b[k].ok);
+  /* a marker that was not tested is replaced by a typical healthy value. The second number is half its normal range:
+     PhenoAge is linear in the markers, so it gives how far the result could be off without it */
+  const TYP = { alb: [4.3, 0.4, 0.336], cre: [0.9, 0.25, 0.84], glu: [90, 12, 0.01084], crp: [1.5, 0, 0], lym: [30, 10, 0.012], mcv: [90, 8, 0.0268], rdw: [13, 1.5, 0.3306], alp: [70, 35, 0.00188], wbc: [6.5, 2.5, 0.0554] };
+  const missing = (b) => M.filter(([k]) => !(n(b[k]?.v) > 0));
+  const pending = (b) => M.filter(([k]) => n(b[k]?.v) > 0 && !b[k].ok);
+  const spread = (b) => Math.max(1, Math.round(Math.sqrt(missing(b).reduce((a, [k]) => a + (k === 'crp' ? 2 : TYP[k][1] * TYP[k][2] / 0.09165) ** 2, 0))));
+  const complete = (b) => missing(b).length < M.length && !pending(b).length;
   /* Levine 2018 phenotypic age (the corrected equation), units converted from the Israeli lab sheet */
   const pheno = (b, age) => {
     if (!complete(b) || !(age > 0)) return null;
-    const v = (k) => n(b[k].v);
+    const v = (k) => n(b[k]?.v) || TYP[k][0];
     const xb = -19.907 - 0.0336 * (v('alb') * 10) + 0.0095 * (v('cre') * 88.4) + 0.1953 * (v('glu') / 18.016) + 0.0954 * Math.log(v('crp') / 10) - 0.012 * v('lym') + 0.0268 * v('mcv') + 0.3306 * v('rdw') + 0.00188 * v('alp') + 0.0554 * v('wbc') + 0.0804 * age;
     const mort = 1 - Math.exp(-1.51714 * Math.exp(xb) / 0.0076927);
     const out = 141.50225 + Math.log(-0.00553 * Math.log(1 - mort)) / 0.09165;
@@ -47550,8 +47595,8 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
     const out = {};
     String(text).split(/\n/).forEach((lineText) => {
       M.forEach(([k, , , , , lo, hi, re, skip, fix]) => {
-        if (out[k] || !re.test(lineText) || (skip && skip.test(lineText))) return;
-        const rest = lineText.replace(re, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/10\s*\^\s*\d+|x\s*10\S*/gi, ' ');
+        if (out[k] || /הערות/.test(lineText) || !re.test(lineText) || (skip && skip.test(lineText))) return;
+        const rest = lineText.replace(re, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/(קטן|גדול|מעל|מתחת|עד)\s*(מ|-|:)*\s*\d+(\.\d+)?\s*-?|[<>≤≥]\s*=?\s*\d+(\.\d+)?(?=.*\d)/g, ' ').replace(/\d+(\.\d+)?\s*%?\s*[-–—]\s*\d+(\.\d+)?/g, ' ').replace(/10\s*\^\s*\d+|x\s*10\S*/gi, ' ');
         for (const m of rest.match(/\d+(\.\d+)?/g) || []) {
           const v = fix ? fix(n(m), lineText) : n(m);
           if (v >= lo && v <= hi) { out[k] = Math.round(v * 100) / 100; break; }
@@ -47560,10 +47605,59 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
     });
     return out;
   };
-  window.gyLab = { parse, personal, pheno };
+  /* non-HDL cholesterol for the index: as printed, or total minus HDL. The first match is the newest on the sheet */
+  const lipid = (text) => {
+    const lines = String(text).split(/\n/).filter((l) => !/הערות/.test(l));
+    const read = (want, skip) => {
+      for (const l of lines) {
+        if (!want.test(l) || (skip && skip.test(l))) continue;
+        const rest = l.replace(want, ' ').replace(/(קטן|גדול|מעל|מתחת|עד)\s*(מ|-|:)*\s*\d+(\.\d+)?\s*-?|[<>≤≥]\s*=?\s*\d+(\.\d+)?(?=.*\d)/g, ' ').replace(/\d+(\.\d+)?\s*[-–—]\s*\d+(\.\d+)?/g, ' ');
+        const m = rest.match(/\d+(\.\d+)?/); if (m) return n(m[0]);
+      }
+      return 0;
+    };
+    let v = read(/non[\s_-]*hdl([\s_-]*cholesterol)?/i, /ratio/i);
+    if (!v) { const total = read(/(total[\s_-]*)?cholesterol|כולסטרול(\s*כללי)?/i, /hdl|ldl|ratio|vldl/i), hdl = read(/cholesterol[\s_-]*hdl|hdl([\s_-]*cholesterol)?/i, /non|ratio|ldl/i); if (total && hdl && total > hdl) v = total - hdl; }
+    return v >= 40 && v <= 400 ? Math.round(v) : 0;
+  };
+  /* everything the sheet marks as out of range (or that is outside the range printed next to it), newest date only */
+  const NUMS = /\d+(\.\d+)?/g;
+  const abnormal = (text) => {
+    const parts = String(text).split(/בדיקות\s+מתאריך/), t = parts.length > 2 ? parts[0] + parts[1] : String(text), out = [];
+    t.split(/\n/).forEach((l) => {
+      if (/הערות|ערכי ייחוס|סיכון מוגבר:/.test(l)) return;
+      let dir = /(^|\s)גבוה(\s|$)/.test(l) ? 'גבוה' : /(^|\s)נמוך(\s|$)/.test(l) ? 'נמוך' : '';
+      if (!dir && /תקין|—/.test(l)) return;
+      const name = (l.replace(/(mg|g|mmol|mEq|nmol|pg|ng|K|M)\s*\/\s*(dL|L|µ?l)\b|\bdL\/mg\b|\bm?IU\/m?L\b|\bU\/L\b|\bfl\b|%/gi, ' ').match(/[A-Za-z][A-Za-z0-9 .()\/_-]*/g) || []).map((x) => x.trim()).map((x) => x.replace(/\s+\d.*$/, '')).sort((a, b) => b.length - a.length)[0];
+      if (!name || name.length < 2) return;
+      const bare = l.replace(name, ' ').replace(/(קטן|גדול|מעל|מתחת|עד)\s*(מ|-|:)*\s*\d+(\.\d+)?\s*-?|[<>≤≥]\s*=?\s*\d+(\.\d+)?/g, ' ');
+      const range = bare.match(/(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)/);
+      const rest = bare.replace(/\d+(\.\d+)?\s*%?\s*[-–—]\s*\d+(\.\d+)?/g, ' ').match(NUMS) || [];
+      const v = rest.length ? n(rest[0]) : null;
+      if (v === null) return;
+      if (!dir && range && rest.length === 1) { const lo = Math.min(n(range[1]), n(range[2])), hi = Math.max(n(range[1]), n(range[2])); dir = v > hi ? 'גבוה' : v < lo ? 'נמוך' : ''; }
+      const label = name.replace(/^[)\s]+|[(\s]+$/g, '') + ((name.match(/\(/g) || []).length > (name.match(/\)/g) || []).length ? ')' : '');
+      if (dir && !out.some((x) => x.name === label)) out.push({ name: label, v, dir });
+    });
+    return out;
+  };
+  /* the nine markers themselves, also when they were typed in by hand */
+  const NORM = { alb: [3.5, 5.2], cre: [0.67, 1.17], glu: [70, 100], crp: [0, 5], lym: [20, 45], mcv: [80, 100], rdw: [11, 15], alp: [30, 120], wbc: [4.5, 11] };
+  const flags = (b) => {
+    const out = J('gy_blood_flags', []);
+    M.forEach(([k, name]) => {
+      const v = n(b[k]?.v); if (!v || !b[k].ok) return;
+      const [lo, hi] = k === 'cre' && prof().sex === 'female' ? [0.51, 0.95] : NORM[k], label = name.replace(' (צום)', '');
+      if ((v < lo || v > hi) && !out.some((x) => x.name.toLowerCase().includes(label.slice(0, 4).toLowerCase()))) out.push({ name: label, v, dir: v > hi ? 'גבוה' : 'נמוך' });
+    });
+    return out;
+  };
+  const flagCard = (list) => (list.length ? card('מחוץ לטווח ⚠️', `<p>מעבר לגיל הביולוגי, שמתי לב לאלה:</p>${list.map((x) => `<p style="white-space:nowrap">• <bdi><b>${String(x.name).replace(/[&<>]/g, '')}</b></bdi>: ${x.v} · <b style="color:#f87171">${x.dir}</b></p>`).join('')}<p><b>כדאי להראות אותם לרופא ולהתייעץ.</b> אם אתה מתאמן, ספר לו.</p><p>זו לא אבחנה, והטווחים משתנים בין מעבדות.</p>`, 'warm') : '');
+  window.gyLab = { lipid,  parse, personal, pheno, abnormal };
 
   const load = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('load')); }; document.head.appendChild(s); });
   /* the file is read inside the phone: only the reading program is downloaded, the picture never leaves */
+  let ocr = null, ocrProgress = () => {};
   const textOf = async (file, progress) => {
     if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name || '')) {
       await load('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
@@ -47577,37 +47671,97 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
       return all;
     }
     await load('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
-    const r = await window.Tesseract.recognize(file, 'heb+eng', { logger: (m) => { if (m.status === 'recognizing text') progress(Math.round(m.progress * 100)); } });
-    return r?.data?.text || '';
+    const logger = (m) => { if (m.status === 'recognizing text') ocrProgress(Math.round(m.progress * 100)); };
+    ocrProgress = progress;
+    if (window.Tesseract.createWorker) {
+      ocr = ocr || window.Tesseract.createWorker('heb+eng', 1, { logger });
+      let w; try { w = await ocr; } catch (e) { ocr = null; throw e; }
+      return (await w.recognize(file))?.data?.text || '';
+    }
+    return (await window.Tesseract.recognize(file, 'heb+eng', { logger }))?.data?.text || '';
   };
   const note = (title, html) => sheet('gyNote', `<h3>${title}</h3><div class="card">${html}</div>${closeBtn('הבנתי')}`);
-  const readFile = async (file) => {
-    const wait = sheet('gyWait', '<h3>קורא את הקובץ בטלפון 🔒</h3><p class="sub" id="gyPct">טוען את תוכנת הקריאה... בפעם הראשונה זה לוקח יותר.</p><button type="button" class="cl" data-x>ביטול</button>');
-    try {
-      const text = await textOf(file, (p) => { const e = document.getElementById('gyPct'); if (e) e.textContent = `קורא... ${p}%`; });
+  /* the day the blood was taken, so that a newer file wins over an older one */
+  const dateOf = (text) => {
+    let best = 0;
+    String(text).split(/\n/).filter((l) => !/הערות|ערכי ייחוס|לידה|birth/i.test(l)).forEach((l) => {
+      for (const m of l.matchAll(/(?<!\d)(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)(?!\d)/g)) {
+        const t = new Date(m[3].length === 2 ? 2000 + n(m[3]) : n(m[3]), n(m[2]) - 1, n(m[1])).getTime();
+        if (t <= Date.now() && t > best) best = t;
+      }
+    });
+    return best;
+  };
+  /* the biological age describes the day of the blood test, so that day is shown with it */
+  const bloodDay = () => localStorage.getItem('gy_blood_date') || '';
+  const when = () => {
+    const d = bloodDay(); if (!d) return 'לא צוין תאריך לבדיקה.';
+    const months = Math.floor((Date.now() - new Date(`${d}T12:00`).getTime()) / 2629800000);
+    return `לפי בדיקה מ־${d.split('-').reverse().join('.')}${months < 1 ? '' : ` (לפני ${months === 1 ? 'חודש' : `${months} חודשים`})`}.${months >= 12 ? ' היא ישנה, מומלץ לחדש.' : ''}`;
+  };
+  const whenCard = () => card('לאיזו תקופה זה מתייחס? 🗓️', `<p><b>${when()}</b></p><p>זה צילום מצב, לא ממוצע. חלק מהמדדים משתנים תוך ימים (CRP, WBC), וחלק משקפים כ־3 עד 4 חודשים (MCV, RDW).</p><p><b>היית חולה בזמן הבדיקה?</b> התוצאה עלולה לצאת מבוגרת זמנית. כדאי לחזור על הבדיקה כמה שבועות אחרי ההחלמה.</p>`);
+  /* body size is not part of the formula, so it is checked beside it: waist over half the height, or BMI 30 when there is no waist */
+  const bodyRisk = () => {
+    const h = n(prof().height); if (!h) return '';
+    let waist = 0, kg = 0;
+    try { [...days].filter((d) => d.measurements).sort((a, b) => a.date.localeCompare(b.date)).forEach((d) => { waist = n(d.measurements.waistRelaxed) || waist; }); } catch (e) {}
+    try { kg = n(window.gyWeight?.()) || n(prof().weight); } catch (e) {}
+    if (waist) return waist / h > 0.5 ? `היקף המותניים שלך ${waist} ס״מ, מעל חצי מהגובה` : '';
+    return kg && kg / (h / 100) ** 2 >= 30 ? 'המשקל שלך גבוה ביחס לגובה (אצל שרירנים זה יכול להטעות, מדוד מותניים)' : '';
+  };
+  const notIn = () => { const risk = bodyRisk(); return card('מה לא נכנס לחישוב ⚖️', `${risk ? `<p style="color:#fbbf24"><b>⚠️ ${risk}.</b> זה גורם סיכון גם כשבדיקות הדם תקינות. כדאי להתייעץ עם רופא.</p>` : ''}<p>הנוסחה מבוססת רק על בדיקות דם וגיל. <b>משקל, מותניים, לחץ דם, עישון, כושר ושינה</b> לא בפנים. תוצאה צעירה לא אומרת שהכל בסדר.</p>`, risk ? 'warm' : ''); };
+  const readFiles = async (files) => {
+    const wait = sheet('gyWait', '<h3>קורא בטלפון 🔒</h3><p class="sub" id="gyFile"></p><p class="sub" id="gyPct">טוען את תוכנת הקריאה... בפעם הראשונה זה לוקח יותר.</p><button type="button" class="cl" data-x>ביטול</button>');
+    const done = [], bad = {}; let failed = 0, rejected = 0;
+    for (let i = 0; i < files.length; i++) {
       if (!wait.isConnected) return;
-      wait.remove();
-      const bad = personal(text);
-      if (bad.length) return note('הצילום לא התקבל 🔒', `<p>זוהה בו: <b>${bad.join(', ')}</b>.</p><p>חתוך או הסתר את הפרטים האישיים, וצלם שוב. שום דבר מהקובץ לא נשמר.</p>`);
-      const got = parse(text), keys = Object.keys(got);
-      if (!keys.length) return note('לא נמצאו ערכים 🔍', '<p>לא הצלחתי לזהות אף אחת מ־9 הבדיקות. נסה צילום ישר, חד ובאור טוב, או הזן ידנית.</p>');
-      const b = blood(); keys.forEach((k) => { b[k] = { v: got[k], ok: false }; }); saveBlood(b); form();
-      note('הקריאה הסתיימה ✅', `<p>נמצאו <b>${keys.length} מתוך 9</b> ערכים. ליד כל אחד כפתור כתום: בדוק מול הדף ואשר. אפשר גם לתקן.</p>`);
-    } catch (e) { wait.remove(); note('הקריאה נכשלה ⚠️', '<p>כנראה אין כרגע אינטרנט להורדת תוכנת הקריאה, או שהקובץ לא נפתח. אפשר להזין ידנית.</p>'); }
+      const f = document.getElementById('gyFile'); if (f) f.textContent = `קובץ ${i + 1} מתוך ${files.length}`;
+      try {
+        const text = await textOf(files[i], (p) => { const e = document.getElementById('gyPct'); if (e) e.textContent = `קורא... ${p}%`; });
+        const found = personal(text);
+        if (found.length) { rejected++; found.forEach((x) => { bad[x] = 1; }); } else done.push({ text, at: dateOf(text) });
+      } catch (e) { failed++; }
+    }
+    if (!wait.isConnected) return;
+    wait.remove();
+    /* oldest first, so the newest value is the one that stays */
+    done.sort((x, y) => x.at - y.at);
+    const newest = done.length ? done[done.length - 1].at : 0;
+    if (newest) localStorage.setItem('gy_blood_date', new Date(newest).toLocaleDateString('en-CA'));
+    const got = {}; let list = J('gy_blood_flags', []);
+    let fat = 0;
+    done.forEach(({ text }) => {
+      fat = lipid(text) || fat;
+      Object.assign(got, parse(text));
+      const low = text.toLowerCase();
+      list = list.filter((x) => !low.includes(String(x.name).toLowerCase())).concat(abnormal(text));
+    });
+    const keys = Object.keys(got);
+    const why = rejected ? `<p><b>${rejected === 1 ? 'קובץ אחד נדחה' : `${rejected} קבצים נדחו`} 🔒</b> כי זוהו בהם: ${Object.keys(bad).join(', ')}. חתוך או הסתר, והעלה שוב. שום דבר מהם לא נשמר.</p>` : '';
+    const err = failed ? `<p>${failed === 1 ? 'קובץ אחד לא נקרא' : `${failed} קבצים לא נקראו`}. בדוק שיש אינטרנט ושהקובץ נפתח.</p>` : '';
+    if (done.length) localStorage.setItem('gy_blood_flags', JSON.stringify(list));
+    if (fat) giSet({ nonhdl: fat, nonhdlLab: 1 });
+    if (!keys.length) return note(rejected === files.length ? 'לא התקבל 🔒' : 'לא נמצאו ערכים 🔍', why + err + (done.length ? '<p>לא זוהתה אף אחת מ־9 הבדיקות. נסה צילום ישר, חד ובאור טוב, או הזן ידנית.</p>' : ''));
+    const b = blood(); keys.forEach((k) => { b[k] = { v: got[k], ok: false }; }); saveBlood(b); form();
+    note('הקריאה הסתיימה ✅', `<p>נמצאו <b>${keys.length} מתוך 9</b> ערכים. מה שאין, משאירים ריק.</p><p>ליד כל אחד כפתור כתום: בדוק מול הדף ואשר. אפשר גם לתקן.</p>${fat ? `<p>נקרא גם non-HDL: <b>${fat} mg/dL</b>. הוא נכנס ל${giName()}, ושם אפשר לתקן.</p>` : ''}${why}${err}`);
   };
   const pick = () => {
-    const o = sheet('gyLabPick', `<h3>צילום של תוצאות 📷</h3><div class="card"><p><b>חתוך לפני כן</b> שם, תעודת זהות ופרטים אישיים. אם אזהה אותם, הקובץ יידחה.</p><p>הקריאה נעשית <b>בטלפון בלבד</b>. הקובץ לא נשלח לשום מקום.</p><p>ההעלאה באחריותך, ואתה מאשר כל ערך בעצמך.</p></div><button type="button" class="go">בחר תמונה או PDF</button>${closeBtn('ביטול')}`);
-    o.querySelector('.go').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf'; i.onchange = () => { o.remove(); if (i.files[0]) readFile(i.files[0]); }; i.click(); };
+    const o = sheet('gyLabPick', `<h3>צילום של תוצאות 📷</h3><div class="card warm"><h5>בלי פרטים אישיים 🔒</h5><p><b>גם בצילומי מסך</b>: בלי שם, תעודת זהות, טלפון או כתובת. קובץ שבו אזהה אותם יידחה.</p></div><div class="card"><h5>הבדיקות מפוזרות בכמה דפים? 📄</h5><p>ככה זה ברוב קופות החולים. מומלץ לבקש מהרופא <b>טופס אחד שמרכז הכל</b>, או לרכז בעצמך במחשב, בלי הפרטים האישיים.</p><p>אפשר גם לבחור <b>כמה קבצים ביחד</b>. הערך מהתאריך החדש ביותר קובע.</p></div><div class="card"><p>הקריאה נעשית <b>בטלפון בלבד</b>. הקובץ לא נשלח לשום מקום.</p><p>ההעלאה באחריותך, ואתה מאשר כל ערך בעצמך.</p></div><button type="button" class="go">בחר תמונות או קבצים</button>${closeBtn('ביטול')}`);
+    o.querySelector('.go').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf'; i.multiple = true; i.onchange = () => { o.remove(); if (i.files.length) readFiles([...i.files]); }; i.click(); };
   };
   const form = () => {
     const top = document.querySelector('#gyBlood > div')?.scrollTop || 0;
-    const o = sheet('gyBlood', `<h3>בדיקות דם 🩸</h3><p class="sub">9 ערכים מבדיקה אחת. נשמר רק בטלפון הזה.</p><button type="button" class="go" id="gyShot">📷 לקרוא מצילום או קובץ</button><div class="card" id="gyMks"></div><div id="gyRes"></div>${Object.keys(blood()).length ? '<button type="button" class="cl" id="gyWipe">מחק את נתוני הדם</button>' : ''}${closeBtn()}`);
+    const o = sheet('gyBlood', `<h3>בדיקות דם 🩸</h3><p class="sub">עד 9 ערכים מבדיקה אחת. מה שאין, משאירים ריק. נשמר רק בטלפון הזה.</p><button type="button" class="go" id="gyShot">📷 לקרוא מצילום או קובץ</button><div class="mk"><div><input type="date" id="gyDay" style="width:150px" max="${new Date().toLocaleDateString('en-CA')}" value="${bloodDay()}"></div><span style="direction:rtl">תאריך הבדיקה</span></div><div class="card" id="gyMks"></div><div id="gyRes"></div><div id="gyFlags"></div>${Object.keys(blood()).length ? '<button type="button" class="cl" id="gyWipe">מחק את נתוני הדם</button>' : ''}${closeBtn()}`);
     const box = o.querySelector('#gyMks');
     const result = () => {
-      const b = blood(), have = M.filter(([k]) => n(b[k]?.v) > 0 && b[k].ok).length, age = n(prof().age), bio = pheno(b, age), r = o.querySelector('#gyRes');
-      if (bio === null) { r.innerHTML = `<p class="sub">${age ? `${have} מתוך 9 ערכים מאושרים. כשיהיו 9, יופיע גיל ביולוגי.` : 'חסר גיל בפרופיל.'}</p>`; return; }
+      const b = blood(), age = n(prof().age), bio = pheno(b, age), r = o.querySelector('#gyRes'), miss = missing(b), wait = pending(b).length;
+      o.querySelector('#gyFlags').innerHTML = flagCard(flags(b));
+      if (bio === null) { r.innerHTML = `<p class="sub">${!age ? 'חסר גיל בפרופיל.' : wait ? wait === 1 ? 'נשאר לאשר ערך אחד.' : `נשאר לאשר ${wait} ערכים.` : 'הזן לפחות ערך אחד, ויופיע גיל ביולוגי.'}</p>`; return; }
       const col = bio <= age ? '#34d399' : bio <= age + 5 ? '#fbbf24' : '#f87171';
-      r.innerHTML = card('גיל ביולוגי 🧬', `<div class="big" style="color:${col}">${bio} שנים</div><p class="sub">הגיל שלך: ${age} שנים · נוסחת PhenoAge (Levine, 2018)</p><p><b>שורה תחתונה:</b> ${bio <= age ? 'הבדיקות שלך נראות צעירות מהגיל. להמשיך כך.' : 'הבדיקות נראות מבוגרות מהגיל. כדאי לעבור עליהן עם רופא.'}</p><p>זו הערכה סטטיסטית, לא אבחנה.${n(b.crp.v) > 10 ? ' ה־CRP גבוה: מחלה או דלקת זמנית מעלות אותו ומעוותות את התוצאה.' : ''}</p>`);
+      r.innerHTML = card('גיל ביולוגי 🧬', `<div class="big" style="color:${col}">${miss.length ? 'בערך ' : ''}${bio} שנים</div><p class="sub">הגיל שלך: ${age} שנים · נוסחת PhenoAge (Levine, 2018)</p><p><b>שורה תחתונה:</b> ${miss.length > 4 ? 'חסרים הרבה מדדים, לכן התוצאה נשענת בעיקר על הגיל שלך ועוד לא אומרת עליך הרבה.' : bio <= age ? (bodyRisk() || flags(b).length ? 'לפי הנוסחה הבדיקות צעירות מהגיל, אבל יש דברים שדורשים תשומת לב (פירוט למטה).' : 'הבדיקות שלך נראות צעירות מהגיל. להמשיך כך.') : 'הבדיקות נראות מבוגרות מהגיל. כדאי לעבור עליהן עם רופא.'}</p><p>זו הערכה סטטיסטית, לא אבחנה.${n(b.crp?.v) > 10 ? ' ה־CRP גבוה: מחלה או דלקת זמנית מעלות אותו ומעוותות את התוצאה.' : ''}</p>`)
+        + notIn()
+        + whenCard()
+        + (miss.length ? card(`חסרים ${miss.length} מדדים 📋`.replace('חסרים 1 מדדים', 'חסר מדד אחד'), `<p>כרגע התוצאה <b>בלי ${miss.length === 1 ? 'המדד הזה' : 'המדדים האלה'}</b>, עם ערך טיפוסי במקום, ועלולה לסטות בערך ${spread(b)} שנים (יותר אם ערך חריג).</p><p>כדי לדייק, עדיף להביא בהקדם או לבצע בדיקות חדשות לפי הרשימה:</p>${miss.map(([k, name]) => `<p style="white-space:nowrap">• <bdi><b>${name.replace(' (צום)', '')}</b></bdi>${k === 'glu' ? ' (בצום)' : k === 'crp' ? ' (לבקש במיוחד)' : k === 'lym' || k === 'mcv' || k === 'rdw' || k === 'wbc' ? ' (בספירת דם)' : ''}</p>`).join('')}`, 'warm') : '');
     };
     M.forEach(([k, name, unit, step, def, lo, hi]) => {
       const row = document.createElement('div'); row.className = 'mk';
@@ -47623,9 +47777,10 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
       box.appendChild(row);
     });
     result();
+    o.querySelector('#gyDay').onchange = (e) => { localStorage.setItem('gy_blood_date', e.target.value); result(); };
     o.querySelector('#gyShot').onclick = pick;
-    const w = o.querySelector('#gyWipe'); if (w) w.onclick = () => { o.remove(); window.gyConfirm?.('למחוק את נתוני הדם?', 'מחק', () => { localStorage.removeItem('gy_blood'); form(); row(); }, 'כל 9 הערכים יימחקו מהטלפון'); };
-    o.querySelector('[data-x].cl').addEventListener('click', () => setTimeout(() => row(), 0));
+    const w = o.querySelector('#gyWipe'); if (w) w.onclick = () => { o.remove(); window.gyConfirm?.('למחוק את נתוני הדם?', 'מחק', () => { localStorage.removeItem('gy_blood'); localStorage.removeItem('gy_blood_flags'); localStorage.removeItem('gy_blood_date'); if (gi().nonhdlLab) giSet({ nonhdl: null, nonhdlLab: null }); form(); row(); }, 'כל הערכים יימחקו מהטלפון'); };
+    o.querySelector('[data-x].cl').addEventListener('click', () => setTimeout(() => { row(); giRow(); }, 0));
     o.firstElementChild.scrollTop = top;
   };
   const consent = () => {
@@ -47641,9 +47796,12 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
     const r = fit(), age = n(prof().age), bio = pheno(blood(), age), has = r.score !== null && r.score !== undefined;
     const from = !has ? '' : r.manual ? 'VO2max שהזנת' : r.watch ? 'VO2max מהשעון' : [r.now?.rest ? 'דופק מנוחה' : '', r.now?.runs ? 'אימוני הליכון' : ''].filter(Boolean).join(' ו');
     const o = sheet('gyFit', `<h3>גיל כושר 🎂</h3>${has
-      ? `<div class="big" style="color:${colAge(r.age, age || 30)}">${r.age} שנים</div><p class="sub">הגיל שלך: ${age || '?'} · ה־VO2max שלך: ${Math.round(r.vo2)}<br>מבוסס על: ${from}</p>${card('מה זה אומר 💡', '<p>VO2max הוא כמה חמצן הגוף מנצל במאמץ, המדד המקובל לכושר לב וריאות. גיל הכושר הוא הגיל שבו זה הכושר הממוצע (מאגר FRIEND).</p>')}<p><b>שורה תחתונה:</b> ${r.age <= age ? 'הכושר שלך צעיר מהגיל. לשמור על זה.' : 'יש מה לשפר: 3 פעמים בשבוע אירובי, ופעם אחת אינטרוולים.'}</p>`
+      ? `<div class="big" style="color:${colAge(r.age, age || 30)}">${r.age} שנים</div><p class="sub">הגיל שלך: ${age || '?'} · ה־VO2max שלך: ${Math.round(r.vo2)}<br>מבוסס על: ${from}<br>תקופה: ${r.manual ? 'הנתון שהזנת' : r.watch ? 'הנתון האחרון מהשעון' : '30 הימים האחרונים'}. חולה עכשיו? דופק המנוחה עולה, והמספר עלול לצאת מבוגר זמנית.</p>${card('מה זה אומר 💡', '<p>VO2max הוא כמה חמצן הגוף מנצל במאמץ, המדד המקובל לכושר לב וריאות. גיל הכושר הוא הגיל שבו זה הכושר הממוצע (מאגר FRIEND).</p>')}<p><b>שורה תחתונה:</b> ${r.age <= age ? 'הכושר שלך צעיר מהגיל. לשמור על זה.' : 'יש מה לשפר: 3 פעמים בשבוע אירובי, ופעם אחת אינטרוולים.'}</p>`
       : card('אין עדיין מספיק נתונים ⌚', '<p>צריך דופק מנוחה מהשעון, או אימון הליכון שנרשם עם דופק.</p>')}
-${bio !== null ? card('גיל ביולוגי מבדיקות דם 🧬', `<div class="big" style="color:${bio <= age ? '#34d399' : bio <= age + 5 ? '#fbbf24' : '#f87171'}">${bio} שנים</div><p>זה מדד נפרד מגיל הכושר. אין נוסחה מוכחת שמחברת ביניהם, לכן הם מוצגים זה לצד זה.</p>`) : ''}
+${bio !== null ? card('גיל ביולוגי מבדיקות דם 🧬', `<div class="big" style="color:${bio <= age ? '#34d399' : bio <= age + 5 ? '#fbbf24' : '#f87171'}">${missing(blood()).length ? 'בערך ' : ''}${bio} שנים</div>${missing(blood()).length ? `<p class="sub">${missing(blood()).length === 1 ? 'חסר מדד אחד' : `חסרים ${missing(blood()).length} מדדים`}. הפירוט בבדיקות הדם שלי.</p>` : ''}<p class="sub">${when()}</p>`) : ''}
+${flags(blood()).length ? `<p class="sub" style="color:#fbbf24;font-weight:900">⚠️ ${flags(blood()).length} ערכים בבדיקות מחוץ לטווח. כדאי להתייעץ עם רופא.</p>` : ''}
+${bio !== null && bodyRisk() ? `<p class="sub" style="color:#fbbf24;font-weight:900">⚠️ ${bodyRisk()}. זה לא נכנס לחישוב הגיל הביולוגי.</p>` : ''}
+${agesCard()}
 <button type="button" class="go">🩸 ${bio !== null ? 'בדיקות הדם שלי' : 'רוצה לדייק יותר?'}</button>${closeBtn()}`);
     o.querySelector('.go').onclick = () => { o.remove(); consent(); };
   };
@@ -47654,7 +47812,133 @@ ${bio !== null ? card('גיל ביולוגי מבדיקות דם 🧬', `<div cl
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'gyFitRow'; b.addEventListener('click', (e) => { e.stopPropagation(); open(); }); }
     if (sc.nextElementSibling !== b) sc.after(b);
     const r = fit(), age = n(prof().age), bio = pheno(blood(), age), has = r.score !== null && r.score !== undefined;
-    const html = `<span>🎂 גיל כושר</span><span>${has ? `<b style="color:${colAge(r.age, age || 30)}">${r.age}</b> שנים` : 'אין עדיין נתונים'}${bio !== null ? ` · 🧬 <b>${bio}</b>` : ''}</span><span>›</span>`;
+    const html = `<span>🎂 גיל כושר</span><span>${has ? `<b style="color:${colAge(r.age, age || 30)}">${r.age}</b> שנים` : 'אין עדיין נתונים'}${bio !== null ? ` · 🧬 ${missing(blood()).length ? '~' : ''}<b>${bio}</b>` : ''}</span><span>›</span>`;
+    if (b._h !== html) { b._h = html; b.innerHTML = html; }
+  };
+
+  /* ================= Jimmy index: AHA Life's Essential 8, waist instead of BMI, plus VO2max and strength ================= */
+  const gi = () => J('gy_gi', {}) || {};
+  const giSet = (patch) => { const x = { ...gi(), ...patch }; Object.keys(x).forEach((k) => { if (x[k] === null) delete x[k]; }); localStorage.setItem('gy_gi', JSON.stringify(x)); };
+  const dayIso = (back) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return d.toLocaleDateString('en-CA'); };
+  const recent = (len) => { try { return [...days].filter((d) => d.date > dayIso(len) && d.date <= dayIso(0)); } catch (e) { return []; } };
+  const giName = () => `מדד ${app()}`;
+  const band = (v, list, last) => { for (const [lim, pts] of list) if (v < lim) return pts; return last; };
+  const NIC = [['never', 'אף פעם לא עישנתי', 100], ['q5', 'הפסקתי לפני 5 שנים ויותר', 75], ['q1', 'הפסקתי לפני 1 עד 5 שנים', 50], ['q0', 'הפסקתי השנה, או סיגריה אלקטרונית', 25], ['yes', 'מעשן', 0]];
+  const autoVals = () => {
+    const out = {};
+    try { const q = window.gyScales.food().quality; if (q >= 0 && q !== null && q !== undefined) out.diet = Math.round(q); } catch (e) {}
+    const wk = recent(7), age = n(prof().age) || 30, max = 208 - 0.7 * age;
+    if (recent(30).some((d) => d.workouts?.cardio1 || d.workouts?.cardio2 || n(d.workouts?.strength?.calories))) {
+      let eq = 0;
+      wk.forEach((d) => ['cardio1', 'cardio2'].forEach((k) => { const w = d.workouts?.[k], min = n(w?.params?.mins || w?.mins), hr = n(w?.avgHr); if (min) eq += hr && hr / max >= 0.77 ? min * 2 : !hr || hr / max >= 0.64 ? min : 0; }));
+      out.act = Math.round(eq);
+      out.str = wk.filter((d) => n(d.workouts?.strength?.calories) > 0).length;
+    }
+    const r = fit(); if (r.score !== null && r.score !== undefined) { out.vo2 = Math.round(r.vo2); out.vo2Pts = Math.round(r.score); }
+    const sm = J('gymy_sleep_v1', {}) || {}, nights = Object.keys(sm).filter((k) => k > dayIso(14)).map((k) => n(sm[k]?.total)).filter((x) => x > 60);
+    if (nights.length >= 3) out.sleep = Math.round(nights.reduce((a, b) => a + b, 0) / nights.length / 6) / 10;
+    let waist = 0; try { [...days].filter((d) => d.measurements).sort((a, b) => a.date.localeCompare(b.date)).forEach((d) => { waist = n(d.measurements.waistRelaxed) || waist; }); } catch (e) {}
+    if (waist) out.waist = waist;
+    const b = blood(); if (n(b.glu?.v) > 0 && b.glu.ok) out.glu = n(b.glu.v);
+    return out;
+  };
+  /* one row per metric: icon, name, unit, points, and the limits of manual entry */
+  const GI = [
+    { k: 'diet', ic: '🥗', name: 'איכות התזונה', unit: 'מתוך 100', def: 60, lo: 0, hi: 100, step: 5, src: 'מהיומן, 7 ימים', pts: (v) => v, tip: 'יותר ירקות, פרי ודגן מלא, ופחות מטוגן ומתוק.' },
+    { k: 'act', ic: '🏃', name: 'אירובי בשבוע', unit: 'דקות', def: 90, lo: 0, hi: 1500, step: 10, src: 'מהאימונים, 7 ימים. דקה מאומצת נספרת כשתיים', pts: (v) => (v >= 150 ? 100 : v >= 120 ? 90 : v >= 90 ? 80 : v >= 60 ? 60 : v >= 30 ? 40 : v >= 1 ? 20 : 0), tip: 'להגיע ל־150 דקות אירובי בשבוע.' },
+    { k: 'str', ic: '🏋️', name: 'כוח בשבוע', unit: 'אימונים', def: 2, lo: 0, hi: 14, step: 1, src: 'מהאימונים, 7 ימים', pts: (v) => (v >= 2 ? 100 : v >= 1 ? 50 : 0), tip: 'לפחות 2 אימוני כוח בשבוע.' },
+    { k: 'vo2', ic: '🫁', name: 'לב ריאה VO2max', unit: 'מ״ל/ק״ג', def: 40, lo: 10, hi: 90, step: 1, src: 'כמו בגיל הכושר. הציון: האחוזון בגילך', tip: 'אירובי קבוע, ופעם בשבוע אינטרוולים.' },
+    { k: 'sleep', ic: '😴', name: 'שינה בלילה', unit: 'שעות', def: 7, lo: 2, hi: 14, step: 0.5, src: 'מהשעון, 14 לילות', pts: (v) => (v >= 10 ? 40 : v >= 9 ? 90 : v >= 7 ? 100 : v >= 6 ? 70 : v >= 5 ? 40 : v >= 4 ? 20 : 0), tip: 'לישון 7 עד 9 שעות.' },
+    { k: 'nic', ic: '🚭', name: 'עישון', tip: 'להפסיק לעשן. זה הצעד הכי משתלם.' },
+    { k: 'waist', ic: '📏', name: 'היקף מותניים', unit: 'ס״מ', def: 85, lo: 40, hi: 200, step: 0.5, src: 'מהמדידה האחרונה. הציון לפי היחס לגובה', tip: 'להוריד מותניים מתחת לחצי מהגובה.' },
+    { k: 'bp', ic: '🩺', name: 'לחץ דם', unit: 'ממ״כ', tip: 'לבדוק את לחץ הדם אצל רופא.' },
+    { k: 'nonhdl', ic: '🧈', name: 'שומנים non-HDL', unit: 'mg/dL', def: 130, lo: 40, hi: 400, step: 1, src: 'כולסטרול כללי פחות HDL', pts: (v) => (v < 130 ? 100 : v < 160 ? 60 : v < 190 ? 40 : v < 220 ? 20 : 0), tip: 'פחות שומן רווי, יותר סיבים, ולדבר עם רופא.' },
+    { k: 'glu', ic: '🍬', name: 'סוכר בצום', unit: 'mg/dL', def: 90, lo: 40, hi: 400, step: 1, src: 'מבדיקות הדם', pts: (v) => (v < 100 ? 100 : v < 126 ? 60 : 30), tip: 'פחות סוכר ופחמימות מהירות, ולדבר עם רופא.' },
+  ];
+  const giCalc = () => {
+    const a = autoVals(), x = gi(), h = n(prof().height);
+    const rows = GI.map((m) => {
+      let v = null, pts = null, text = '', manual = false;
+      if (m.k === 'nic') {
+        const o = NIC.find((q) => q[0] === x.nic);
+        if (o) { v = o[0]; pts = Math.max(0, o[2] - (x.home ? 20 : 0)); text = o[0] === 'never' ? 'לא מעשן' : o[0] === 'yes' ? 'מעשן' : 'הפסקתי'; }
+      } else if (m.k === 'bp') {
+        const S = n(x.sys), D = n(x.dia);
+        if (S && D) { v = [S, D]; pts = S >= 160 || D >= 100 ? 0 : S >= 140 || D >= 90 ? 25 : S >= 130 || D >= 80 ? 50 : S >= 120 ? 75 : 100; if (x.bpMed) pts = Math.max(0, pts - 20); text = `<bdi>${S}/${D}</bdi> ${m.unit}`; }
+      } else {
+        manual = x[m.k] !== undefined; v = manual ? n(x[m.k]) : a[m.k] !== undefined ? a[m.k] : null;
+        if (v !== null) {
+          if (m.k === 'vo2') pts = manual ? giVo2(v) : a.vo2Pts;
+          else if (m.k === 'waist') pts = h ? band(v / h, [[0.5, 100], [0.55, 70], [0.6, 40], [0.7, 15]], 0) : null;
+          else pts = m.pts(v);
+          if (m.k === 'nonhdl' && x.lipMed && pts !== null) pts = Math.max(0, pts - 20);
+          text = `${v} ${m.unit}`;
+        }
+      }
+      return { ...m, v, pts: pts === null || pts === undefined ? null : Math.round(pts), text, manual };
+    });
+    const have = rows.filter((r) => r.pts !== null);
+    return { rows, have: have.length, score: have.length ? Math.round(have.reduce((s, r) => s + r.pts, 0) / have.length) : null };
+  };
+  /* a VO2max typed here gets its percentile the same way the fitness rings do it */
+  const giVo2 = (v) => {
+    const old = localStorage.getItem('gy_vo2_manual'); let p = null;
+    try { localStorage.setItem('gy_vo2_manual', JSON.stringify({ v })); p = fit().score; } catch (e) {}
+    if (old === null) localStorage.removeItem('gy_vo2_manual'); else localStorage.setItem('gy_vo2_manual', old);
+    return p;
+  };
+  const giCol = (p) => (p >= 80 ? '#34d399' : p >= 50 ? '#fbbf24' : '#f87171');
+  const ask = (title, yes, fn, sub) => (window.gyConfirm ? window.gyConfirm(title, yes, fn, sub) : fn());
+  const stepper = (box, label, start, lo, hi, step) => {
+    const d = document.createElement('div'); d.className = 'mk';
+    d.innerHTML = `<span style="direction:rtl">${label}</span><div><button type="button" data-d="-1">−</button><b>${start}</b><button type="button" data-d="1">+</button></div>`;
+    let v = start;
+    const set = (q) => { v = Math.round(Math.max(lo, Math.min(hi, q)) * 10) / 10; d.querySelector('b,input').outerHTML = `<b>${v}</b>`; };
+    d.addEventListener('click', (e) => {
+      if (e.target.dataset.d) return set(v + n(e.target.dataset.d) * step);
+      if (e.target.tagName === 'B') { const i = document.createElement('input'); i.type = 'number'; i.step = 'any'; i.value = v; e.target.replaceWith(i); i.focus(); i.onchange = i.onblur = () => { i.onblur = i.onchange = null; set(n(i.value) > 0 || i.value === '0' ? n(i.value) : v); }; }
+    });
+    box.appendChild(d); return () => { const i = d.querySelector('input'); return i && i.value !== '' ? Math.max(lo, Math.min(hi, n(i.value))) : v; };
+  };
+  const chips = (box, list, cur) => {
+    let v = cur; const w = document.createElement('div'); w.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin:6px 0';
+    list.forEach(([key, label]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cl'; b.style.cssText = 'margin:0;white-space:nowrap'; b.textContent = label; b.dataset.key = key; const mark = () => { [...w.children].forEach((c) => { c.style.borderColor = c.dataset.key === String(v) ? '#2dd4bf' : ''; c.style.background = c.dataset.key === String(v) ? 'rgba(45,212,191,.18)' : ''; }); }; b.onclick = () => { v = key; mark(); }; w.appendChild(b); if (String(key) === String(v)) { b.style.borderColor = '#2dd4bf'; b.style.background = 'rgba(45,212,191,.18)'; } });
+    box.appendChild(w); return () => v;
+  };
+  const giEdit = (k) => {
+    const m = giCalc().rows.find((r) => r.k === k), x = gi();
+    const o = sheet('gyGiEdit', `<h3>${m.name} ${m.ic}</h3>${m.src ? `<p class="sub">${m.src}</p>` : ''}<div class="card" id="gyGiBox"></div><button type="button" class="go">שמור</button>${x[k] !== undefined && autoVals()[k] !== undefined ? '<button type="button" class="cl" id="gyGiAuto">לחזור לנתון האוטומטי</button>' : ''}${closeBtn('ביטול')}`);
+    const box = o.querySelector('#gyGiBox'); let read;
+    const done = () => { o.remove(); giShow(); giRow(); };
+    if (k === 'nic') { const a = chips(box, NIC.map((q) => [q[0], q[1]]), x.nic); const p = document.createElement('p'); p.textContent = 'מעשנים בבית שלך?'; box.appendChild(p); const b = chips(box, [['0', 'לא'], ['1', 'כן']], x.home ? '1' : '0'); read = () => (a() ? { nic: a(), home: b() === '1' ? 1 : null } : null); }
+    else if (k === 'bp') { const s1 = stepper(box, 'סיסטולי (העליון)', n(x.sys) || 120, 70, 260, 1), d1 = stepper(box, 'דיאסטולי (התחתון)', n(x.dia) || 80, 40, 160, 1); const p = document.createElement('p'); p.textContent = 'נוטל תרופה ללחץ דם?'; box.appendChild(p); const t = chips(box, [['0', 'לא'], ['1', 'כן']], x.bpMed ? '1' : '0'); read = () => ({ sys: s1(), dia: d1(), bpMed: t() === '1' ? 1 : null }); }
+    else { const s1 = stepper(box, m.unit, m.v !== null ? m.v : m.def, m.lo, m.hi, m.step); let t; if (k === 'nonhdl') { const p = document.createElement('p'); p.textContent = 'נוטל תרופה לכולסטרול?'; box.appendChild(p); t = chips(box, [['0', 'לא'], ['1', 'כן']], x.lipMed ? '1' : '0'); } read = () => ({ [k]: s1(), ...(k === 'nonhdl' ? { nonhdlLab: null } : {}), ...(t ? { lipMed: t() === '1' ? 1 : null } : {}) }); }
+    o.querySelector('.go').onclick = () => { const patch = read(); if (!patch) return note('חסרה בחירה', '<p>בחר אחת מהאפשרויות.</p>'); ask(`לשמור את "${m.name}"?`, 'שמור', () => { giSet(patch); done(); }, `${giName()} יחושב לפי הנתון הזה`); };
+    const au = o.querySelector('#gyGiAuto'); if (au) au.onclick = () => ask('לחזור לנתון האוטומטי?', 'כן', () => { giSet({ [k]: null }); done(); }, 'הנתון שהזנת יימחק');
+  };
+  const giShow = () => {
+    const top = document.querySelector('#gyJim > div')?.scrollTop || 0;
+    const c = giCalc(), missing = c.rows.filter((r) => r.pts === null), weak = c.rows.filter((r) => r.pts !== null && r.pts < 80).sort((a, b) => a.pts - b.pts).slice(0, 2);
+    const S = n(gi().sys), D = n(gi().dia), glu = c.rows.find((r) => r.k === 'glu').v;
+    const alarm = [S >= 180 || D >= 120 ? '<b>לחץ דם גבוה מאוד. למדוד שוב אחרי 5 דקות מנוחה, ואם נשאר כך לפנות מיד לטיפול. עם כאב בחזה, קוצר נשימה או חולשה: 101 עכשיו.</b>' : S >= 160 || D >= 100 ? '<b>לחץ הדם גבוה. לפנות לרופא בקרוב.</b>' : '', glu >= 126 ? '<b>הסוכר בצום בטווח שדורש בדיקת רופא.</b>' : ''].filter(Boolean);
+    const line = c.score === null ? '' : c.have < 6 ? `יש רק ${c.have} מתוך ${GI.length} מדדים, עוד מוקדם להסיק. השלם את החסרים.` : `${c.score >= 80 ? 'מצב טוב מאוד' : c.score >= 50 ? 'מצב בינוני' : 'יש הרבה מה לשפר'}. ${weak.length ? `הכי כדאי: ${weak.map((w) => w.tip.replace(/\.$/, '')).join('. ')}.` : 'לשמור על זה.'}`;
+    const o = sheet('gyJim', `<h3>${giName()} ⭐</h3><p class="sub">הבריאות שלך במספר אחד. לחיצה על שורה משנה את הנתון.</p>${c.score === null ? '<div class="card"><p>עוד אין נתונים. לחץ על שורה והתחל למלא.</p></div>' : `<div class="big" style="color:${giCol(c.score)}">${missing.length ? 'בערך ' : ''}${c.score} מתוך 100</div><p class="sub">ממוצע של ${c.have} מתוך ${GI.length} מדדים</p>`}
+${alarm.length ? `<div class="card warm"><h5>חשוב ⚠️</h5>${alarm.map((t) => `<p>${t}</p>`).join('')}</div>` : ''}
+<div class="card">${c.rows.map((r) => `<button type="button" class="gyGiRow" data-k="${r.k}"><span>${r.name} ${r.ic}</span><small>${r.pts === null ? (r.k === 'waist' && r.v !== null ? 'חסר גובה בפרופיל' : 'חסר, לחץ להשלמה') : r.text}</small><b style="color:${r.pts === null ? '#94a3b8' : giCol(r.pts)}">${r.pts === null ? '—' : r.pts}</b></button>`).join('')}</div>
+${line ? `<div class="card"><p><b>שורה תחתונה:</b> ${line}</p></div>` : ''}
+${card('מאיפה המספר? 🔬', '<p>הבסיס: Life\'s Essential 8 של איגוד הלב האמריקאי, ציון 0 עד 100 לכל מדד וממוצע פשוט.</p><p><b>השינויים שלנו:</b> מותניים ביחס לגובה במקום BMI (כדי לא להעניש שרירנים), ותוספת של VO2max ואימוני כוח. איכות התזונה מחושבת לפי המדד של האפליקציה.</p><p>השילוב הזה <b>לא נבדק במחקר</b>, וזו לא אבחנה.</p><p>לגברים ולנשים מגיל 20. לא מתאים בזמן הריון.</p>')}${closeBtn()}`);
+    o.querySelectorAll('.gyGiRow').forEach((b) => { b.onclick = () => giEdit(b.dataset.k); });
+    o.firstElementChild.scrollTop = top;
+  };
+  window.gyJim = giShow;
+  window.gyJimCalc = giCalc;
+  const giRow = () => {
+    const after = document.getElementById('gyFitRow'); if (!after) return;
+    let b = document.getElementById('gyJimRow');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'gyJimRow'; b.addEventListener('click', (e) => { e.stopPropagation(); giShow(); }); }
+    if (after.nextElementSibling !== b) after.after(b);
+    const c = giCalc();
+    const html = `<span>⭐ ${giName()}</span><span>${c.score === null ? 'אין עדיין נתונים' : `<b style="color:${giCol(c.score)}">${c.have < GI.length ? '~' : ''}${c.score}</b> מתוך 100`}</span><span>›</span>`;
     if (b._h !== html) { b._h = html; b.innerHTML = html; }
   };
 
@@ -47794,11 +48078,12 @@ ${ell ? '' : card('לא להחזיק בידיות ✋', '<p><b>החישוב מנ
     wire();
     setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      try { row(); } catch (e) {}
+      try { row(); giRow(); } catch (e) {}
       const hi = document.querySelector('.gyHi');
-      if (hi && !document.getElementById('gyHowBtn')) {
+      if (hi && document.getElementById('gyHowBtn')?.nextElementSibling !== hi) {
+        document.getElementById('gyHowBtn')?.remove();
         const b = document.createElement('button'); b.type = 'button'; b.id = 'gyHowBtn'; b.textContent = '❔ איך זה עובד?';
-        b.addEventListener('click', (e) => { e.stopPropagation(); how(); }); hi.appendChild(b);
+        b.addEventListener('click', (e) => { e.stopPropagation(); how(); }); hi.before(b);
       }
       /* once, after the profile is set up and nothing else is covering the home screen */
       if (hi && hi.offsetParent && !localStorage.getItem('gy_how_seen') && prof().age && prof().sex) {
