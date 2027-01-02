@@ -2272,6 +2272,25 @@ public class GymyHealthPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void hrBackground(PluginCall call) {
+        try {
+            Boolean hidden = call.getBoolean("hidden", false);
+            Intent it = new Intent(getContext(), GymyHrService.class);
+            it.setAction(hidden != null && hidden ? GymyHrService.ACTION_BACKGROUND : GymyHrService.ACTION_FOREGROUND);
+            getContext().startService(it);
+        } catch (Exception ignored) {}
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void syncMealReminders(PluginCall call) {
+        try {
+            GymyReminders.syncMeals(getContext(), call.getString("json", "[]"));
+            call.resolve();
+        } catch (Exception e) { call.reject("meal reminders failed"); }
+    }
+
+    @PluginMethod
     public void syncSupplementReminders(PluginCall call) {
         try {
             Context ctx = getContext();

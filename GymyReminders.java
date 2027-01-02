@@ -46,7 +46,7 @@ import kotlin.jvm.JvmClassMappingKt;
 /* Supplement reminders that do not get lost when swiped away, and the morning check-in answered from the notification. */
 public class GymyReminders extends BroadcastReceiver {
     static final String SWIPED = "com.gymy.app.SUPP_SWIPED", TAKEN = "com.gymy.app.SUPP_TAKEN",
-            SNOOZE = "com.gymy.app.SUPP_SNOOZE", MORNING = "com.gymy.app.MORNING", ANSWER = "com.gymy.app.MORNING_ANSWER";
+            SNOOZE = "com.gymy.app.SUPP_SNOOZE", MEAL = "com.gymy.app.MEAL", MORNING = "com.gymy.app.MORNING", ANSWER = "com.gymy.app.MORNING_ANSWER";
     static final String PREFS = "gymy_reminders";
     private static final String CH = "gymy_remind_v1";
     private static View shown;
@@ -297,10 +297,37 @@ public class GymyReminders extends BroadcastReceiver {
         channel(c).notify(880002, b.build());
     }
 
+    /* ---------- meal reminders of the personal menu, separate from supplements: their own channel and alarms ---------- */
+    private static final String MEAL_CH = "gymy_meals_v1";
+
+    static void syncMeals(Context c, String json) throws org.json.JSONException {
+        org.json.JSONArray arr = new org.json.JSONArray(json == null ? "[]" : json);
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        for (int i = 0; i < 40; i++) am.cancel(act(c, MEAL, 870000 + i, null));
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < Math.min(arr.length(), 40); i++) {
+            org.json.JSONObject o = arr.optJSONObject(i);
+            if (o == null || o.optLong("at") <= now) continue;
+            PendingIntent pi = act(c, MEAL, 870000 + i, new Intent().putExtra("title", o.optString("title")).putExtra("text", o.optString("text")));
+            try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, o.optLong("at"), pi); }
+            catch (Exception e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, o.optLong("at"), pi); }
+        }
+    }
+
+    private static void meal(Context c, String title, String text) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(MEAL_CH, "תזכורות ארוחה", NotificationManager.IMPORTANCE_HIGH));
+        NotificationCompat.Builder b = builder(c, title == null ? "🍽️ זמן לאכול" : title, text == null ? "" : text);
+        b.setChannelId(MEAL_CH);
+        nm.notify(870500, b.build());
+    }
+
     @Override
     public void onReceive(Context c, Intent it) {
         String a = it == null ? null : it.getAction();
         if (a == null) return;
+        if (a.equals(MEAL)) { meal(c, it.getStringExtra("title"), it.getStringExtra("text")); return; }
         String name = it.getStringExtra("name"), dose = it.getStringExtra("dose");
         int id = it.getIntExtra("id", 52000);
         if (name == null) name = "תוסף";

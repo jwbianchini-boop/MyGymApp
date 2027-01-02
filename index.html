@@ -38923,8 +38923,8 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
   };
   window.gyWeekPct = () => { const m = model(), of = m.cp + m.sp; return of ? Math.round((m.cd + m.sd) / of * 100) : null; };
   const ring = (label, got, of, color, text) => {
-    const p = of ? Math.round(Math.max(0, got) / of * 100) : 0;
-    return `<div><span class="o" style="--p:${Math.min(100, p)};--c:${color}"><i>${p}%</i></span>${label}<b>${text}</b></div>`;
+    const p = of ? Math.round(got / of * 100) : 0, c = p < 0 ? '#f87171' : color;
+    return `<div><span class="o" style="--p:${Math.min(100, Math.abs(p))};--c:${c}"><i dir="ltr" style="${p < 0 ? 'color:#f87171' : ''}">${p}%</i></span>${label}<b>${text}</b></div>`;
   };
   let sig = '';
   const paint = () => {
@@ -38956,7 +38956,7 @@ html[data-gymy-theme="light"] #gy5Top{background:#eef3fa}
       const gap = act === null ? null : b.daily - act;
       hero += `<div class="hr"><span><small>יעד יומי</small>${num(b.daily, '#fbbf24')}</span><span><small>בפועל</small>${act === null ? '<b>—</b>' : num(act, col(act, b.daily))}</span><span><small>${gap === null ? 'נשאר להיום' : gap >= 0 ? 'נשאר לאכול' : 'חריגה'}</small><b>${gap === null ? '—' : Math.abs(gap).toLocaleString('en-US')}</b></span></div>`;
     }
-    hero += `<div class="hr"><span><small>יעד שבועי סופי</small>${num(b.target, '#fbbf24')}</span><span><small>${back ? 'בפועל' : 'מצטבר עד אתמול'}</small>${num(b.soFar)}</span><span><small>${back ? 'הפרש' : 'נשאר לסגירה'}</small>${num(b.target - b.soFar)}</span></div>`;
+    hero += `<div class="hr"><span><small>יעד שבועי סופי</small>${num(b.target, '#fbbf24')}</span><span><small>${back ? 'בפועל' : 'מצטבר עד אתמול'}</small>${num(b.soFar)}</span><span><small>${(plus ? b.target - b.soFar > 0 : b.target - b.soFar < 0) ? (back ? 'חסרות' : 'נשאר לסגירה') : 'מעבר ליעד'}</small><b>${Math.abs(Math.round(b.target - b.soFar)).toLocaleString('en-US')}</b></span></div>`;
     const h = `<div class="t">המאזן השבועי שלך</div><div class="wt"><button type="button" data-wk="0" class="${back ? '' : 'on'}">שבוע נוכחי</button><button type="button" data-wk="1" class="${back ? 'on' : ''}">שבוע קודם</button></div><div class="g">`
       + (m.cp ? ring('אירובי', m.cd, m.cp, '#4ade80', `${m.cd} מתוך ${m.cp}`) : '')
       + (m.sp ? ring('כוח', m.sd, m.sp, '#38bdf8', `${m.sd} מתוך ${m.sp}`) : '')
@@ -40713,16 +40713,16 @@ window.GY_MASCOTS={"male": {"strength": "data:image/webp;base64,UklGRpQaAABXRUJQ
   /* ---- five areas at the bottom, sub tabs inside ---- */
   const AREAS = [['home', '🏠', 'היום'], ['train', '🏋️', 'אימונים'], ['food', '🍽️', 'תזונה'], ['metrics', '📏', 'מדדים'], ['coach', '🤖', 'ג׳ימי AI']];
   const sub = { train: 0, food: 0, metrics: 0 };
-  const PAGE = { home: () => 0, train: () => 1, food: () => sub.food ? 3 : 2, metrics: () => sub.metrics === 3 ? 5 : 4 };
+  const PAGE = { home: () => 0, train: () => 1, food: () => sub.food === 1 ? 3 : 2, metrics: () => sub.metrics === 3 ? 5 : 4 };
   const AREA_OF = ['home', 'train', 'food', 'food', 'metrics', 'metrics'];
-  const SEGS = { train: ['תוכנית ושיבוץ', 'משקלים והיסטוריה'], food: ['ארוחות ומאזן', 'תוספים'], metrics: ['גוף ומשקל', 'שינה', 'צעדים ומפה', 'סיכום שבועי'] };
+  const SEGS = { train: ['תוכנית ושיבוץ', 'משקלים והיסטוריה'], food: ['ארוחות ומאזן', 'תוספים', 'התפריט'], metrics: ['גוף ומשקל', 'שינה', 'צעדים ומפה', 'סיכום שבועי'] };
   let area = 'home';
   const closeOver = () => document.querySelectorAll('#gySteps.open,#gyShared.open,#gySettings.open').forEach((o) => { o.classList.remove('open'); if (o.id === 'gySettings') o.style.display = 'none'; });
   const hide = (node, yes) => node && node.classList.toggle('gy-off', yes);
   const filter = () => {
     // swiping moves pages without the bottom bar: follow whichever page is showing
     const on = [...document.querySelectorAll('#gy5Chips button.on')][0]?.textContent.trim(), at = ['היום', 'אימון', 'תזונה', 'תוספים', 'מדדים', 'סיכום שבועי'].indexOf(on);
-    if (at >= 0) { area = AREA_OF[at]; if (at === 2) sub.food = 0; if (at === 3) sub.food = 1; if (at === 5) sub.metrics = 3; else if (at === 4 && sub.metrics === 3) sub.metrics = 0; }
+    if (at >= 0) { area = AREA_OF[at]; if (at === 2 && sub.food !== 2) sub.food = 0; if (at === 3) sub.food = 1; if (at === 5) sub.metrics = 3; else if (at === 4 && sub.metrics === 3) sub.metrics = 0; }
     const lifts = $('#panel-lifts'), train = $('#gy5-train');
     if (train) [...train.children].forEach((c) => { if (!c.matches('.gySeg,.gyHead')) hide(c, sub.train === 1 ? c !== lifts : c === lifts); });
     const body = $('#gy5-body'), sleep = $('#gySleepMetrics');
@@ -40740,7 +40740,8 @@ window.GY_MASCOTS={"male": {"strength": "data:image/webp;base64,UklGRpQaAABXRUJQ
       let seg = $(':scope>.gySeg', pg);
       if (!seg) { seg = el('div', 'gySeg'); SEGS[a].forEach((t, i) => seg.appendChild(btn(t, () => pick(a, i)))); pg.prepend(seg); }
       else if (pg.firstElementChild !== seg) pg.prepend(seg);
-      [...seg.children].forEach((b, i) => b.classList.toggle('on', i === sub[a]));
+      [...seg.children].forEach((b, i) => { b.classList.toggle('on', i === sub[a]); if (a === 'food' && i === 2) b.classList.add('gy-seg3'); });
+      if (id === 'food') { const tab = $('#gyMenuTab', pg); if (tab) [...pg.children].forEach((c) => { if (!c.matches('.gySeg')) hide(c, sub.food === 2 ? c !== tab : c === tab); }); }
       if (a === 'train' || a === 'food' || (id === 'body')) {
         const key = a === 'train' ? 'strength' : a === 'food' ? 'nutrition' : sub.metrics === 1 ? 'sleep' : 'cardio';
         let h = $(':scope>.gyHead', pg); if (!h) { h = el('div', 'gyHead', '<img class="gyPose" alt="">'); seg.after(h); }
@@ -40764,7 +40765,7 @@ window.GY_MASCOTS={"male": {"strength": "data:image/webp;base64,UklGRpQaAABXRUJQ
     const n = el('nav'); n.id = 'gyNav';
     AREAS.forEach(([id, ic, name]) => n.appendChild(btn(`<i>${ic}</i>${id === 'coach' && fem() ? 'ג׳ימה AI' : name}`, () => show(id))));
     document.body.appendChild(n);
-    const go = window.gy5Go; window.gy5Go = (i, k) => { go(i, k); area = AREA_OF[i] || area; if (i === 3) sub.food = 1; if (i === 2) sub.food = 0; if (i === 5) sub.metrics = 3; if (i === 4 && sub.metrics === 3) sub.metrics = 0; filter(); };
+    const go = window.gy5Go; window.gy5Go = (i, k) => { go(i, k); area = AREA_OF[i] || area; if (i === 3) sub.food = 1; if (i === 2 && sub.food !== 2) sub.food = 0; if (i === 5) sub.metrics = 3; if (i === 4 && sub.metrics === 3) sub.metrics = 0; filter(); };
     filter();
   };
 
@@ -42931,13 +42932,13 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     const w = (i, k) => { if (!going && i !== page && i >= 0 && i < 6) { trail.push(page); if (trail.length > 20) trail.shift(); } go(i, k); if (i >= 0 && i < 6) page = i; };
     w._gyTrail = true; window.gy5Go = w;
   };
-  const TOP = ['#gyConfirm', '.gyPop', '#gyMenuPick', '#gyDrill', '#gyNum', '#gyAsk.open', '#gyPic', '#gyDay', '#gySheet', '#gyVm', '#gyFull', '#gySettings.open', '#gyShared.open', '#gySteps.open', '#gyWeek.open'];
+  const TOP = ['#gyConfirm', '.gyPop', '#gyMenuSheet','#gyTalk','#gyMenuPick', '#gyDrill', '#gyNum', '#gyAsk.open', '#gyPic', '#gyDay', '#gySheet', '#gyVm', '#gyFull', '#gySettings.open', '#gyShared.open', '#gySteps.open', '#gyWeek.open'];
   window.gyBackTop = () => {
     for (const q of TOP) {
       const el = [...document.querySelectorAll(q)].filter((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0).pop();
       if (!el) continue;
       const btn = el.querySelector('[data-a="close"],[data-a="no"],#gyFullX,[aria-label="סגור"],button.ok') || [...el.querySelectorAll('button')].find((b) => /^(ביטול|סגור|✕|אחר כך)/.test(b.textContent.trim()));
-      if (q === '#gyDrill' || q === '#gyMenuPick' || !btn) { if (q === '#gySettings.open') { el.classList.remove('open'); el.style.display = 'none'; } else if (q === '#gyFull') el.style.display = 'none'; else if (q === '#gyAsk.open') el.classList.remove('open'); else el.remove(); } else btn.click();
+      if (q === '#gyDrill' || q === '#gyMenuSheet','#gyTalk','#gyMenuPick' || !btn) { if (q === '#gySettings.open') { el.classList.remove('open'); el.style.display = 'none'; } else if (q === '#gyFull') el.style.display = 'none'; else if (q === '#gyAsk.open') el.classList.remove('open'); else el.remove(); } else btn.click();
       return true;
     }
     return false;
@@ -43122,307 +43123,7 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
   window.gy41 = { drill, ready, setCheck };
 })();
 </script>
-<script>
-/* ---------- 1 and 3: the AI menu for the day (restrictions in code, sport rules, checked arithmetic) ---------- */
-(() => {
-  const $ = (s, r) => (r || document).querySelector(s);
-  const J = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-  const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-  const n = (v) => Number(v) || 0;
-  const esc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
-  const PROXY = 'https://gymy-ai.jwbianchini.workers.dev';
-  /* name: kcal, protein, carbs, fat per 100 g, food group, icon */
-  const F = { 'ביצים': [143, 13, 1, 10, 'protein', '🥚'], 'לחם מלא': [250, 11, 43, 4, 'whole', '🍞'], 'קוטג׳ 5%': [98, 11, 3, 5, 'dairy', '🥣'], 'יוגורט חלבון': [65, 10, 5, 0, 'dairy', '🥛'], 'שיבולת שועל': [380, 13, 67, 7, 'whole', '🥣'], 'בננה': [89, 1, 23, 0, 'fruit', '🍌'], 'תפוח': [52, 0, 14, 0, 'fruit', '🍎'], 'תותים': [32, 1, 8, 0, 'fruit', '🍓'], 'חזה עוף': [165, 31, 0, 4, 'protein', '🍗'], 'פרגית': [185, 24, 0, 10, 'protein', '🍗'], 'בשר בקר רזה': [200, 27, 0, 10, 'protein', '🥩'], 'סלמון': [208, 20, 0, 13, 'protein', '🐟'], 'טונה במים': [116, 26, 0, 1, 'protein', '🐟'], 'טופו': [125, 13, 3, 7, 'protein', '🧈'], 'עדשים מבושלות': [116, 9, 20, 0, 'nuts', '🫘'], 'אורז מבושל': [130, 3, 28, 0, 'refined', '🍚'], 'אורז מלא מבושל': [123, 3, 26, 1, 'whole', '🍚'], 'פסטה מבושלת': [158, 6, 31, 1, 'refined', '🍝'], 'בטטה אפויה': [90, 2, 21, 0, 'veg', '🍠'], 'תפוח אדמה': [87, 2, 20, 0, 'other', '🥔'], 'ברוקולי': [35, 3, 7, 0, 'veg', '🥦'], 'סלט ירקות': [25, 1, 5, 0, 'veg', '🥗'], 'אבוקדו': [160, 2, 9, 15, 'fat', '🥑'], 'שמן זית': [884, 0, 0, 100, 'fat', '🫒'], 'טחינה גולמית': [595, 17, 21, 54, 'nuts', '🥄'], 'שקדים': [579, 21, 22, 50, 'nuts', '🌰'], 'אבקת חלבון': [390, 78, 8, 5, 'other', '🥤'], 'חלב 3%': [60, 3, 5, 3, 'dairy', '🥛'], 'גבינה לבנה 5%': [97, 10, 4, 5, 'dairy', '🥣'], 'פיתה מלאה': [260, 10, 50, 2, 'whole', '🫓'], 'חומוס': [230, 8, 14, 16, 'nuts', '🫘'] };
-  /* layer 1: what may never appear, whatever the AI says */
-  const BAN = { 'גלוטן': /לחם|פיתה|פסטה|שיבולת|בורגול|קוסקוס|טורטיה|קרקר|סולת|חיטה/, 'לקטוז': /קוטג|יוגורט|חלב(?!ון)|גבינ|שמנת|חמאה|אבקת חלבון/, 'אגוזים': /שקד|אגוז|קשיו|פיסטוק|פקאן/, 'בוטנים': /בוטנ|במבה/, 'ביצים': /ביצ|חביתה|מיונז/, 'דגים': /סלמון|טונה|דג|אמנון|בקלה|סרדין/, 'שומשום': /טחינה|שומשום|חומוס|חלווה/, 'סויה': /סויה|טופו|אדממה/, 'צמחוני': /עוף|פרגית|בשר|בקר|הודו|טלה|קציצ|נקניק|סלמון|טונה|דג/, 'טבעוני': /עוף|פרגית|בשר|בקר|הודו|טלה|קציצ|נקניק|סלמון|טונה|דג|ביצ|חביתה|קוטג|יוגורט|חלב(?!ון)|גבינ|שמנת|חמאה|דבש|אבקת חלבון/, 'כשר': /חזיר|שרימפ|קלמרי|פירות ים/ };
-  const SLOTS = [['b', 'ארוחת בוקר', '07:30', .25], ['l', 'ארוחת צהריים', '13:30', .3], ['s', 'ביניים / אחרי אימון', '17:00', .17], ['d', 'ארוחת ערב', '20:30', .28]];
-  const LOCAL = { b: [['ביצים', 'לחם מלא', 'קוטג׳ 5%', 'סלט ירקות'], ['שיבולת שועל', 'יוגורט חלבון', 'בננה', 'שקדים'], ['טופו', 'לחם מלא', 'אבוקדו', 'סלט ירקות']], l: [['חזה עוף', 'אורז מבושל', 'ברוקולי', 'שמן זית'], ['בשר בקר רזה', 'תפוח אדמה', 'סלט ירקות', 'שמן זית'], ['עדשים מבושלות', 'אורז מבושל', 'טופו', 'שמן זית']], s: [['אבקת חלבון', 'בננה', 'שקדים'], ['יוגורט חלבון', 'תפוח', 'שקדים'], ['טופו', 'בננה', 'טחינה גולמית']], d: [['סלמון', 'בטטה אפויה', 'סלט ירקות'], ['פרגית', 'פסטה מבושלת', 'סלט ירקות'], ['עדשים מבושלות', 'טופו', 'בטטה אפויה', 'סלט ירקות']] };
-  const bans = () => J('gy_diet', []);
-  const allowed = (name) => !bans().some((b) => BAN[b]?.test(name));
-  const day = () => (typeof days !== 'undefined' ? days[currentIndex] : null);
-  const ymd = (x) => x.toLocaleDateString('en-CA');
-  const profile = () => { try { return getUserProfile() || {}; } catch (e) { return {}; } };
-  const weightNow = () => window.gyWeight?.() || n(profile().weight) || 75;
-  const dayOf = (date) => (typeof days !== 'undefined' && days.find((d) => d.date === date)) || null;
-  const modeFor = (t) => (t < -50 ? 'cut' : t >= 500 ? 'agg_bulk' : t > 50 ? 'clean_bulk' : 'maintain');
-  /* daily energy use: rest, digestion, and the movement of a usual day */
-  const energy = (date) => {
-    const bmr = Math.round(weightNow() * 21);
-    const burn = (d) => { try { return n(computeDayStats(d).netBurn); } catch (e) { return 0; } };
-    const past = (typeof days !== 'undefined' ? days : []).filter((d) => d.date < ymd(new Date())).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14).map(burn).filter((x) => x > 0);
-    const usual = past.length ? past.reduce((a, b) => a + b, 0) / past.length : 0, d = dayOf(date);
-    return { bmr, tdee: Math.round(bmr * 1.1 + Math.max(usual, d ? burn(d) : 0)) };
-  };
-  const goals = (date, balanceWanted) => {
-    const when = date || day()?.date || ymd(new Date()), e = energy(when);
-    let sp = { mode: 'maintain', target: 0 }; try { sp = getDayGoalSpec(dayOf(when) || { date: when }) || sp; } catch (x) {}
-    const balanceT = balanceWanted ?? Math.round(n(sp.target)), mode = balanceWanted === undefined ? sp.mode : modeFor(balanceT);
-    const kcal = Math.max(e.bmr, e.tdee + balanceT);
-    let perKg = 1.7; try { perKg = getProteinPerKg(profile(), mode); } catch (x) {}
-    const prot = Math.round(weightNow() * perKg), fat = Math.round(kcal * 0.25 / 9), carb = Math.max(50, Math.round((kcal - prot * 4 - fat * 9) / 4));
-    return { kcal: Math.round(kcal), prot, fat, carb, balance: balanceT, tdee: e.tdee, bmr: e.bmr, mode };
-  };
-  const clampM = (v, max) => Math.max(0, Math.min(max, n(v)));
-  const item = (name, g, x) => {
-    const f = F[name];
-    if (f) return { name, g: n(g), k: f[0], p: f[1], c: f[2], f: f[3], cat: f[4], e: f[5] };
-    return { name, g: n(g), k: Math.max(10, Math.min(900, n(x.kcal100))), p: clampM(x.p100, 85), c: clampM(x.c100, 100), f: clampM(x.f100, 100), cat: String(x.cat || 'other'), e: String(x.icon || '🍽️').slice(0, 4) };
-  };
-  const sum = (items) => items.reduce((a, x) => ({ kcal: a.kcal + x.g * x.k / 100, prot: a.prot + x.g * n(x.p) / 100, carb: a.carb + x.g * n(x.c) / 100, fat: a.fat + x.g * n(x.f) / 100 }), { kcal: 0, prot: 0, carb: 0, fat: 0 });
-  /* layer 3: the app does the sums and fixes the grams. All four targets together, over every meal being built */
-  const balance = (meals, want) => {
-    const all = meals.flatMap((m) => m.items), base = new Map(all.map((x) => [x, Math.max(10, x.g)]));
-    const top = (x) => (x.f > 80 ? 40 : Math.min(500, base.get(x) * 3.5)), low = (x) => Math.max(5, base.get(x) * 0.3);
-    const share = meals.reduce((a, m) => a + m.share, 0) || 1;
-    const terms = [['kcal', 6], ['prot', 4], ['carb', 2], ['fat', 2]];
-    const cost = () => {
-      const t = sum(all); let c = 0;
-      terms.forEach(([k, w]) => { c += w * ((t[k] - want[k]) / Math.max(20, want[k])) ** 2; });
-      meals.forEach((m) => { c += 0.5 * ((sum(m.items).kcal - want.kcal * m.share / share) / Math.max(100, want.kcal)) ** 2 * meals.length; });
-      all.forEach((x) => { c += 0.004 * Math.log(x.g / base.get(x)) ** 2; });
-      return c;
-    };
-    let best = cost();
-    for (const step of [0.25, 0.12, 0.06, 0.03]) {
-      for (let round = 0, moved = true; moved && round < 60; round++) {
-        moved = false;
-        for (const x of all) for (const f of [1 + step, 1 - step]) {
-          const was = x.g, next = Math.max(low(x), Math.min(top(x), was * f)); if (next === was) continue;
-          x.g = next; const c = cost(); if (c < best - 1e-7) { best = c; moved = true; } else x.g = was;
-        }
-      }
-    }
-    all.forEach((x) => { x.g = Math.max(5, Math.round(x.g / 5) * 5); });
-    return meals;
-  };
-  /* which day and which meals: a whole day in the morning, only what is ahead later on, tomorrow at night */
-  const span = () => {
-    const now = new Date(), h = now.getHours() + now.getMinutes() / 60, today = ymd(now), d = day();
-    if (d && d.date > today) return { date: d.date, slots: SLOTS.map((s) => s[0]), eaten: { kcal: 0, prot: 0, carb: 0, fat: 0 } };
-    const ahead = SLOTS.filter((s) => Number(s[2].slice(0, 2)) + 1 >= h).map((s) => s[0]);
-    if (h >= 21 || !ahead.length) { const t = new Date(now); t.setDate(t.getDate() + 1); return { date: ymd(t), slots: SLOTS.map((s) => s[0]), eaten: { kcal: 0, prot: 0, carb: 0, fat: 0 }, tomorrow: true }; }
-    const eaten = (dayOf(today)?.meals || []).reduce((a, m) => ({ kcal: a.kcal + n(m.calories), prot: a.prot + n(m.proteinTotal), carb: a.carb + n(m.carbs), fat: a.fat + n(m.fat) }), { kcal: 0, prot: 0, carb: 0, fat: 0 });
-    const menu = J('gy_menu_v1', {})[today] || {};
-    return { date: today, slots: ahead.filter((k) => !menu[k]?.eaten), eaten };
-  };
-  /* what the person told Jimmy in the short talk */
-  const GROUP = { 'בשר בקר': /בקר|סטייק|טחון|המבורגר|אנטריקוט/, 'עוף והודו': /עוף|פרגית|הודו|שניצל/, 'דגים': /דג|סלמון|טונה|אמנון|דניס/, 'ביצים': /ביצ|חביתה|שקשוקה/, 'חלבי': /קוטג|יוגורט|גבינה|חלב(?!ון)/, 'טופו': /טופו|אדממה|סויה/, 'קטניות': /עדש|חומוס|שעועית|קטני|אפונה/, 'ירקות': /ירק|סלט|ברוקולי|מלפפון|עגבני|גזר/, 'פירות': /פרי|בננה|תפוח(?! אדמה)|תות|ענב|תפוז/, 'דגנים מלאים': /מלא|שיבולת|קינואה|בורגול|כוסמת/, 'אגוזים': /אגוז|שקד|טחינה|קשיו/ };
-  const prefs = () => J('gy_menu_prefs', {});
-  const liked = (name) => allowed(name) && !(prefs().no || []).some((k) => GROUP[k]?.test(name));
-  const told = () => { const p = prefs(); return [p.goal && `המטרה: ${p.goal}.`, p.yes?.length && `אוהב: ${p.yes.join(', ')}.`, p.no?.length && `לא אוכל בכלל: ${p.no.join(', ')}.`, p.morning && `בבוקר: ${p.morning}.`, p.extra && `עוד: ${p.extra}.`, p.notes?.length && `הערות קודמות: ${p.notes.slice(-6).join('; ')}.`].filter(Boolean).join(' '); };
-  const askAi = async (slots, g, avoid) => {
-    const sys = `אתה תזונאי ספורט. החזר JSON בלבד: {"meals":[{"slot":"b|l|s|d","items":[{"name":"","grams":0,"kcal100":0,"p100":0,"c100":0,"f100":0,"cat":"veg|fruit|whole|refined|protein|dairy|nuts|fat|junk|other","icon":"אימוג׳י"}]}]}. 2 עד 4 רכיבים לארוחה, שמות קצרים בעברית, אוכל ביתי פשוט, מתאים לשעה (בוקר קליל, בלי בשר או עוף בבוקר אלא אם ביקשו). גוון בין הארוחות, אותו מקור חלבון לא יותר מפעם אחת ביום. ${told()} פזר חלבון באופן שווה, עם מנה טובה אחרי אימון. בכל יום: ירקות בשתי ארוחות לפחות, 2 פירות, דגן מלא, מוצר חלב אם מותר, וקטניות או אגוזים. בכל ארוחה עיקרית מקור חלבון, מקור פחמימה ומקור שומן. אסור בהחלט: ${bans().join(', ') || 'אין'}. יעד הארוחות האלה: ${g.kcal} קלוריות, ${g.prot} גרם חלבון, ${g.carb} גרם פחמימות, ${g.fat} גרם שומן. העדף מהרשימה: ${Object.keys(F).filter(liked).join(', ')}.`;
-    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gemini-3.5-flash-lite', stream: false, body: { system_instruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: `ארוחות: ${slots.join(',')}. ${avoid ? 'בלי לחזור על: ' + avoid : ''}` }] }], generationConfig: { temperature: .9, responseMimeType: 'application/json' } } }) });
-    if (!r.ok) throw new Error(r.status);
-    const raw = await r.text(), pick = (j) => (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
-    const text = /^\s*data:/m.test(raw) ? raw.split('\n').filter((l) => l.startsWith('data:')).map((l) => { try { return pick(JSON.parse(l.slice(5))); } catch (e) { return ''; } }).join('') : pick([].concat(JSON.parse(raw))[0]);
-    return JSON.parse(text.replace(/```json|```/g, '')).meals || [];
-  };
-  let busy = '';
-  const withTimeout = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 45000))]);
-  /* build meals with the AI only; returns { slot: meal } or null, never a canned menu */
-  const plan = async (slots, menu, avoid, ctx) => {
-    const g = goals(ctx.date, ctx.balance);
-    const left = {}; ['kcal', 'prot', 'carb', 'fat'].forEach((k) => { left[k] = Math.max(0, g[k] - n(ctx.eaten[k])); });
-    const open = SLOTS.filter((s) => ctx.slots.includes(s[0]) && !menu[s[0]]?.eaten);
-    const mine = SLOTS.filter((s) => slots.includes(s[0])), openShare = open.reduce((a, s) => a + s[3], 0) || 1;
-    let ai = [];
-    const askFor = {}; ['kcal', 'prot', 'carb', 'fat'].forEach((k) => { askFor[k] = Math.round(left[k] * mine.reduce((a, s) => a + s[3], 0) / openShare); });
-    for (let t = 0; t < 2 && !ai.length; t++) { try { ai = await withTimeout(askAi(slots, askFor, avoid)); } catch (e) {} }
-    const meals = mine.map((s) => ({ slot: s[0], share: s[3], items: (ai.find((m) => m.slot === s[0])?.items || []).map((x) => item(String(x.name || '').trim().slice(0, 30), x.grams, x)).filter((x) => x.name && x.g > 0 && liked(x.name)) })).filter((m) => m.items.length);
-    if (!meals.length) return null;
-    /* replacing one meal keeps the others; it gets what they leave */
-    const kept = open.filter((s) => !slots.includes(s[0]) && menu[s[0]]).map((s) => sum(menu[s[0]].items));
-    const want = {}; ['kcal', 'prot', 'carb', 'fat'].forEach((k) => { want[k] = Math.max(k === 'kcal' ? 150 : 5, left[k] - kept.reduce((a, t) => a + t[k], 0)); });
-    balance(meals, want);
-    const out = {}; meals.forEach((m) => { out[m.slot] = { items: m.items, eaten: false, ai: true }; });
-    return out;
-  };
-  const keep = (date, menu) => { const all = J('gy_menu_v1', {}); all[date] = menu; Object.keys(all).sort().slice(0, -14).forEach((k) => delete all[k]); put('gy_menu_v1', all); };
-  const make = async (only) => {
-    if (busy) return; const d = day(); if (!d) return; busy = only || 'all'; draw();
-    const menu = J('gy_menu_v1', {})[d.date] || {};
-    const sp = span(), ctx = only ? { ...sp, date: d.date, slots: sp.date === d.date ? sp.slots : SLOTS.map((s) => s[0]), eaten: sp.date === d.date ? sp.eaten : { kcal: 0, prot: 0, carb: 0, fat: 0 } } : sp;
-    const got = await plan(only ? [only] : ctx.slots, menu, only ? menu[only]?.items.map((x) => x.name).join(', ') : '', ctx);
-    if (got) keep(d.date, { ...menu, ...got }); else window.showToast?.('ה־AI לא זמין כרגע, נסו שוב');
-    busy = ''; draw();
-  };
 
-  /* ---------- the short talk: ask, propose, fix only what was not liked ---------- */
-  const esc2 = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const talk = () => {
-    $('#gyTalk')?.remove();
-    const o = document.createElement('div'); o.id = 'gyTalk';
-    const p = { goal: '', yes: [], no: [], morning: '', extra: '', notes: [], ...prefs() };
-    const ctx = span(), date = ctx.date, menu = J('gy_menu_v1', {})[date] || {};
-    ctx.balance = goals(date).balance;
-    const startBalance = ctx.balance;
-    let step = p.goal ? 'same' : 'goal', draftM = {}, marks = {}, bad = '', err = false;
-    const G = Object.keys(GROUP);
-    const chips = (list, on, key) => `<div class="chips">${list.map((x) => `<button type="button" data-${key}="${x}" class="${on.includes(x) ? 'on' : ''}">${x}</button>`).join('')}</div>`;
-    const say = (t) => `<div class="say">🐧 ${t}</div>`;
-    const next = '<button type="button" class="ok" data-a="next">המשך</button>';
-    const LOOK = { b: ['🌅', '#fbbf24', 'ארוחת בוקר'], l: ['☀️', '#fb923c', 'ארוחת צהריים'], s: ['💪', '#2dd4bf', 'ביניים / אימון'], d: ['🌙', '#a78bfa', 'ארוחת ערב'] };
-    const tone = (v, want) => { const r = want ? v / want - 1 : 0; return Math.abs(r) <= 0.07 ? '#34d399' : Math.abs(r) <= 0.18 ? '#fbbf24' : '#f87171'; };
-    const word = (v, want) => (Math.abs(want ? v / want - 1 : 0) <= 0.07 ? 'בול ליעד ✓' : v < want ? 'מתחת ליעד' : 'מעל היעד');
-    const ring = (v, want, label, icon, col) => { const L = 2 * Math.PI * 38, r = want ? v / want : 0, c = col || tone(v, want); return `<div class="rg"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="38" fill="none" stroke="#1e293b" stroke-width="9"/><circle cx="48" cy="48" r="38" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(L * Math.min(1, r)).toFixed(0)} 999" transform="rotate(-90 48 48)"/><text x="48" y="58" text-anchor="middle" font-size="28">${icon}</text></svg><b style="color:${c}">${Math.round(v).toLocaleString('en-US')}</b><small>${label}</small></div>`; };
-    const sign = (v) => (v > 0 ? `+${v.toLocaleString('en-US')}` : v < 0 ? `−${Math.abs(v).toLocaleString('en-US')}` : '0');
-    const pitch = (t, g) => {
-      const seed = Math.floor(Math.random() * 3), pick = (l) => l[seed % l.length];
-      const lines = [`💪 <b>${Math.round(t.prot)} ג׳ חלבון</b>, ${pick(['שמחזיק ובונה שריר', 'פרוס על כל היום', 'לבנייה ולהתאוששות'])}`,
-        g.balance < -50 ? `⚖️ <b>גירעון מחושב</b>, לרדת בשומן ולשמור שריר` : g.balance > 50 ? `⚖️ <b>עודף מדויק</b>, לעלות במסה בלי להגזים` : `⚖️ <b>בדיוק על האיזון</b>, לשמור על מה שבנית`,
-        `⚡ <b>פחמימות</b> ${pick(['שנותנות כוח לאימון', 'לאנרגיה לאורך היום', 'כדי להגיע חזק לאימון'])}`,
-        `🥗 <b>אוכל אמיתי</b> ${pick(['לבריאות ולשובע', 'שמשאיר אותך שבע', 'עם ויטמינים וסיבים'])}`];
-      const go = pick(['תתמיד כמה שבועות, ותרגיש את זה בכוח ובגוף', 'יום אחרי יום, וזה נראה במראה', 'מי שנשאר עם זה רואה תוצאות']);
-      return `<div class="why">${lines.map((x) => `<p>${x}</p>`).join('')}<p class="go">${go}</p></div>`;
-    };
-    const review = () => {
-      const g = goals(date, ctx.balance), list = SLOTS.filter((s) => draftM[s[0]]);
-      const items = list.flatMap((s) => draftM[s[0]].items), t = sum(items), total = {};
-      ['kcal', 'prot', 'carb', 'fat'].forEach((k) => { total[k] = t[k] + n(ctx.eaten[k]); });
-      let q = null; try { q = window.gyScales?.rate?.(items); } catch (e) {}
-      const head = `<div class="hero"><div class="say2">🐧 ${ctx.tomorrow ? 'בניתי לך את מחר' : 'בניתי לך תפריט שעובד בשבילך'} 💪</div>${pitch(t, g)}<div class="rings">${ring(total.kcal, g.kcal, `קק״ל / ${g.kcal.toLocaleString('en-US')}`, '🔥')}${ring(total.prot, g.prot, `חלבון / ${g.prot}`, '🥩')}${ring(total.carb, g.carb, `פחמימה / ${g.carb}`, '🍚')}${ring(total.fat, g.fat, `שומן / ${g.fat}`, '🥑')}${q ? ring(q.score, 100, 'FoodScale', '🥗', q.score >= 70 ? '#34d399' : q.score >= 40 ? '#fbbf24' : '#f87171') : ''}</div>${q?.tip ? `<div class="tip">⬆️ ${q.tip}</div>` : ''}${n(ctx.eaten.kcal) ? `<div class="tip">כולל ${Math.round(ctx.eaten.kcal).toLocaleString('en-US')} קק״ל שכבר אכלת היום</div>` : ''}</div>`;
-      const low = g.tdee + ctx.balance < g.bmr;
-      const goal = `<div class="goal"><b>היעד היומי שלך 🎯</b><div class="st2"><button type="button" data-gb="-50">−</button><input type="text" inputmode="numeric" id="gyTalkGoal" value="${sign(ctx.balance)}"><button type="button" data-gb="50">+</button></div><small>הוצאה יומית ${g.tdee.toLocaleString('en-US')} → תפריט של ${g.kcal.toLocaleString('en-US')} קק״ל</small>${ctx.balance < -800 ? '<div class="warn">⚠️ גירעון גדול מ־800: סיכון לאבד שריר ולהרגיש חלש</div>' : ''}${low ? '<div class="warn">התפריט לא יורד מתחת לקצב המנוחה (BMR)</div>' : ''}${ctx.balance !== applied ? '<button type="button" class="ok" data-a="regoal">התאם את התפריט ליעד</button>' : ''}</div>`;
-      const cards = list.map((s) => { const m = draftM[s[0]], mt = sum(m.items), L = LOOK[s[0]];
-        return `<section style="--c:${L[1]}"><header><div class="ic">${L[0]}</div><div class="tt"><b>${L[2]} <i>${s[2]}</i></b><small><em>🔥${Math.round(mt.kcal)}</em> · <em class="p">חלבון ${Math.round(mt.prot)}</em> · <em class="c">פחמ׳ ${Math.round(mt.carb)}</em> · <em class="f">שומן ${Math.round(mt.fat)}</em></small></div><div class="yn"><button type="button" data-v="${s[0]}:1" class="${marks[s[0]] ? 'on' : ''}">✓</button><button type="button" data-x="${s[0]}">✗</button></div></header>${m.items.map((x, i) => `<div class="ln"><i>${esc2(x.e || '🍽️')}</i><span>${esc2(x.name)}</span><div class="st3"><button type="button" data-g="${s[0]}:${i}:10">+</button><input type="number" inputmode="decimal" data-gi="${s[0]}:${i}" value="${x.g}"><small>ג׳</small><button type="button" data-g="${s[0]}:${i}:-10">−</button></div></div>`).join('')}</section>`; }).join('');
-      const parts = [['חלבון', total.prot, g.prot, total.prot * 4, '#22d3ee'], ['פחמימות', total.carb, g.carb, total.carb * 4, '#34d399'], ['שומנים', total.fat, g.fat, total.fat * 9, '#fbbf24']];
-      const all = parts.reduce((a, x) => a + x[3], 0) || 1, C = 2 * Math.PI * 70; let off = 0, arcs = '';
-      parts.forEach(([name, , , e, col]) => { const f = e / all, a = (off + f / 2) * 2 * Math.PI - Math.PI / 2; arcs += `<circle cx="95" cy="95" r="70" fill="none" stroke="${col}" stroke-width="28" stroke-dasharray="${Math.max(0, C * f - 3).toFixed(1)} 999" stroke-dashoffset="${(-C * off).toFixed(1)}" transform="rotate(-90 95 95)"/><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(93 + 70 * Math.sin(a)).toFixed(0)}" class="al">${name}</text><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(105 + 70 * Math.sin(a)).toFixed(0)}" class="al">${Math.round(f * 100)}%</text>`; off += f; });
-      const good = tone(total.kcal, g.kcal) === '#34d399' && parts.every((x) => tone(x[1], x[2]) === '#34d399');
-      const summary = `<div class="sum2"><b class="h">סיכום התפריט 🥧</b><svg width="190" height="190">${arcs}<text x="95" y="96" class="big">${Math.round(total.kcal).toLocaleString('en-US')}</text><text x="95" y="116" class="of">מתוך ${g.kcal.toLocaleString('en-US')} קק״ל</text></svg>${parts.map(([name, v, want, , col]) => `<div class="br"><b>${name} — ${word(v, want)}</b><span style="color:${col}">${Math.round(v)} מתוך ${want} ג׳</span></div><div class="tr"><i style="width:${Math.min(100, want ? v / want * 100 : 0)}%;background:${col}"></i></div>`).join('')}<div class="bl" style="color:${good ? '#34d399' : '#fbbf24'}">שורה תחתונה: ${good ? 'קלוריות ואבות מזון בול ליעד ✓' : 'קרוב ליעד, אפשר לדייק בגרמים'}</div></div>`;
-      return head + goal + cards + summary;
-    };
-    let applied = startBalance;
-    const paint = () => {
-      let h = '';
-      if (step === 'same') h = say('לבנות לפי מה שסיפרת לי?') + `<div class="sum">${esc2(told())}</div><button type="button" class="ok" data-a="build">כן, לבנות</button><button type="button" class="alt" data-a="again">משהו השתנה</button>`;
-      else if (step === 'goal') h = say('מה המטרה שלך?') + chips(['עלייה במסה', 'חיטוב', 'שמירה'], [p.goal], 'goal');
-      else if (step === 'yes') h = say('מה אתה אוהב לאכול?') + chips(G, p.yes, 'yes') + next;
-      else if (step === 'no') h = say('ומה לא אוכלים בכלל?') + chips(G.filter((x) => !p.yes.includes(x)), p.no, 'no') + next;
-      else if (step === 'morning') h = say('איך הבוקר שלך?') + chips(['משהו קליל', 'ארוחה גדולה', 'חלבי', 'ביצים'], [p.morning], 'morning');
-      else if (step === 'extra') h = say('עוד משהו שכדאי שאדע?') + `<input type="text" id="gyTalkExtra" maxlength="160" placeholder="לא חובה" value="${esc2(p.extra)}">` + '<button type="button" class="ok" data-a="build">בנה לי תפריט</button>';
-      else if (step === 'wait') h = say('בונה לך תפריט…');
-      else if (step === 'why') h = say(`מה הפריע ב${SLOTS.find((x) => x[0] === bad)[1]}?`) + chips(['כבד מדי', 'לא טעים לי', 'אין לי בבית', 'לא מתאים לשעה'], [], 'why') + '<input type="text" id="gyTalkWhy" maxlength="120" placeholder="או במילים שלך"><button type="button" class="ok" data-a="why">החלף</button>';
-      else {
-        const ready = Object.keys(draftM).length && Object.keys(draftM).every((k) => marks[k]);
-        h = err ? say('ה־AI לא זמין כרגע. לא המצאתי תפריט במקומו.') + '<button type="button" class="ok" data-a="build">לנסות שוב</button>'
-          : review() + say('סמן ✓ או ✗ ליד כל ארוחה') + `<button type="button" class="ok" data-a="save" ${ready ? '' : 'disabled'}>${ready ? 'שמור תפריט' : 'סמן ✓ על כל הארוחות'}</button>`;
-      }
-      const keepY = o.scrollTop;
-      o.innerHTML = `<div class="top"><b>תפריט עם ג׳ימי 🍽️</b><button type="button" data-a="close">✕</button></div><div class="in">${h}</div>`;
-      o.scrollTop = step === 'review' ? keepY : 0;
-    };
-    const open = () => ctx.slots.filter((s) => !menu[s]?.eaten);
-    const build = async (slots, avoid) => {
-      step = 'wait'; err = false; paint(); put('gy_menu_prefs', p);
-      const got = await plan(slots, { ...menu, ...draftM }, avoid, ctx);
-      if (got) { draftM = { ...draftM, ...got }; applied = ctx.balance; } else err = !Object.keys(draftM).length;
-      step = 'review'; paint();
-    };
-    /* what is still left for the meals on screen */
-    const rest = (g) => { const w = {}; ['kcal', 'prot', 'carb', 'fat'].forEach((k) => { w[k] = Math.max(k === 'kcal' ? 150 : 5, g[k] - n(ctx.eaten[k])); }); return w; };
-    o.addEventListener('input', (e) => { const k = e.target.dataset.gi; if (k) { const [s, i] = k.split(':'); draftM[s].items[i].g = n(e.target.value); } if (e.target.id === 'gyTalkExtra') p.extra = e.target.value; });
-    o.addEventListener('change', (e) => {
-      if (e.target.dataset.gi) paint();
-      if (e.target.id === 'gyTalkGoal') { const raw = e.target.value.replace('−', '-').replace(/[^\d+-]/g, ''), v = Number(raw); if (raw && Number.isFinite(v)) ctx.balance = Math.max(-1500, Math.min(1500, v)); paint(); }
-    });
-    o.addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.a === 'close') return o.remove();
-      if (d.gb) { ctx.balance = Math.max(-1500, Math.min(1500, ctx.balance + n(d.gb))); return paint(); }
-      if (d.a === 'regoal') return window.gyConfirm(`להתאים את התפריט ליעד ${sign(ctx.balance)}?`, 'כן, להתאים', () => { balance(SLOTS.filter((s) => draftM[s[0]]).map((s) => ({ items: draftM[s[0]].items, share: s[3] })), rest(goals(date, ctx.balance))); applied = ctx.balance; paint(); }, 'הגרמים ישתנו. היעד עצמו יישמר רק כשתשמור את התפריט');
-      if (d.goal) { p.goal = d.goal; step = 'yes'; }
-      else if (d.yes) p.yes = p.yes.includes(d.yes) ? p.yes.filter((x) => x !== d.yes) : [...p.yes, d.yes];
-      else if (d.no) p.no = p.no.includes(d.no) ? p.no.filter((x) => x !== d.no) : [...p.no, d.no];
-      else if (d.morning) { p.morning = d.morning; step = 'extra'; }
-      else if (d.a === 'next') { if (step === 'yes') { p.no = p.no.filter((x) => !p.yes.includes(x)); step = 'no'; } else step = 'morning'; }
-      else if (d.a === 'again') step = 'goal';
-      else if (d.a === 'build') return build(open().filter((s) => !draftM[s] || err));
-      else if (d.v) marks[d.v.split(':')[0]] = !marks[d.v.split(':')[0]];
-      else if (d.x) { bad = d.x; marks[bad] = false; step = 'why'; }
-      else if (d.why) { o.querySelector('#gyTalkWhy').value = d.why; return o.querySelectorAll('[data-why]').forEach((q) => q.classList.toggle('on', q === b)); }
-      else if (d.a === 'why') {
-        const text = o.querySelector('#gyTalkWhy').value.trim(), names = draftM[bad].items.map((x) => x.name).join(', ');
-        if (text) p.notes = [...p.notes, `ב${SLOTS.find((x) => x[0] === bad)[1]} עם ${names}: ${text}`].slice(-12);
-        return build([bad], names);
-      }
-      else if (d.g) { const [s, i, by2] = d.g.split(':'); draftM[s].items[i].g = Math.max(0, draftM[s].items[i].g + n(by2)); }
-      else if (d.a === 'save') return window.gyConfirm('לשמור את התפריט?', 'כן, לשמור', () => { keep(date, { ...menu, ...draftM }); if (ctx.balance !== startBalance) setGoal(ctx.balance); o.remove(); draw(); }, `${ctx.tomorrow ? 'הוא יופיע בתזונה של מחר' : 'הוא יופיע בתזונה של היום'}${ctx.balance !== startBalance ? `. היעד היומי ישתנה ל־${sign(ctx.balance)}` : ''}`);
-      paint();
-    });
-    paint(); document.body.appendChild(o);
-  };
-  const setGoal = (v) => {
-    try {
-      window.gyFreezeGoals?.();
-      const prof = getUserProfile(), mode = modeFor(v);
-      if (prof) saveUserProfile({ ...prof, goal: mode, dailyTarget: v });
-      const d = dayOf(ymd(new Date())); if (d) { d.goalMode = mode; d.goalTarget = v; d.manualTargetOverride = true; }
-      saveDays(); render();
-    } catch (e) { window.showToast?.('היעד לא נשמר'); }
-  };
-  const mealOf = (slot) => {
-    const s = SLOTS.find((x) => x[0] === slot), m = J('gy_menu_v1', {})[day().date][slot], t = sum(m.items);
-    return { time: s[2], desc: m.items.map((x) => `${x.name} ${x.g} ג׳`).join(', '), calories: Math.round(t.kcal), proteinTotal: Math.round(t.prot), proteinOther: 0, carbs: Math.round(t.carb), fat: Math.round(t.fat) };
-  };
-  const eat = (slot) => {
-    const d = day(), meal = mealOf(slot);
-    try { meal.tef = Math.round(estimateMealTefKcal(meal) * 10) / 10; } catch (e) {}
-    d.meals.push({ ...meal, slot: d.meals.length + 1, time: new Date().toTimeString().slice(0, 5) });
-    const all = J('gy_menu_v1', {}); all[d.date][slot].eaten = true; put('gy_menu_v1', all);
-    saveDays(); render(); window.showToast?.('נוספה ליומן 🍽️'); draw();
-  };
-  const restrictions = () => {
-    $('#gyMenuPick')?.remove();
-    const o = document.createElement('div'); o.id = 'gyMenuPick';
-    const paint = () => { o.innerHTML = `<div><h3>מה אסור שיופיע בתפריט?</h3><div class="chips">${Object.keys(BAN).map((k) => `<button type="button" data-k="${k}" class="${bans().includes(k) ? 'on' : ''}">${k}</button>`).join('')}</div><button type="button" class="ok" data-a="close">שמור</button></div>`; };
-    o.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { const l = bans(); put('gy_diet', l.includes(b.dataset.k) ? l.filter((x) => x !== b.dataset.k) : [...l, b.dataset.k]); return paint(); } if (e.target === o || e.target.closest('[data-a="close"]')) { o.remove(); draw(); } });
-    paint(); document.body.appendChild(o);
-  };
-  const draw = () => {
-    const host = $('#gy5-food'), d = day(); if (!host || !d) return;
-    let c = $('#gyMenu');
-    if (!c) {
-      c = document.createElement('div'); c.id = 'gyMenu'; c.className = 'gy41c'; host.appendChild(c);
-      c.addEventListener('click', (e) => {
-        const b = e.target.closest('button'); if (!b) return; const s = b.dataset.s, a = b.dataset.a, name = SLOTS.find((x) => x[0] === s)?.[1];
-        if (a === 'make') window.gyConfirm('לבנות תפריט עם ג׳ימי?', 'כן, בוא', talk, 'כמה שאלות קצרות ואז הצעה');
-        else if (a === 'swap') window.gyConfirm(`להחליף את ${name}?`, 'כן, להחליף', () => make(s), 'שאר הארוחות לא משתנות');
-        else if (a === 'eat') window.gyConfirm(`לסמן את ${name} כנאכלה?`, 'כן, אכלתי', () => eat(s), 'הארוחה תיכנס ליומן של היום');
-        else if (a === 'share') window.gyConfirm('לסנכרן ארוחה משותפת?', 'כן', () => window.gyShareMeal?.(mealOf(s), null, day().date), 'בוחרים עם מי, וכל אחד מתאים כמויות לעצמו');
-        else if (a === 'manual') window.gyConfirm('להוסיף ארוחה ידנית?', 'כן', () => $('#toggleMealFormBtn')?.click(), 'נפתח טופס הארוחה');
-        else if (a === 'chat') window.gyConfirm('לפתוח צ׳אט להתאמה?', 'כן', () => window.openAiOverlay?.('nutrition'), '');
-        else if (a === 'diet') restrictions();
-      });
-    }
-    const g = goals(), menu = J('gy_menu_v1', {})[d.date];
-    const next = new Date(`${d.date}T12:00`); next.setDate(next.getDate() + 1);
-    const tomorrow = !menu && J('gy_menu_v1', {})[ymd(next)];
-    let eaten = { k: 0, p: 0 }; (d.meals || []).forEach((m) => { eaten.k += n(m.calories); eaten.p += n(m.proteinTotal); });
-    let h = `<h4>🧠 תפריט תזונה אישי ב־AI</h4><b style="white-space:nowrap;font-size:.86rem">יעד יומי: ${g.kcal.toLocaleString()} קלוריות · ${g.prot} ג׳ חלבון</b><div class="bar"><i style="width:${Math.min(100, eaten.k / g.kcal * 100)}%"></i></div><small>נשאר להיום: ${Math.max(0, Math.round(g.kcal - eaten.k)).toLocaleString()} קלוריות · ${Math.max(0, Math.round(g.prot - eaten.p))} ג׳ חלבון</small>`;
-    h += `<div class="row"><button type="button" class="p" data-a="make">${busy === 'all' ? 'מכין…' : menu ? 'תפריט חדש' : 'הכן תפריט'}</button><button type="button" data-a="diet">🚫 הגבלות${bans().length ? ` (${bans().length})` : ''}</button></div>`;
-    if (menu) SLOTS.forEach(([k, name, time]) => {
-      const m = menu[k]; if (!m) return; const t = sum(m.items), bad = m.items.some((x) => !allowed(x.name));
-      h += `<div class="m ${m.eaten ? 'on' : ''}"><b>${name} • ${time}${m.eaten ? ' · ✓ נאכל' : ''}</b>${bad ? '<small style="color:#f87171">יש כאן רכיב שאסרת. החלף מנה.</small>' : ''}${m.items.map((x) => `<div class="it"><span>${esc(x.name)}</span><span>${x.g} ג׳</span></div>`).join('')}<small>${Math.round(t.kcal)} קק״ל · ${Math.round(t.prot)} ג׳ חלבון</small>`;
-      h += `<div class="row">${m.eaten ? '' : `<button type="button" class="p" data-a="eat" data-s="${k}">✓ נאכל</button><button type="button" data-a="swap" data-s="${k}">${busy === k ? 'מחליף…' : '🔄 החלף'}</button>`}<button type="button" data-a="share" data-s="${k}">👥 משותפת</button></div></div>`;
-    });
-    if (tomorrow) h += '<div class="m"><b>📅 התפריט למחר שמור</b>' + SLOTS.filter((s) => tomorrow[s[0]]).map(([k, name]) => { const t = sum(tomorrow[k].items); return `<div class="it"><span>${name}</span><span>🔥 ${Math.round(t.kcal)}</span></div>`; }).join('') + '</div>';
-    h += '<div class="row" style="margin-top:8px"><button type="button" data-a="manual">+ ארוחה ידנית</button><button type="button" data-a="chat">💬 התאמה בצ׳אט</button></div>';
-    if (c._h !== h) { c._h = h; c.innerHTML = h; }
-  };
-  const gold = () => {
-    if (document.getElementById('gyMenuGold')?.isConnected) return;
-    const note = [...document.querySelectorAll('div,small,span,p')].find((x) => !x.children.length && x.textContent.trim().startsWith('לפי משקל הגוף שלך') && x.offsetParent);
-    if (!note) return;
-    const b = document.createElement('button'); b.type = 'button'; b.id = 'gyMenuGold'; b.textContent = '✨ בנה לי תפריט אישי 🍽️';
-    b.addEventListener('click', (e) => { e.stopPropagation(); window.gyConfirm('לבנות תפריט עם ג׳ימי?', 'כן, בוא', talk, 'כמה שאלות קצרות ואז הצעה'); });
-    note.parentElement.after(b);
-  };
-  window.addEventListener('load', () => setInterval(() => { if (document.visibilityState === 'visible') { try { draw(); } catch (e) {} try { gold(); } catch (e) {} } }, 900));
-  window.gyMenuTest = { make, balance, item, sum, allowed, goals, span, talk };
-})();
-</script>
 <style>
 #gyRd .gy-lines{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:.82rem}
 #gyRd .gy-lines span{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
@@ -44722,11 +44423,14 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
   }, true);
 
   /* ---------- 3: live heart rate from the moment the app is open ---------- */
-  let mine = false, askedHr = 0, off = 0;
+  let mine = false, askedHr = 0, off = 0, wasHidden = false;
   const busy = () => Boolean(['jimmy_live_workout_v1', 'jimmy_live_strength_v1', 'gymy_walk_v1'].some((k) => { const w = J(k, null); return w && w.startTs && w.started !== false; }) || LS()?.started || $('#lwActivePill.show') || $('#liveWorkoutOverlay.open') || LS()?.pilot?.on);
   const liveHr = () => {
     const H = window.Capacitor?.Plugins?.GymyHealth; if (!H?.startHrService) return;
     const w = J('gymy_saved_watch_v1', null); if (!w?.deviceId) return;
+    /* the service keeps its own two-minute timer, because a page in the background may be frozen */
+    const hidden = document.visibilityState !== 'visible', hold = busy() || !!window._gymyWorkoutActive?.();
+    if (hidden !== wasHidden) { wasHidden = hidden; if (!hidden || !hold) H.hrBackground?.({ hidden })?.catch?.(() => {}); }
     /* leaving the app outside a workout drops the link after a short grace; coming back asks again at once */
     if (document.visibilityState !== 'visible') {
       askedHr = 0;
@@ -45484,6 +45188,11 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
 .gySc-st b{min-width:64px;text-align:center;font-size:1.4rem;border:1px solid #34d399;border-radius:10px;padding:2px 6px}
 .gySc-src{font-size:.68rem;opacity:.65;text-align:center}
 .gySc-src a{color:#5eead4}
+.gySc-pw{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px 30px;gap:4px;align-items:center;white-space:nowrap;font-size:.72rem;font-weight:800;background:rgba(148,163,184,.08);border-radius:10px;padding:6px 8px;margin-bottom:4px}
+.gySc-pw>*{text-align:center}.gySc-pw>span:first-child{text-align:right;overflow:hidden;text-overflow:ellipsis}
+.gySc-pw.hd{background:none;color:#5eead4;margin:0;font-size:.66rem;line-height:1.35}
+.gySc-go{cursor:pointer}.gySc-go>span:first-child::after{content:' ‹';opacity:.55}
+.gySc-g{width:100%;height:auto;display:block;margin:6px 0}
 .gySc-fr{border-top:1px solid rgba(148,163,184,.25);padding-top:8px;text-align:center}.gySc-fr>b{display:block;white-space:nowrap;font-size:.85rem;margin-bottom:6px}
 .gySc-fr .gySc-ln{grid-template-columns:minmax(0,1fr) 74px 74px;text-align:right}.gySc-fr .gySc-ln small{text-align:center;opacity:1}.gySc-fr .gySc-ln.hd{background:none;color:#5eead4;margin:0;font-size:.7rem}.gySc-fr .gySc-ln.me{border:1px solid #2dd4bf}.gySc-fr button{width:100%}
 .gySc-tp{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;font-size:.8rem;font-weight:800;background:rgba(148,163,184,.08);border-radius:10px;padding:2px 10px;margin-bottom:4px}
@@ -45700,10 +45409,13 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
   };
   const food = () => { const a = foodAt(1, 8), b = foodAt(8, 15); return a ? { ...a, change: b ? a.score - b.score : null } : { score: null }; };
 
-  /* ---------- StepsScale: against Fitbit wearers in the All of Us study ---------- */
-  const STEPS = [[0, 0], [5867, 25], [7731, 50], [9827, 75], [14000, 95], [18000, 100]];
+  /* ---------- StepsScale: the score is against the health goal of 10,000; the study of phone-counted steps is shown beside it ---------- */
+  const stepScore = (c) => Math.min(100, Math.round(c / 100));
+  /* Althoff et al., Nature 2017: mean daily steps by age and sex (the study's own published file) */
+  const PHONE = [[20, 5649, 4551], [30, 6074, 4803], [40, 5724, 4342], [50, 5507, 4172], [60, 5297, 3985], [70, 4922, 3606], [200, 4155, 2990]];
+  const phoneRef = () => { const p = me(), r = PHONE.find((x) => p.age < x[0]) || PHONE[PHONE.length - 1]; return r[p.f ? 2 : 1]; };
   const stepsAt = (a, b) => { const l = all().filter((d) => between(d, a, b)).map((d) => ({ date: d.date, c: n(d.workouts?.steps?.count) })).filter((x) => x.c > 0); return l.length ? { mean: avg(l.map((x) => x.c)), l } : null; };
-  const steps = () => { const a = stepsAt(1, 8), b = stepsAt(8, 15); return a ? { score: Math.round(line(STEPS, a.mean)), ...a, change: b ? (a.mean - b.mean) / b.mean * 100 : null } : { score: null }; };
+  const steps = () => { const a = stepsAt(1, 8), b = stepsAt(8, 15); return a ? { score: stepScore(a.mean), ...a, change: b ? (a.mean - b.mean) / b.mean * 100 : null } : { score: null }; };
 
   /* ---------- BodyScale: shape and composition from a tape measure (no smart-scale fat) ---------- */
   const height = () => { try { return n(getUserProfile()?.height); } catch (e) { return 0; } };
@@ -45801,6 +45513,55 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
     stepsSync().then((l) => { if (box.isConnected) show(l); }).catch(() => {});
   };
 
+  /* ---------- one drill-down for every row: history, what it means, how to improve ---------- */
+  const NO_HIST = 'אין עדיין נתוני עבר.<br>צריך להשתמש באפליקציה לפחות 14 יום כדי להציג גרף.';
+  const short = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
+  const graph = (pts, color) => {
+    const span = pts.length > 1 ? (new Date(pts[pts.length - 1][0]) - new Date(pts[0][0])) / 864e5 : 0;
+    if (span < 14) return `<div class="gySc-p" style="text-align:center">${NO_HIST}</div>`;
+    const v = pts.map((p) => p[1]), lo = Math.min(...v), hi = Math.max(...v), t0 = new Date(pts[0][0]).getTime(), t1 = new Date(pts[pts.length - 1][0]).getTime();
+    const x = (d) => 34 + (new Date(d).getTime() - t0) / (t1 - t0 || 1) * 250, y = (q) => 112 - (hi === lo ? 0.5 : (q - lo) / (hi - lo)) * 92;
+    const f = (q) => (Math.abs(q) >= 100 ? Math.round(q).toLocaleString('en-US') : Math.round(q * 10) / 10);
+    return `<svg class="gySc-g" viewBox="0 0 300 132" direction="ltr"><polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>${pts.map((p) => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="2.4" fill="${color}"/>`).join('')}<g fill="currentColor" font-size="10" opacity=".7"><text x="0" y="24">${f(hi)}</text><text x="0" y="114">${f(lo)}</text><text x="34" y="128">${short(pts[0][0])}</text><text x="284" y="128" text-anchor="end">${short(pts[pts.length - 1][0])}</text></g></svg>`;
+  };
+  /* goodUp: true when a rise is good, false when a fall is good */
+  const drill = (title, pts, how, back, goodUp = true, extra = []) => {
+    document.getElementById('gyItem')?.remove();
+    const o = el('div'); o.id = 'gyItem'; const s = el('div'); o.appendChild(s);
+    const add = (cls, text) => { const e = el('div', cls, text); s.appendChild(e); return e; };
+    const h = el('b', '', title); h.style.cssText = 'white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis'; s.appendChild(h);
+    let line2 = 'אין עדיין מספיק נתונים להשוואה.', color = '#fbbf24';
+    if (pts.length > 1) {
+      const k = Math.min(3, Math.floor(pts.length / 2)), first = avg(pts.slice(0, k).map((p) => p[1])), last = avg(pts.slice(-k).map((p) => p[1]));
+      const diff = (last - first) * (goodUp ? 1 : -1), flat = Math.abs(last - first) <= Math.abs(first) * 0.03;
+      line2 = flat ? 'יציב לאורך התקופה.' : diff > 0 ? 'במגמת שיפור. להמשיך כך.' : 'במגמת ירידה. שווה לשים לב.';
+      color = flat ? '#fbbf24' : diff > 0 ? '#34d399' : '#f87171';
+    }
+    add('').innerHTML = graph(pts, color);
+    extra.forEach((t) => add('gySc-p', t));
+    add('gySc-p', `💡 איך משפרים: ${how}`);
+    add('gySc-bl', `שורה תחתונה: ${line2}`).style.color = color;
+    const x = el('button', 'cl', 'חזרה'); x.type = 'button'; x.onclick = () => { o.remove(); back(); }; s.appendChild(x);
+    o.onclick = (e) => { if (e.target === o) o.remove(); };
+    document.body.appendChild(o);
+  };
+  const daily = (key) => J(key, []).filter((x) => x[1] > 5).map((x) => [new Date(x[0]).toLocaleDateString('en-CA'), x[1]]).sort((a, b) => a[0].localeCompare(b[0]));
+  const weeks = (fn) => { const out = []; for (let w = 11; w >= 0; w--) { const v = fn(w * 7); if (v !== null) out.push([iso(w * 7), v]); } return out; };
+  const vo2Series = () => { const w = J('gy_vo2_watch', []).filter((x) => x[1] > 10); return w.length > 1 ? w.map((x) => [new Date(x[0]).toLocaleDateString('en-CA'), x[1]]) : weeks((b) => fitAt(b, b + 30)?.vo2 ?? null); };
+  const effortAt = (back) => { const max = 208 - 0.7 * me().age; let eq = 0, any = false; all().filter((d) => between(d, back, back + 7)).forEach((d) => ['cardio1', 'cardio2'].forEach((k) => { const w = d.workouts?.[k], min = n(w?.params?.mins || w?.mins), hr = n(w?.avgHr); if (!min) return; any = true; eq += hr && hr / max >= 0.77 ? min * 2 : !hr || hr / max >= 0.64 ? min : 0; })); return any ? Math.round(eq) : null; };
+  const foodSeries = (get) => { const out = []; for (let k = 60; k >= 0; k--) { const r = foodAt(k, k + 1); if (r) { const v = get(r); if (v !== null && v !== undefined) out.push([iso(k), Math.round(v)]); } } return out; };
+  const HOW = {
+    'ירקות': 'ירק או סלט בצהריים ובערב.', 'פירות': 'פרי אחד או שניים ביום, למשל בביניים.', 'דגן מלא': 'לחם מלא, אורז מלא, שיבולת שועל או בורגול.', 'חלבי': 'יוגורט, קוטג׳ או חלב פעם ביום.', 'מקורות חלבון': 'מקור חלבון בכל ארוחה: עוף, בשר, דג או ביצים.', 'קטניות ואגוזים': 'חופן אגוזים או שקדים, או עדשים וחומוס.', 'מעט דגן לבן': 'להחליף חלק מהלבן בדגן מלא.', 'מעט מתוקים ומטוגן': 'פחות מטוגן, חטיפים ושתייה ממותקת.'
+  };
+  const FOODCAT = { 'ירקות': 'veg', 'פירות': 'fruit', 'דגן מלא': 'whole', 'חלבי': 'dairy', 'מקורות חלבון': 'protein', 'קטניות ואגוזים': 'nuts', 'מעט דגן לבן': 'refined', 'מעט מתוקים ומטוגן': 'junk' };
+  const counted = (label) => {
+    const got = new Map();
+    all().filter((d) => between(d, 1, 8) && (d.meals || []).length >= 2).forEach((d) => d.meals.forEach((m) => (m.items?.length ? m.items : [{ name: m.desc, grams: 0 }]).forEach((i) => { if (catOf(i.name) === FOODCAT[label]) got.set(i.name, (got.get(i.name) || 0) + n(i.grams)); })));
+    const list = [...got].slice(0, 8).map(([name, g]) => `• ${String(name).slice(0, 34)}${g ? ` · ${Math.round(g)} ג׳` : ''}`);
+    return list.length ? ['מה נספר בשבוע האחרון:', ...list] : ['בשבוע האחרון לא נספר אוכל מהקבוצה הזו.'];
+  };
+  const userName = () => { try { return String(getUserProfile()?.name || '').trim().split(' ')[0]; } catch (e) { return ''; } };
+
   /* ---------- the rings and their drill-downs ---------- */
   const DEF = [['PowerScale', '🏋️', power], ['FitnessScale', '❤️', fitness], ['FoodScale', '🥗', food], ['StepsScale', '👟', steps], ['BodyScale', '📐', body]];
   const arrow = (v) => (v === null || v === undefined || Math.abs(v) < 0.5 ? '' : v > 0 ? '<span style="color:#34d399">↑</span>' : '<span style="color:#f87171">↓</span>');
@@ -45823,33 +45584,55 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
 
   const self = (v, unit, span, up = '↑ עלית', down = '↓ ירדת') => (v === null || v === undefined ? '' : Math.abs(v) < 0.5 ? `כמו ${span}` : `${v > 0 ? up : down} ב־${Math.round(Math.abs(v))}${unit} מ${span}`);
   const verdict = (v) => (v >= 70 ? 'מעל רוב האנשים. מעולה, לשמור על זה.' : v >= 40 ? 'באזור הממוצע. יש לאן לעלות.' : 'מתחת לממוצע. כאן הכי משתלם להשקיע.');
+  const stepWord = (v) => (v >= 80 ? 'הליכה מצוינת ביום יום. לשמור על זה.' : v >= 60 ? 'טוב. עוד הליכה קצרה ביום ואתה ביעד.' : 'יש מקום לעוד תנועה. 10 דקות הליכה אחרי ארוחה.');
+  const powerWord = (rows) => {
+    const g = [...new Set(rows.map((r) => r.group))].map((name) => [name, avg(rows.filter((r) => r.group === name).map((r) => r.score))]);
+    const strong = g.filter((x) => x[1] >= 55).map((x) => x[0]), weak = g.filter((x) => x[1] < 45).map((x) => x[0]);
+    return [strong.length ? `חזק: ${strong.join(', ')}` : '', weak.length ? `מאחור: ${weak.join(', ')}` : ''].filter(Boolean).join('. ') || 'הכול באזור הממוצע. להמשיך להעלות בהדרגה.';
+  };
+  const foodWord = (r) => {
+    const l = r.q.map((x) => [x[0].replace('מעט ', 'פחות '), x[1] / x[2]]), good = l.filter((x) => x[1] >= 0.8).slice(0, 2).map((x) => x[0]), bad = l.filter((x) => x[1] < 0.6).sort((a, b) => a[1] - b[1]).slice(0, 2).map((x) => x[0]);
+    return [good.length ? `חזק: ${good.join(', ')}` : '', bad.length ? `להשלים: ${bad.join(', ')}` : ''].filter(Boolean).join('. ') || (r.score >= 70 ? 'תזונה מאוזנת. להמשיך כך.' : 'בדרך הנכונה, עוד קצת דיוק.');
+  };
   const shape = (v) => (v >= 70 ? 'מבנה אתלטי. לשמור על זה.' : v >= 40 ? 'בדרך הנכונה. עוד קצת שריר ופחות היקף מותניים.' : 'כאן יש הכי הרבה להרוויח: כוח, חלבון וגירעון מתון.');
   const open = (i) => {
     const [name, icon, fn] = DEF[i], r = fn();
     document.getElementById('gyItem')?.remove();
     const o = el('div'); o.id = 'gyItem'; const s = el('div'); o.appendChild(s);
     const add = (cls, text) => { const e = el('div', cls, text); s.appendChild(e); return e; };
-    const ln = (label, info, score) => { const e = add('gySc-ln'); e.append(el('span', '', label), el('small', '', info), el('b', '', score === undefined ? '' : String(score))); if (score !== undefined) e.lastChild.style.color = col(score); };
+    const ln = (label, info, score) => { const e = add('gySc-ln'); e.append(el('span', '', label), el('small', '', info), el('b', '', score === undefined ? '' : String(score))); if (score !== undefined) e.lastChild.style.color = col(score); return e; };
+    const go = (row, title, series, how, goodUp, extra) => { row.classList.add('gySc-go'); row.onclick = () => drill(title, series(), how, () => open(i), goodUp, extra ? extra() : []); };
     const h = el('b', '', `${name} ${icon}${r.score === null ? '' : ` · ${r.score} מתוך 100`}`); h.style.cssText = 'white-space:nowrap;text-align:center'; s.appendChild(h);
     if (i === 0) {
-      add('gySc-p', 'המשקלים שלך מול מתאמנים באותו מין, גיל ומשקל גוף. 50 = מתאמן ממוצע. מחושב מהסט הטוב ביותר ב־90 הימים האחרונים, וכל קבוצת שריר שווה.');
+      const p = me(), w = p.f ? 'מתאמנות' : 'מתאמנים';
+      add('gySc-p', `איפה אתה מול ${w} בגילך, במינך ובמשקלך. 50 זה מתאמן ממוצע. לפי הסט הכי טוב ב־90 הימים.`);
+      add('gySc-p', `${p.f ? 'מתאמנת ממוצעת: אישה' : 'מתאמן ממוצע: גבר'}, ${p.age}, ${Math.round(p.kg)} ק״ג`).style.cssText = 'font-weight:900;text-align:center;white-space:nowrap;opacity:1';
       if (!r.rows.length) add('gySc-bl', 'עוד אין אימוני כוח מתאימים. אחרי אימון עם מוט, משקולות או פולי יופיע ציון.');
-      if (r.rows.length) { const h = add('gySc-ln'); h.style.cssText = 'background:none;color:#5eead4;margin:0'; h.append(el('span', '', 'תרגיל'), el('small', '', 'ק״ג לחזרה אחת, משוער'), el('b', '', 'ציון')); }
-      r.rows.sort((a, b) => b.score - a.score).forEach((x) => ln(x.name, `אתה ${Math.round(x.mine)} · ממוצע ${Math.round(x.aver)}${x.hand ? ' ליד' : ''}`, x.score));
-      if (r.rows.length) add('gySc-p', 'המספרים משוערים: מחושבים מהסטים שלך, לא משקל שהרמת בפועל בחזרה אחת.');
+      else {
+        add('gySc-p', '1RM: משקל לחזרה אחת (משוער, ק״ג)').style.cssText = 'text-align:center;white-space:nowrap';
+        const row = (cells, cls) => { const e = add('gySc-pw ' + (cls || '')); cells.forEach((c) => { const q = el('span'); q.innerHTML = c; e.appendChild(q); }); return e; };
+        const safe = (t) => String(t).replace(/[&<>]/g, '');
+        row(['תרגיל', `${safe(userName() || 'אתה')}<br>צפי 1RM`, `${p.f ? 'מתאמנת' : 'מתאמן'}<br>${p.f ? 'ממוצעת' : 'ממוצע'}`, 'ציון'], 'hd');
+        r.rows.sort((a, b) => b.score - a.score).forEach((x) => {
+          const e = row([`${x.name}${x.hand ? ' · לכל יד' : ''}`, String(Math.round(x.mine)), String(Math.round(x.aver)), String(x.score)]);
+          e.lastChild.style.color = col(x.score);
+          go(e, x.name, () => { const m = new Map(); sets().filter((q) => q.k === x.k).forEach((q) => m.set(q.date, Math.max(m.get(q.date) || 0, Math.round(q.max)))); return [...m].sort((a, b) => a[0].localeCompare(b[0])); }, 'להוסיף חזרה או 2.5 ק״ג כשהסט קל, ולאמן את הקבוצה פעמיים בשבוע.');
+        });
+      }
     } else if (i === 1) {
       add('gySc-p', 'כושר אירובי (VO2max) מול אנשים בגילך ובמינך. הציון הוא האחוזון: 50 = האמצע.');
-      const val = (label, info, text, color) => { ln(label, info); const b = s.lastChild.lastChild; b.textContent = text; if (color) b.style.color = color; };
+      const val = (label, info, text, color) => { const e = ln(label, info); const b = e.lastChild; b.textContent = text; if (color) b.style.color = color; return e; };
+      const AER = 'שלוש פעמים בשבוע אירובי: רוב הזמן בקצב שאפשר לדבר בו, ופעם אחת אינטרוולים.';
       if (r.score !== null) {
-        val('🫁 ה־VO2max שלך', r.manual ? 'שהזנת' : r.watch ? 'מהשעון' : 'משוער', String(Math.round(r.vo2)), col(r.score));
+        go(val('🫁 ה־VO2max שלך', r.manual ? 'שהזנת' : r.watch ? 'מהשעון' : 'משוער', String(Math.round(r.vo2)), col(r.score)), 'VO2max', vo2Series, AER, true);
         val('ממוצע לגילך', '', String(Math.round(r.mid)));
-        val('🎂 גיל כושר', `גילך ${me().age}`, String(r.age), r.age <= me().age ? '#34d399' : r.age <= me().age + 8 ? '#fbbf24' : '#f87171');
+        go(val('🎂 גיל כושר', `גילך ${me().age}`, String(r.age), r.age <= me().age ? '#34d399' : r.age <= me().age + 8 ? '#fbbf24' : '#f87171'), 'גיל כושר', () => vo2Series().map(([d, v]) => [d, fitAge(v)]), AER, false);
       } else add('gySc-bl', 'אין עדיין דופק מנוחה מהשעון או אימון הליכון עם דופק.');
-      const heart = (label, t, unit, goodDown) => { if (!t) return; const good = t.diff === null || Math.abs(t.diff) < 2 ? '' : (t.diff < 0) === goodDown ? '#34d399' : '#f87171'; val(label, t.diff === null ? 'ממוצע חודשי' : `${t.diff > 0 ? '↑' : t.diff < 0 ? '↓' : '='} ${Math.abs(t.diff)} מהחודש שעבר`, `${t.now}${unit}`, good); };
-      heart('❤️ דופק מנוחה', trend('gy_rhr_v1'), '', true);
-      heart('💓 HRV', trend('gy_hrv_v1'), ' מ״ש', false);
+      const heart = (label, t, unit, goodDown, key, how) => { if (!t) return; const good = t.diff === null || Math.abs(t.diff) < 2 ? '' : (t.diff < 0) === goodDown ? '#34d399' : '#f87171'; val(label, t.diff === null ? 'ממוצע חודשי' : `${t.diff > 0 ? '↑' : t.diff < 0 ? '↓' : '='} ${Math.abs(t.diff)} מהחודש שעבר`, `${t.now}${unit}`, good); go(s.lastChild, label, () => daily(key), how, !goodDown); };
+      heart('❤️ דופק מנוחה', trend('gy_rhr_v1'), '', true, 'gy_rhr_v1', 'אירובי קבוע, 7 עד 9 שעות שינה, ופחות אלכוהול.');
+      heart('💓 HRV', trend('gy_hrv_v1'), ' מ״ש', false, 'gy_hrv_v1', 'שינה בשעות קבועות, ימי מנוחה בין אימונים קשים, ופחות אלכוהול.');
       const m = intensity();
-      val('⏱️ דקות מאמץ השבוע', `${m.mod} מתון · ${m.vig} נמרץ`, `${m.eq}/150`, m.eq >= 150 ? '#34d399' : m.eq >= 75 ? '#fbbf24' : '#f87171');
+      go(val('⏱️ דקות מאמץ השבוע', `${m.mod} מתון · ${m.vig} נמרץ`, `${m.eq}/150`, m.eq >= 150 ? '#34d399' : m.eq >= 75 ? '#fbbf24' : '#f87171'), 'דקות מאמץ בשבוע', () => weeks(effortAt), 'עוד אימון אירובי אחד של 30 דקות בשבוע.', true);
       add('gySc-p', 'היעד של ארגון הבריאות: 150 דקות מתון בשבוע. דקה נמרצת נספרת כשתיים.');
       const from = [r.manual ? 'המספר שהזנת' : r.watch ? 'VO2max מהשעון' : '', !r.manual && !r.watch && r.now?.rest ? 'דופק מנוחה' : '', !r.manual && !r.watch && r.now?.runs ? 'אימוני הליכון' : ''].filter(Boolean);
       if (from.length) add('gySc-src', `מבוסס על: ${from.join(', ')}`);
@@ -45867,29 +45650,40 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
     } else if (i === 2) {
       add('gySc-p', 'ממוצע של שבעת הימים האחרונים (ימים עם 2 ארוחות לפחות). חצי התאמה ליעדים שלך, חצי איכות האוכל.');
       if (r.score !== null) {
-        ln('🎯 התאמה אליך', 'קלוריות, חלבון, שומן', r.match); ln('🥦 איכות האוכל', 'ממוצע באוכלוסייה 57', r.quality);
-        r.q.forEach((x) => ln(x[0], '', Math.round(x[1] / x[2] * 100)));
+        go(ln('🎯 התאמה אליך', 'קלוריות, חלבון, שומן', r.match), 'התאמה אליך', () => foodSeries((q) => q.match), 'לאכול קרוב ליעד הקלורי ולהגיע ליעד החלבון.', true);
+        go(ln('🥦 איכות האוכל', 'ממוצע באוכלוסייה 57', r.quality), 'איכות האוכל', () => foodSeries((q) => q.quality), 'יותר ירקות, פרי ודגן מלא, ופחות מטוגן ומתוק.', true);
+        r.q.forEach((x, k) => go(ln(x[0], '', Math.round(x[1] / x[2] * 100)), x[0], () => foodSeries((q) => q.q[k][1] / q.q[k][2] * 100), HOW[x[0]], true, () => counted(x[0])));
       } else add('gySc-bl', 'צריך לפחות יום אחד עם 2 ארוחות ביומן בשבוע האחרון.');
     } else if (i === 4) {
       add('gySc-p', 'מבנה הגוף לפי סרט מדידה: אחוז שומן (נוסחת הצי האמריקאי), פרופורציה ומסת שריר. בלי משקל חכם ובלי BMI.');
-      if (r.fat) { ln('🔥 אחוז שומן', `משוער ${r.fat.toFixed(1)}%`, Math.round(r.fatScore)); }
-      if (r.v) ln(me().f ? '⏳ מותניים מול אגן' : '🔻 צורת V', me().f ? `${r.v.toFixed(2)} (יעד 0.70)` : `${r.v.toFixed(2)} (יעד 1.57)`, Math.round(r.vScore));
-      if (r.ffmi) ln('💪 מסת שריר', `FFMI ${r.ffmi.toFixed(1)}`, Math.round(r.mScore));
+      const hist = (key) => () => [...new Set(all().filter((d) => d.measurements && Object.keys(d.measurements).length).map((d) => d.date))].sort().map((date) => { const back = Math.round((new Date(`${iso(0)}T12:00`) - new Date(`${date}T12:00`)) / 864e5), q = bodyAt(tapeAt(back))[key]; return q ? [date, Math.round(q * 100) / 100] : null; }).filter(Boolean);
+      if (r.fat) go(ln('🔥 אחוז שומן', `משוער ${r.fat.toFixed(1)}%`, Math.round(r.fatScore)), 'אחוז שומן', hist('fat'), 'גירעון קלורי מתון, הרבה חלבון ואימוני כוח.', false);
+      if (r.v) go(ln(me().f ? '⏳ מותניים מול אגן' : '🔻 צורת V', me().f ? `${r.v.toFixed(2)} (יעד 0.70)` : `${r.v.toFixed(2)} (יעד 1.57)`, Math.round(r.vScore)), me().f ? 'מותניים מול אגן' : 'צורת V', hist('v'), me().f ? 'גירעון מתון להיקף מותניים, ואימוני ישבן.' : 'לבנות כתפיים וגב רחב, ולצמצם היקף מותניים.', !me().f);
+      if (r.ffmi) go(ln('💪 מסת שריר', `FFMI ${r.ffmi.toFixed(1)}`, Math.round(r.mScore)), 'מסת שריר', hist('ffmi'), 'אימוני כוח עם עומס עולה, עודף קלורי קטן ושינה.', true);
       if (r.score === null) add('gySc-bl', 'מלא מותניים וצוואר (ולנשים גם אגן), ויופיע ציון.');
       tapeForm(add, o);
     } else {
-      add('gySc-p', 'ממוצע צעדים בשבעת הימים האחרונים מול עונדי Fitbit (מחקר All of Us). 50 = האמצע, 7,700 צעדים. יעד בריאות: 8,000–10,000.');
-      if (r.score !== null) r.l.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((x) => ln(x.date.slice(8) + '/' + x.date.slice(5, 7), `${Math.round(x.c).toLocaleString('en-US')} צעדים`, Math.round(line(STEPS, x.c))));
-      else add('gySc-bl', 'עוד אין צעדים מהשבוע האחרון.');
+      add('gySc-p', 'ממוצע צעדים בשבעת הימים האחרונים. הציון מול יעד בריאות של 10,000 צעדים (8,000 = 80).');
+      if (r.score !== null) {
+        const p = me(), ref = phoneRef(), pct = Math.round((r.mean / ref - 1) * 100), mean = Math.round(r.mean).toLocaleString('en-US');
+        const series = () => all().map((d) => [d.date, n(d.workouts?.steps?.count)]).filter((x) => x[1] > 0 && x[0] <= iso(0)).sort((a, b) => a[0].localeCompare(b[0])).slice(-60);
+        const HW = 'הליכה של 10 דקות אחרי ארוחה, מדרגות, וחניה רחוקה יותר.';
+        const row = (label, info, text, color) => { const e = ln(label, info); e.lastChild.textContent = text; e.lastChild.style.color = color; go(e, label, series, HW, true); };
+        row('🎯 יעד בריאות', `${mean} מתוך 10,000`, String(r.score), col(r.score));
+        row('📱 מול המחקר', `ממוצע ${ref.toLocaleString('en-US')}`, `${pct >= 0 ? '+' : '−'}${Math.abs(pct)}%`, pct >= 0 ? '#34d399' : pct >= -15 ? '#fbbf24' : '#f87171');
+        add('gySc-p', `המחקר: ${p.f ? 'נשים' : 'גברים'} בגילך, צעדים שנספרו בטלפון. שעון סופר בדרך כלל יותר, אז ההשוואה לא מדויקת לגמרי.`);
+        r.l.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((x) => ln(short(x.date), `${Math.round(x.c).toLocaleString('en-US')} צעדים`, stepScore(x.c)));
+      } else add('gySc-bl', 'עוד אין צעדים מהשבוע האחרון.');
       friendsBox(add, o);
     }
     if (r.score !== null) {
       const ch = self(r.change, i === 2 || i === 4 ? ' נקודות' : '%', i === 2 || i === 3 ? 'השבוע הקודם' : 'החודש שעבר', i === 0 ? '↑ התחזקת' : i === 1 || i === 4 ? '↑ השתפרת' : undefined, i === 0 ? '↓ נחלשת' : undefined);
       if (ch) add('gySc-bl', ch);
-      add('gySc-bl', `שורה תחתונה: ${i === 4 ? shape(r.score) : verdict(r.score)}`).style.color = col(r.score);
+      add('gySc-bl', `שורה תחתונה: ${i === 4 ? shape(r.score) : i === 3 ? stepWord(r.score) : i === 0 ? powerWord(r.rows) : i === 2 ? foodWord(r) : verdict(r.score)}`).style.color = col(r.score);
     }
     if (i === 0) { const src = add('gySc-src'); src.innerHTML = 'נתוני כוח: <a href="https://fitnessvolt.com/strength-standards/">Powered by FitnessVolt</a> (CC BY 4.0) · מודל הערכה'; }
     if (i === 1) add('gySc-src', 'נתוני השוואה: מאגר FRIEND');
+    if (i === 3) add('gySc-src', 'מחקר: Althoff ואחרים, Nature 2017');
     if (i === 4) add('gySc-src', `מבוסס על: ${[r.fat ? 'צוואר ומותניים' : '', r.v ? (me().f ? 'אגן' : 'כתפיים') : '', r.ffmi ? 'משקל וגובה' : ''].filter(Boolean).join(', ') || 'אין עדיין מדידות'}`);
     const x = el('button', 'cl', 'סגור'); x.type = 'button'; x.onclick = () => o.remove(); s.appendChild(x);
     o.onclick = (e) => { if (e.target === o) o.remove(); };
@@ -45898,6 +45692,818 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
   window.gyScales = { power, fitness, food, steps, body, open, rate };
   setTimeout(pullRhr, 5000); setInterval(pullRhr, 1800000);
   setInterval(paint, 2500);
+})();
+</script>
+<style id="gy53">
+#gyTalk .grp{border:1px solid #23404d;border-radius:14px;margin:0 0 6px;overflow:hidden}
+#gyTalk .grp>.gh{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;white-space:nowrap;cursor:pointer;font-weight:900}
+#gyTalk .grp .chips{padding:0 8px 8px}
+#gyTalk .gh button{font-size:.72rem!important;padding:4px 8px!important;width:auto!important;margin:0!important}
+.gyM{direction:rtl;font-family:Heebo,sans-serif}
+.gyM .card{border:1px solid rgba(45,212,191,.35);border-radius:16px;background:rgba(9,26,36,.9);color:#f1f5f9;padding:10px;margin:0 0 10px}
+html.gy-day .gyM .card{background:#fff;color:#0f172a}
+.gyM h4{margin:0 0 6px;font-size:.98rem;text-align:center;white-space:nowrap}
+.gyM .c1{text-align:center;white-space:nowrap;font-size:.78rem;font-weight:700}
+.gyM .dim{color:#94a3b8;font-weight:600}
+.gyM .note{text-align:center;font-size:.68rem;color:#94a3b8;margin:0 0 8px;line-height:1.5}
+.gyM button{border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.1);color:inherit;border-radius:11px;padding:8px 6px;font:800 .78rem Heebo,sans-serif;white-space:nowrap}
+.gyM button.p,.gyM button.on{background:#14b8a6;color:#04231a;border-color:#14b8a6}
+.gyM .row{display:flex;gap:6px;margin-top:8px}.gyM .row>*{flex:1;min-width:0}
+.gyM .mh{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;font-weight:900;font-size:.92rem}
+.gyM .mh i{font-style:normal;color:#94a3b8;font-size:.76rem;font-weight:700}
+.gyM .mac{white-space:nowrap;font-size:.72rem;font-weight:800;margin:3px 0}
+.gyM .mac em{font-style:normal;color:#fb923c}.gyM .mac em.p{color:#2dd4bf}.gyM .mac em.c{color:#7dd3fc}.gyM .mac em.f{color:#fcd34d}
+.gyM .itm{border-top:1px solid rgba(148,163,184,.2);padding:7px 0}
+.gyM .l1{display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap}
+.gyM .nm{background:none!important;border:0!important;padding:0!important;font-size:.86rem!important;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.gyM .tag{background:#fbbf24;color:#1c1500;border-radius:6px;font-size:.62rem;font-weight:900;padding:0 5px;margin-right:4px}
+.gyM .st{display:inline-flex;align-items:center;gap:4px;direction:ltr;flex:none}
+.gyM .st button,#gyTalk .gyM .st button{width:28px;height:28px;padding:0;font-size:1rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.gyM .st b{min-width:58px;text-align:center;font-size:.8rem;cursor:pointer}
+.gyM .st input{width:58px;text-align:center;font:800 .8rem Heebo;background:#fff;color:#0f172a}
+.gyM .hint{white-space:nowrap;font-size:.68rem;color:#94a3b8}
+.gyM .rec{border-color:#fbbf24}.gyM .rec p{margin:3px 0;white-space:nowrap;font-size:.78rem;font-weight:700;text-align:center}
+.gyM .eaten{opacity:.62;border-color:#34d399}
+#gyMenuSheet{position:fixed;inset:0;z-index:100012;background:rgba(2,6,12,.72);display:flex;align-items:flex-end}
+#gyMenuSheet>div{width:100%;max-height:80vh;overflow:auto;background:#0f1d2e;color:#f1f5f9;border-radius:22px 22px 0 0;padding:14px 12px 26px;border:1px solid #1d7a72}
+#gyMenuSheet button{display:block;width:100%;margin-top:7px}
+#gyMenuSheet .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#gyMenuSheet .chips button{width:auto;display:inline-block}
+.gy-seg3{grid-column:1/-1;flex-basis:100%!important;white-space:nowrap}
+#gy5-food>.gySeg:has(.gy-seg3){flex-wrap:wrap}
+#gy5-food>.gySeg .gy-seg3.gy-none{display:none!important}
+</style>
+<script>
+/* the personal menu: built by the app's own rules from the foods the person picked */
+(() => {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const J = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const n = (v) => Number(v) || 0;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const nf = (v) => Math.round(v).toLocaleString('en-US');
+  const sign = (v) => (v > 0.5 ? `+${nf(v)}` : v < -0.5 ? `−${nf(-v)}` : '0');
+  const ltr = (t) => `<bdi dir="ltr">${t}</bdi>`;
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const ymd = (x) => x.toLocaleDateString('en-CA');
+  const addDays = (date, k) => { const d = new Date(`${date}T12:00`); d.setDate(d.getDate() + k); return ymd(d); };
+  const today = () => ymd(new Date());
+  const weekOf = (date) => { const s = addDays(date, -new Date(`${date}T12:00`).getDay()); return [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(s, i)); };
+  const dow = (date) => new Date(`${date}T12:00`).getDay();
+  const kindOf = (date) => (dow(date) === 5 ? 'fri' : dow(date) === 6 ? 'sat' : 'wk');
+
+  /* ---------- the food table, per 100 g (or ml). name|icon|kcal|protein|carb|fat|role|step|max|unit one|unit many|unit grams|flags|category
+     flags: M meat, F fish, D dairy, K needs cooking, H eaten hot, P spoils without a fridge, E easy to eat on the go, B fits the morning, L drink (ml), W whole units only */
+  const RAW = {
+    'בשר בקר': `בשר בקר טחון רזה|🥩|200|27|0|10|pro|25|300|קציצה|קציצות|90|MKHP|protein
+אנטריקוט|🥩|291|24|0|22|pro|25|300|נתח|נתחים|200|MKHP|protein
+סינטה|🥩|217|29|0|11|pro|25|300|נתח|נתחים|180|MKHP|protein
+פילה בקר|🥩|180|28|0|7|pro|25|300|נתח|נתחים|160|MKHP|protein
+שייטל|🥩|170|29|0|6|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
+פיקניה|🥩|250|26|0|16|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
+אסאדו|🥩|300|24|0|23|pro|25|280|נתח|נתחים|150|MKHP|protein
+צלי כתף|🥩|210|29|0|10|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
+בשר לחמין|🥩|235|27|0|14|pro|25|300|מנה|מנות|150|MKHP|protein
+המבורגר ביתי|🍔|245|20|1|18|pro|150|300|המבורגר|המבורגרים|150|MKHPW|protein
+קבב|🥩|240|19|3|17|pro|60|300|קבב|קבבים|60|MKHPW|protein`,
+    'כבש': `צלעות כבש|🍖|294|25|0|21|pro|25|300|צלע|צלעות|70|MKHP|protein
+שוק טלה|🍖|230|26|0|14|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
+כתף טלה|🍖|260|24|0|18|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
+כבש טחון|🍖|282|25|0|20|pro|25|280|קציצה|קציצות|90|MKHP|protein`,
+    'עוף והודו': `חזה עוף|🍗|165|31|0|4|pro|20|320|חזה|חזות|160|MKHP|protein
+פרגית|🍗|185|24|0|10|pro|20|320|פרגית|פרגיות|90|MKHP|protein
+שוקיים|🍗|180|26|0|8|pro|75|300|שוק|שוקיים|75|MKHPW|protein
+ירכיים|🍗|210|26|0|11|pro|25|300|ירך|ירכיים|120|MKHP|protein
+כנפיים|🍗|250|23|0|17|pro|35|280|כנף|כנפיים|35|MKHPW|protein
+עוף טחון|🍗|190|23|0|11|pro|25|300|קציצה|קציצות|80|MKHP|protein
+עוף בתנור|🍗|215|27|0|12|pro|25|320|מנה|מנות|160|MKHP|protein
+לבבות עוף|🍗|185|26|0|8|pro|25|250|מנה|מנות|120|MKHP|protein
+כבד עוף|🍗|170|25|1|7|pro|25|200|מנה|מנות|100|MKHP|protein
+חזה הודו|🦃|135|30|0|1|pro|20|320|פרוסה|פרוסות|80|MKHP|protein
+הודו טחון|🦃|175|25|0|8|pro|25|300|קציצה|קציצות|90|MKHP|protein
+שוק הודו|🦃|190|28|0|8|pro|25|300|מנה|מנות|150|MKHP|protein
+שווארמה הודו|🥙|200|24|2|11|pro|25|300|מנה|מנות|150|MKHP|protein`,
+    'מוכנים': `שניצל|🍗|260|19|15|14|pro|100|300|שניצל|שניצלים|100|MKHPW|junk
+שניצל אפוי|🍗|210|22|13|8|pro|100|300|שניצל|שניצלים|100|MKHPW|protein
+קציצות|🧆|220|18|7|13|pro|60|300|קציצה|קציצות|60|MKHPW|protein
+נקניקיות|🌭|280|12|3|24|pro|50|200|נקניקייה|נקניקיות|50|MHPW|junk
+פסטרמה|🥓|110|19|2|3|pro|20|160|פרוסה|פרוסות|20|MPEBW|junk
+סלמי|🥓|380|20|2|32|pro|10|60|פרוסה|פרוסות|10|MPEW|junk`,
+    'דגים': `סלמון|🐟|208|20|0|13|pro|20|260|נתח|נתחים|150|FKHP|protein
+טונה במים|🐟|116|26|0|1|pro|110|220|קופסה|קופסאות|110|FEBW|protein
+טונה בשמן|🐟|190|25|0|10|pro|110|220|קופסה|קופסאות|110|FEBW|protein
+אמנון|🐟|128|26|0|3|pro|20|320|פילה|פילטים|140|FKHP|protein
+דניס|🐟|140|21|0|6|pro|20|320|דג|דגים|200|FKHP|protein
+לברק|🐟|125|22|0|4|pro|20|320|פילה|פילטים|130|FKHP|protein
+בקלה|🐟|105|23|0|1|pro|20|320|פילה|פילטים|130|FKHP|protein
+סרדינים|🐟|208|25|0|11|pro|90|180|קופסה|קופסאות|90|FEW|protein
+מקרל|🐟|260|24|0|18|pro|90|180|קופסה|קופסאות|90|FEW|protein`,
+    'ביצים וצמחי': `ביצים|🥚|143|13|1|10|pro|55|220|ביצה|ביצים|55|KPEBW|protein
+חלבונים|🥚|52|11|1|0|pro|35|280|חלבון|חלבונים|35|KHPBW|protein
+טופו|🧈|125|13|3|7|pro|25|300|פרוסה|פרוסות|90|PB|protein
+טמפה|🧈|195|20|8|11|pro|25|220|פרוסה|פרוסות|80|KHP|protein
+סייטן|🥖|140|25|6|2|pro|25|250|מנה|מנות|100|KHP|protein
+אדממה|🫛|120|11|9|5|pro|25|250|כוס|כוסות|150|PE|protein
+אבקת חלבון|🥤|390|78|8|5|pro|15|60|מדידה|מדידות|30|DEB|other
+קציצות צמחיות|🧆|190|16|10|9|pro|70|280|קציצה|קציצות|70|KHPW|protein`,
+    'חלבי': `קוטג׳ 5%|🥣|98|11|3|5|dairy|25|375|גביע|גביעים|250|DPEB|dairy
+יוגורט טבעי 3%|🥛|61|4|5|3|dairy|150|450|גביע|גביעים|150|DPEBW|dairy
+יוגורט חלבון|🥛|65|10|5|0|dairy|200|400|גביע|גביעים|200|DPEBW|dairy
+מעדן חלבון|🍮|85|10|9|1|dairy|200|400|מעדן|מעדנים|200|DPEBW|dairy
+גבינה לבנה 5%|🥣|97|10|4|5|dairy|25|250|כף|כפות|25|DPB|dairy
+גבינה צהובה|🧀|300|25|1|22|dairy|20|80|פרוסה|פרוסות|20|DPEBW|dairy
+בולגרית 5%|🧀|150|14|3|9|dairy|30|120|קובייה|קוביות|30|DPB|dairy
+מוצרלה|🧀|250|22|3|17|dairy|25|100|פרוסה|פרוסות|25|DPB|dairy
+לאבנה|🥣|150|7|5|11|dairy|20|100|כף|כפות|20|DPB|dairy`,
+    'שתייה': `חלב 3%|🥛|60|3|5|3|drink|50|500|כוס|כוסות|200|DPBL|dairy
+חלב 1%|🥛|42|3|5|1|drink|50|500|כוס|כוסות|200|DPBL|dairy
+משקה סויה|🥛|40|3|3|2|drink|50|500|כוס|כוסות|200|BLE|other
+משקה שקדים|🥛|25|1|2|1|drink|50|500|כוס|כוסות|200|BLE|other
+קפה עם חלב|☕|22|1|2|1|drink|100|400|כוס|כוסות|200|DBL|dairy
+שייק חלבון מוכן|🥤|70|10|5|1|drink|250|500|בקבוק|בקבוקים|250|DPEBLW|other
+מיץ תפוזים טבעי|🧃|45|1|10|0|drink|100|300|כוס|כוסות|200|PBL|fruit
+משקה דיאט|🥤|1|0|0|0|drink|100|500|כוס|כוסות|200|EL|other`,
+    'פחמימות': `אורז לבן|🍚|130|3|28|0|carb|40|480|כוס|כוסות|160|KH|refined
+אורז מלא|🍚|123|3|26|1|carb|40|480|כוס|כוסות|160|KH|whole
+פסטה|🍝|158|6|31|1|carb|40|440|כוס|כוסות|140|KH|refined
+פסטה מלאה|🍝|149|6|30|1|carb|40|440|כוס|כוסות|140|KH|whole
+תפוח אדמה|🥔|87|2|20|0|carb|75|450|תפוח אדמה|תפוחי אדמה|150|KH|other
+בטטה|🍠|90|2|21|0|carb|75|450|בטטה|בטטות|200|KH|veg
+לחם אחיד|🍞|260|9|49|3|carb|35|175|פרוסה|פרוסות|35|EBW|refined
+לחם מלא|🍞|250|11|43|4|carb|35|175|פרוסה|פרוסות|35|EBW|whole
+פיתה|🫓|275|9|55|1|carb|45|200|פיתה|פיתות|90|EB|refined
+פיתה מלאה|🫓|260|10|50|2|carb|45|200|פיתה|פיתות|90|EB|whole
+טורטייה|🌯|300|8|50|8|carb|65|195|טורטייה|טורטיות|65|EBW|refined
+קוסקוס|🍚|112|4|23|0|carb|40|440|כוס|כוסות|160|KH|refined
+פתיתים|🍚|140|5|28|1|carb|40|440|כוס|כוסות|160|KH|refined
+בורגול|🍚|83|3|19|0|carb|45|450|כוס|כוסות|180|KH|whole
+קינואה|🍚|120|4|21|2|carb|40|440|כוס|כוסות|170|KH|whole
+כוסמת|🍚|92|3|20|1|carb|40|440|כוס|כוסות|170|KH|whole
+שיבולת שועל|🥣|380|13|67|7|carb|10|140|כף|כפות|10|B|whole
+גרנולה|🥣|450|10|64|17|carb|10|90|כף|כפות|10|EB|other
+קורנפלקס|🥣|378|7|84|1|carb|10|90|כוס|כוסות|30|EB|refined`,
+    'קטניות': `עדשים|🫘|116|9|20|0|carb|40|360|כוס|כוסות|180|KH|nuts
+גרגירי חומוס|🫘|164|9|27|3|carb|40|320|כוס|כוסות|160|H|nuts
+שעועית|🫘|127|9|23|1|carb|40|320|כוס|כוסות|170|KH|nuts
+אפונה|🫛|81|5|14|0|veg|40|240|כוס|כוסות|150|KH|nuts
+פול|🫘|110|8|20|0|carb|40|300|כוס|כוסות|170|KH|nuts
+מש|🫘|105|7|19|0|carb|40|320|כוס|כוסות|200|KH|nuts`,
+    'ירקות': `סלט ירקות|🥗|25|1|5|0|veg|50|350|קערה|קערות|200|PB|veg
+עגבנייה|🍅|18|1|4|0|veg|120|360|עגבנייה|עגבניות|120|EBW|veg
+מלפפון|🥒|15|1|4|0|veg|100|300|מלפפון|מלפפונים|100|EBW|veg
+פלפל|🫑|28|1|6|0|veg|140|280|פלפל|פלפלים|140|EBW|veg
+חסה|🥬|15|1|3|0|veg|50|200|עלה גדול|עלים גדולים|20|PB|veg
+גזר|🥕|41|1|10|0|veg|80|240|גזר|גזרים|80|EW|veg
+כרוב|🥬|25|1|6|0|veg|50|250|כוס|כוסות|90|P|veg
+ברוקולי|🥦|35|3|7|0|veg|50|300|כוס|כוסות|90|KHP|veg
+כרובית|🥦|25|2|5|0|veg|50|300|כוס|כוסות|100|KHP|veg
+קישוא|🥒|17|1|3|0|veg|50|300|קישוא|קישואים|150|KHP|veg
+חציל|🍆|35|1|8|0|veg|50|300|פרוסה|פרוסות|50|KHP|veg
+בצל|🧅|40|1|9|0|veg|50|150|בצל|בצלים|100|P|veg
+תרד|🥬|23|3|4|0|veg|50|250|כוס|כוסות|100|KHP|veg
+פטריות|🍄|22|3|3|0|veg|50|250|כוס|כוסות|90|KHP|veg
+תירס|🌽|96|3|21|1|veg|40|240|כוס|כוסות|160|H|other`,
+    'פירות': `בננה|🍌|89|1|23|0|fruit|120|360|בננה|בננות|120|EBW|fruit
+תפוח|🍎|52|0|14|0|fruit|180|360|תפוח|תפוחים|180|EBW|fruit
+אגס|🍐|57|0|15|0|fruit|170|340|אגס|אגסים|170|EBW|fruit
+תפוז|🍊|47|1|12|0|fruit|150|300|תפוז|תפוזים|150|EBW|fruit
+קלמנטינה|🍊|47|1|12|0|fruit|80|320|קלמנטינה|קלמנטינות|80|EBW|fruit
+תותים|🍓|32|1|8|0|fruit|50|300|כוס|כוסות|150|PB|fruit
+אוכמניות|🫐|57|1|14|0|fruit|50|250|כוס|כוסות|150|PB|fruit
+ענבים|🍇|69|1|18|0|fruit|50|300|כוס|כוסות|150|EB|fruit
+אבטיח|🍉|30|1|8|0|fruit|100|500|משולש|משולשים|200|PB|fruit
+מלון|🍈|34|1|8|0|fruit|100|400|פרוסה|פרוסות|150|PB|fruit
+אפרסק|🍑|39|1|10|0|fruit|140|280|אפרסק|אפרסקים|140|EBW|fruit
+מנגו|🥭|60|1|15|0|fruit|100|300|כוס|כוסות|160|PB|fruit
+אננס|🍍|50|1|13|0|fruit|80|320|פרוסה|פרוסות|80|PB|fruit
+קיווי|🥝|61|1|15|0|fruit|75|225|קיווי|קיווי|75|EBW|fruit
+תמרים|🌴|282|2|75|0|fruit|20|80|תמר|תמרים|20|EBW|fruit`,
+    'שומנים': `אגוזי מלך|🌰|654|15|14|65|fat|10|40|חצי אגוז|חצאי אגוז|3|E|nuts
+שקדים|🌰|579|21|22|50|fat|5|40|שקד|שקדים|1.2|EB|nuts
+קשיו|🥜|553|18|30|44|fat|5|40|קשיו|קשיו|1.6|EB|nuts
+בוטנים|🥜|567|26|16|49|fat|5|40|חופן|חופנים|30|EB|nuts
+חמאת בוטנים|🥜|590|25|20|50|fat|5|40|כף|כפות|16|EB|nuts
+אבוקדו|🥑|160|2|9|15|fat|25|150|אבוקדו|אבוקדו|150|PB|fat
+זיתים|🫒|145|1|4|15|fat|10|60|זית|זיתים|4|EB|fat
+שמן זית|🫒|884|0|0|100|fat|5|25|כפית|כפיות|5|B|fat
+זרעי צ׳יה|🌱|486|17|42|31|fat|5|25|כף|כפות|12|EB|nuts
+זרעי פשתן|🌱|534|18|29|42|fat|5|25|כף|כפות|10|EB|nuts`,
+    'רטבים וממרחים': `טחינה|🥄|300|9|11|27|sauce|15|60|כף|כפות|15|PB|nuts
+חומוס ממרח|🫘|230|8|14|16|sauce|15|90|כף|כפות|15|PB|nuts
+רוטב עגבניות|🥫|45|2|8|1|sauce|25|150|כף|כפות|20|H|veg
+רוטב סויה|🥢|55|8|5|0|sauce|10|30|כף|כפות|15||other
+טריאקי|🥢|90|6|16|0|sauce|10|45|כף|כפות|18||other
+צ׳ילי מתוק|🌶️|230|0|57|0|sauce|10|40|כף|כפות|18||junk
+חרדל|🟡|66|4|5|4|sauce|5|30|כפית|כפיות|5|B|other
+קטשופ|🍅|110|1|26|0|sauce|10|40|כף|כפות|17|B|junk
+מיונז|🥄|680|1|1|75|sauce|5|25|כף|כפות|14|PB|junk
+פסטו|🌿|460|5|6|46|sauce|10|40|כף|כפות|15|DP|fat
+סחוג|🌶️|90|3|8|5|sauce|5|20|כפית|כפיות|5|P|veg
+עמבה|🟠|60|1|12|1|sauce|10|40|כף|כפות|15||other
+ברביקיו|🥫|170|1|40|0|sauce|10|45|כף|כפות|17||junk
+דבש|🍯|304|0|82|0|sauce|5|30|כפית|כפיות|7|B|junk
+סילאן|🍯|290|1|72|0|sauce|5|30|כפית|כפיות|7|B|junk
+ריבה|🍓|250|0|65|0|sauce|5|40|כפית|כפיות|7|B|junk`,
+    'נשנושים': `חטיף חלבון|🍫|370|33|37|11|snack|60|120|חטיף|חטיפים|60|DEBW|other
+שוקולד מריר|🍫|550|6|46|38|snack|10|40|קובייה|קוביות|7|E|junk
+פריכיות|🍘|385|8|82|3|snack|9|54|פריכית|פריכיות|9|EBW|refined
+קרקרים|🍘|430|9|70|13|snack|10|60|קרקר|קרקרים|7|EB|refined
+פופקורן|🍿|390|12|74|5|snack|10|60|כוס|כוסות|8|E|other
+פירות יבשים|🍇|270|3|65|1|snack|15|75|כף|כפות|15|EB|fruit
+גלידת חלבון|🍨|130|10|16|3|snack|50|250|כדור|כדורים|60|DHP|other`
+  };
+  const F = {}, GROUPS = Object.keys(RAW);
+  GROUPS.forEach((g) => RAW[g].split('\n').forEach((line) => {
+    const [name, icon, k, p, c, f, role, step, max, one, many, uw, flags, cat] = line.split('|');
+    F[name] = { name, icon, k: +k, p: +p, c: +c, f: +f, role, step: +step, max: +max, one, many, uw: +uw, flags, cat, group: g };
+  }));
+  const has = (name, flag) => F[name]?.flags.includes(flag);
+  /* a portion that makes sense on a plate: never a bite of chicken, never three bananas */
+  const FLOOR = { pro: 80, dairy: 100, carb: 30, veg: 100, fruit: 80, drink: 150, sauce: 5, fat: 5, snack: 9 };
+  Object.values(F).forEach((x) => {
+    let lo = Math.max(x.step, Math.ceil((FLOOR[x.role] || 0) / x.step - 1e-9) * x.step);
+    if (x.role === 'pro' && x.k > 250 && x.step <= 20) lo = x.step * 2;
+    if (x.cat === 'fruit' && x.role === 'fruit' && x.uw >= 80) x.max = Math.min(x.max, x.uw * 2);
+    if (x.name === 'בטטה' || x.name === 'תפוח אדמה') x.max = 300;
+    if (x.group === 'פחמימות' && x.flags.includes('H') && x.uw >= 140) x.max = Math.min(x.max, 360);
+    x.min = Math.min(lo, x.max);
+  });
+  const clampG = (x, g) => Math.max(x.min, Math.min(x.max, Math.round(g / x.step) * x.step));
+  /* the restrictions the person marked; pork and seafood never appear, they are not in the table */
+  const BAN = { 'צמחוני': (x) => /[MF]/.test(x.flags), 'טבעוני': (x) => /[MFD]/.test(x.flags) || /ביצ|חלבונים|דבש/.test(x.name), 'גלוטן': (x) => /לחם|פיתה|פסטה|שיבולת|בורגול|קוסקוס|טורטיה|טורטייה|קרקר|פתיתים|שניצל|גרנולה|קורנפלקס|סייטן|סויה|טריאקי/.test(x.name), 'לקטוז': (x) => x.flags.includes('D'), 'אגוזים': (x) => /שקד|אגוז|קשיו|פסטו/.test(x.name), 'בוטנים': (x) => /בוטנ/.test(x.name), 'ביצים': (x) => /ביצ|חלבונים|מיונז/.test(x.name), 'דגים': (x) => x.flags.includes('F'), 'שומשום': (x) => /טחינה|חומוס/.test(x.name), 'סויה': (x) => /סויה|טופו|אדממה|טמפה|טריאקי/.test(x.name) };
+  const bans = () => J('gy_diet', []).filter((b) => BAN[b]);
+
+  const prefs = () => ({ like: ['חזה עוף', 'בשר בקר טחון רזה', 'ביצים', 'קוטג׳ 5%', 'יוגורט חלבון', 'אורז לבן', 'לחם מלא', 'שיבולת שועל', 'בטטה', 'סלט ירקות', 'בננה', 'תפוח', 'טחינה', 'שמן זית', 'שקדים'], no: [], freq: 'רגיל', day: 'משרד', equip: ['מקרר', 'מיקרוגל'], cook: 'מעט', train: 'ערב', weekend: 'כמו בחול', city: 'תל אביב', times: {}, ...J('gy_menu3_prefs', {}) });
+  const savePrefs = (p) => put('gy_menu3_prefs', p);
+  const allowed = (name, p) => { const x = F[name]; return !!x && !(p || prefs()).no.includes(name) && !bans().some((b) => BAN[b](x)); };
+
+  /* ---------- meals of the day ---------- */
+  const SHAPES = {
+    'מעט ארוחות גדולות': [['b', 'ארוחת בוקר', '08:00', .3], ['l', 'ארוחת צהריים', '14:00', .4], ['d', 'ארוחת ערב', '20:00', .3]],
+    'רגיל': [['b', 'ארוחת בוקר', '07:30', .25], ['l', 'ארוחת צהריים', '13:30', .32], ['s', 'ארוחת ביניים', '17:00', .15], ['d', 'ארוחת ערב', '20:30', .28]],
+    'הרבה ארוחות קטנות': [['b', 'ארוחת בוקר', '07:30', .21], ['m', 'ביניים של בוקר', '10:30', .12], ['l', 'ארוחת צהריים', '13:30', .27], ['s', 'ביניים אחר הצהריים', '16:30', .13], ['d', 'ארוחת ערב', '19:30', .21], ['n', 'נשנוש לילה', '22:00', .06]]
+  };
+  const ICON = { b: '🌅', m: '🍏', l: '☀️', s: '💪', d: '🌙', n: '⭐' };
+  const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const slotsOf = (p, kind) => SHAPES[p.freq].map(([id, name, time, share]) => {
+    let s = share; if (kind !== 'wk' && p.weekend !== 'כמו בחול' && ((kind === 'fri' && id === 'd') || (kind === 'sat' && id === 'l'))) s *= 1.3;
+    return { id, name: kind === 'fri' && id === 'd' && p.weekend === 'שומר שבת' ? 'ארוחת ליל שבת' : kind === 'sat' && id === 'l' && p.weekend === 'שומר שבת' ? 'צהרי שבת' : name, time: p.times[id] || time, share: s };
+  });
+
+  /* ---------- what fits a meal ---------- */
+  const fits = (name, slot, kind, p) => {
+    const x = F[name], at = minutes(slot.time), morning = slot.id === 'b' || slot.id === 'm';
+    if (!allowed(name, p)) return false;
+    if (!morning && slot.id !== 's' && slot.id !== 'n' && /שיבולת|גרנולה|קורנפלקס/.test(name)) return false;
+    if (p.cook === 'בלי בישול' && x.flags.includes('K')) return false;
+    if (morning && !x.flags.includes('B') && x.role !== 'dairy' && x.role !== 'veg') return false;
+    const work = kind === 'wk' && ['משרד', 'נהיגה / בדרכים', 'עבודה בשטח', 'משמרות'].includes(p.day) && at >= 9 * 60 && at <= 17 * 60 + 30;
+    if (work) {
+      if (x.flags.includes('H') && !p.equip.includes('מיקרוגל')) return false;
+      if (x.flags.includes('P') && !p.equip.includes('מקרר')) return false;
+      if ((p.day === 'נהיגה / בדרכים' || p.day === 'עבודה בשטח') && !x.flags.includes('E')) return false;
+    }
+    return true;
+  };
+  const kosherWith = (name, others) => {
+    const m = has(name, 'M'), d = has(name, 'D'), fi = has(name, 'F');
+    return !others.some((o) => (m && (has(o, 'D') || has(o, 'F'))) || (d && has(o, 'M')) || (fi && has(o, 'M')));
+  };
+  /* the parts of each meal, each part a list of roles that may fill it */
+  const PARTS = { main: [['pro'], ['carb'], ['veg'], ['fat', 'sauce']], morning: [['pro', 'dairy'], ['carb'], ['veg', 'fruit'], ['fat', 'sauce', 'drink']], small: [['dairy', 'snack', 'pro'], ['fruit', 'carb'], ['fat']] };
+  const shapeOf = (id) => (id === 'l' || id === 'd' ? PARTS.main : id === 'b' ? PARTS.morning : PARTS.small);
+  const pickFrom = (roles, slot, kind, p, chosen, used, seed) => {
+    const ok = (x) => roles.includes(x.role) && fits(x.name, slot, kind, p) && kosherWith(x.name, chosen) && !chosen.includes(x.name);
+    let list = p.like.map((nm) => F[nm]).filter((x) => x && ok(x));
+    /* nothing liked fits this part: take any food that does */
+    if (!list.length) list = Object.values(F).filter((x) => ok(x) && !/junk/.test(x.cat) && x.role !== 'drink');
+    if (!list.length) return null;
+    const least = Math.min(...list.map((x) => used[x.name] || 0)); list = list.filter((x) => (used[x.name] || 0) === least);
+    return list[Math.abs(seed) % list.length].name;
+  };
+  const compose = (slot, kind, p, used, seed, avoid = []) => {
+    const chosen = [], banned = {}; avoid.forEach((a) => { banned[a] = 99; });
+    const u = { ...used, ...banned };
+    const shabbatMeat = p.weekend === 'שומר שבת' && ((kind === 'fri' && slot.id === 'd') || (kind === 'sat' && slot.id === 'l'));
+    shapeOf(slot.id).forEach((roles, i) => {
+      let name = null;
+      if (shabbatMeat && i === 0) { const meat = Object.keys(F).filter((x) => has(x, 'M') && F[x].cat !== 'junk' && fits(x, slot, kind, p)); const liked = meat.filter((x) => p.like.includes(x)); const l = liked.length ? liked : meat; name = l[Math.abs(seed) % l.length] || null; }
+      if (!name) name = pickFrom(roles, slot, kind, p, chosen, u, seed + i);
+      if (name) { chosen.push(name); used[name] = (used[name] || 0) + 1; }
+    });
+    return chosen.map((name) => ({ n: name, g: startGrams(name) }));
+  };
+  const startGrams = (name) => { const x = F[name], base = { pro: 150, dairy: 200, carb: 120, veg: 150, fruit: 120, fat: 15, sauce: 20, snack: 50, drink: 200 }[x.role]; const g = x.role === 'carb' && x.k > 200 ? 70 : x.k > 450 ? 15 : base; return clampG(x, g); };
+
+  /* ---------- sums and the portions: every amount moves only in its own comfortable steps ---------- */
+  const macros = (it) => { const x = F[it.n]; return x ? { kcal: it.g * x.k / 100, prot: it.g * x.p / 100, carb: it.g * x.c / 100, fat: it.g * x.f / 100 } : { kcal: 0, prot: 0, carb: 0, fat: 0 }; };
+  const total = (items) => items.reduce((a, it) => { const m = macros(it); return { kcal: a.kcal + m.kcal, prot: a.prot + m.prot, carb: a.carb + m.carb, fat: a.fat + m.fat }; }, { kcal: 0, prot: 0, carb: 0, fat: 0 });
+  const mealTotal = (m) => (m.cheat ? { kcal: m.cheat.kcal, prot: m.cheat.kcal * .2 / 4, carb: m.cheat.kcal * .45 / 4, fat: m.cheat.kcal * .35 / 9 } : total(m.items));
+  const dayTotal = (meals) => meals.reduce((a, m) => { const t = mealTotal(m); return { kcal: a.kcal + t.kcal, prot: a.prot + t.prot, carb: a.carb + t.carb, fat: a.fat + t.fat }; }, { kcal: 0, prot: 0, carb: 0, fat: 0 });
+  const fit = (meals, want) => {
+    const list = meals.filter((m) => !m.cheat && !m.eaten); if (!list.length) return meals;
+    const share = list.reduce((a, m) => a + m.share, 0) || 1, all = list.flatMap((m) => m.items), base = new Map(all.map((x) => [x, x.g]));
+    const cost = () => {
+      const t = dayTotal(list); let c = 0;
+      [['kcal', 14], ['prot', 5], ['carb', 1.5], ['fat', 2]].forEach(([k, w]) => { c += w * ((t[k] - want[k]) / Math.max(20, want[k])) ** 2; });
+      list.forEach((m) => { c += 1.2 * ((total(m.items).kcal - want.kcal * m.share / share) / Math.max(100, want.kcal)) ** 2 * list.length; });
+      all.forEach((x) => { c += 0.006 * Math.log(x.g / base.get(x)) ** 2; });
+      return c;
+    };
+    let best = cost();
+    for (const jump of [2, 1]) for (let round = 0, moved = true; moved && round < 80; round++) {
+      moved = false;
+      for (const x of all) for (const way of [1, -1]) {
+        const f = F[x.n], was = x.g, next = Math.max(f.min, Math.min(f.max, was + way * jump * f.step)); if (next === was) continue;
+        x.g = next; const c = cost(); if (c < best - 1e-7) { best = c; moved = true; } else x.g = was;
+      }
+    }
+    return meals;
+  };
+
+  /* ---------- energy: what the day burns and what it should hold ---------- */
+  const dayOf = (date) => (typeof days !== 'undefined' && days.find((d) => d.date === date)) || null;
+  const profile = () => { try { return getUserProfile() || {}; } catch (e) { return {}; } };
+  const weightNow = () => window.gyWeight?.() || n(profile().weight) || 75;
+  const burnOf = (d) => { try { return n(computeDayStats(d).netBurn); } catch (e) { return 0; } };
+  const trained = (d) => ['strength', 'abs', 'cardio1', 'cardio2'].some((k) => n(d?.workouts?.[k]?.calories) > 0);
+  const planOf = (k) => { try { return (window._v84GetPlanForSunIso?.(weekOf(k)[0]) || {})[dow(k)] || []; } catch (e) { return []; } };
+  const cancelled = () => J('gy_cancelled', {});
+  const energy = (date) => {
+    const bmr = Math.round(weightNow() * 21), past = (typeof days !== 'undefined' ? days : []).filter((d) => d.date < today() && d.date >= addDays(today(), -28) && burnOf(d) > 0);
+    const mean = (l) => (l.length ? l.reduce((a, d) => a + burnOf(d), 0) / l.length : 0);
+    const work = mean(past.filter(trained)), rest = mean(past.filter((d) => !trained(d))), usual = mean(past), d = dayOf(date), now = d ? burnOf(d) : 0;
+    let move;
+    if (date < today()) move = now;
+    else if (planOf(date).length && !cancelled()[date]) move = Math.max(work || usual, now);
+    else move = Math.max(rest || Math.min(usual, work || usual), now);
+    return { bmr, tdee: Math.round(bmr * 1.1 + move) };
+  };
+  const specOf = (date) => { try { return Math.round(n(getDayGoalSpec(dayOf(date) || { date }).target)); } catch (e) { return 0; } };
+  /* the goal: the average of this week's daily targets, so one special day does not decide */
+  const goalBalance = () => { const l = weekOf(today()).map(specOf); return Math.round(l.reduce((a, b) => a + b, 0) / l.length / 5) * 5; };
+  const store = () => ({ base: null, scope: '', from: '', balance: null, ...J('gy_menu3', {}) });
+  const balanceNow = () => store().balance ?? goalBalance();
+  const modeFor = (t) => (t < -50 ? 'cut' : t >= 500 ? 'agg_bulk' : t > 50 ? 'clean_bulk' : 'maintain');
+  const cheats = () => J('gy_cheat', {});
+  const compFor = (date) => Object.entries(cheats()).reduce((a, [, c]) => a + n(c.comp?.[date]), 0);
+  const macroGoals = (kcal, balance) => {
+    let perKg = 1.7; try { perKg = getProteinPerKg(profile(), modeFor(balance)); } catch (e) {}
+    const prot = Math.round(weightNow() * perKg), fat = Math.round(kcal * 0.25 / 9);
+    return { kcal: Math.round(kcal), prot, fat, carb: Math.max(50, Math.round((kcal - prot * 4 - fat * 9) / 4)) };
+  };
+  const goals = (date, balance) => {
+    const e = energy(date), bal = balance ?? balanceNow(), ch = cheats()[date];
+    const kcal = ch?.whole ? ch.ceil : Math.max(e.bmr, e.tdee + bal - compFor(date));
+    return { ...macroGoals(kcal, bal), balance: bal, tdee: e.tdee, bmr: e.bmr };
+  };
+
+  /* ---------- the menu itself: a base (day, week or permanent) and a copy per day ---------- */
+  const dayStore = () => J('gy_menu3_days', {});
+  const saveDay = (date, meals, extra) => { const all = dayStore(); all[date] = { ...(all[date] || {}), meals, ...(extra || {}) }; Object.keys(all).sort().slice(0, -30).forEach((k) => delete all[k]); put('gy_menu3_days', all); };
+  const baseFor = (date) => {
+    const s = store(); if (!s.base || date < s.from) return null;
+    if (s.scope === 'day' && date !== s.from) return null;
+    if (s.scope === 'week' && date > weekOf(s.from)[6]) return null;
+    return s.base[kindOf(date)] || s.base.wk;
+  };
+  const withCheat = (date, meals) => {
+    const c = cheats()[date]; if (!c) return meals.map((m) => { const x = { ...m }; if (!x.eaten) delete x.cheat; return x; });
+    return meals.map((m) => {
+      if (m.eaten || !(c.whole || c.slots.includes(m.id))) return m;
+      const kcal = m.cheat?.kcal ?? Math.round((c.caps?.[m.id] ?? c.ceil * m.share) / 10) * 10;
+      return { ...m, cheat: { pick: m.cheat?.pick || '', cap: Math.round(c.caps?.[m.id] ?? c.ceil * m.share), kcal } };
+    });
+  };
+  const menuFor = (date) => {
+    const own = dayStore()[date]?.meals, b = own || baseFor(date); if (!b) return null;
+    return withCheat(date, clone(b));
+  };
+  const build = (p, balance, date, seed) => {
+    const out = {}, used = {};
+    ['wk', 'fri', 'sat'].forEach((kind) => {
+      const local = kind === 'wk' ? used : { ...used }, slots = slotsOf(p, kind);
+      const meals = slots.map((s, i) => ({ id: s.id, name: s.name, time: s.time, share: s.share, items: compose(s, kind, p, local, seed + i * 3 + (kind === 'wk' ? 0 : kind === 'fri' ? 1 : 2)) }));
+      fit(meals, goals(date, balance)); out[kind] = meals;
+    });
+    return out;
+  };
+
+  /* ---------- changing one thing ---------- */
+  const others = (meal, i) => meal.items.filter((_, j) => j !== i).map((x) => x.n);
+  const alternatives = (date, meal, i) => {
+    const p = prefs(), it = meal.items[i], x = F[it.n], kcal = macros(it).kcal, slot = { id: meal.id, time: meal.time };
+    const ok = (y) => y.name !== x.name && (y.role === x.role || (/^(fat|sauce)$/.test(x.role) && /^(fat|sauce)$/.test(y.role))) && fits(y.name, slot, kindOf(date), p) && kosherWith(y.name, others(meal, i)) && !meal.items.some((z) => z.n === y.name);
+    return Object.values(F).filter(ok).map((y) => {
+      const g = clampG(y, y.k ? kcal / y.k * 100 : it.g);
+      const far = Math.abs(g * y.k / 100 - kcal) / Math.max(60, kcal) + Math.abs(g * y.p / 100 - it.g * x.p / 100) / 30 + (p.like.includes(y.name) ? 0 : 0.6) + (y.cat === 'junk' ? 1 : 0);
+      return { n: y.name, g, far };
+    }).sort((a, b) => a.far - b.far).slice(0, 3);
+  };
+  const newMeal = (date, meals, id) => {
+    const p = prefs(), m = meals.find((x) => x.id === id), t = total(m.items);
+    const items = compose({ id: m.id, time: m.time }, kindOf(date), p, {}, Math.floor(Math.random() * 97), m.items.map((x) => x.n)).map((x) => ({ ...x, neu: true }));
+    const one = [{ ...m, items, eaten: false }], want = { kcal: t.kcal || goals(date).kcal * m.share, prot: t.prot, carb: t.carb, fat: t.fat };
+    fit(one, want); return one[0];
+  };
+
+  /* ---------- the week ahead, and the recommendation for a day ---------- */
+  const eatenKcal = (d) => (d?.meals || []).reduce((a, m) => a + n(m.calories), 0);
+  const dayBalanceAhead = (date, override) => {
+    const d = dayOf(date), t = today();
+    if (date < t) { if (eatenKcal(d) >= weightNow() * 21 * 0.7) { try { return n(computeDayStats(d).dailyBalance); } catch (e) {} } return balanceNow(); }
+    const menu = override || menuFor(date), e = energy(date);
+    if (!menu) return cheats()[date] ? cheats()[date].ceil - e.tdee : balanceNow() - compFor(date);
+    const open = dayTotal(menu.filter((m) => !m.eaten)).kcal;
+    return (date === t ? eatenKcal(d) : dayTotal(menu.filter((m) => m.eaten)).kcal) + open - e.tdee;
+  };
+  const forecast = (override) => {
+    const t = today(), sum = weekOf(t).reduce((a, d) => a + dayBalanceAhead(d, override?.date === d ? override.meals : null), 0), want = balanceNow() * 7, off = Math.abs(sum - want);
+    return { sum: Math.round(sum), want, color: off <= 500 ? '#34d399' : off <= 1500 ? '#fbbf24' : '#f87171', word: off <= 500 ? 'בול בדרך ליעד' : sum > want ? 'צפוי מעל היעד' : 'צפוי מתחת ליעד' };
+  };
+  const unitsText = (name, g) => { const x = F[name]; if (!x?.uw) return ''; let v = Math.round(g / x.uw * 2) / 2; if (x.uw < 8) v = Math.round(g / x.uw); if (v <= 0) v = 0.5; return v === 0.5 ? `חצי ${x.one}` : v === 1 ? `1 ${x.one}` : `${v} ${x.many}`; };
+  const unit = (name) => (has(name, 'L') ? 'מ״ל' : 'ג׳');
+  const recommend = (date) => {
+    const menu = menuFor(date); if (!menu || date < today()) return null;
+    const g = goals(date), d = dayOf(date), eatenExtra = date === today() ? Math.max(0, eatenKcal(d) - dayTotal(menu.filter((m) => m.eaten)).kcal) : 0;
+    const open = menu.filter((m) => !m.eaten && !m.cheat); if (!open.length) return null;
+    const diff = g.kcal - dayTotal(menu).kcal - eatenExtra; if (Math.abs(diff) < 150) return null;
+    if (dayStore()[date]?.skip !== undefined && Math.abs(dayStore()[date].skip - diff) < 150) return null;
+    let left = Math.max(-500, Math.min(500, diff)); const after = clone(menu), changes = new Map();
+    const flex = after.filter((m) => !m.eaten && !m.cheat).reverse().flatMap((m) => m.items.map((x) => ({ m, x }))).filter(({ x }) => ['carb', 'fruit', 'snack'].includes(F[x.n]?.role));
+    for (let round = 0; round < 12 && Math.abs(left) > 60; round++) {
+      let moved = false;
+      for (const { m, x } of flex) {
+        const f = F[x.n], one = f.step * f.k / 100, next = x.g + Math.sign(left) * f.step;
+        if (next < f.min || next > f.max || Math.abs(left) < one * 0.6) continue;
+        if (!changes.has(x)) changes.set(x, { meal: m.name, n: x.n, from: x.g });
+        x.g = next; left -= Math.sign(left) * one; moved = true; if (Math.abs(left) <= 60) break;
+      }
+      if (!moved) break;
+    }
+    const list = [...changes].map(([x, c]) => ({ ...c, to: x.g })).filter((c) => c.to !== c.from); if (!list.length) return null;
+    const why = eatenExtra > 150 && diff < 0 ? 'אכלת גם מחוץ לתפריט.' : cheats()[date] ? 'יש צ׳יט ביום הזה.' : compFor(date) ? 'מקזזים את הצ׳יט.' : cancelled()[date] ? 'האימון בוטל.' : diff < 0 ? 'היום פחות פעיל מהצפוי.' : 'היום שורף יותר.';
+    return { diff, list, after, why, whole: Math.abs(diff) > 500 };
+  };
+
+  /* ---------- Shabbat window, by sunset at the chosen city ---------- */
+  const CITIES = { 'ירושלים': [31.78, 35.22, 40], 'תל אביב': [32.08, 34.78, 20], 'חיפה': [32.79, 34.99, 30], 'באר שבע': [31.25, 34.79, 20], 'אשדוד': [31.8, 34.65, 20], 'נתניה': [32.33, 34.86, 20], 'צפת': [32.96, 35.5, 20], 'אילת': [29.55, 34.95, 20] };
+  const sunset = (date, lat, lon) => {
+    const rad = Math.PI / 180, start = Date.UTC(+date.slice(0, 4), 0, 0), doy = (Date.parse(`${date}T00:00:00Z`) - start) / 864e5;
+    const g = 2 * Math.PI / 365 * (doy - 1 + .5), eq = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
+    const dec = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+    const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec)) / rad;
+    return Date.parse(`${date}T00:00:00Z`) + (720 - 4 * (lon - ha) - eq) * 60000;
+  };
+  const inShabbat = (at, p) => {
+    if (p.weekend !== 'שומר שבת') return false;
+    const [lat, lon, before] = CITIES[p.city] || CITIES['תל אביב'], date = ymd(new Date(at));
+    if (dow(date) === 5) return at >= sunset(date, lat, lon) - before * 60000;
+    if (dow(date) === 6) return at <= sunset(date, lat, lon) + 40 * 60000;
+    return false;
+  };
+  const remindersOn = () => localStorage.getItem('gy_meal_rem') !== '0';
+  const reminderList = () => {
+    if (!remindersOn()) return [];
+    const p = prefs(), out = [], now = Date.now();
+    for (let i = 0; i < 7; i++) {
+      const date = addDays(today(), i), menu = menuFor(date); if (!menu) continue;
+      menu.filter((m) => !m.eaten).forEach((m) => {
+        const at = new Date(`${date}T${m.time}:00`).getTime(); if (at <= now + 30000 || inShabbat(at, p)) return;
+        out.push({ at, title: `🍽️ ${m.name} · ${m.time}`, text: m.cheat ? 'ארוחת צ׳יט מתוכננת 🎉' : m.items.map((x) => x.n).join(' · ') });
+      });
+    }
+    return out.slice(0, 40);
+  };
+  let sentRem = '';
+  const syncReminders = () => {
+    const hc = window.Capacitor?.Plugins?.GymyHealth; if (!hc?.syncMealReminders) return;
+    const json = JSON.stringify(reminderList()); if (json === sentRem) return; sentRem = json;
+    Promise.resolve(hc.syncMealReminders({ json })).catch(() => { sentRem = ''; });
+  };
+
+  /* ---------- cheat: Jimmy sets the ceiling, the rest of the week pays it back ---------- */
+  const CHEATS = [['המבורגר עם סלט, בלי צ׳יפס', 750, 'M'], ['שווארמה בפיתה בלי מטוגנים', 700, 'M'], ['שיפודים עם לאפה וסלט', 800, 'M'], ['סושי בלי טמפורה', 600, 'F'], ['פיצה דקה, 3 משולשים', 750, 'D'], ['פלאפל בפיתה עם הרבה סלט', 550, ''], ['גלידת חלבון', 300, 'D']];
+  const LESS = 'פחות משתלם: מטוגנים בשמן עמוק · מאפים מתוקים · שתייה ממותקת';
+  const planCheat = (date, slots, whole) => {
+    const p = prefs(), menu = menuFor(date) || slotsOf(p, kindOf(date)).map((s) => ({ ...s, items: [] }));
+    const all = cheats(); delete all[date]; put('gy_cheat', all);
+    const g = goals(date), t = today(), rest = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(t, i)).filter((d) => d !== date && !cheats()[d]), e = energy(date);
+    const cut = g.balance < -50, room = 250 * rest.length;
+    const add = cut && e.tdee + 1000 - g.kcal <= room ? 1000 : 500;
+    const ceil = Math.round(Math.max(e.tdee + add, g.kcal + 300) / 10) * 10, extra = ceil - g.kcal;
+    const picked = whole ? menu.map((m) => m.id) : slots, comp = {};
+    const per = rest.length ? Math.min(250, Math.round(extra / rest.length)) : 0;
+    rest.forEach((d) => { const x = energy(d), can = Math.max(0, x.tdee + balanceNow() - compFor(d) - x.bmr); comp[d] = Math.min(per, Math.round(can)); });
+    const chosen = menu.filter((m) => picked.includes(m.id)), shares = chosen.reduce((a, m) => a + m.share, 0) || 1, caps = {};
+    chosen.forEach((m) => { caps[m.id] = whole ? ceil * m.share : g.kcal * m.share + extra * m.share / shares; });
+    const covered = Object.values(comp).reduce((a, b) => a + b, 0);
+    return { date, slots: picked, whole: !!whole, ceil, extra, add: ceil - e.tdee, comp, caps, covered, days: rest.length };
+  };
+
+  window.gyMenuCore = { F, GROUPS, BAN, SHAPES, prefs, savePrefs, allowed, slotsOf, fits, kosherWith, compose, macros, total, dayTotal, mealTotal, fit, energy, goals, goalBalance, balanceNow, specOf, build, menuFor, store, dayStore, saveDay, baseFor, alternatives, newMeal, recommend, forecast, planCheat, cheats, CHEATS, LESS, CITIES, sunset, inShabbat, reminderList, syncReminders, remindersOn, unitsText, unit, has, ICON, n, esc, nf, sign, ltr, clone, ymd, addDays, today, weekOf, dow, kindOf, minutes, J, put, modeFor, cancelled, planOf, dayOf, trained, bans };
+})();
+</script>
+<script>
+/* the screens of the personal menu: the short talk, the tab, changes, reminders */
+(() => {
+  const C = window.gyMenuCore; if (!C) return;
+  const { F, n, esc, nf, sign, ltr, clone, ymd, addDays, today, J, put } = C;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const fem = () => { try { return getAiPersona() === 'female'; } catch (e) { return false; } };
+  const userName = () => { try { return String(getUserProfile()?.name || '').trim().split(' ')[0]; } catch (e) { return ''; } };
+  const title = () => `התפריט של ${fem() ? 'ג׳ימה' : 'ג׳ימי'}${userName() ? ` – ${userName()}` : ''}`;
+  const NOTE = 'ⓘ הערכים לפי בישול ביתי רגיל.<br>אוכל במסעדה לרוב רווי יותר בשמן ובסוכרים.';
+  const ask = (t, yes, fn, sub) => window.gyConfirm(t, yes, fn, sub);
+  const toast = (t) => window.showToast?.(t);
+
+  const sheet = (html, click) => {
+    $('#gyMenuSheet')?.remove();
+    const o = document.createElement('div'); o.id = 'gyMenuSheet'; o.className = 'gyM';
+    o.innerHTML = `<div>${html}<button type="button" data-a="close">סגור</button></div>`;
+    o.addEventListener('click', (e) => { const b = e.target.closest('button'); if (e.target === o || b?.dataset.a === 'close') return o.remove(); if (b) click?.(b, o); });
+    document.body.appendChild(o); return o;
+  };
+
+  /* ---------- one meal card, used by the talk and by the tab ---------- */
+  const macLine = (t) => `<div class="mac"><em>🔥${nf(t.kcal)}</em> · <em class="p">חלבון ${nf(t.prot)}</em> · <em class="c">פחמ׳ ${nf(t.carb)}</em> · <em class="f">שומן ${nf(t.fat)}</em></div>`;
+  const itemRow = (m, it, i, edit) => {
+    const x = F[it.n]; if (!x) return '';
+    return `<div class="itm"><div class="l1"><button type="button" class="nm" data-sw="${m.id}:${i}" ${edit ? '' : 'disabled'}>${x.icon} ${esc(it.n)}${it.neu ? '<span class="tag">חדש</span>' : ''}${edit ? ' ⇄' : ''}</button><span class="st">${edit ? `<button type="button" data-st="${m.id}:${i}:-1">−</button>` : ''}<b ${edit ? `data-num="${m.id}:${i}"` : ''}><bdi>${it.g} ${C.unit(it.n)}</bdi></b>${edit ? `<button type="button" data-st="${m.id}:${i}:1">+</button>` : ''}</span></div><div class="hint">בערך ${esc(C.unitsText(it.n, it.g))}</div>${macLine(C.macros(it))}</div>`;
+  };
+  const cheatBody = (m) => `<div class="itm"><div class="l1"><b>🎉 ארוחת צ׳יט</b><span class="st"><button type="button" data-ck="${m.id}:-50">−</button><b data-cnum="${m.id}"><bdi>${nf(m.cheat.kcal)}</bdi> קק״ל</b><button type="button" data-ck="${m.id}:50">+</button></span></div><div class="hint">התקרה ש${fem() ? 'ג׳ימה קבעה' : 'ג׳ימי קבע'}: ${nf(m.cheat.cap)} קק״ל</div>${m.cheat.pick ? `<div class="mac">${esc(m.cheat.pick)}</div>` : ''}<div class="row"><button type="button" data-cp="${m.id}">💡 הצעות משתלמות</button></div>${m.cheat.kcal > m.cheat.cap ? '<div class="c1" style="color:#f87171">מעל התקרה</div>' : ''}</div>`;
+  const card = (m, opt) => {
+    const edit = !m.eaten;
+    return `<div class="card ${m.eaten ? 'eaten' : ''}" data-meal="${m.id}"><div class="mh"><span>${C.ICON[m.id]} ${m.name}</span><i>${m.time}${m.eaten ? ' · ✓ נאכל' : ''}</i></div>${macLine(C.mealTotal(m))}${m.cheat ? cheatBody(m) : m.items.map((it, i) => itemRow(m, it, i, edit)).join('')}${opt.buttons(m)}</div>`;
+  };
+  /* plus, minus and typing an amount, the same in both screens */
+  const editAmount = (host, meals, done) => (e) => {
+    const b = e.target.closest('[data-st],[data-num],[data-ck],[data-cnum]'); if (!b) return false;
+    const list = meals();
+    if (b.dataset.st) { const [id, i, way] = b.dataset.st.split(':'), it = list.find((m) => m.id === id).items[+i], f = F[it.n]; it.g = Math.max(f.step, Math.min(1500, it.g + n(way) * f.step)); done(list); return true; }
+    if (b.dataset.ck) { const [id, by] = b.dataset.ck.split(':'), m = list.find((x) => x.id === id); m.cheat.kcal = Math.max(0, m.cheat.kcal + n(by)); done(list); return true; }
+    if (b.querySelector?.('input')) return true;
+    const inp = document.createElement('input'); inp.type = 'number'; inp.inputMode = 'decimal';
+    const [id, i] = (b.dataset.num || b.dataset.cnum).split(':'), m = list.find((x) => x.id === id);
+    inp.value = b.dataset.num ? m.items[+i].g : m.cheat.kcal; b.textContent = ''; b.appendChild(inp); inp.focus();
+    const save = () => { if (!inp.isConnected) return; const v = n(inp.value); inp.remove(); if (v > 0) { if (b.dataset.num) m.items[+i].g = Math.min(1500, Math.round(v)); else m.cheat.kcal = Math.round(v); } done(list); };
+    inp.addEventListener('blur', save); inp.addEventListener('change', save); return true;
+  };
+  const swapSheet = (date, meals, id, i, done) => {
+    const m = meals.find((x) => x.id === id), it = m.items[+i], alts = C.alternatives(date, m, +i);
+    let never = false;
+    sheet(`<h4>⇄ במקום ${esc(it.n)}</h4>${alts.map((a, k) => { const t = C.macros(a); return `<button type="button" data-k="${k}">${F[a.n].icon} ${esc(a.n)} · <bdi>${a.g} ${C.unit(a.n)}</bdi><br><span class="dim">🔥${nf(t.kcal)} · חלבון ${nf(t.prot)}</span></button>`; }).join('') || '<div class="c1">אין תחליף מתאים</div>'}<button type="button" data-no="1">🚫 לא טעים לי, לא להציע שוב</button>`, (b, o) => {
+      if (b.dataset.no) { never = !never; b.classList.toggle('on', never); return; }
+      const a = alts[+b.dataset.k]; if (!a) return;
+      o.remove();
+      ask(`להחליף את ${it.n} ב${a.n}?`, 'כן, להחליף', () => {
+        if (never) { const p = C.prefs(); p.no = [...new Set([...p.no, it.n])]; p.like = p.like.filter((x) => x !== it.n); C.savePrefs(p); }
+        m.items[+i] = { n: a.n, g: a.g, neu: true }; done(meals);
+      }, never ? 'המוצר הישן לא יוצע יותר' : 'רק המוצר הזה משתנה');
+    });
+  };
+
+  /* ---------- the short talk ---------- */
+  const talk = () => {
+    $('#gyTalk')?.remove();
+    const o = document.createElement('div'); o.id = 'gyTalk';
+    const p = C.prefs();
+    const now = new Date(), tomorrow = now.getHours() >= 21, date = tomorrow ? addDays(today(), 1) : today();
+    const steps = ['like', 'ban', 'freq', 'day', 'equip', 'cook', 'train', 'weekend', 'times'];
+    let step = C.store().base ? 'same' : 'like', draft = null, marks = {}, mode = 'goal', balance = C.goalBalance(), view = C.kindOf(date), seed = Math.floor(Math.random() * 89), openGroup = '';
+    const say = (t) => `<div class="say">🐧 ${t}</div>`;
+    const chips = (list, on, key) => `<div class="chips">${list.map((x) => `<button type="button" data-${key}="${x}" class="${on.includes(x) ? 'on' : ''}">${x}</button>`).join('')}</div>`;
+    const next = (label) => `<button type="button" class="ok" data-a="next">${label || 'המשך'}</button>`;
+    const tone = (v, want) => { const r = want ? v / want - 1 : 0; return Math.abs(r) <= 0.07 ? '#34d399' : Math.abs(r) <= 0.18 ? '#fbbf24' : '#f87171'; };
+    const word = (v, want) => (Math.abs(want ? v / want - 1 : 0) <= 0.07 ? 'בול ליעד ✓' : v < want ? 'מתחת ליעד' : 'מעל היעד');
+    const ring = (v, want, label, icon, col) => { const L = 2 * Math.PI * 38, r = want ? v / want : 0, c = col || tone(v, want); return `<div class="rg"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="38" fill="none" stroke="#1e293b" stroke-width="9"/><circle cx="48" cy="48" r="38" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(L * Math.min(1, r)).toFixed(0)} 999" transform="rotate(-90 48 48)"/><text x="48" y="58" text-anchor="middle" font-size="28">${icon}</text></svg><b style="color:${c}">${nf(v)}</b><small>${label}</small></div>`; };
+    const goalsNow = () => C.goals(date, balance);
+    const review = () => {
+      const g = goalsNow(), meals = draft[view], t = C.dayTotal(meals), items = meals.flatMap((m) => m.items);
+      let q = null; try { q = window.gyScales?.rate?.(items.map((x) => ({ name: x.n, g: x.g, k: F[x.n].k, cat: F[x.n].cat }))); } catch (e) {}
+      const why = [`💪 <b>${nf(t.prot)} ג׳ חלבון</b>, לבנייה ולהתאוששות`, g.balance < -50 ? '⚖️ <b>גירעון מחושב</b>, לרדת בשומן ולשמור שריר' : g.balance > 50 ? '⚖️ <b>עודף מדויק</b>, לעלות במסה בלי להגזים' : '⚖️ <b>בדיוק על האיזון</b>, לשמור על מה שבנית', '⚡ <b>פחמימות</b> כדי להגיע חזק לאימון', '🥗 <b>אוכל אמיתי</b>, במנות נוחות'];
+      const head = `<div class="hero"><div class="say2">🐧 ${tomorrow ? 'בניתי לך את מחר' : 'בניתי לך תפריט שעובד בשבילך'} 💪</div><div class="why">${why.map((x) => `<p>${x}</p>`).join('')}<p class="go">תתמיד כמה שבועות, ותרגיש את זה</p></div><div class="rings">${ring(t.kcal, g.kcal, `קק״ל / ${nf(g.kcal)}`, '🔥')}${ring(t.prot, g.prot, `חלבון / ${g.prot}`, '🥩')}${ring(t.carb, g.carb, `פחמימה / ${g.carb}`, '🍚')}${ring(t.fat, g.fat, `שומן / ${g.fat}`, '🥑')}${q ? ring(q.score, 100, 'FoodScale', '🥗', q.score >= 70 ? '#34d399' : q.score >= 40 ? '#fbbf24' : '#f87171') : ''}</div>${q?.tip ? `<div class="tip">⬆️ ${q.tip}</div>` : ''}</div>`;
+      const low = g.tdee + balance < g.bmr;
+      const goal = `<div class="goal"><b>היעד היומי שלך 🎯</b><div class="chips" style="justify-content:center"><button type="button" data-md="goal" class="${mode === 'goal' ? 'on' : ''}">לפי המטרה ${ltr(sign(C.goalBalance()))}</button><button type="button" data-md="day" class="${mode === 'day' ? 'on' : ''}">לפי היום ${ltr(sign(C.specOf(date)))}</button></div><div class="st2"><button type="button" data-gb="-50">−</button><input type="text" inputmode="numeric" id="gyTalkGoal" value="${sign(balance)}"><button type="button" data-gb="50">+</button></div><small>הוצאה יומית ${nf(g.tdee)} ← תפריט של ${nf(g.kcal)} קק״ל</small>${balance < -800 ? '<div class="warn">⚠️ גירעון גדול מ־800: סיכון לאבד שריר</div>' : ''}${low ? '<div class="warn">לא יורדים מתחת לקצב המנוחה (BMR)</div>' : ''}</div>`;
+      const tabs = `<div class="chips" style="justify-content:center">${[['wk', 'ימי חול'], ['fri', 'שישי'], ['sat', 'שבת']].map(([k, l]) => `<button type="button" data-view="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+      const cards = `<div class="gyM">${meals.map((m) => card(m, { buttons: () => `<div class="row"><button type="button" data-ok="${view}:${m.id}" class="${marks[`${view}:${m.id}`] ? 'on' : ''}">✓ מתאים לי</button><button type="button" data-re="${m.id}">✗ החלף ארוחה</button></div>` })).join('')}</div>`;
+      const parts = [['חלבון', t.prot, g.prot, t.prot * 4, '#22d3ee'], ['פחמימות', t.carb, g.carb, t.carb * 4, '#34d399'], ['שומנים', t.fat, g.fat, t.fat * 9, '#fbbf24']];
+      const all = parts.reduce((a, x) => a + x[3], 0) || 1, CIR = 2 * Math.PI * 70; let off = 0, arcs = '';
+      parts.forEach(([name, , , e, col]) => { const f = e / all, a = (off + f / 2) * 2 * Math.PI - Math.PI / 2; arcs += `<circle cx="95" cy="95" r="70" fill="none" stroke="${col}" stroke-width="28" stroke-dasharray="${Math.max(0, CIR * f - 3).toFixed(1)} 999" stroke-dashoffset="${(-CIR * off).toFixed(1)}" transform="rotate(-90 95 95)"/><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(93 + 70 * Math.sin(a)).toFixed(0)}" class="al">${name}</text><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(105 + 70 * Math.sin(a)).toFixed(0)}" class="al">${Math.round(f * 100)}%</text>`; off += f; });
+      const good = tone(t.kcal, g.kcal) === '#34d399' && tone(t.prot, g.prot) === '#34d399';
+      const summary = `<div class="sum2"><b class="h">סיכום התפריט 🥧</b><svg width="190" height="190">${arcs}<text x="95" y="96" class="big">${nf(t.kcal)}</text><text x="95" y="116" class="of">מתוך ${nf(g.kcal)} קק״ל</text></svg>${parts.map(([name, v, want, , col]) => `<div class="br"><b>${name} — ${word(v, want)}</b><span style="color:${col}">${nf(v)} מתוך ${want} ג׳</span></div><div class="tr"><i style="width:${Math.min(100, want ? v / want * 100 : 0)}%;background:${col}"></i></div>`).join('')}<div class="bl" style="color:${good ? '#34d399' : '#fbbf24'}">שורה תחתונה: ${good ? 'קלוריות וחלבון בול ליעד ✓' : 'קרוב ליעד, אפשר לדייק במנות'}</div></div>`;
+      return `<div class="gyM"><div class="note">${NOTE}</div></div>${head}${goal}${tabs}${cards}${summary}<div class="gyM"><div class="note">${NOTE}</div></div>`;
+    };
+    const groupList = () => C.GROUPS.map((g) => {
+      const names = Object.values(F).filter((x) => x.group === g).map((x) => x.name), count = names.filter((x) => p.like.includes(x)).length;
+      return `<div class="grp"><div class="gh" data-open="${g}"><span>${openGroup === g ? '▾' : '◂'} ${g} <small>${count}/${names.length}</small></span><button type="button" data-all="${g}">${count === names.length ? 'נקה הכל' : 'בחר הכל'}</button></div>${openGroup === g ? chips(names, p.like, 'like') : ''}</div>`;
+    }).join('');
+    const paint = () => {
+      let h = '';
+      if (step === 'same') h = say('לבנות לפי מה שסיפרת לי?') + '<button type="button" class="ok" data-a="build">כן, לבנות</button><button type="button" class="alt" data-a="again">לעדכן את התשובות</button>';
+      else if (step === 'like') h = say('מה אתה אוהב לאכול?') + groupList() + next();
+      else if (step === 'ban') h = say('יש מגבלות? (אין? פשוט המשך)') + chips(Object.keys(C.BAN), J('gy_diet', []), 'ban') + next();
+      else if (step === 'freq') h = say('איך אתה אוהב לאכול?') + chips(Object.keys(C.SHAPES), [p.freq], 'freq');
+      else if (step === 'day') h = say('איך נראה היום שלך?') + chips(['בבית', 'משרד', 'נהיגה / בדרכים', 'עבודה בשטח', 'משמרות'], [p.day], 'dayt');
+      else if (step === 'equip') h = say('מה יש לך בעבודה?') + chips(['מקרר', 'מיקרוגל'], p.equip, 'eq') + next(p.equip.length ? 'המשך' : 'אין כלום, המשך');
+      else if (step === 'cook') h = say('כמה זמן יש לבשל?') + chips(['בלי בישול', 'מעט', 'אוהב לבשל'], [p.cook], 'cook');
+      else if (step === 'train') h = say('מתי אתה מתאמן?') + chips(['בוקר', 'צהריים', 'ערב', 'משתנה'], [p.train], 'train');
+      else if (step === 'weekend') h = say('איך נראה הסופ״ש?') + chips(['כמו בחול', 'ארוחות משפחתיות', 'שומר שבת'], [p.weekend], 'wkd') + (p.weekend === 'שומר שבת' ? say('באיזה אזור? לפי זה שעות השבת') + chips(Object.keys(C.CITIES), [p.city], 'city') : '') + next();
+      else if (step === 'times') h = say('מתי לאכול? אפשר לשנות') + `<div class="gyM">${C.slotsOf(p, 'wk').map((s) => `<div class="card l1"><b>${C.ICON[s.id]} ${s.name}</b><span class="st"><button type="button" data-tm="${s.id}:-15">−</button><b data-tn="${s.id}">${s.time}</b><button type="button" data-tm="${s.id}:15">+</button></span></div>`).join('')}</div>` + '<button type="button" class="ok" data-a="build">בנה לי תפריט</button>';
+      else {
+        const keys = draft[view].map((m) => `${view}:${m.id}`), ready = keys.every((k) => marks[k]);
+        h = review() + `<button type="button" class="ok" data-a="save" ${ready ? '' : 'disabled'}>${ready ? 'שמור תפריט' : 'סמן ✓ על כל הארוחות'}</button>`;
+      }
+      const keepY = o.scrollTop;
+      o.innerHTML = `<div class="top"><b>תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'} 🍽️</b><button type="button" data-a="close">✕</button></div><div class="in">${h}</div>`;
+      o.scrollTop = step === 'review' || step === 'like' || step === 'times' ? keepY : 0;
+    };
+    const make = () => { C.savePrefs(p); draft = C.build(p, balance, date, seed); marks = {}; step = 'review'; paint(); };
+    const refit = () => { ['wk', 'fri', 'sat'].forEach((k) => C.fit(draft[k], goalsNow())); paint(); };
+    const amounts = editAmount(o, () => draft[view], () => paint());
+    const save = () => sheet(`<h4>💾 לכמה זמן לשמור?</h4><button type="button" data-sc="day">${tomorrow ? 'למחר בלבד' : 'להיום בלבד'}</button><button type="button" data-sc="week">לכל השבוע</button><button type="button" data-sc="perm">תפריט קבוע</button>`, (b, s) => {
+      const scope = b.dataset.sc; if (!scope) return; s.remove();
+      const changed = balance !== C.goalBalance() && mode !== 'day';
+      ask('לשמור את התפריט?', 'כן, לשמור', () => {
+        put('gy_menu3', { base: draft, scope, from: date, balance: mode === 'day' || changed ? balance : null });
+        const all = C.dayStore(); Object.keys(all).filter((k) => k >= date).forEach((k) => { all[k].meals = (all[k].meals || []).some((m) => m.eaten) ? all[k].meals : null; if (!all[k].meals) delete all[k]; }); put('gy_menu3_days', all);
+        if (changed) setGoal(balance);
+        o.remove(); tabState.date = date; C.syncReminders(); paintTab(true); window.gyNavGo?.('food', 2);
+      }, `יופיע בלשונית התפריט${changed ? `. היעד היומי ישתנה ל־${sign(balance)}` : ''}`);
+    });
+    o.addEventListener('input', () => {});
+    o.addEventListener('change', (e) => { if (e.target.id === 'gyTalkGoal') { const raw = e.target.value.replace('−', '-').replace(/[^\d+-]/g, ''), v = Number(raw); if (raw && Number.isFinite(v)) { balance = Math.max(-1500, Math.min(1500, v)); refit(); } } });
+    o.addEventListener('click', (e) => {
+      if (step === 'review' && amounts(e)) return;
+      const head = e.target.closest('[data-open]'), b = e.target.closest('button');
+      if (head && !b) { openGroup = openGroup === head.dataset.open ? '' : head.dataset.open; return paint(); }
+      if (!b) return; const d = b.dataset;
+      if (d.a === 'close') return o.remove();
+      if (d.all) { const names = Object.values(F).filter((x) => x.group === d.all).map((x) => x.name), every = names.every((x) => p.like.includes(x)); p.like = every ? p.like.filter((x) => !names.includes(x)) : [...new Set([...p.like, ...names])]; if (!every) p.no = p.no.filter((x) => !names.includes(x)); }
+      else if (d.like) { p.like = p.like.includes(d.like) ? p.like.filter((x) => x !== d.like) : [...p.like, d.like]; p.no = p.no.filter((x) => x !== d.like); }
+      else if (d.ban) { const l = J('gy_diet', []); put('gy_diet', l.includes(d.ban) ? l.filter((x) => x !== d.ban) : [...l, d.ban]); }
+      else if (d.freq) { p.freq = d.freq; step = 'day'; }
+      else if (d.dayt) { p.day = d.dayt; step = p.day === 'בבית' ? 'cook' : 'equip'; }
+      else if (d.eq) p.equip = p.equip.includes(d.eq) ? p.equip.filter((x) => x !== d.eq) : [...p.equip, d.eq];
+      else if (d.cook) { p.cook = d.cook; step = 'train'; }
+      else if (d.train) { p.train = d.train; step = 'weekend'; }
+      else if (d.wkd) p.weekend = d.wkd;
+      else if (d.city) p.city = d.city;
+      else if (d.tm) { const [id, by] = d.tm.split(':'), cur = C.slotsOf(p, 'wk').find((s) => s.id === id).time, m = (C.minutes(cur) + n(by) + 1440) % 1440; p.times = { ...p.times, [id]: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }; }
+      else if (d.a === 'next') step = steps[steps.indexOf(step) + 1];
+      else if (d.a === 'again') step = 'like';
+      else if (d.a === 'build') return make();
+      else if (d.md) { mode = d.md; balance = mode === 'day' ? C.specOf(date) : C.goalBalance(); return refit(); }
+      else if (d.gb) { balance = Math.max(-1500, Math.min(1500, balance + n(d.gb))); return refit(); }
+      else if (d.view) view = d.view;
+      else if (d.ok) marks[d.ok] = !marks[d.ok];
+      else if (d.re) { const i = draft[view].findIndex((m) => m.id === d.re); draft[view][i] = C.newMeal(date, draft[view], d.re); marks[`${view}:${d.re}`] = false; }
+      else if (d.sw) { const [id, i] = d.sw.split(':'); return swapSheet(date, draft[view], id, i, () => paint()); }
+      else if (d.a === 'save') return save();
+      paint();
+    });
+    o.addEventListener('click', (e) => { const t = e.target.closest('[data-tn]'); if (!t || t.querySelector('input')) return; const inp = document.createElement('input'); inp.type = 'time'; inp.value = t.textContent; t.textContent = ''; t.appendChild(inp); inp.focus(); inp.onblur = inp.onchange = () => { if (!inp.isConnected) return; if (inp.value) p.times = { ...p.times, [t.dataset.tn]: inp.value }; inp.remove(); paint(); }; });
+    paint(); document.body.appendChild(o);
+  };
+  const setGoal = (v) => {
+    try {
+      window.gyFreezeGoals?.();
+      const prof = getUserProfile(), mode = C.modeFor(v);
+      if (prof) saveUserProfile({ ...prof, goal: mode, dailyTarget: v });
+      const d = C.dayOf(today()); if (d) { d.goalMode = mode; d.goalTarget = v; d.manualTargetOverride = true; }
+      saveDays(); render();
+    } catch (e) { toast('היעד לא נשמר'); }
+  };
+
+  /* ---------- the tab ---------- */
+  const tabState = { date: '' };
+  let sig = '';
+  const shown = () => (tabState.date && tabState.date >= today() ? tabState.date : C.menuFor(today()) || !C.menuFor(addDays(today(), 1)) ? today() : addDays(today(), 1));
+  const save = (date, meals, extra) => { C.saveDay(date, meals, extra); C.syncReminders(); paintTab(true); };
+  const eat = (date, id) => {
+    const meals = C.menuFor(date), m = meals.find((x) => x.id === id), t = C.mealTotal(m);
+    try {
+      const d = days[ensureDayByIso(date)];
+      const meal = { time: new Date().toTimeString().slice(0, 5), desc: m.cheat ? `ארוחת צ׳יט${m.cheat.pick ? `: ${m.cheat.pick}` : ''}` : m.items.map((x) => `${x.n} ${x.g} ${C.unit(x.n)}`).join(', '), calories: Math.round(t.kcal), proteinTotal: Math.round(t.prot), proteinOther: 0, carbs: Math.round(t.carb), fat: Math.round(t.fat) };
+      if (!m.cheat) meal.items = m.items.map((x) => ({ name: x.n, grams: x.g, kcal100: F[x.n].k }));
+      try { meal.tef = Math.round(estimateMealTefKcal(meal) * 10) / 10; } catch (e) {}
+      d.meals = d.meals || []; d.meals.push({ ...meal, slot: d.meals.length + 1 });
+      saveDays(); render();
+    } catch (e) { return toast('הארוחה לא נשמרה'); }
+    m.eaten = true; save(date, meals); toast('עבר לארוחות ולמאזן 🍽️');
+  };
+  const replaceMeal = (date, id) => {
+    const meals = C.menuFor(date), i = meals.findIndex((x) => x.id === id), fresh = C.newMeal(date, meals, id), s = C.store(), lasting = s.scope === 'week' || s.scope === 'perm';
+    sheet(`<h4>🔄 להחליף את ${meals[i].name}?</h4><div class="c1 dim">${fresh.items.map((x) => esc(x.n)).join(' · ')}</div><button type="button" data-h="day" class="p">להחליף ליום הזה</button>${lasting ? '<button type="button" data-h="base">להחליף גם בתפריט הקבוע</button>' : ''}`, (b, o) => {
+      if (!b.dataset.h) return; o.remove(); meals[i] = fresh;
+      if (b.dataset.h === 'base') { const kind = C.kindOf(date), k = s.base[kind].findIndex((x) => x.id === id); if (k >= 0) { const c = clone(fresh); c.items.forEach((x) => delete x.neu); s.base[kind][k] = c; put('gy_menu3', s); } }
+      save(date, meals);
+    });
+  };
+  const cheatSheet = () => {
+    const week = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today(), i)), names = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+    const heavy = week.find((d) => C.dow(d) === 5) || week.find((d) => C.planOf(d).some((x) => x.kind === 'strength')) || week[week.length - 1];
+    let date = heavy, picked = ['d'], whole = false;
+    const paint = () => {
+      const p = C.prefs(), slots = C.slotsOf(p, C.kindOf(date)); let plan = null; try { plan = C.planCheat(date, picked, whole); } catch (e) {}
+      const keep = J('gy_cheat_keep', null); if (keep) put('gy_cheat', keep);
+      const html = `<h4>🎉 תכנון צ׳יט</h4><div class="c1 dim">ההצעה שלי: יום ${names[C.dow(heavy)]}</div><div class="chips">${week.map((d) => `<button type="button" data-cd="${d}" class="${d === date ? 'on' : ''}">${names[C.dow(d)]}</button>`).join('')}</div><div class="chips" style="margin-top:8px">${slots.map((s) => `<button type="button" data-cs="${s.id}" class="${!whole && picked.includes(s.id) ? 'on' : ''}">${s.name}</button>`).join('')}<button type="button" data-cw="1" class="${whole ? 'on' : ''}">יום צ׳יט שלם</button></div>${plan && (whole || picked.length) ? `<div class="card" style="margin-top:8px"><div class="c1">תקרה ליום: ${nf(plan.ceil)} קק״ל</div><div class="c1 dim">ההוצאה של היום ועוד ${nf(plan.add)}</div><div class="c1">קיזוז: ${plan.days ? `עד ${nf(Math.max(0, ...Object.values(plan.comp)))} פחות ביום, ${plan.days} ימים` : 'אין ימים פנויים לקזז'}</div>${plan.extra - plan.covered > 100 ? `<div class="c1" style="color:#fbbf24">${nf(plan.extra - plan.covered)} קק״ל לא יקוזזו</div>` : '<div class="c1" style="color:#34d399">הכול מתקזז ב־6 ימים ✓</div>'}</div><button type="button" class="p" data-go="1">לקבוע את הצ׳יט</button>` : ''}`;
+      const o = $('#gyMenuSheet'); if (o) o.firstChild.innerHTML = `${html}<button type="button" data-a="close">סגור</button>`; else sheet(html, click);
+    };
+    const click = (b, o) => {
+      const d = b.dataset;
+      if (d.cd) date = d.cd;
+      else if (d.cs) { whole = false; picked = picked.includes(d.cs) ? picked.filter((x) => x !== d.cs) : [...picked, d.cs]; }
+      else if (d.cw) whole = !whole;
+      else if (d.go) {
+        o.remove();
+        return ask('לקבוע את הצ׳יט?', 'כן, לקבוע', () => {
+          const plan = C.planCheat(date, picked, whole), all = C.cheats(); all[date] = plan;
+          Object.keys(all).filter((k) => k < addDays(today(), -14)).forEach((k) => delete all[k]);
+          put('gy_cheat', all); put('gy_cheat_keep', all); tabState.date = date; C.syncReminders(); paintTab(true);
+        }, 'הימים הקרובים יקבלו המלצות קיזוז, ורק באישורך');
+      }
+      paint();
+    };
+    put('gy_cheat_keep', C.cheats()); paint();
+  };
+  const picks = (date, id) => {
+    const meals = C.menuFor(date), m = meals.find((x) => x.id === id), banned = J('gy_diet', []);
+    const list = C.CHEATS.filter(([, , f]) => !(banned.includes('צמחוני') && /[MF]/.test(f)) && !(banned.includes('טבעוני') && /[MFD]/.test(f)) && !(banned.includes('לקטוז') && f === 'D'));
+    sheet(`<h4>💡 צ׳יטים משתלמים</h4>${list.map(([name, kcal], i) => `<button type="button" data-i="${C.CHEATS.findIndex((x) => x[0] === name)}">${name}<br><span class="dim">בערך ${nf(kcal)} קק״ל</span></button>`).join('')}<div class="c1 dim" style="margin-top:8px;white-space:normal">${C.LESS}</div>`, (b, o) => { const c = C.CHEATS[+b.dataset.i]; if (!c) return; o.remove(); m.cheat.pick = c[0]; m.cheat.kcal = c[1]; save(date, meals); });
+  };
+
+  const host = () => { const pg = $('#gy5-food'); if (!pg) return null; let h = $('#gyMenuTab'); if (!h) { h = document.createElement('div'); h.id = 'gyMenuTab'; h.className = 'gyM gy-off'; pg.appendChild(h); h.addEventListener('click', onClick); sig = ''; } return h; };
+  const exists = () => !!(C.store().base && (C.menuFor(today()) || C.menuFor(addDays(today(), 1))));
+  const paintTab = (force) => {
+    const h = host(); if (!h) return;
+    const seg = $('#gy5-food>.gySeg .gy-seg3'); if (seg) { seg.classList.toggle('gy-none', !exists()); if (seg.textContent !== title()) seg.textContent = title(); }
+    if (h.classList.contains('gy-off') || (!force && h.querySelector('input'))) return;
+    const date = shown(), menu = C.menuFor(date), fc = C.forecast(), p = C.prefs();
+    const tomorrow = addDays(today(), 1);
+    let html = `<div class="card"><h4>🍽️ ${esc(title())}</h4><div class="c1" style="color:${fc.color}">צפי לסוף השבוע: ${ltr(sign(fc.sum))} מתוך ${ltr(sign(fc.want))}</div><div class="c1 dim">שורה תחתונה: ${fc.word}</div><div class="row"><button type="button" data-day="${today()}" class="${date === today() ? 'on' : ''}">היום</button><button type="button" data-day="${tomorrow}" class="${date === tomorrow ? 'on' : ''}">מחר</button>${date !== today() && date !== tomorrow ? `<button type="button" class="on">${date.slice(8)}/${date.slice(5, 7)}</button>` : ''}</div></div><div class="note">${NOTE}</div>`;
+    const plan = C.planOf(today()), cut = { 'בוקר': 11, 'צהריים': 15 }[p.train] || 21;
+    if (date === today() && plan.length && !C.trained(C.dayOf(today())) && C.cancelled()[today()] === undefined && new Date().getHours() >= cut) html += '<div class="card rec"><p>🏋️ האימון של היום בוטל?</p><div class="row"><button type="button" data-cn="1">כן, בוטל</button><button type="button" data-cn="0">לא, עוד אתאמן</button></div></div>';
+    const rec = menu ? C.recommend(date) : null;
+    if (rec) {
+      const after = C.forecast({ date, meals: rec.after });
+      const text = rec.list.slice(0, 3).map((c) => { const diff = Math.abs(c.to - c.from); return `<p>${c.to > c.from ? 'להוסיף' : 'להוריד'} <bdi>${diff} ${C.unit(c.n)}</bdi> ${esc(c.n)}</p><p class="dim">${esc(c.meal)} · <bdi>${c.from} ← ${c.to} ${C.unit(c.n)}</bdi></p>`; }).join('');
+      html += `<div class="card rec"><p>💡 ההמלצה שלי. ${rec.why}</p>${text}<p style="color:${after.color}">צפי שבועי עם השינוי: ${ltr(sign(after.sum))}</p><p style="color:${fc.color}">בלי השינוי: ${ltr(sign(fc.sum))}</p>${rec.whole ? '<p class="dim">הפרש גדול, לא משלימים הכול ביום אחד</p>' : ''}<div class="row"><button type="button" class="p" data-rc="1">אשר</button><button type="button" data-rc="0">השאר כמו שהיה</button></div></div>`;
+    }
+    if (!menu) html += '<div class="card"><div class="c1">אין תפריט ליום הזה</div><div class="row"><button type="button" class="p" data-a="make">✨ בנה לי תפריט</button></div></div>';
+    else {
+      const t = C.dayTotal(menu), g = C.goals(date);
+      html += `<div class="card"><div class="c1">סה״כ היום ${nf(t.kcal)} מתוך ${nf(g.kcal)} קק״ל</div><div class="c1 dim">חלבון ${nf(t.prot)} מתוך ${g.prot} ג׳</div></div>`;
+      html += menu.map((m) => card(m, { buttons: () => (m.eaten ? '' : `<div class="row"><button type="button" class="p" data-eat="${m.id}">✓ נאכל</button><button type="button" data-rp="${m.id}">🔄 החלף ארוחה</button><button type="button" data-sh="${m.id}">👥</button></div>`) })).join('');
+    }
+    const list = Object.entries(C.cheats()).filter(([d]) => d >= today()).sort();
+    html += `<div class="card"><h4>🎉 צ׳יט</h4>${list.map(([d, c]) => `<div class="l1"><span class="c1">${d.slice(8)}/${d.slice(5, 7)} · ${c.whole ? 'יום שלם' : `${c.slots.length} ארוחות`} · עד ${nf(c.ceil)}</span><button type="button" data-cx="${d}">בטל</button></div>`).join('')}<div class="row"><button type="button" data-a="cheat">תכנון צ׳יט</button></div></div>`;
+    html += `<div class="card"><h4>⏰ תזכורות ארוחה</h4><div class="c1 dim">${p.weekend === 'שומר שבת' ? `שקט בשבת (${p.city})` : 'בנפרד מתזכורות התוספים'}</div><div class="row"><button type="button" data-a="rem" class="${C.remindersOn() ? 'on' : ''}">${C.remindersOn() ? 'פועלות' : 'כבויות'}</button><button type="button" data-a="make">תפריט חדש</button></div></div>`;
+    if (force || html !== sig) { sig = html; const y = window.scrollY; h.innerHTML = html; window.scrollTo(0, y); }
+  };
+  const newTalk = () => ask(`לבנות תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'}?`, 'כן, בוא', talk, 'כמה שאלות קצרות ואז הצעה');
+  function onClick(e) {
+    const date = shown(), menu = C.menuFor(date);
+    if (menu && editAmount(null, () => menu, (l) => save(date, l))(e)) return;
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.day) { tabState.date = d.day; return paintTab(true); }
+    if (d.a === 'make') return newTalk();
+    if (d.a === 'cheat') return cheatSheet();
+    if (d.a === 'rem') { const on = C.remindersOn(); return ask(on ? 'לכבות תזכורות ארוחה?' : 'להפעיל תזכורות ארוחה?', 'כן', () => { localStorage.setItem('gy_meal_rem', on ? '0' : '1'); C.syncReminders(); paintTab(true); }, on ? 'תזכורות התוספים לא משתנות' : 'תזכורת בשעה של כל ארוחה'); }
+    if (d.cx) return ask('לבטל את הצ׳יט?', 'כן, לבטל', () => { const all = C.cheats(); delete all[d.cx]; put('gy_cheat', all); put('gy_cheat_keep', all); const m = C.menuFor(d.cx); if (m) C.saveDay(d.cx, m); C.syncReminders(); paintTab(true); }, 'גם הקיזוז יבוטל');
+    if (d.cn !== undefined) { const yes = d.cn === '1', run = () => { const c = C.cancelled(); c[today()] = yes; put('gy_cancelled', c); paintTab(true); }; return yes ? ask('לסמן שהאימון בוטל?', 'כן', run, 'אתן המלצה להתאמת הארוחות') : run(); }
+    if (d.rc !== undefined) {
+      const rec = C.recommend(date); if (!rec) return paintTab(true);
+      if (d.rc === '1') return ask('לאשר את ההמלצה?', 'כן, לאשר', () => save(date, rec.after, { skip: undefined }), 'רק ביום הזה');
+      return save(date, menu, { skip: rec.diff });
+    }
+    if (d.eat) return ask('לסמן כנאכלה?', 'כן, אכלתי', () => eat(date, d.eat), 'הארוחה תעבור לארוחות ולמאזן');
+    if (d.rp) return replaceMeal(date, d.rp);
+    if (d.sw) { const [id, i] = d.sw.split(':'); return swapSheet(date, menu, id, i, (l) => save(date, l)); }
+    if (d.cp) return picks(date, d.cp);
+    if (d.sh) { const m = menu.find((x) => x.id === d.sh), t = C.mealTotal(m); return ask('לסנכרן ארוחה משותפת?', 'כן', () => window.gyShareMeal?.({ time: m.time, desc: m.items.map((x) => `${x.n} ${x.g} ג׳`).join(', '), calories: Math.round(t.kcal), proteinTotal: Math.round(t.prot), proteinOther: 0, carbs: Math.round(t.carb), fat: Math.round(t.fat) }, null, date), 'בוחרים עם מי, וכל אחד מתאים כמויות לעצמו'); }
+  }
+
+  /* ---------- the card on the meals page, and the gold button ---------- */
+  const entry = () => {
+    const pg = $('#gy5-food'); if (!pg) return;
+    let c = $('#gyMenu'); if (!c) { c = document.createElement('div'); c.id = 'gyMenu'; c.className = 'gy41c'; pg.appendChild(c); c.addEventListener('click', (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'make') newTalk(); else if (a === 'tab') window.gyNavGo?.('food', 2); else if (a === 'manual') ask('להוסיף ארוחה ידנית?', 'כן', () => $('#toggleMealFormBtn')?.click(), 'נפתח טופס הארוחה'); else if (a === 'chat') ask('לפתוח צ׳אט להתאמה?', 'כן', () => window.openAiOverlay?.('nutrition'), ''); }); }
+    const has = exists();
+    const html = `<h4>🧠 תפריט תזונה אישי</h4><div class="row">${has ? '<button type="button" class="p" data-a="tab">לתפריט שלי</button>' : ''}<button type="button" class="${has ? '' : 'p'}" data-a="make">${has ? 'תפריט חדש' : 'הכן תפריט'}</button></div><div class="row" style="margin-top:8px"><button type="button" data-a="manual">+ ארוחה ידנית</button><button type="button" data-a="chat">💬 התאמה בצ׳אט</button></div>`;
+    if (c._h !== html) { c._h = html; c.innerHTML = html; }
+  };
+  const gold = () => {
+    if (document.getElementById('gyMenuGold')?.isConnected) return;
+    const note = [...document.querySelectorAll('div,small,span,p')].find((x) => !x.children.length && x.textContent.trim().startsWith('לפי משקל הגוף שלך') && x.offsetParent);
+    if (!note) return;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'gyMenuGold'; b.textContent = '✨ בנה לי תפריט אישי 🍽️';
+    b.addEventListener('click', (e) => { e.stopPropagation(); newTalk(); });
+    note.parentElement.after(b);
+  };
+  window.addEventListener('load', () => {
+    setInterval(() => { if (document.visibilityState !== 'visible') return; for (const f of [entry, gold, () => paintTab(false)]) { try { f(); } catch (e) {} } }, 1200);
+    setTimeout(() => C.syncReminders(), 9000); setInterval(() => { if (document.visibilityState === 'visible') try { C.syncReminders(); } catch (e) {} }, 300000);
+  });
+  window.gyMenuUi = { talk, paintTab, cheatSheet };
 })();
 </script>
 </body>

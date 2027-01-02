@@ -47,6 +47,24 @@ public class GymyHrService extends Service {
     public static final String ACTION_START = "com.gymy.app.HR_START";
     public static final String ACTION_UPDATE = "com.gymy.app.HR_UPDATE";
     public static final String ACTION_STOP = "com.gymy.app.HR_STOP";
+    public static final String ACTION_BACKGROUND = "com.gymy.app.HR_BACKGROUND";
+    public static final String ACTION_FOREGROUND = "com.gymy.app.HR_FOREGROUND";
+    /* two minutes after leaving the app outside a workout the link is dropped, even if the page is frozen */
+    private static final long IDLE_MS = 120000L;
+    private long idleStopAt = 0L;
+    private final Runnable idleStop = new Runnable() { @Override public void run() { maybeIdleStop(); } };
+
+    private void maybeIdleStop() {
+        if (idleStopAt <= 0L) return;
+        if (workoutTitle != null && !workoutTitle.trim().isEmpty()) { idleStopAt = 0L; return; }
+        long left = idleStopAt - android.os.SystemClock.elapsedRealtime();
+        if (left > 0L) return;
+        idleStopAt = 0L;
+        hrLog("שתי דקות מחוץ לאפליקציה בלי אימון: מתנתק");
+        Intent stop = new Intent(getApplicationContext(), GymyHrService.class);
+        stop.setAction(ACTION_STOP);
+        onStartCommand(stop, 0, 0);
+    }
     public static final String ACTION_LIVE_UPDATE = "com.gymy.app.HR_LIVE_UPDATE";
     public static final String ACTION_PING = "com.gymy.app.HR_PING";
     public static final String ACTION_VOL_DOWN_DOUBLE = "com.gymy.app.VOL_DOWN_DOUBLE";
@@ -955,6 +973,7 @@ public class GymyHrService extends Service {
             } else {
                 return;
             }
+            handler.post(idleStop);
             if (bpm > 25 && bpm < 250) {
                 isConnected = true;
                 isConnecting = false;
@@ -1053,7 +1072,23 @@ public class GymyHrService extends Service {
             }
         }
 
+        if (ACTION_BACKGROUND.equals(action)) {
+            handler.removeCallbacks(idleStop);
+            if (!shouldStayConnected) { idleStopAt = 0L; stopSelf(); return START_NOT_STICKY; }
+            idleStopAt = android.os.SystemClock.elapsedRealtime() + IDLE_MS;
+            handler.postDelayed(idleStop, IDLE_MS + 500L);
+            return START_STICKY;
+        }
+        if (ACTION_FOREGROUND.equals(action)) {
+            idleStopAt = 0L;
+            handler.removeCallbacks(idleStop);
+            if (!shouldStayConnected) { stopSelf(); return START_NOT_STICKY; }
+            return START_STICKY;
+        }
+
         if (ACTION_STOP.equals(action)) {
+            idleStopAt = 0L;
+            handler.removeCallbacks(idleStop);
             hrLog("האפליקציה ביקשה לנתק");
             clearCardio();
             stopVolDownSession();
