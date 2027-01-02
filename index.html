@@ -43100,13 +43100,14 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     html(c, h);
   };
   let synced = 0, wake = {};
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { synced = 0; setTimeout(() => sync(), 600); } });
   const sync = async () => {
     const p = hc(); if (!native() || Date.now() - synced < 20000) return; synced = Date.now();
     try {
       const s = await p.reminderState?.();
       wake = { supported: s?.wakeSupported, allowed: s?.wakeAllowed };
       if (s?.checkinDate === iso() && s.checkin) setCheck(s.checkin);
-      const names = (s?.taken || []).filter((x) => x.startsWith(iso() + '|')).map((x) => x.slice(11));
+      const names = (s?.taken || []).filter((x) => x.startsWith(iso() + '|')).map((x) => x.slice(11).trim());
       if (names.length) {
         const logs = J('jimmy_supps_logs_v1', {}), today = logs[iso()] || {}; let changed = false;
         J('jimmy_supps_sched_v1', []).forEach((it) => { if (names.includes(String(it.name || '').trim()) && !today[it.id]) { today[it.id] = Date.now(); changed = true; } });
@@ -44092,7 +44093,21 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
   let draft = null, view = '', tab = '', goalStyle = 'כוח', minutes = 45, other = false, thinking = false, muscles = [];
   const META = () => window.gyExMuscles || {};
   const mName = (m) => META()[m]?.label || META()[m]?.name || META()[m]?.he || m;
-  const dbList = (m) => (window.gyExDb?.[m] || []).map((x) => (typeof x === 'string' ? x : x.name)).filter(Boolean);
+  const myEx = () => { try { return JSON.parse(localStorage.getItem('gy_my_ex') || '{}'); } catch (e) { return {}; } };
+  const dbList = (m) => [...new Set([...(window.gyExDb?.[m] || []).map((x) => (typeof x === 'string' ? x : x.name)), ...(myEx()[m] || [])])].filter(Boolean);
+  const ownExercise = (muscle) => {
+    const o = document.createElement('div'); o.id = 'gyOwnEx';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147481500;background:rgba(2,6,16,.92);display:flex;align-items:flex-start;justify-content:center;padding:90px 16px;direction:rtl';
+    o.innerHTML = `<div style="width:100%;max-width:420px;background:#0f2133;border-radius:18px;padding:14px;text-align:center;color:#fff"><b>תרגיל משלי · ${esc(mName(muscle))} 💪</b><input maxlength="40" placeholder="שם התרגיל" style="width:100%;box-sizing:border-box;margin:12px 0;padding:12px;border-radius:12px;border:1px solid #334155;background:#08131f;color:#fff;font-size:1rem;text-align:center"><div style="display:flex;gap:8px"><button type="button" data-no style="flex:1;padding:12px;border-radius:12px;border:0;background:#334155;color:#fff;font-weight:800">ביטול</button><button type="button" data-yes style="flex:1;padding:12px;border-radius:12px;border:0;background:#14b8a6;color:#04201d;font-weight:800">שמור והוסף</button></div></div>`;
+    o.addEventListener('click', (e) => {
+      if (e.target === o || e.target.closest('[data-no]')) return o.remove();
+      if (!e.target.closest('[data-yes]')) return;
+      const name = o.querySelector('input').value.trim(); if (!name) return window.showToast?.('צריך שם לתרגיל');
+      const all = myEx(); all[muscle] = [...new Set([...(all[muscle] || []), name])]; localStorage.setItem('gy_my_ex', JSON.stringify(all)); o.remove();
+      draft.push(norm([newEx(name, muscle)])[0]); view = 'build'; draw();
+    });
+    document.body.appendChild(o);
+  };
   const startOf = (name, muscle) => {
     const last = window._gySet?.last(name);
     if (!last) return [0, 1, 2].map(() => ({ w: 0, r: 10 }));
@@ -44124,7 +44139,7 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
         <div class="c exact"><span>או זמן מדויק (דק׳)</span><div class="tstep"><button type="button" data-tm="-5">−</button><b>${want}</b><button type="button" data-tm="5">+</button></div><button type="button" class="cta" data-go="${want}">בנה אימון ל־${want} דק׳</button></div></div>`);
     } else if (view === 'add') {
       const keys = Object.keys(window.gyExDb || {}); if (!keys.includes(tab)) tab = muscles.find((m) => keys.includes(m)) || keys[0];
-      h = top('הוספת תרגיל') + `<div class="body"><div class="chips">${keys.map((m) => `<button type="button" class="tg ${m === tab ? 'on' : ''}" data-tab="${m}">${esc(mName(m))}</button>`).join('')}</div>${dbList(tab).map((x) => `<button type="button" class="opt" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+      h = top('הוספת תרגיל') + `<div class="body"><div class="chips">${keys.map((m) => `<button type="button" class="tg ${m === tab ? 'on' : ''}" data-tab="${m}">${esc(mName(m))}</button>`).join('')}</div><button type="button" class="opt" data-x="own">➕ תרגיל משלי</button>${dbList(tab).map((x) => `<button type="button" class="opt" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
     } else {
       const cards = draft.map((e, k) => `<div class="c"><div class="hd"><b>${e.supersetId ? '🔗 ' : ''}${esc(e.name)}</b><span><button type="button" data-mv="${k}:-1">▲</button><button type="button" data-mv="${k}:1">▼</button><button type="button" data-rm="${k}">🗑️</button></span></div>
           <div class="chips types"><button type="button" class="tg ${e.uni ? 'on' : ''}" data-uni="${k}">✋ יד־יד</button><button type="button" class="tg ${size(e) === 2 ? 'on' : ''}" data-gr="${k}:2">סופר־סט</button><button type="button" class="tg ${size(e) === 3 ? 'on' : ''}" data-gr="${k}:3">טריפל סט</button><button type="button" class="tg ${e.sets.some((x) => x.drop) ? 'on' : ''}" data-drop="${k}">דרופ סט</button></div>
@@ -44217,6 +44232,7 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
     else if (x === 'usual') other = false; else if (x === 'other') other = true;
     else if (x === 'make') return make();
     else if (x === 'add') view = 'add';
+    else if (x === 'own') return ownExercise(tab);
     else if (x === 'warm') return window.gyWarmup((w) => { warmUp = w; draw(); });
     else if (x === 'nowarm') warmUp = null;
     else if (x === 'keep') { if (!draft?.length) return; const name = draft.slice(0, 2).map((e) => e.name).join(' + '); return window.gyConfirm('לשמור כאימון קבוע?', 'כן, לשמור', () => { window.gyTpl.add({ id: 't' + Date.now(), name, by: draftBy, muscles: [...new Set(draft.map((e) => e.muscle))], exercises: JSON.parse(JSON.stringify(draft)) }); window.showToast?.('נשמר באימונים הקבועים שלי'); }, name); }
@@ -45804,8 +45820,8 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 #gyMenuSheet button{display:block;width:100%;margin-top:7px}
 #gyMenuSheet .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#gyMenuSheet .chips button{width:auto;display:inline-block}
 .gy-seg3{grid-column:1/-1;flex-basis:100%!important;white-space:nowrap}
-#gy5-food>.gySeg:has(.gy-seg3){flex-wrap:wrap}
-#gy5-food>.gySeg .gy-seg3.gy-none{display:none!important}
+.gySeg:has(.gy-seg3){flex-wrap:wrap}
+.gySeg .gy-seg3.gy-none{display:none!important}
 </style>
 <script>
 /* the personal menu: built by the app's own rules from the foods the person picked */
@@ -46889,7 +46905,7 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
   const exists = () => !!(C.store().base && (C.menuFor(today()) || C.menuFor(addDays(today(), 1))));
   const paintTab = (force) => {
     const h = host(); if (!h) return;
-    const seg = $('#gy5-food>.gySeg .gy-seg3'); if (seg) { seg.classList.toggle('gy-none', !exists()); if (seg.textContent !== title()) seg.textContent = title(); }
+    document.querySelectorAll('.gySeg .gy-seg3').forEach((seg) => { seg.classList.toggle('gy-none', !exists()); if (seg.textContent !== title()) seg.textContent = title(); });
     if (h.classList.contains('gy-off') || (!force && h.querySelector('input'))) return;
     const date = shown(), menu = C.menuFor(date), fc = C.forecast(), p = C.prefs();
     const tomorrow = addDays(today(), 1);
@@ -47162,11 +47178,61 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     const { w, t } = f, p = plan(w), cal = (v) => `${nf(v)} קלוריות`, gap = p ? p.diff : w.eat - w.ate;
     let h = (p ? line('🍽️', 'התפריט שלך היום', cal(p.total)) : line('🍽️', 'אכלת עד עכשיו', cal(w.ate))) + line('🎯', 'היעד להיום', cal(w.eat));
     if (!p) h += gap > 100 ? line('➕', 'נשאר לאכול', cal(gap), 'total') : gap >= -100 ? line('✅', 'הגעת ליעד', 'לא להוסיף', 'total') : line('⚠️', 'מעל היעד', cal(-gap), 'total');
-    else if (gap > 100) { const eg = gap <= 450 ? example(gap) : ''; h += line('➕', 'להוסיף', cal(gap), 'total') + `<div class="say eg">${eg ? `למשל: ${eg}` : 'כדאי להגדיל את המנות בתפריט'}</div>`; }
+    else if (gap > 100) { const eg = gap <= 450 ? example(gap) : ''; h += line('➕', 'להוסיף 👆', cal(gap), 'total addgap') + `<div class="say eg">${eg ? `למשל: ${eg}` : 'כדאי להגדיל את המנות בתפריט'}</div>`; }
     else if (gap >= -100) h += line('✅', 'לאכול לפי התפריט', 'בלי תוספות', 'total');
     else h += line('➖', 'להוריד', cal(-gap), 'total') + '<div class="say">להקטין מנות בארוחות שנשארו. לא לדלג על ארוחה.</div>';
     if (rest() && t.planned && !t.work) h += '<div class="say">היום עדיף בלי האימון הכבד.</div>';
     return `<section><h3>מה לעשות היום כדי לעמוד ביעד 🧭</h3>${h}</section>`;
+  };
+  /* filling the gap: the coach proposes, the person picks, or it waits for the chat */
+  const grams = (n) => C.F[n].uw || 100;
+  const kc = (n, g) => Math.round(C.F[n].k * g / 100);
+  const proposal = (gap) => {
+    const pool = ['יוגורט חלבון', 'בננה', 'מעדן חלבון', 'קוטג׳ 5%', 'תמרים', 'שקדים', 'תפוח'].filter((n) => C.F[n] && C.allowed(n)), out = [];
+    let left = gap;
+    for (const n of pool) { if (out.length >= 3 || left < 80) break; const k = kc(n, grams(n)); if (k <= left + 80) { out.push({ n, g: grams(n) }); left -= k; } }
+    return out;
+  };
+  const addToMenu = (items) => {
+    const meals = C.menuFor(today()); if (!meals) return;
+    /* kosher: never dairy into a meat meal or the other way round */
+    let m = [...meals].reverse().find((x) => !x.eaten && !x.cheat && items.every((a) => C.kosherWith(a.n, x.items.map((y) => y.n))));
+    if (!m) { m = { id: 'x' + Date.now(), name: 'תוספת', time: '16:00', share: .1, items: [] }; meals.push(m); }
+    m.items.push(...items.map((x) => ({ n: x.n, g: x.g }))); C.saveDay(today(), meals); C.syncReminders();
+    document.getElementById('gyAddPop')?.remove(); document.getElementById('gyWeekPop')?.remove();
+    window.showToast?.(`נוסף ל${m.name}`); explain();
+  };
+  const what = (x) => `${x.n} · ${nf(x.g)} גרם · ${nf(kc(x.n, x.g))} קלוריות`;
+  const addPop = (gap) => {
+    document.getElementById('gyAddPop')?.remove();
+    const o = document.createElement('div'); o.id = 'gyAddPop';
+    let view = 'menu', group = '', sel = null;
+    const groups = () => [...new Set(Object.keys(C.F).filter((n) => C.allowed(n)).map((n) => C.F[n].group))];
+    const draw = () => {
+      const back = view === 'menu' ? '' : '<button type="button" class="o" data-a="back">› חזרה</button>';
+      let h = `<h3>להוסיף ${nf(gap)} קלוריות ➕</h3>`;
+      if (view === 'menu') h += '<button type="button" class="o" data-a="auto">🐧 ג׳ימי מוסיף</button><button type="button" class="o" data-a="pick">👆 אני בוחר</button><button type="button" class="o" data-a="chat">💬 אוסיף בהמשך היום בצ׳אט<small>(פחות מומלץ, עדיף לתכנן מראש)</small></button>';
+      else if (view === 'auto') { const list = proposal(gap); h += list.length ? `${list.map((x) => `<div class="i">${what(x)}</div>`).join('')}<button type="button" class="o go" data-a="okauto">✅ להוסיף לתפריט</button>` : '<div class="i">לא מצאתי תוספת מתאימה, אפשר לבחור לבד.</div>'; }
+      else if (view === 'pick') { const all = groups(); if (!all.includes(group)) group = all[0]; h += `<div class="ch">${all.map((g) => `<button type="button" class="${g === group ? 'on' : ''}" data-g="${g}">${g}</button>`).join('')}</div>${Object.keys(C.F).filter((n) => C.F[n].group === group && C.allowed(n)).map((n) => `<button type="button" class="o" data-f="${n}">${C.F[n].icon || ''} ${n}</button>`).join('')}`; }
+      else h += `<div class="i">${sel.n}</div><div class="st"><button type="button" data-s="-1">−</button><button type="button" class="v" data-a="type">${nf(sel.g)} גרם</button><button type="button" data-s="1">+</button></div><div class="i">${nf(kc(sel.n, sel.g))} קלוריות</div><button type="button" class="o go" data-a="oksel">✅ להוסיף לתפריט</button>`;
+      o.innerHTML = `<div class="box">${h}${back}<button type="button" class="o" data-a="close">סגור</button></div>`;
+    };
+    o.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (e.target === o) return o.remove(); if (!b) return;
+      const d = b.dataset;
+      if (d.a === 'close') return o.remove();
+      if (d.a === 'back') view = view === 'grams' ? 'pick' : 'menu';
+      else if (d.a === 'auto' || d.a === 'pick') view = d.a;
+      else if (d.a === 'chat') return window.gyConfirm('לפתוח את הצ׳אט של ג׳ימי?', 'כן, לפתוח', () => { o.remove(); document.getElementById('gyWeekPop')?.remove(); document.querySelectorAll('#gyNav button')[4]?.click(); }, 'עדיף לתכנן מראש. מה שתאכל, כתוב לו שם.');
+      else if (d.a === 'okauto') { const list = proposal(gap); return window.gyConfirm('להוסיף לתפריט של היום?', 'כן, להוסיף', () => addToMenu(list)); }
+      else if (d.a === 'oksel') return window.gyConfirm(`להוסיף ${sel.n}?`, 'כן, להוסיף', () => addToMenu([sel]));
+      else if (d.a === 'type') { b.outerHTML = `<input class="v" type="number" inputmode="decimal" value="${sel.g}">`; const i = o.querySelector('input'); i.focus(); i.select(); i.addEventListener('change', () => { sel.g = Math.max(1, Math.round(Number(i.value)) || sel.g); draw(); }); return; }
+      else if (d.g) group = d.g;
+      else if (d.f) { sel = { n: d.f, g: grams(d.f) }; view = 'grams'; }
+      else if (d.s) { const step = C.F[sel.n].step || 10; sel.g = Math.max(step, sel.g + Number(d.s) * step); }
+      draw();
+    });
+    draw(); document.getElementById('gyWeekPop').appendChild(o);
   };
   const tipBlock = (title, rows) => `<section><h3>${title}</h3>${rows.map((x) => `<div class="tip"><span>✔️</span><span>${String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>`).join('')}</section>`;
   const advise = async (f, box) => {
@@ -47225,6 +47291,17 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
 #gyWeekPop .r.total{margin-top:6px;border:2px solid #fbbf24;border-radius:14px;padding:10px 8px;font-size:.92rem}
 #gyWeekPop .r.total b{font-size:1.2rem;color:#fde047}
 #gyWeekPop .ai .r div,#gyWeekPop .ai .r b,#gyWeekPop h3{white-space:nowrap}
+#gyAddPop{position:fixed;inset:0;z-index:100001;background:rgba(2,6,16,.94);display:flex;align-items:center;justify-content:center;padding:30px 12px 54px}
+#gyAddPop .box{width:100%;max-width:420px;max-height:100%;overflow:auto;background:#0f2133;border-radius:20px;padding:14px;color:#fff;text-align:center}
+#gyAddPop .o{display:block;width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid #334155;background:#16293c;color:#fff;font-family:inherit;font-weight:800;font-size:.85rem;white-space:nowrap}
+#gyAddPop .o small{display:block;font-weight:600;font-size:.7rem;color:#94a3b8}
+#gyAddPop .o.go{background:#14b8a6;color:#04201d}
+#gyAddPop .i{margin-top:8px;font-weight:700;font-size:.82rem;white-space:nowrap}
+#gyAddPop .ch{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#gyAddPop .ch button{padding:7px 10px;border-radius:999px;border:1px solid #334155;background:none;color:#94a3b8;font-weight:800;font-size:.72rem}
+#gyAddPop .ch button.on{background:#14b8a6;color:#04201d}
+#gyAddPop .st{display:flex;gap:10px;justify-content:center;margin-top:10px}
+#gyAddPop .st button,#gyAddPop input.v{min-width:48px;padding:10px;border-radius:12px;border:1px solid #334155;background:#16293c;color:#fff;font-weight:900;font-size:1.05rem;text-align:center;width:auto;max-width:130px}
 #gyWeekPop .say{margin:8px 0 2px;border:1px solid rgba(251,191,36,.5);border-radius:12px;padding:7px 10px;text-align:center;font-weight:800;font-size:.8rem;color:#fde68a}
 #gyWeekPop .bar{height:10px;border-radius:99px;background:rgba(148,163,184,.2);overflow:hidden;margin:10px 0 4px}
 #gyWeekPop .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5eead4,#10b981)}
@@ -47242,7 +47319,7 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     document.getElementById('gyWeekPop')?.remove();
     const ov = document.createElement('div'); ov.id = 'gyWeekPop';
     ov.innerHTML = `<style>${CSS}</style><div class="box"><div class="scroll"><h2>היעד שלי 🎯</h2><div class="ai"></div>${weekCardHtml(w)}${todayCardHtml(w, t)}<details><summary>איך זה מחושב? 💡</summary><p>${how}</p></details></div><button type="button" class="x">סגור</button></div>`;
-    ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('.x')) ov.remove(); });
+    ov.addEventListener('click', (e) => { if (e.target.closest('#gyAddPop')) return; if (e.target.closest('.addgap')) { const p = plan(w); if (p && p.diff > 100) addPop(p.diff); return; } if (e.target === ov || e.target.closest('.x')) ov.remove(); });
     document.body.appendChild(ov); advise(f, ov.querySelector('.ai'));
   };
   document.addEventListener('click', (e) => { if (e.target.closest?.('.gyWkMore')) { e.preventDefault(); e.stopPropagation(); explain(); } }, true);
