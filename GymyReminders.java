@@ -46,7 +46,7 @@ import kotlin.jvm.JvmClassMappingKt;
 /* Supplement reminders that do not get lost when swiped away, and the morning check-in answered from the notification. */
 public class GymyReminders extends BroadcastReceiver {
     static final String SWIPED = "com.gymy.app.SUPP_SWIPED", TAKEN = "com.gymy.app.SUPP_TAKEN",
-            SNOOZE = "com.gymy.app.SUPP_SNOOZE", MEAL = "com.gymy.app.MEAL", MORNING = "com.gymy.app.MORNING", ANSWER = "com.gymy.app.MORNING_ANSWER";
+            SNOOZE = "com.gymy.app.SUPP_SNOOZE", MEAL = "com.gymy.app.MEAL", MORNING = "com.gymy.app.MORNING", AGAIN = "com.gymy.app.MORNING_AGAIN", ANSWER = "com.gymy.app.MORNING_ANSWER";
     static final String PREFS = "gymy_reminders";
     private static final String CH = "gymy_remind_v1";
     private static View shown;
@@ -279,7 +279,7 @@ public class GymyReminders extends BroadcastReceiver {
             if (over[0]) return;
             over[0] = true;
             int what = decide(System.currentTimeMillis(), dayStart(), target, wake, canRead);
-            if (what == SEND) { p.edit().putString("m_sent", t).apply(); morning(c); }
+            if (what == SEND) { p.edit().putString("m_sent", t).putInt("m_again", 0).apply(); morning(c); }
             else if (what == SEND_LATER) alarm(c, 880004, wake + 30 * MIN);
             scheduleNext(c);
             pending.finish();
@@ -294,7 +294,22 @@ public class GymyReminders extends BroadcastReceiver {
         NotificationCompat.Builder b = builder(c, "בוקר טוב" + (name.isEmpty() ? "" : ", " + name) + "! ☕", "איך קמת היום?");
         String[][] a = {{"fresh", "רענן ⚡"}, {"ok", "רגיל 🙂"}, {"tired", "עייף 😴"}};
         for (int i = 0; i < a.length; i++) b.addAction(0, a[i][1], act(c, ANSWER, 880010 + i, new Intent().putExtra("v", a[i][0])));
+        /* tapping the notification itself opens the question inside the app */
+        Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (open != null) {
+            open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            open.putExtra("gymy_open", "checkin");
+            b.setContentIntent(PendingIntent.getActivity(c, 880030, open, flags()));
+        }
         channel(c).notify(880002, b.build());
+        /* missed it: ask again in an hour, twice at most */
+        if (p.getInt("m_again", 0) < 2) {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            long at = System.currentTimeMillis() + 60 * MIN;
+            PendingIntent again = act(c, AGAIN, 880040, null);
+            try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, again); }
+            catch (Exception e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, again); }
+        }
     }
 
     /* ---------- meal reminders of the personal menu, separate from supplements: their own channel and alarms ---------- */
@@ -344,6 +359,14 @@ public class GymyReminders extends BroadcastReceiver {
             if (!window(c, name, dose, id)) { suppNotify(c, name, dose, id); snooze(c, name, dose, id, 5); }
         } else if (a.equals(SNOOZE)) { if (!taken(c, name)) suppNotify(c, name, dose, id); }
         else if (a.equals(MORNING)) check(c);
+        else if (a.equals(AGAIN)) {
+            SharedPreferences p = prefs(c);
+            if (!today().equals(p.getString("c_date", "")) && today().equals(p.getString("m_sent", ""))) {
+                p.edit().putInt("m_again", p.getInt("m_again", 0) + 1).apply();
+                channel(c).cancel(880002);
+                morning(c);
+            }
+        }
         else if (a.equals(ANSWER)) {
             String v = it.getStringExtra("v");
             prefs(c).edit().putString("c_date", today()).putString("c_value", v).apply();

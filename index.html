@@ -36256,6 +36256,8 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
   const tapped = async () => {
     try {
       const r = await window.Capacitor?.Plugins?.GymyHealth?.getSupplementTap?.();
+      if (r?.open === 'checkin') window.gyCheckinAsk?.();
+      else if (r?.open === 'plan') document.getElementById('v73OpenPlannerBtn')?.click();
       if (r?.open === 'daily') { const k = new Date().toLocaleDateString('en-CA'); if (localStorage.getItem('dailySummaryShown') === k) return; localStorage.setItem('dailySummaryShown', k); return window.gyDaily?.(); }
       if (r?.open === 'plan') return document.getElementById('v73OpenPlannerBtn')?.click();
       if (!r?.name) return;
@@ -42932,13 +42934,13 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     const w = (i, k) => { if (!going && i !== page && i >= 0 && i < 6) { trail.push(page); if (trail.length > 20) trail.shift(); } go(i, k); if (i >= 0 && i < 6) page = i; };
     w._gyTrail = true; window.gy5Go = w;
   };
-  const TOP = ['#gyConfirm', '.gyPop', '#gyMenuSheet','#gyTalk','#gyMenuPick', '#gyDrill', '#gyNum', '#gyAsk.open', '#gyPic', '#gyDay', '#gySheet', '#gyVm', '#gyFull', '#gySettings.open', '#gyShared.open', '#gySteps.open', '#gyWeek.open'];
+  const TOP = ['#gyConfirm', '.gyPop', '#gyCheckAsk','#gyMenuSheet','#gyTalk','#gyMenuPick', '#gyDrill', '#gyNum', '#gyAsk.open', '#gyPic', '#gyDay', '#gySheet', '#gyVm', '#gyFull', '#gySettings.open', '#gyShared.open', '#gySteps.open', '#gyWeek.open'];
   window.gyBackTop = () => {
     for (const q of TOP) {
       const el = [...document.querySelectorAll(q)].filter((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0).pop();
       if (!el) continue;
       const btn = el.querySelector('[data-a="close"],[data-a="no"],#gyFullX,[aria-label="סגור"],button.ok') || [...el.querySelectorAll('button')].find((b) => /^(ביטול|סגור|✕|אחר כך)/.test(b.textContent.trim()));
-      if (q === '#gyDrill' || q === '#gyMenuSheet','#gyTalk','#gyMenuPick' || !btn) { if (q === '#gySettings.open') { el.classList.remove('open'); el.style.display = 'none'; } else if (q === '#gyFull') el.style.display = 'none'; else if (q === '#gyAsk.open') el.classList.remove('open'); else el.remove(); } else btn.click();
+      if (q === '#gyDrill' || q === '#gyCheckAsk','#gyMenuSheet','#gyTalk','#gyMenuPick' || !btn) { if (q === '#gySettings.open') { el.classList.remove('open'); el.style.display = 'none'; } else if (q === '#gyFull') el.style.display = 'none'; else if (q === '#gyAsk.open') el.classList.remove('open'); else el.remove(); } else btn.click();
       return true;
     }
     return false;
@@ -42997,6 +42999,22 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     render?.();
   };
   const planner = () => $('#v73OpenPlannerBtn')?.click();
+  /* the morning question inside the app, for a tap on the notification */
+  window.gyCheckinAsk = () => {
+    const had = J('gy_checkin', {})[iso()];
+    $('#gyCheckAsk')?.remove();
+    const o = document.createElement('div'); o.id = 'gyCheckAsk';
+    o.style.cssText = 'position:fixed;inset:0;z-index:100014;background:rgba(2,6,12,.75);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Heebo,sans-serif';
+    const btn = 'display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #2dd4bf;color:#f1f5f9;font:800 1rem Heebo;white-space:nowrap;';
+    o.innerHTML = `<div style="width:min(300px,84vw);background:#0f1d2e;border:1px solid #1d7a72;border-radius:20px;padding:16px;color:#f1f5f9;text-align:center"><b style="font-size:1.1rem">☕ איך קמת היום?</b>${Object.entries(FEEL).map(([k, v]) => `<button type="button" data-f="${k}" style="${btn}background:${had === k ? '#14b8a6' : 'rgba(45,212,191,.12)'}">${v[0]}</button>`).join('')}<button type="button" data-x="1" style="${btn}background:none;border-color:#475569">אחר כך</button></div>`;
+    o.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b && e.target !== o) return;
+      o.remove(); const v = b?.dataset.f; if (!v) return;
+      setCheck(v); ready(); window.showToast?.(`נרשם: קמת ${FEEL[v][0]}`);
+      if (v === 'tired') ask('קמת עייף: לעדכן בלו״ז?', 'אפשר להוריד עומס או להזיז את האימון', 'כן', planner);
+    });
+    document.body.appendChild(o);
+  };
   const ready = () => {
     const host = $('#gy5-today'); if (!host) return;
     let c = $('#gyRd');
