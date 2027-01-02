@@ -47085,14 +47085,14 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
   /* the week's goal turned into one number for today */
   const weekNeed = () => {
     const w = window.gyWeekBal?.(); if (!w) return null;
-    const left = 7 - C.dow(today()), need = w.need;
+    const left = 7 - C.dow(today()), need = w.need, total = w.target - w.soFar;
     const ate = mealsNow().reduce((a, m) => a + n(m.calories), 0), far = need - w.daily;
     /* one day is never asked to repay a whole week */
     const safe = Math.abs(far) > 500 ? w.daily + Math.sign(far) * 500 : need;
     let burnt = 0; try { burnt = Number(computeDayStats(dayNow()).netBurn) || 0; } catch (x) {}
     const kg = (() => { try { return Number(window.gyWeight(dayNow())) || 75; } catch (x) { return 75; } })(), bmr = Math.round(kg * 21);
     const eat = Math.max(bmr, Math.round(bmr + Math.round(bmr * 0.10) + burnt + safe));
-    return { ...w, need, safe, eat, ate: Math.round(ate), left, capped: safe !== need, missing: C.dow(today()) - w.logged };
+    return { ...w, need, safe, eat, ate: Math.round(ate), left, total, capped: safe !== need, missing: C.dow(today()) - w.logged };
   };
   const num = (v) => `<bdi dir="ltr">${C.sign(v)}</bdi>`;
   const rest = () => { try { const r = window.gyReady?.(today()); return !!r && r.score < 40; } catch (e) { return false; } };
@@ -47114,8 +47114,9 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     const line = (t, extra) => `<div style="white-space:nowrap;overflow:hidden;${extra || ''}">${t}</div>`;
     const kind = (v) => (v >= 0 ? 'עודף' : 'גירעון'), abs = (v) => nf(Math.abs(v));
     const main = w.ate ? (w.eat > w.ate ? `נשאר לאכול היום: ${nf(w.eat - w.ate)} קלוריות` : `היום כבר מעל ב־${nf(w.ate - w.eat)} קלוריות`) : `היום לאכול: ${nf(w.eat)} קלוריות`;
-    const why = w.capped ? `לשבוע חסר ${kind(w.need)}: ${abs(w.need)} קלוריות סה״כ` : `כדי לסגור את השבוע: ${kind(w.need)} ${abs(w.need)} קלוריות`;
-    const enough = w.capped ? `היום מספיק ${w.safe ? `${abs(w.safe)} קלוריות` : 'להיות מאוזן'}` : '';
+    const amount = (v) => (v >= 0 ? `<bdi dir="ltr">+${abs(v)}</bdi> קלוריות` : `גירעון ${abs(v)} קלוריות`);
+    const why = w.capped ? `לשבוע חסר: ${amount(w.total)} סה״כ` : `כדי לסגור את השבוע: ${amount(w.total)}`;
+    const enough = w.capped ? `היום מספיק ${w.safe ? amount(w.safe) : 'להיות מאוזן'}` : '';
     const t = training(), coach = (() => { try { return getUserProfile()?.sex === 'female' ? 'ג׳ימה' : 'ג׳ימי'; } catch (e) { return 'ג׳ימי'; } })();
     /* what the number stands on: what was really burnt, or what the plan and the coach say until then */
     const basis = t.work ? [`כולל אימון: ${nf(t.work)} קלוריות`, `וצעדים: ${nf(t.steps)} קלוריות`]
@@ -47125,6 +47126,8 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     return `<div id="gyWeekNeed" style="border:1px solid rgba(251,191,36,.5);border-radius:12px;padding:6px 8px;margin:6px 0;text-align:center;direction:rtl;background:rgba(9,26,36,.75);color:#f1f5f9;clear:both">${line(`${main} 🎯`, 'font-size:1rem;font-weight:900;color:#fbbf24')}${[].concat(basis || []).map((x) => line(x, 'font-size:.7rem;font-weight:800;color:#5eead4')).join('')}${line(why, 'font-size:.68rem;font-weight:700;color:#94a3b8')}${enough ? line(enough, 'font-size:.68rem;font-weight:700;color:#94a3b8') : ''}<button type="button" class="gyWkMore" style="margin-top:4px;border:1px solid rgba(251,191,36,.6);background:none;color:#fbbf24;border-radius:999px;padding:2px 16px;font:800 .72rem Heebo,sans-serif;white-space:nowrap">הסבר והמלצות 🔍</button></div>`;
   };
   /* the long version: where the number comes from, and what to do about it today and this week */
+  /* food the AI must never suggest */
+  const restrictions = () => { const a = C.allergy(); return { אלרגיות: [...(a.groups || []), ...(a.foods || []), a.text].filter(Boolean), תזונה: JSON.parse(localStorage.getItem('gy_diet') || '[]'), רגישויות: C.sens(), לאאוהב: C.prefs().no }; };
   const facts = () => {
     const w = weekNeed(); if (!w) return null;
     const t = training(), meals = mealsNow(), sum = (k) => Math.round(meals.reduce((a, m) => a + n(m[k]), 0));
@@ -47132,51 +47135,113 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     try { ready = window.gyReady?.(today())?.score ?? null; } catch (e) {}
     try { mode = GOAL_TARGETS[getDayGoalSpec(dayNow()).mode]?.label || ''; } catch (e) {}
     try { prot = Math.round(Number(window.gyWeight(dayNow())) * getProteinPerKg(getUserProfile(), getDayGoalSpec(dayNow()).mode)); } catch (e) {}
-    return { w, t, ready, mode, data: { מטרה: mode, יעדמאזןשבועי: w.target, מאזןשנצברעדאתמול: w.soFar, חסרלסגירתהשבוע: w.need, יעדמאזןרגילהיום: w.daily, יעדמאזןמומלץהיום: w.safe, ימיםשנשארוכוללהיום: w.left, קלוריותלאכולהיום: w.eat, נאכלהיום: w.ate, חלבוןהיום: sum('proteinTotal'), יעדחלבון: prot, שריפתאימוןהיום: t.work, שריפתצעדיםהיום: t.steps, אימוןמתוכנןהיום: t.planned, מוכנות: ready } };
+    return { w, t, ready, mode, data: { מטרה: mode, יעדמאזןשבועי: w.target, מאזןשנצברעדאתמול: w.soFar, חסרלסגירתהשבוע: w.total, ימיםלסגירתהשבוע: w.left, יעדמאזןרגילהיום: w.daily, יעדמאזןמומלץהיום: w.safe, ימיםשנשארוכוללהיום: w.left, קלוריותלאכולהיום: w.eat, נאכלהיום: w.ate, חלבוןהיום: sum('proteinTotal'), יעדחלבון: prot, שריפתאימוןהיום: t.work, שריפתצעדיםהיום: t.steps, אימוןמתוכנןהיום: t.planned, מוכנות: ready, להוסיףלתפריט: plan(w)?.diff ?? null, ...restrictions() } };
   };
   const basicTips = (f) => {
-    const { w, t, data } = f, left = w.eat - w.ate, out = [[], []];
-    out[0].push(left > 0 ? `נשארו לך ${nf(left)} קלוריות להיום. חלק אותן על הארוחות שנשארו.` : 'עברת את המספר להיום. אין צורך לפצות בצום, פשוט ממשיכים מחר.');
-    if (data.יעדחלבון > data.חלבוןהיום) out[0].push(`חסרים ${nf(data.יעדחלבון - data.חלבוןהיום)} גרם חלבון. תן להם עדיפות.`);
-    if (rest() && t.planned && !t.work) out[0].push('המוכנות נמוכה. אם אתה מתאמן בכל זאת, לך על עצימות קלה ותאכל לפי המספר המעודכן.');
+    const { w, data } = f, out = [[], []];
     out[1].push(w.left === 1 ? 'זה היום האחרון בשבוע. מה שלא נסגר לא מצטבר לשבוע הבא.' : 'חלק את הפער שווה בשווה על הימים שנשארו.');
     if (w.missing > 0) out[1].push(`${w.missing} ימים בלי רישום אוכל. רישום מלא ייתן מספר מדויק יותר.`);
     return out;
   };
-  const tipBlock = (title, rows) => `<h3 style="margin:12px 0 4px;font-size:.95rem">${title}</h3>${rows.map((x) => `<p style="margin:0 0 6px">• ${String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('')}`;
+  /* planned = what was logged plus what is still open in today's menu; null when there is no menu */
+  const plan = (w) => {
+    const menu = C.menuFor(today()); if (!menu) return null;
+    const open = C.dayTotal(menu.filter((m) => !m.eaten)), total = Math.round(w.ate + open.kcal);
+    return { total, diff: Math.round(w.eat - total) };
+  };
+  /* a food the person may eat that is about the size of the gap */
+  const example = (gap) => {
+    const kcal = (n) => C.F[n] ? C.F[n].k * (C.F[n].uw || 100) / 100 : 0;
+    const dairy = ['יוגורט חלבון', 'מעדן חלבון', 'קוטג׳ 5%'].filter((n) => C.F[n] && C.allowed(n)), side = ['בננה', 'תפוח', 'תמרים', 'שקדים'].filter((n) => C.F[n] && C.allowed(n));
+    const all = [...dairy.map((n) => [n]), ...side.map((n) => [n]), ...dairy.flatMap((a) => side.map((b) => [a, b]))];
+    const best = all.map((x) => [x, Math.abs(gap - x.reduce((a, n) => a + kcal(n), 0))]).sort((a, b) => a[1] - b[1])[0];
+    return best && best[1] <= 120 ? best[0].join(' ו') : '';
+  };
+  const line = (icon, name, val, cls) => `<div class="r ${cls || ''}"><span>${icon}</span><div>${name}</div><b>${val}</b></div>`;
+  const doBlock = (f) => {
+    const { w, t } = f, p = plan(w), cal = (v) => `${nf(v)} קלוריות`, gap = p ? p.diff : w.eat - w.ate;
+    let h = (p ? line('🍽️', 'התפריט שלך היום', cal(p.total)) : line('🍽️', 'אכלת עד עכשיו', cal(w.ate))) + line('🎯', 'היעד להיום', cal(w.eat));
+    if (!p) h += gap > 100 ? line('➕', 'נשאר לאכול', cal(gap), 'total') : gap >= -100 ? line('✅', 'הגעת ליעד', 'לא להוסיף', 'total') : line('⚠️', 'מעל היעד', cal(-gap), 'total');
+    else if (gap > 100) { const eg = gap <= 450 ? example(gap) : ''; h += line('➕', 'להוסיף', cal(gap), 'total') + `<div class="say eg">${eg ? `למשל: ${eg}` : 'כדאי להגדיל את המנות בתפריט'}</div>`; }
+    else if (gap >= -100) h += line('✅', 'לאכול לפי התפריט', 'בלי תוספות', 'total');
+    else h += line('➖', 'להוריד', cal(-gap), 'total') + '<div class="say">להקטין מנות בארוחות שנשארו. לא לדלג על ארוחה.</div>';
+    if (rest() && t.planned && !t.work) h += '<div class="say">היום עדיף בלי האימון הכבד.</div>';
+    return `<section><h3>מה לעשות היום כדי לעמוד ביעד 🧭</h3>${h}</section>`;
+  };
+  const tipBlock = (title, rows) => `<section><h3>${title}</h3>${rows.map((x) => `<div class="tip"><span>✔️</span><span>${String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>`).join('')}</section>`;
   const advise = async (f, box) => {
-    const show = (d, who) => { if (box.isConnected) box.innerHTML = tipBlock('היום 📅', d[0]) + tipBlock('השבוע 🗓️', d[1]) + `<small style="color:#94a3b8">${who}</small>`; };
-    const key = JSON.stringify(f.data), saved = (() => { try { return JSON.parse(localStorage.getItem('gy_week_ai')); } catch (e) { return null; } })();
-    if (saved?.key === key) return show(saved.tips, 'המלצות ג׳ימי AI');
+    const show = (d, who) => { if (box.isConnected) box.innerHTML = doBlock(f) + tipBlock('איך להמשיך השבוע 🗓️', d[1]) + `<small class="dim">${who}</small>`; const eg = box.querySelector('.eg'); if (eg && d[2]) eg.textContent = `למשל: ${d[2]}`; };
+    const key = 'v4' + JSON.stringify(f.data), saved = (() => { try { return JSON.parse(localStorage.getItem('gy_week_ai')); } catch (e) { return null; } })();
+    const say = (x) => { const el = box.isConnected && document.querySelector('#gyWeekPop .verdict'); if (el && x) el.textContent = x; };
+    if (saved?.key === key) { say(saved.say); return show(saved.tips, 'המלצות ג׳ימי AI'); }
     const basic = basicTips(f); show(basic, 'ג׳ימי חושב על המלצות…');
     try {
-      const ask = 'אתה ג׳ימי, מאמן כושר ותזונה. לפי הנתונים בלבד כתוב בעברית פשוטה המלצות מעשיות לניהול יעד הקלוריות. החזר JSON בלבד: {"today":["..."],"week":["..."]} עם 2 עד 3 משפטים קצרים בכל רשימה. השתמש רק במספרים שבנתונים, כתוב "קלוריות", אל תמליץ על צום, דילוג על ארוחות או אימון כעונש. אם המוכנות מתחת ל־40 אל תדחוף להתאמן. ' + key;
+      const ask = 'אתה ג׳ימי, מאמן כושר ותזונה. תן המלצות מעשיות וחכמות לניהול היעד. החזר JSON בלבד: {"verdict":"...","addition":"...","week":["..."]} כאשר verdict הוא משפט קצר אחד (עד 14 מילים) שאומר אם כדאי לסגור את הפער בימים שנשארו או עדיף לסיים קצת מתחת ליעד ולא לשנות את התפריט בצורה קיצונית. גם week עם 2 עד 3 משפטים קצרים. המשתמש כבר רואה את כל המספרים בגרף, לכן אל תחזור עליהם ואל תסכם נתונים. addition הוא דוגמה לתוספת אוכל בגודל של להוסיףלתפריט (עד 5 מילים, בלי מספרים); אם להוסיףלתפריט קטן מ־100 החזר מחרוזת ריקה. אל תחלק את היום לארוחות ואל תספור ארוחות. לעולם אל תציע מאכל שמופיע באלרגיות, שסותר את התזונה או את הרגישויות; אם יש ספק אל תציע אותו. כל משפט הוא פעולה: איך לפזר את היעד על הימים כדי לא להגיע שוב לפער ביום האחרון. אל תמציא שום דבר שלא מופיע בנתונים, כולל הרגשה או מה שקרה אתמול. בלי צום, דילוג על ארוחות או אימון כעונש. אם המוכנות מתחת ל־40 אל תדחוף להתאמן. אחרי כל מספר כתוב מה הוא, וכתוב "קלוריות". במקום המילה עודף כתוב את הסימן + לפני המספר. הנתונים: ' + key.slice(2);
       const c = new AbortController(); setTimeout(() => c.abort(), 20000);
       const res = await fetch('https://gymy-ai.jwbianchini.workers.dev', { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gemini-3.5-flash-lite', body: { contents: [{ role: 'user', parts: [{ text: ask }] }] } }) });
       const j = await res.json(), text = (j?.candidates?.[0]?.content?.parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('');
-      const o = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), clean = (l) => l.slice(0, 3).map((x) => String(x).replace(/\*/g, '').replace(/קק.{1,2}ל/g, 'קלוריות'));
-      if (!o.today?.length || !o.week?.length) throw 0;
-      const tips = [clean(o.today), clean(o.week)];
-      localStorage.setItem('gy_week_ai', JSON.stringify({ key, tips })); show(tips, 'המלצות ג׳ימי AI');
+      const o = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), clean = (l) => l.slice(0, 3).map((x) => String(x).replace(/\*/g, '').replace(/קק.{1,2}ל/g, 'קלוריות').replace(/עודף (של )?(?=\d)/g, '+'));
+      if (!o.week?.length) throw 0;
+      const tips = [[], clean(o.week), o.addition ? clean([o.addition])[0] : ''], line = o.verdict ? clean([o.verdict])[0] : '';
+      localStorage.setItem('gy_week_ai', JSON.stringify({ key, tips, say: line })); say(line); show(tips, 'המלצות ג׳ימי AI');
     } catch (e) { show(basic, 'ג׳ימי AI לא זמין כרגע, אלה המלצות בסיסיות'); }
   };
+  /* the long version, drawn: today's number, the week day by day, and what to do */
+  const signed = (v) => `<bdi dir="ltr">${v > 0 ? '+' : v < 0 ? '−' : ''}${nf(Math.abs(v))}</bdi>`;
+  /* rows that read like a sentence, grouped: where the week stands, then today's sum */
+  const row = (icon, name, val, cls, note) => `<div class="r ${cls || ''}"><span>${icon}</span><div>${name}${note ? `<small>${note}</small>` : ''}</div><b>${val} קלוריות</b></div>`;
+  /* one honest sentence about whether the week closes; the AI rewrites it from the same numbers */
+  const verdict = (w) => {
+    const dir = Math.sign(w.target) || 1, pick = (l) => l[Number(today().slice(-2)) % l.length];
+    if (w.total * dir <= 0) return pick(['היעד השבועי כבר בכיס. היום פשוט שומרים עליו.', 'השבוע כבר סגור. אין מה להשלים היום.']);
+    if (w.capped) return pick(['עדיף לסיים קצת מתחת ליעד מאשר לשנות את כל התפריט ביום אחד.', 'לא רודפים אחרי כל הפער. שבוע קצת מתחת ליעד זה בסדר גמור.', 'יום אחד קיצוני לא שווה את זה. מתקרבים ליעד וממשיכים משם.']);
+    return w.left === 1 ? pick(['היעד בהישג יד היום.', 'עוד יום אחד כמו שצריך, והשבוע סגור.']) : pick(['יש מספיק ימים לסגור את זה בנחת.', 'מחלקים את הפער על הימים שנשארו, בלי לחץ.']);
+  };
+  const weekCardHtml = (w) => {
+    const dir = Math.sign(w.target) || 1, goal = Math.abs(w.target), pct = goal ? Math.max(0, Math.min(100, Math.round(w.soFar * dir / goal * 100))) : 0;
+    const left = w.total * dir > 0;
+    return `<section><h3>השבוע שלי 📊</h3>${row('🎯', 'היעד לשבוע', signed(w.target))}${row('✅', 'ביצוע עד אתמול', signed(w.soFar))}${row('⏳', left ? 'חסר לסגירת השבוע' : 'מעבר ליעד', signed(w.total), 'miss')}<div class="r"><span>📅</span><div>ימים לסגירת השבוע</div><b>${w.left === 1 ? 'יום אחד' : `${w.left} ימים`}</b></div><div class="say verdict">${esc(verdict(w))}</div>`
+      + (goal ? `<div class="bar"><i style="width:${pct}%"></i></div><small class="dim">עשית ${pct}% מהיעד השבועי</small>` : '') + '</section>';
+  };
+  const todayCardHtml = (w, t) => {
+    const burn = t.work + t.steps, base = w.eat - burn - w.safe;
+    return `<section><h3>מה לאכול היום 🍽️</h3>${row('🛌', 'מנוחה ועיכול', nf(base))}${row('🔥', 'מה ששרפת היום', signed(burn))}${row('🎯', 'תוספת לפי היעד', signed(w.safe), '', w.capped ? `לא את כל ה־${signed(w.total)} קלוריות ביום אחד` : '')}`
+      + row('🍽️', 'לאכול היום', nf(w.eat), 'total')
+      + (w.ate ? row('🥄', 'אכלת כבר', nf(w.ate)) + row('➡️', w.eat >= w.ate ? 'נשאר לאכול' : 'מעל היעד', nf(Math.abs(w.eat - w.ate))) : '') + '</section>';
+  };
+  const CSS = `#gyWeekPop{position:fixed;inset:0;z-index:100000;background:rgba(2,6,16,.9);display:flex;align-items:center;justify-content:center;padding:26px 10px 54px;direction:rtl}
+#gyWeekPop .box{width:100%;max-width:430px;max-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#10253a,#081320);border:1px solid rgba(94,234,212,.3);border-radius:22px;color:#f1f5f9;font:700 .82rem/1.45 Heebo,sans-serif;overflow:hidden}
+#gyWeekPop .scroll{overflow:auto;padding:12px 12px 4px}
+#gyWeekPop h2{margin:0 0 6px;text-align:center;font-size:1.05rem}
+#gyWeekPop h3{margin:0 0 2px;text-align:center;font-size:.92rem}
+#gyWeekPop section{background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);border-radius:18px;padding:11px 10px;margin:10px 0}
+#gyWeekPop small{display:block;font-size:.65rem;color:#94a3b8;white-space:nowrap;line-height:1.3}
+#gyWeekPop .dim{text-align:center}
+#gyWeekPop .dim{text-align:center}
+#gyWeekPop .r{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid rgba(148,163,184,.16);white-space:nowrap}
+#gyWeekPop .r>div{flex:1;min-width:0}
+#gyWeekPop .r b{font-size:.92rem;font-weight:900}
+#gyWeekPop .r.miss b{color:#fbbf24}
+#gyWeekPop .r.total{margin-top:6px;border:2px solid #fbbf24;border-radius:14px;padding:10px 8px;font-size:.92rem}
+#gyWeekPop .r.total b{font-size:1.2rem;color:#fde047}
+#gyWeekPop .ai .r div,#gyWeekPop .ai .r b,#gyWeekPop h3{white-space:nowrap}
+#gyWeekPop .say{margin:8px 0 2px;border:1px solid rgba(251,191,36,.5);border-radius:12px;padding:7px 10px;text-align:center;font-weight:800;font-size:.8rem;color:#fde68a}
+#gyWeekPop .bar{height:10px;border-radius:99px;background:rgba(148,163,184,.2);overflow:hidden;margin:10px 0 4px}
+#gyWeekPop .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5eead4,#10b981)}
+#gyWeekPop .tip{display:flex;gap:8px;align-items:flex-start;background:rgba(8,19,32,.6);border-radius:12px;padding:8px 10px;margin-top:6px;font-weight:600;font-size:.78rem}
+#gyWeekPop details{margin:0 0 8px;text-align:center}
+#gyWeekPop summary{list-style:none;color:#5eead4;font-weight:800;padding:4px}
+#gyWeekPop details p{margin:4px 0 0;text-align:right;font-weight:600;font-size:.76rem;color:#cbd5e1}
+#gyWeekPop .x{margin:8px 12px 12px;border:0;border-radius:14px;padding:11px;background:linear-gradient(90deg,#14b8a6,#06b6d4);color:#04231a;font:900 .92rem Heebo,sans-serif}`;
   const explain = () => {
     const f = facts(); if (!f) return;
-    const { w, t } = f, word = (v) => (v > 0 ? `עודף ${nf(v)} קלוריות` : v < 0 ? `גירעון ${nf(-v)} קלוריות` : 'מאוזן');
-    const row = (a, b) => `<div style="display:flex;justify-content:space-between;gap:8px;white-space:nowrap;padding:3px 0;border-bottom:1px solid rgba(148,163,184,.18)"><span>${a}</span><b>${b}</b></div>`;
+    const { w, t } = f;
     const how = w.capped
-      ? `היעד הרגיל להיום: ${word(w.daily)}. כדי להשלים את השבוע מוסיפים עליו עד 500 קלוריות ביום אחד, ולא את כל הפער. עודף גדול בבת אחת הולך בעיקר לשומן, וגירעון גדול בבת אחת פוגע בשריר ובאימונים. לכן היום: ${word(w.safe)}.`
-      : `הפער קטן מספיק כדי לסגור אותו, לכן היעד להיום: ${word(w.safe)}.`;
+      ? `היעד הרגיל להיום הוא ${signed(w.daily)} קלוריות. כדי להשלים את השבוע מוסיפים עליו עד 500 קלוריות ביום אחד, ולא את כל הפער. תוספת גדולה בבת אחת הולכת בעיקר לשומן, וגירעון גדול בבת אחת פוגע בשריר ובאימונים.`
+      : `הפער קטן מספיק כדי לסגור אותו היום. לכן היעד להיום הוא ${signed(w.safe)} קלוריות.`;
     document.getElementById('gyWeekPop')?.remove();
     const ov = document.createElement('div'); ov.id = 'gyWeekPop';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(2,6,16,.86);display:flex;align-items:center;justify-content:center;padding:28px 12px 56px;direction:rtl';
-    ov.innerHTML = `<div style="width:100%;max-width:430px;max-height:100%;overflow:auto;background:#0b1726;border:1px solid rgba(251,191,36,.5);border-radius:18px;padding:14px;color:#f1f5f9;font:700 .82rem/1.5 Heebo,sans-serif">`
-      + `<h2 style="margin:0 0 8px;text-align:center;font-size:1.1rem">היעד שלי 🎯</h2>`
-      + row('יעד מאזן שבועי', word(w.target)) + row('נצבר עד אתמול', word(w.soFar)) + row('חסר לסגירת השבוע', word(w.need))
-      + row('מומלץ להיום', word(w.safe)) + row('לאכול היום', `${nf(w.eat)} קלוריות`)
-      + (t.work || t.steps ? row('מתוכן בזכות שריפה', `${nf(t.work + t.steps)} קלוריות`) : '')
-      + `<h3 style="margin:12px 0 4px;font-size:.95rem">איך זה מחושב 💡</h3><p style="margin:0">${how} מה שצריך לאכול = מנוחה ועיכול + מה ששרפת היום + היעד המומלץ.</p>`
-      + `<div class="ai"></div><button type="button" class="x" style="width:100%;margin-top:12px;border:0;border-radius:12px;padding:10px;background:#14b8a6;color:#04231a;font:900 .9rem Heebo,sans-serif">סגור</button></div>`;
+    ov.innerHTML = `<style>${CSS}</style><div class="box"><div class="scroll"><h2>היעד שלי 🎯</h2><div class="ai"></div>${weekCardHtml(w)}${todayCardHtml(w, t)}<details><summary>איך זה מחושב? 💡</summary><p>${how}</p></details></div><button type="button" class="x">סגור</button></div>`;
     ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('.x')) ov.remove(); });
     document.body.appendChild(ov); advise(f, ov.querySelector('.ai'));
   };
