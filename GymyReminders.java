@@ -301,12 +301,13 @@ public class GymyReminders extends BroadcastReceiver {
     private static final String MEAL_CH = "gymy_meals_v1";
 
     static void syncMeals(Context c, String json) throws org.json.JSONException {
+        prefs(c).edit().putString("meals", json == null ? "[]" : json).apply();
         org.json.JSONArray arr = new org.json.JSONArray(json == null ? "[]" : json);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        for (int i = 0; i < 40; i++) am.cancel(act(c, MEAL, 870000 + i, null));
+        for (int i = 0; i < 400; i++) am.cancel(act(c, MEAL, 870000 + i, null));
         long now = System.currentTimeMillis();
-        for (int i = 0; i < Math.min(arr.length(), 40); i++) {
+        for (int i = 0; i < Math.min(arr.length(), 360); i++) {
             org.json.JSONObject o = arr.optJSONObject(i);
             if (o == null || o.optLong("at") <= now) continue;
             PendingIntent pi = act(c, MEAL, 870000 + i, new Intent().putExtra("title", o.optString("title")).putExtra("text", o.optString("text")));
@@ -327,6 +328,11 @@ public class GymyReminders extends BroadcastReceiver {
     public void onReceive(Context c, Intent it) {
         String a = it == null ? null : it.getAction();
         if (a == null) return;
+        /* a restart or an update clears alarms: set the meal reminders again */
+        if (a.equals(Intent.ACTION_BOOT_COMPLETED) || a.equals(Intent.ACTION_MY_PACKAGE_REPLACED)) {
+            try { syncMeals(c, prefs(c).getString("meals", "[]")); } catch (Exception ignored) {}
+            return;
+        }
         if (a.equals(MEAL)) { meal(c, it.getStringExtra("title"), it.getStringExtra("text")); return; }
         String name = it.getStringExtra("name"), dose = it.getStringExtra("dose");
         int id = it.getIntExtra("id", 52000);

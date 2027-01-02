@@ -46088,6 +46088,44 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     return out;
   };
 
+  /* ---------- the AI proposes the foods, the rules above check and correct them ---------- */
+  const withTimeout = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+  const askAi = async (p, kinds, avoid) => {
+    if (!window.gyAi || !navigator.onLine) return null;
+    const want = {};
+    kinds.forEach(([kind, slots]) => { want[kind] = slots.map((s) => ({ slot: s.id, name: s.name, time: s.time, foods: Object.keys(F).filter((x) => fits(x, s, kind, p)) })); });
+    const sys = 'אתה תזונאי ספורט. לכל ארוחה בחר 3 או 4 מאכלים אך ורק מהרשימה foods של אותה ארוחה, בשם מדויק: חלבון, פחמימה, ירק או פרי, שומן או רוטב. העדף את המאכלים האהובים, גוון בין הארוחות, שילובים טעימים והגיוניים. אסור בשר עם חלב או עם דג באותה ארוחה. החזר JSON בלבד במבנה {"wk":{"b":["שם"]}} עם אותם מפתחות יום וארוחה.';
+    try { return await withTimeout(window.gyAi(sys, JSON.stringify({ liked: p.like, avoid: avoid || [], meals: want })), 25000); } catch (e) { return null; }
+  };
+  /* keep what the AI chose where it is allowed, and complete what is missing from the rules' own meal */
+  const merge = (meal, names, kind, p) => {
+    if (!Array.isArray(names)) return false;
+    const slot = { id: meal.id, time: meal.time }, chosen = [];
+    let fromAi = 0;
+    shapeOf(meal.id).forEach((roles) => {
+      const ok = (x) => F[x] && roles.includes(F[x].role) && !chosen.includes(x) && fits(x, slot, kind, p) && kosherWith(x, chosen);
+      const ai = names.find(ok); if (ai) { chosen.push(ai); fromAi++; return; }
+      const own = meal.items.map((i) => i.n).find(ok) || pickFrom(roles, slot, kind, p, chosen, {}, chosen.length);
+      if (own) chosen.push(own);
+    });
+    if (fromAi < 2) return false;
+    meal.items = chosen.map((name) => ({ n: name, g: startGrams(name) })); return true;
+  };
+  const buildAi = async (p, balance, date, seed) => {
+    const out = build(p, balance, date, seed);
+    const got = await askAi(p, ['wk', 'fri', 'sat'].map((k) => [k, slotsOf(p, k)]));
+    let used = 0;
+    if (got) ['wk', 'fri', 'sat'].forEach((kind) => { out[kind].forEach((m) => { if (merge(m, got[kind]?.[m.id], kind, p)) used++; }); fit(out[kind], goals(date, balance)); });
+    return { menu: out, ai: used > 0 };
+  };
+  const newMealAi = async (date, meals, id) => {
+    const p = prefs(), m = meals.find((x) => x.id === id), kind = kindOf(date), old = m.items.map((x) => x.n), t = total(m.items), base = newMeal(date, meals, id);
+    const got = await askAi(p, [[kind, [{ id: m.id, name: m.name, time: m.time }]]], old);
+    const names = (got?.[kind]?.[m.id] || []).filter((x) => !old.includes(x));
+    if (names.length && merge(base, names, kind, p)) { base.items.forEach((x) => { x.neu = true; }); fit([base], { kcal: t.kcal || goals(date).kcal * m.share, prot: t.prot, carb: t.carb, fat: t.fat }); }
+    return base;
+  };
+
   /* ---------- changing one thing ---------- */
   const others = (meal, i) => meal.items.filter((_, j) => j !== i).map((x) => x.n);
   const alternatives = (date, meal, i) => {
@@ -46154,8 +46192,35 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec)) / rad;
     return Date.parse(`${date}T00:00:00Z`) + (720 - 4 * (lon - ha) - eq) * 60000;
   };
+  /* candle lighting and havdalah of every Shabbat and holiday, from Hebcal, kept on the phone for this year and the next */
+  const holyUrl = (city, year) => { const [lat, lon, before] = CITIES[city] || CITIES['תל אביב']; return `https://www.hebcal.com/hebcal?v=1&cfg=json&year=${year}&month=x&maj=on&c=on&M=on&i=on&geo=pos&latitude=${lat}&longitude=${lon}&tzid=Asia/Jerusalem&b=${before}`; };
+  const windowsOf = (items) => {
+    const out = []; let from = 0;
+    items.filter((x) => x.category === 'candles' || x.category === 'havdalah').map((x) => [Date.parse(x.date), x.category]).filter((x) => x[0]).sort((a, b) => a[0] - b[0])
+      .forEach(([t, kind]) => { if (kind === 'candles') { if (!from) from = t; } else if (from) { out.push([from, t]); from = 0; } });
+    return out;
+  };
+  const getJson = async (url) => {
+    const http = window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.CapacitorHttp;
+    if (http?.get) { try { const r = await http.get({ url, connectTimeout: 15000, readTimeout: 15000 }); if (r.status === 200) return typeof r.data === 'string' ? JSON.parse(r.data) : r.data; } catch (e) {} }
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json();
+  };
+  const holyReady = (p) => { const h = J('gy_holy', null); return !!h && h.city === p.city && h.to > Date.now() + 60 * 864e5; };
+  let holyBusy = null;
+  const loadHoly = () => {
+    const p = prefs(); if (p.weekend !== 'שומר שבת' || holyReady(p)) return Promise.resolve(false);
+    if (holyBusy) return holyBusy;
+    const year = new Date().getFullYear();
+    holyBusy = Promise.all([year, year + 1].map((y) => getJson(holyUrl(p.city, y)))).then((got) => {
+      const list = windowsOf(got.flatMap((g) => g.items || [])); if (list.length < 60) return false;
+      put('gy_holy', { city: p.city, to: list[list.length - 1][1], list }); return true;
+    }).catch(() => false).finally(() => { holyBusy = null; });
+    return holyBusy;
+  };
   const inShabbat = (at, p) => {
     if (p.weekend !== 'שומר שבת') return false;
+    const h = J('gy_holy', null);
+    if (h && h.city === p.city && at < h.to) return h.list.some(([a, b]) => at >= a && at <= b);
     const [lat, lon, before] = CITIES[p.city] || CITIES['תל אביב'], date = ymd(new Date(at));
     if (dow(date) === 5) return at >= sunset(date, lat, lon) - before * 60000;
     if (dow(date) === 6) return at <= sunset(date, lat, lon) + 40 * 60000;
@@ -46165,14 +46230,14 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   const reminderList = () => {
     if (!remindersOn()) return [];
     const p = prefs(), out = [], now = Date.now();
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 60; i++) {
       const date = addDays(today(), i), menu = menuFor(date); if (!menu) continue;
       menu.filter((m) => !m.eaten).forEach((m) => {
         const at = new Date(`${date}T${m.time}:00`).getTime(); if (at <= now + 30000 || inShabbat(at, p)) return;
         out.push({ at, title: `🍽️ ${m.name} · ${m.time}`, text: m.cheat ? 'ארוחת צ׳יט מתוכננת 🎉' : m.items.map((x) => x.n).join(' · ') });
       });
     }
-    return out.slice(0, 40);
+    return out.slice(0, 360);
   };
   let sentRem = '';
   const syncReminders = () => {
@@ -46200,7 +46265,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     return { date, slots: picked, whole: !!whole, ceil, extra, add: ceil - e.tdee, comp, caps, covered, days: rest.length };
   };
 
-  window.gyMenuCore = { F, GROUPS, BAN, SHAPES, prefs, savePrefs, allowed, slotsOf, fits, kosherWith, compose, macros, total, dayTotal, mealTotal, fit, energy, goals, goalBalance, balanceNow, specOf, build, menuFor, store, dayStore, saveDay, baseFor, alternatives, newMeal, recommend, forecast, planCheat, cheats, CHEATS, LESS, CITIES, sunset, inShabbat, reminderList, syncReminders, remindersOn, unitsText, unit, has, ICON, n, esc, nf, sign, ltr, clone, ymd, addDays, today, weekOf, dow, kindOf, minutes, J, put, modeFor, cancelled, planOf, dayOf, trained, bans };
+  window.gyMenuCore = { buildAi, newMealAi, loadHoly, holyReady, windowsOf, F, GROUPS, BAN, SHAPES, prefs, savePrefs, allowed, slotsOf, fits, kosherWith, compose, macros, total, dayTotal, mealTotal, fit, energy, goals, goalBalance, balanceNow, specOf, build, menuFor, store, dayStore, saveDay, baseFor, alternatives, newMeal, recommend, forecast, planCheat, cheats, CHEATS, LESS, CITIES, sunset, inShabbat, reminderList, syncReminders, remindersOn, unitsText, unit, has, ICON, n, esc, nf, sign, ltr, clone, ymd, addDays, today, weekOf, dow, kindOf, minutes, J, put, modeFor, cancelled, planOf, dayOf, trained, bans };
 })();
 </script>
 <script>
@@ -46269,7 +46334,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     const p = C.prefs();
     const now = new Date(), tomorrow = now.getHours() >= 21, date = tomorrow ? addDays(today(), 1) : today();
     const steps = ['like', 'ban', 'freq', 'day', 'equip', 'cook', 'train', 'weekend', 'times'];
-    let step = C.store().base ? 'same' : 'like', draft = null, marks = {}, mode = 'goal', balance = C.goalBalance(), view = C.kindOf(date), seed = Math.floor(Math.random() * 89), openGroup = '';
+    let step = C.store().base ? 'same' : 'like', draft = null, marks = {}, mode = 'goal', balance = C.goalBalance(), view = C.kindOf(date), seed = Math.floor(Math.random() * 89), openGroup = '', fromAi = false, waiting = false;
     const say = (t) => `<div class="say">🐧 ${t}</div>`;
     const chips = (list, on, key) => `<div class="chips">${list.map((x) => `<button type="button" data-${key}="${x}" class="${on.includes(x) ? 'on' : ''}">${x}</button>`).join('')}</div>`;
     const next = (label) => `<button type="button" class="ok" data-a="next">${label || 'המשך'}</button>`;
@@ -46291,7 +46356,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       parts.forEach(([name, , , e, col]) => { const f = e / all, a = (off + f / 2) * 2 * Math.PI - Math.PI / 2; arcs += `<circle cx="95" cy="95" r="70" fill="none" stroke="${col}" stroke-width="28" stroke-dasharray="${Math.max(0, CIR * f - 3).toFixed(1)} 999" stroke-dashoffset="${(-CIR * off).toFixed(1)}" transform="rotate(-90 95 95)"/><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(93 + 70 * Math.sin(a)).toFixed(0)}" class="al">${name}</text><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(105 + 70 * Math.sin(a)).toFixed(0)}" class="al">${Math.round(f * 100)}%</text>`; off += f; });
       const good = tone(t.kcal, g.kcal) === '#34d399' && tone(t.prot, g.prot) === '#34d399';
       const summary = `<div class="sum2"><b class="h">סיכום התפריט 🥧</b><svg width="190" height="190">${arcs}<text x="95" y="96" class="big">${nf(t.kcal)}</text><text x="95" y="116" class="of">מתוך ${nf(g.kcal)} קק״ל</text></svg>${parts.map(([name, v, want, , col]) => `<div class="br"><b>${name} — ${word(v, want)}</b><span style="color:${col}">${nf(v)} מתוך ${want} ג׳</span></div><div class="tr"><i style="width:${Math.min(100, want ? v / want * 100 : 0)}%;background:${col}"></i></div>`).join('')}<div class="bl" style="color:${good ? '#34d399' : '#fbbf24'}">שורה תחתונה: ${good ? 'קלוריות וחלבון בול ליעד ✓' : 'קרוב ליעד, אפשר לדייק במנות'}</div></div>`;
-      return `<div class="gyM"><div class="note">${NOTE}</div></div>${head}${goal}${tabs}${cards}${summary}<div class="gyM"><div class="note">${NOTE}</div></div>`;
+      return `<div class="gyM"><div class="note">${NOTE}</div><div class="note">${fromAi ? '🤖 המאכלים הוצעו על ידי AI ונבדקו' : 'ה־AI לא היה זמין, בניתי לפי הכללים'}</div></div>${head}${goal}${tabs}${cards}${summary}<div class="gyM"><div class="note">${NOTE}</div></div>`;
     };
     const groupList = () => C.GROUPS.map((g) => {
       const names = Object.values(F).filter((x) => x.group === g).map((x) => x.name), count = names.filter((x) => p.like.includes(x)).length;
@@ -46317,7 +46382,8 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       o.innerHTML = `<div class="top"><b>תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'} 🍽️</b><button type="button" data-a="close">✕</button></div><div class="in">${h}</div>`;
       o.scrollTop = step === 'review' || step === 'like' || step === 'times' ? keepY : 0;
     };
-    const make = () => { C.savePrefs(p); draft = C.build(p, balance, date, seed); marks = {}; step = 'review'; paint(); };
+    const think = () => { o.innerHTML = `<div class="top"><b>תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'} 🍽️</b><button type="button" data-a="close">✕</button></div><div class="in">${say(`${fem() ? 'ג׳ימה בונה' : 'ג׳ימי בונה'} את התפריט…`)}</div>`; };
+    const make = async () => { if (waiting) return; waiting = true; C.savePrefs(p); C.loadHoly(); think(); const got = await C.buildAi(p, balance, date, seed); waiting = false; draft = got.menu; fromAi = got.ai; marks = {}; step = 'review'; if (o.isConnected) { o.scrollTop = 0; paint(); } };
     const refit = () => { ['wk', 'fri', 'sat'].forEach((k) => C.fit(draft[k], goalsNow())); paint(); };
     const amounts = editAmount(o, () => draft[view], () => paint());
     const save = () => sheet(`<h4>💾 לכמה זמן לשמור?</h4><button type="button" data-sc="day">${tomorrow ? 'למחר בלבד' : 'להיום בלבד'}</button><button type="button" data-sc="week">לכל השבוע</button><button type="button" data-sc="perm">תפריט קבוע</button>`, (b, s) => {
@@ -46356,7 +46422,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       else if (d.gb) { balance = Math.max(-1500, Math.min(1500, balance + n(d.gb))); return refit(); }
       else if (d.view) view = d.view;
       else if (d.ok) marks[d.ok] = !marks[d.ok];
-      else if (d.re) { const i = draft[view].findIndex((m) => m.id === d.re); draft[view][i] = C.newMeal(date, draft[view], d.re); marks[`${view}:${d.re}`] = false; }
+      else if (d.re) { if (waiting) return; waiting = true; b.textContent = '…'; const v = view; C.newMealAi(date, draft[v], d.re).then((m) => { waiting = false; const i = draft[v].findIndex((x) => x.id === d.re); draft[v][i] = m; marks[`${v}:${d.re}`] = false; if (o.isConnected) paint(); }); return; }
       else if (d.sw) { const [id, i] = d.sw.split(':'); return swapSheet(date, draft[view], id, i, () => paint()); }
       else if (d.a === 'save') return save();
       paint();
@@ -46391,8 +46457,11 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     } catch (e) { return toast('הארוחה לא נשמרה'); }
     m.eaten = true; save(date, meals); toast('עבר לארוחות ולמאזן 🍽️');
   };
-  const replaceMeal = (date, id) => {
-    const meals = C.menuFor(date), i = meals.findIndex((x) => x.id === id), fresh = C.newMeal(date, meals, id), s = C.store(), lasting = s.scope === 'week' || s.scope === 'perm';
+  let swapping = false;
+  const replaceMeal = async (date, id) => {
+    if (swapping) return; swapping = true; toast('מחפש ארוחה אחרת…');
+    let fresh; try { fresh = await C.newMealAi(date, C.menuFor(date), id); } finally { swapping = false; }
+    const meals = C.menuFor(date), i = meals.findIndex((x) => x.id === id), s = C.store(), lasting = s.scope === 'week' || s.scope === 'perm';
     sheet(`<h4>🔄 להחליף את ${meals[i].name}?</h4><div class="c1 dim">${fresh.items.map((x) => esc(x.n)).join(' · ')}</div><button type="button" data-h="day" class="p">להחליף ליום הזה</button>${lasting ? '<button type="button" data-h="base">להחליף גם בתפריט הקבוע</button>' : ''}`, (b, o) => {
       if (!b.dataset.h) return; o.remove(); meals[i] = fresh;
       if (b.dataset.h === 'base') { const kind = C.kindOf(date), k = s.base[kind].findIndex((x) => x.id === id); if (k >= 0) { const c = clone(fresh); c.items.forEach((x) => delete x.neu); s.base[kind][k] = c; put('gy_menu3', s); } }
@@ -46457,7 +46526,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     }
     const list = Object.entries(C.cheats()).filter(([d]) => d >= today()).sort();
     html += `<div class="card"><h4>🎉 צ׳יט</h4>${list.map(([d, c]) => `<div class="l1"><span class="c1">${d.slice(8)}/${d.slice(5, 7)} · ${c.whole ? 'יום שלם' : `${c.slots.length} ארוחות`} · עד ${nf(c.ceil)}</span><button type="button" data-cx="${d}">בטל</button></div>`).join('')}<div class="row"><button type="button" data-a="cheat">תכנון צ׳יט</button></div></div>`;
-    html += `<div class="card"><h4>⏰ תזכורות ארוחה</h4><div class="c1 dim">${p.weekend === 'שומר שבת' ? `שקט בשבת (${p.city})` : 'בנפרד מתזכורות התוספים'}</div><div class="row"><button type="button" data-a="rem" class="${C.remindersOn() ? 'on' : ''}">${C.remindersOn() ? 'פועלות' : 'כבויות'}</button><button type="button" data-a="make">תפריט חדש</button></div></div>`;
+    html += `<div class="card"><h4>⏰ תזכורות ארוחה</h4><div class="c1 dim">${p.weekend === 'שומר שבת' ? `שקט בשבת ובחג (${p.city})` : 'בנפרד מתזכורות התוספים'}</div>${p.weekend === 'שומר שבת' ? (C.holyReady(p) ? '<div class="c1 dim">זמנים: Hebcal.com</div>' : '<div class="c1" style="color:#fbbf24">לוח החגים עוד לא ירד</div><div class="c1 dim">צריך אינטרנט. בינתיים רק שבת</div>') : ''}<div class="row"><button type="button" data-a="rem" class="${C.remindersOn() ? 'on' : ''}">${C.remindersOn() ? 'פועלות' : 'כבויות'}</button><button type="button" data-a="make">תפריט חדש</button></div></div>`;
     if (force || html !== sig) { sig = html; const y = window.scrollY; h.innerHTML = html; window.scrollTo(0, y); }
   };
   const newTalk = () => ask(`לבנות תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'}?`, 'כן, בוא', talk, 'כמה שאלות קצרות ואז הצעה');
@@ -46501,7 +46570,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   };
   window.addEventListener('load', () => {
     setInterval(() => { if (document.visibilityState !== 'visible') return; for (const f of [entry, gold, () => paintTab(false)]) { try { f(); } catch (e) {} } }, 1200);
-    setTimeout(() => C.syncReminders(), 9000); setInterval(() => { if (document.visibilityState === 'visible') try { C.syncReminders(); } catch (e) {} }, 300000);
+    setTimeout(() => { C.syncReminders(); C.loadHoly().then((ok) => ok && C.syncReminders()); }, 9000); setInterval(() => { if (document.visibilityState === 'visible') C.loadHoly().then((ok) => ok && C.syncReminders()); }, 900000); setInterval(() => { if (document.visibilityState === 'visible') try { C.syncReminders(); } catch (e) {} }, 300000);
   });
   window.gyMenuUi = { talk, paintTab, cheatSheet };
 })();
