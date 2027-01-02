@@ -11698,6 +11698,10 @@ window.gyMachName = function (ctx) {
       { key: 'bmi', label: 'BMI', unit: '', type: 'line', color: '#7c3aed', dec: 1, zeroBase: false, get: (d) => d.measurements.bmi },
       { key: 'waistRelaxed', label: 'היקף מותן במנוחה', unit: 'ס״מ', type: 'line', color: '#e11d48', dec: 1, zeroBase: false, get: (d) => d.measurements.waistRelaxed },
       { key: 'waistFlexed', label: 'היקף מותן בכיווץ', unit: 'ס״מ', type: 'line', color: '#db2777', dec: 1, zeroBase: false, get: (d) => d.measurements.waistFlexed },
+      { key: 'gyFat', label: 'אחוז שומן', unit: '% שומן', type: 'line', color: '#ea580c', dec: 1, zeroBase: false, get: (d) => window.gyHist?.(d.date, 'fat') ?? null },
+      { key: 'gyBio', label: 'גיל ביולוגי', unit: 'שנים', type: 'line', color: '#0d9488', dec: 1, zeroBase: false, get: (d) => window.gyHist?.(d.date, 'bio') ?? null },
+      { key: 'gyFit', label: 'גיל כושר', unit: 'שנים', type: 'line', color: '#2563eb', dec: 0, zeroBase: false, get: (d) => window.gyHist?.(d.date, 'fit') ?? null },
+      { key: 'gyJim', label: 'מדד ג׳ימי', unit: 'נקודות', type: 'line', color: '#ca8a04', dec: 0, zeroBase: false, get: (d) => window.gyHist?.(d.date, 'gi') ?? null },
       { key: 'arm', label: 'היקף יד', unit: 'ס״מ', type: 'line', color: '#9333ea', dec: 1, zeroBase: false, get: (d) => d.measurements.arm },
       { key: 'balance', label: 'מאזן קלורי יומי', unit: 'קלוריות', type: 'bar', color: '#0f766e', dec: 0, zeroBase: true, signed: true, get: (d, s) => (s.totalCals > 0 || s.netBurn > 0) ? s.dailyBalance : null },
       { key: 'netBurn', label: 'קלוריות שנשרפו', unit: 'קלוריות', type: 'bar', color: '#2563eb', dec: 0, zeroBase: true, get: (d, s) => s.netBurn > 0 ? s.netBurn : null },
@@ -31157,6 +31161,7 @@ const editBtn = document.createElement('button');
     // --- FIX #8 + #7 + #9: Fixed Rest Timer mode + Volume Down hook + Watch Notification Vibration ---
     let _fixedRestMode = 'manual'; // 'manual' | 'fixed'
     let _fixedRestSec = 90;
+    window.gyFixedRest = () => (_fixedRestMode === 'fixed' ? _fixedRestSec : 0);
     let _lastRestSec = 90;
 
     function triggerRestNotificationAndVibrate() {
@@ -44181,7 +44186,7 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
       if (!e.target.closest('[data-yes]')) return;
       const name = o.querySelector('input').value.trim(); if (!name) return window.showToast?.('צריך שם לתרגיל');
       const all = myEx(); all[muscle] = [...new Set([...(all[muscle] || []), name])]; localStorage.setItem('gy_my_ex', JSON.stringify(all)); o.remove();
-      draft.push(norm([newEx(name, muscle)])[0]); view = 'build'; draw();
+      draft.push(applyFixed(norm([newEx(name, muscle)]))[0]); view = 'build'; draw();
     });
     document.body.appendChild(o);
   };
@@ -44190,10 +44195,37 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
     if (!last) return [0, 1, 2].map(() => ({ w: 0, r: 10 }));
     return last.sets.filter((x) => Number(x.reps) > 0).map((x, i) => { const t = window.gyTargetFor?.({ name, muscle, sets: last.sets }, i); return { w: Number(t?.w ?? x.weight) || 0, r: Number(t?.r ?? x.reps) || 10 }; });
   };
+  /* "fixed rest" chosen on the muscle screen rules every rest in the built workout */
+  const fixedRest = () => window.gyFixedRest?.() || 0;
+  const applyFixed = (list) => { const f = fixedRest(); return !f ? list : list.map((e) => ({ ...e, exRest: f, sets: e.sets.map((x) => ({ ...x, rest: x.rest === 0 ? 0 : f })) })); };
+  let appliedRest = 0;
+  /* superset / triple set: the partners are chosen, never taken automatically */
+  const pickPartners = (k, want) => {
+    const e = draft[k], free = draft.filter((o) => o !== e && !o.supersetId), need = want - 1, chosen = [];
+    const o = document.createElement('div'); o.id = 'gyPartner';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147481500;background:rgba(2,6,16,.92);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+    const btn = 'display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #2dd4bf55;color:#fff;font:800 .95rem Heebo,sans-serif;white-space:nowrap;overflow:hidden';
+    const finish = () => {
+      o.remove(); const gid = 'ss' + Date.now(), group = [e, ...chosen];
+      draft = draft.filter((x) => !chosen.includes(x)); draft.splice(draft.indexOf(e) + 1, 0, ...chosen);
+      group.forEach((x) => { noDrop(x); x.supersetId = gid; });
+      if (group.length < want) { pending = { id: gid, need: want - group.length }; view = 'add'; }
+      draw();
+    };
+    const paint = () => { o.innerHTML = `<div style="width:100%;max-width:420px;max-height:80vh;overflow:auto;background:#0f2133;border-radius:18px;padding:14px;text-align:center;color:#fff"><b>${want === 2 ? 'סופר־סט' : 'טריפל סט'}: ${esc(e.name)} 🔗</b><div style="margin-top:6px;font-size:.85rem">${need === 1 ? 'עם איזה תרגיל לחבר?' : 'בחר עוד 2 תרגילים לחיבור'}</div>${free.map((x, i) => `<button type="button" data-p="${i}" style="${btn};background:${chosen.includes(x) ? '#14b8a6' : '#08131f'}">${esc(x.name)}</button>`).join('')}<button type="button" data-new style="${btn};background:#08131f">➕ תרגיל אחר מהרשימה</button><button type="button" data-no style="${btn};background:#334155">ביטול</button></div>`; };
+    o.addEventListener('click', (ev) => {
+      ev.stopPropagation(); if (ev.target === o || ev.target.closest('[data-no]')) return o.remove();
+      if (ev.target.closest('[data-new]')) return finish();
+      const b = ev.target.closest('[data-p]'); if (!b) return;
+      const x = free[+b.dataset.p]; if (chosen.includes(x)) chosen.splice(chosen.indexOf(x), 1); else chosen.push(x);
+      if (chosen.length === need) return finish(); paint();
+    });
+    paint(); document.body.appendChild(o);
+  };
   const newEx = (name, muscle, sets) => ({ name, muscle, uni: false, supersetId: null, handRest: 45, exRest: window.gyExRest?.() ?? 120, sets: sets || startOf(name, muscle) });
   const secsOf = (d) => d.reduce((a, e, k) => a + e.sets.reduce((b, x, i) => b + (10 + x.r * pace()) * (e.uni ? 2 : 1) + (e.uni ? e.handRest : 0) + (i < e.sets.length - 1 ? x.rest ?? 150 : 0), 0) + (k < d.length - 1 ? e.exRest ?? 120 : 0), 0);
   const norm = (d) => d.map((e) => ({ ...e, exRest: e.exRest ?? window.gyExRest?.() ?? 120, handRest: e.handRest ?? 45, sets: e.sets.map((x) => ({ w: Number(x.w) || 0, r: Number(x.r) || 10, rest: x.rest ?? e.setRest ?? (Number(localStorage.getItem('gy_rest_sec')) || 150), ...(x.drop ? { drop: true } : {}) })) }));
-  const fromTpl = (t) => { muscles = t.muscles || []; draft = norm(t.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x })) }))); view = 'build'; draw(); };
+  const fromTpl = (t) => { muscles = t.muscles || []; appliedRest = fixedRest(); draft = applyFixed(norm(t.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x })) })))); view = 'build'; draw(); };
 
   const sheetEl = () => {
     let o = $('#gyPilotSet'); if (o) return o;
@@ -44277,11 +44309,11 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
         return newEx(e.name, hit.muscle, (e.sets || []).slice(0, 6).map((x) => ({ w: Math.max(0, Math.min(Number(x.w) || 0, top ? top * 1.1 + 2.5 : 0)), r: Math.max(1, Math.min(20, Math.round(Number(x.r) || 10))), rest: Math.max(30, Math.min(360, Math.round(Number(x.rest) || 150))) }))); }).filter((e) => e && e.sets.length);
       if (!got.length) throw new Error('empty');
       (out.exercises || []).forEach((e) => { const m = got.find((g) => g.name === e.name); if (m) m.exRest = Math.max(30, Math.min(600, Number(e.exRest) || 120)); });
-      draft = norm(got); draftBy = 'ai'; draftNote = '✨ ' + (why || String(out.note || 'ג׳ימי בנה לך אימון').slice(0, 60));
+      draft = applyFixed(norm(got)); appliedRest = fixedRest(); draftBy = 'ai'; draftNote = '✨ ' + (why || String(out.note || 'ג׳ימי בנה לך אימון').slice(0, 60));
     } catch (e) {
       /* no answer from the AI: a plain plan from the exercise list, and say so */
       const count = minutes <= 30 ? 3 : minutes <= 45 ? 4 : minutes <= 65 ? 5 : minutes <= 80 ? 6 : 7;
-      draft = norm(names.slice(0, count).map((x) => newEx(x.name, x.muscle))); draftBy = 'me'; draftNote = 'לא היה חיבור ל־AI, זה אימון בסיסי שאפשר לערוך';
+      draft = applyFixed(norm(names.slice(0, count).map((x) => newEx(x.name, x.muscle)))); appliedRest = fixedRest(); draftBy = 'me'; draftNote = 'לא היה חיבור ל־AI, זה אימון בסיסי שאפשר לערוך';
     }
     thinking = false; view = 'build'; draw();
   };
@@ -44318,20 +44350,14 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
     if (d.mu) muscles = muscles.includes(d.mu) ? muscles.filter((m) => m !== d.mu) : [...muscles, d.mu];
     if (d.st) goalStyle = d.st; if (d.mi) minutes = Number(d.mi); if (d.tab) tab = d.tab;
     if (d.ex) {
-      const e = norm([newEx(d.ex, tab)])[0]; draft.push(e); view = 'build';
+      const e = applyFixed(norm([newEx(d.ex, tab)]))[0]; draft.push(e); view = 'build';
       if (pending) { e.supersetId = pending.id; if (--pending.need > 0) view = 'add'; else pending = null; }
     }
     if (d.gr) {
       const [k, want] = d.gr.split(':').map(Number), e = draft[k], was = size(e), id = e.supersetId;
       if (id) draft.forEach((o) => { if (o.supersetId === id) o.supersetId = null; });
       pending = null;
-      if (was !== want) {
-        draft.slice(k, k + want).forEach(noDrop);
-        const gid = 'ss' + Date.now(), group = draft.slice(k, k + want).filter((o) => !o.supersetId);
-        group.forEach((o) => { o.supersetId = gid; });
-        /* not enough exercises after this one: choose the partners now */
-        if (group.length < want) { pending = { id: gid, need: want - group.length }; view = 'add'; window.showToast?.(pending.need === 1 ? 'בחר את התרגיל השני לחיבור' : 'בחר עוד 2 תרגילים לחיבור'); }
-      }
+      if (was !== want) { pickPartners(k, want); }
     }
     if (d.drop) {
       const e = draft[+d.drop];
@@ -44358,7 +44384,7 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
     if (d.pl) { const [kind, k, i] = d.pl.split('.'), e = draft[+k]; return window.gyRestPick(kind === 's' ? 'מנוחה אחרי הסט' : 'מנוחה בין תרגילים', kind === 's' ? e.sets[+i].rest : e.exRest, (v) => { if (kind === 's') e.sets[+i].rest = v; else e.exRest = v; draw(); }); }
     draw();
   };
-  const setup = () => { const s = LS(); if (s?.pilot?.on && engine) { minimized = false; return paint(); } muscles = s?.muscles?.slice() || Object.keys(window.gyExDb || {}).filter((m) => window.gyMuscleHas?.(m)); view = 'pick'; draw(); };
+  const setup = () => { const s = LS(); if (s?.pilot?.on && engine) { minimized = false; return paint(); } muscles = s?.muscles?.slice() || Object.keys(window.gyExDb || {}).filter((m) => window.gyMuscleHas?.(m)); if (draft?.length && fixedRest() && fixedRest() !== appliedRest) { draft = applyFixed(draft); appliedRest = fixedRest(); } view = 'pick'; draw(); };
   /* a live strength session underneath: the saving, the watch and the diary stay exactly as always */
   const session = async (list) => {
     const wait = async (test) => { for (let t = 0; t < 80 && !test(); t++) await new Promise((r) => setTimeout(r, 150)); return test(); };
@@ -44469,9 +44495,9 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
 
   /* ---------- 11 + 16: both rests, between sets and between exercises ---------- */
   const setRest = () => n(LS()?.restUser) || n(localStorage.getItem('gy_rest_sec')) || n($('#lsRestQuickBtns .ls-rest-btn.active')?.dataset.rest) || 90;
-  window.gyExRest = () => { const v = localStorage.getItem('gy_ex_rest'); return v === null ? 120 : n(v); };
+  window.gyExRest = () => { if (window.gyFixedRest?.() && !window.gyExTouched) return window.gyFixedRest(); const v = localStorage.getItem('gy_ex_rest'); return v === null ? 120 : n(v); };
   const putSetRest = (v) => { localStorage.setItem('gy_rest_sec', v); window._gyX?.setSec(v); const s = LS(); if (s) { s.restUser = v; if (s.wait) s.wait.sec = v; window._gymyLs.save(false); window._gySet?.restCtl('resched'); } };
-  const putExRest = (v) => { localStorage.setItem('gy_ex_rest', v); const s = LS(); if (s) { s.exercises.forEach((e) => { e.exRest = v; }); window._gymyLs.save(false); } };
+  const putExRest = (v) => { window.gyExTouched = true; localStorage.setItem('gy_ex_rest', v); const s = LS(); if (s) { s.exercises.forEach((e) => { e.exRest = v; }); window._gymyLs.save(false); } };
   window.gyRestHtml = () => `<div class="gy-rest"><small>זמן מנוחה בין סטים</small><span dir="ltr"><button type="button" data-rs="-1">−</button><b>${mm(setRest())}</b><button type="button" data-rs="1">+</button><button type="button" class="ls" data-rl="set" aria-label="זמנים מוכנים">🐧💤</button></span></div>`
     + `<div class="gy-rest ex"><small>מנוחה בין תרגילים</small><span dir="ltr"><button type="button" data-rx="-30">−</button><b>${mm(window.gyExRest())}</b><button type="button" data-rx="30">+</button><button type="button" class="ls" data-rl="ex" aria-label="זמנים מוכנים">🐧💤</button></span></div>`;
   document.addEventListener('click', (e) => {
@@ -46604,9 +46630,12 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     return { date, slots: picked, whole: !!whole, ceil, extra, add: ceil - e.tdee, comp, caps, covered, days: rest.length };
   };
 
+  /* terms with a known food list (Monash FODMAP groups): decided by fixed rules, so they work even when the AI does not know the word */
+  const TERMS = [[/אוליגו|פרוקטנ|פרוקטן|גלקטן|fodmap|פודמא?פ|fructan/i,
+    /לחם(?!.*(ללא גלוטן|כוסמין מחמצת))|פיתה|לאפה|^פסטה(?! אורז)|קוסקוס|בורגול|פתיתים|קרקר|טורטייה|שניצל|גרנולה|קורנפלקס|סייטן|שעורה|שיפון|בצל|(^| |ו)שום( |$)|כרישה|ארטישוק|אספרגוס|עדשים|חומוס|שעועית(?! ירוקה)|(^| )אפונה|(^| )פול( |$)|פלאפל|אדממה|קשיו|פיסטוק|קציצות|המבורגר|קבב|נקניק|פסטו|איולי|צ׳ימיצ׳ורי|^(אבטיח|אפרסק|נקטרינה|אפרסמון|תמרים|רימון)$/]];
   const understand = async (text) => {
     if (!window.gyAi || !navigator.onLine) return null;
-    const sys = 'אתה מומחה לאלרגיות במזון. המשתמש כתב ממה הוא אלרגי. החזר JSON בלבד: {"groups":[קבוצות מתוך הרשימה groups שיש לחסום],"foods":[שמות מדויקים מתוך foods שמכילים או עלולים להכיל את האלרגן, כולל רטבים ומוצרים מעובדים],"milk":true אם כתוב חלב בלי לציין אם זו אלרגיה לחלבון חלב או רגישות ללקטוז,"unclear":[מילים שלא הבנת]}. בספק תחסום. אל תשמיט אף מוצר חשוד.';
+    const sys = 'אתה מומחה לאלרגיות ולרגישויות במזון. המשתמש כתב ממה הוא אלרגי או רגיש, וזה יכול להיות גם שם של רכיב תזונתי או קבוצה (למשל אוליגו־סוכרים, FODMAP, היסטמין). החזר JSON בלבד: {"groups":[קבוצות מתוך הרשימה groups שיש לחסום],"foods":[שמות מדויקים מתוך foods שמכילים או עלולים להכיל את האלרגן, כולל רטבים ומוצרים מעובדים],"milk":true אם כתוב חלב בלי לציין אם זו אלרגיה לחלבון חלב או רגישות ללקטוז,"unclear":[מילים שלא הבנת],"understood":"משפט או שניים בעברית פשוטה שמסבירים למשתמש מה הבנת ממה שכתב: מה זה, אלרגיה או רגישות, ומאילו סוגי מזון נמנעים"}. בספק תחסום. אל תשמיט אף מוצר חשוד.';
     try {
       const got = await withTimeout(window.gyAi(sys, JSON.stringify({ text, groups: Object.keys(ALLERGENS), foods: Object.keys(F) })), 60000);
       if (!got || !Array.isArray(got.groups) || !Array.isArray(got.foods)) return null;
@@ -46614,7 +46643,9 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       const plain = Object.keys(ALLERGENS).filter((g) => text.includes(g) || text.includes(g.replace(/ים$/, '')));
       const words = text.split(/[,\n;.]| ו(?=\S{3})/).map((w) => w.trim().replace(/^ל/, '')).filter((w) => w.length > 2);
       const named = Object.keys(F).filter((f) => words.some((w) => f.includes(w)));
-      return { groups: [...new Set([...got.groups.filter((g) => ALLERGENS[g]), ...plain])], foods: [...new Set([...got.foods.filter((f) => F[f]), ...named])], milk: !!got.milk, unclear: (got.unclear || []).map(String) };
+      const known = TERMS.filter(([t]) => t.test(text));
+      const fixed = known.flatMap(([, re]) => Object.keys(F).filter((f) => re.test(f))); named.push(...fixed);
+      return { groups: [...new Set([...got.groups.filter((g) => ALLERGENS[g]), ...plain])], foods: [...new Set([...got.foods.filter((f) => F[f]), ...named])], milk: !!got.milk, fixed, understood: String(got.understood || (known.length ? 'רגישות לאוליגו־סוכרים: נמנעים מחיטה, בצל, שום, קטניות וחלק מהפירות והאגוזים.' : '')), unclear: (got.unclear || []).map(String).filter((w) => !known.some(([t]) => t.test(w) || (/סוכר/.test(w) && t.test(text)))) };
     } catch (e) { return null; }
   };
   /* every saved menu is kept, with what changed from the one before it */
@@ -46830,10 +46861,19 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
       return say('מה אתה אוהב לאכול?') + `<div class="tiles">${C.GROUPS.map((g) => { const c = offered(g).filter((x) => p.like.includes(x.name)).length; return offered(g).length ? `<div class="tile ${c ? 'on' : ''}" data-open="${g}"><i>${GI[g]}</i>${g}<small>${c ? `✓ ${c}` : '&nbsp;'}</small></div>` : ''; }).join('')}</div><div class="foot">${next(back ? 'שמור וחזור' : 'סיימתי לבחור')}</div>`;
     };
     const ALG = Object.keys(C.ALLERGENS);
+    const LAC = 'רגישות ללקטוז', GLU = 'רגישות לגלוטן';
+    const TAGS = ['אוליגו־סוכרים', LAC, GLU, 'חלב', 'גלוטן', 'ביצים', 'בוטנים', 'אגוזים', 'שומשום', 'סויה', 'דגים', 'חרדל', 'סלרי'];
+    const parts = (t) => String(t || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+    /* choices made with the old buttons are written into the text box once, so nothing is lost or hidden */
+    const oldChoices = () => {
+      if (al.moved) return; al.moved = true;
+      const se = C.sens(), have = parts(al.text), add = [...J('gy_diet', []).filter((x) => ALG.includes(x)), ...(se['לקטוז'] ? [LAC] : []), ...(se['גלוטן'] ? [GLU] : [])].filter((x) => !have.includes(x));
+      if (add.length) al.text = [...have, ...add].join(', ');
+    };
     const banStep = () => {
-      const diet = J('gy_diet', []), se = C.sens();
-      const sensRow = (k, opts) => `<div class="say" style="font-size:.82rem">רגישות ל${k}</div><div class="chips">${opts.map((o) => `<button type="button" data-se="${k}|${o}" class="${se[k] === o ? 'on' : ''}">${o}</button>`).join('')}</div>`;
-      return say('תזונה (אפשר לדלג)') + chips(C.DIETS, diet, 'ban') + say('⛔ אלרגיות: חוסם לגמרי') + chips(ALG, diet, 'ban') + `<textarea id="gyAlText" rows="2" placeholder="אלרגיה אחרת? כתוב כאן">${esc(al.text)}</textarea>` + say('🤔 רגישות: אתה מחליט') + sensRow('לקטוז', ['להימנע', 'רק נטול לקטוז', 'מותר, עם תזכורת']) + sensRow('גלוטן', ['להימנע', 'מותר, עם תזכורת']) + (busy ? `<div class="say" style="color:#fbbf24">${busy}</div>` : '') + `<div class="foot">${next(back ? 'שמור וחזור' : 'המשך')}</div>`;
+      const diet = J('gy_diet', []); oldChoices();
+      const have = parts(al.text), tags = `<div class="chips">${TAGS.map((t) => `<button type="button" data-tag="${t}" class="${have.includes(t) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+      return say('תזונה (אפשר לדלג)') + chips(C.DIETS, diet, 'ban') + say('⛔ אלרגיות ורגישויות') + `<textarea id="gyAlText" rows="3" placeholder="כתוב כאן ממה להימנע">${esc(al.text)}</textarea>` + tags + (busy ? `<div class="say" style="color:#fbbf24">${busy}</div>` : '') + `<div class="foot">${next(back ? 'שמור וחזור' : 'המשך')}</div>`;
     };
     const TERMS = ['התפריט הוא <b>המלצה כללית בלבד</b>. הוא אינו ייעוץ רפואי ואינו תחליף לרופא או לדיאטן/ית קליני/ת.', '<b>יש להתייעץ עם רופא לפני השימוש</b>, ובמיוחד בסוכרת, לחץ דם, מחלת כליות, לב או כבד, הריון, הנקה, גיל מתחת ל־18 או נטילת תרופות.', '<b>אלרגיות:</b> ג׳ימי מסנן לפי מה שמסרת, אבל מערכת אוטומטית יכולה לטעות, ואין לה מידע על מוצר מסוים מהמדף.', '<b>חובה לקרוא את רשימת הרכיבים</b> ואת הכיתוב ״עלול להכיל״ בכל מוצר, ולוודא זאת גם במסעדה ובאוכל שהכין מישהו אחר.', 'באלרגיה מסכנת חיים אין להסתמך על האפליקציה. יש לפעול לפי הנחיות הרופא ולשאת את התרופות שנרשמו.', 'הערכים התזונתיים הם הערכה לפי בישול ביתי רגיל, ועשויים להיות שונים בפועל.', 'הופעת תסמין חריג מחייבת להפסיק ולפנות לטיפול רפואי.', 'האחריות על בחירת המזון ועל השימוש בתפריט היא של המשתמש.'];
     const termsStep = () => say('📋 לפני שמתחילים') + `<div class="terms">${TERMS.map((t, i) => `<p>${i + 1}. ${t}</p>`).join('')}</div><button type="button" data-a="tick" class="${checked ? 'on' : ''}" ${read ? '' : 'disabled'}>${checked ? '☑' : '☐'} קראתי והבנתי</button><button type="button" class="ok" data-a="agree" ${checked ? '' : 'disabled'}>מאשר</button>${read ? '' : '<div class="say" style="text-align:center;font-size:.76rem">גלול עד הסוף כדי לסמן</div>'}`;
@@ -46871,23 +46911,32 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     /* free text goes to the AI, and nothing continues until the person approved what will be blocked */
     const checkAllergy = async () => {
       const text = (o.querySelector('#gyAlText')?.value || '').trim(); al.text = text;
-      if (!text) { put('gy_allergy', { text: '', groups: [], foods: [], ok: '' }); return advance(); }
+      const clearOld = () => put('gy_diet', J('gy_diet', []).filter((x) => !ALG.includes(x)));
+      if (!text) { put('gy_allergy', { text: '', groups: [], foods: [], ok: '' }); put('gy_sens', {}); clearOld(); return advance(); }
       if (C.allergy().ok === text) return advance();
       busy = 'בודק את מה שכתבת…'; paint(); const got = await C.understand(text); busy = '';
       if (!o.isConnected) return;
       if (!got) { busy = '⚠️ לא הצלחתי לבדוק עכשיו. צריך אינטרנט, ובלי בדיקה לא בונים תפריט'; return paint(); }
+      const words = parts(text), lac = words.some((w) => /לקטוז/.test(w) && !/אלרג/.test(w)), glu = words.includes(GLU), se = {};
       const done = (milk) => {
-        const groups = milk === 'lactose' ? got.groups.filter((g) => g !== 'חלב') : milk === 'allergy' ? [...new Set([...got.groups, 'חלב'])] : got.groups;
-        const foods = milk === 'lactose' ? got.foods.filter((f) => !F[f].flags.includes('D')) : got.foods;
-        const list = Object.values(F).filter((x) => !C.LEGACY.includes(x.name) && (foods.includes(x.name) || groups.some((g) => C.holds(x.name, g)))).map((x) => x.name);
-        sheet(`<h4>⛔ זה מה שייחסם</h4><div class="c1" style="white-space:normal;line-height:1.7">${list.map(esc).join(' · ') || 'לא נמצא אף מוצר ברשימה'}</div>${got.unclear.length ? `<div class="c1" style="color:#fbbf24;white-space:normal">לא הבנתי: ${esc(got.unclear.join(', '))}. נסח מחדש</div>` : ''}${got.unclear.length ? '' : '<button type="button" class="p" data-y="1">מאשר את החסימה</button>'}`, (b, sh) => {
-          if (!b.dataset.y) return; sh.remove(); put('gy_allergy', { text, groups, foods, ok: text }); Object.assign(al, { groups, foods, ok: text });
+        let groups = milk === 'lactose' ? got.groups.filter((g) => g !== 'חלב') : milk === 'allergy' ? [...new Set([...got.groups, 'חלב'])] : got.groups;
+        let foods = milk === 'lactose' ? got.foods.filter((f) => !F[f].flags.includes('D')) : got.foods;
+        /* a sensitivity follows the person's own choice below, not a full block */
+        if (lac && milk !== 'allergy' && !words.includes('חלב')) { groups = groups.filter((g) => g !== 'חלב'); foods = foods.filter((f) => !F[f].flags.includes('D')); }
+        if (glu && !words.includes('גלוטן')) { groups = groups.filter((g) => g !== 'גלוטן'); foods = foods.filter((f) => !C.holds(f, 'גלוטן') || (got.fixed || []).includes(f)); }
+        const list = Object.values(F).filter((x) => !C.LEGACY.includes(x.name) && (foods.includes(x.name) || groups.some((g) => C.holds(x.name, g)) || (/להימנע|רק נטול/.test(se['לקטוז'] || '') && x.flags.includes('D') && !/נטול לקטוז/.test(x.name)) || (se['גלוטן'] === 'להימנע' && C.holds(x.name, 'גלוטן')))).map((x) => x.name);
+        sheet(`<h4>⛔ זה מה שייחסם</h4>${got.understood ? `<div class="c1" style="white-space:normal;line-height:1.6;font-weight:800">🐧 הבנתי כך: ${esc(got.understood)}</div>` : ''}<div class="c1" style="white-space:normal;line-height:1.7">${list.map(esc).join(' · ') || 'לא נמצא אף מוצר ברשימה'}</div>${got.unclear.length ? `<div class="c1" style="color:#fbbf24;white-space:normal">לא הבנתי: ${esc(got.unclear.join(', '))}. נסח מחדש</div>` : ''}${got.unclear.length ? '' : '<button type="button" class="p" data-y="1">מאשר את החסימה</button>'}`, (b, sh) => {
+          if (!b.dataset.y) return; sh.remove(); put('gy_allergy', { text, groups, foods, ok: text }); Object.assign(al, { groups, foods, ok: text }); put('gy_sens', se); clearOld();
           p.like = p.like.filter((x) => !list.includes(x)); advance();
         });
         paint();
       };
-      if (got.milk) { paint(); return sheet('<h4>🥛 למה הכוונה בחלב?</h4><button type="button" data-m="allergy">אלרגיה לחלבון חלב</button><button type="button" data-m="lactose">רגישות ללקטוז</button>', (b, sh) => { if (!b.dataset.m) return; sh.remove(); if (b.dataset.m === 'lactose' && !C.sens()['לקטוז']) put('gy_sens', { ...C.sens(), 'לקטוז': 'להימנע' }); done(b.dataset.m); }); }
-      done('');
+      const how = (kind, opts, then) => { paint(); sheet(`<h4>🤔 רגישות ל${kind}: איך לנהוג?</h4>${opts.map((x) => `<button type="button" data-o="${x}">${x}</button>`).join('')}`, (b, sh) => { if (!b.dataset.o) return; sh.remove(); se[kind] = b.dataset.o; then(); }); };
+      const gluten = (then) => (glu ? how('גלוטן', ['להימנע', 'מותר, עם תזכורת'], then) : then());
+      const lactose = (then) => (lac ? how('לקטוז', ['להימנע', 'רק נטול לקטוז', 'מותר, עם תזכורת'], then) : then());
+      const ask2 = (milk) => lactose(() => gluten(() => done(milk)));
+      if (got.milk && !lac) { paint(); return sheet('<h4>🥛 למה הכוונה בחלב?</h4><button type="button" data-m="allergy">אלרגיה לחלבון חלב</button><button type="button" data-m="lactose">רגישות ללקטוז</button>', (b, sh) => { if (!b.dataset.m) return; sh.remove(); if (b.dataset.m === 'lactose') return how('לקטוז', ['להימנע', 'רק נטול לקטוז', 'מותר, עם תזכורת'], () => gluten(() => done('lactose'))); ask2(b.dataset.m); }); }
+      ask2('');
     };
     const think = () => { o.innerHTML = `<div class="top"><b>תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'} 🍽️</b><button type="button" data-a="close">✕</button></div><div class="in">${say(`${fem() ? 'ג׳ימה בונה' : 'ג׳ימי בונה'} את התפריט…`)}</div>`; };
     const make = async () => { if (waiting) return; waiting = true; C.savePrefs(p); C.loadHoly(); think(); const got = await C.buildAi(p, balance, date, seed); waiting = false; draft = got.menu; fromAi = got.ai; marks = {}; step = 'review'; view = 'wk'; keep(o.isConnected); if (o.isConnected) { o.scrollTop = 0; paint(); } };
@@ -46928,6 +46977,7 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
       else if (d.all) { const names = offered(d.all).map((x) => x.name), every = names.every((x) => p.like.includes(x)); p.like = every ? p.like.filter((x) => !names.includes(x)) : [...new Set([...p.like, ...names])]; if (!every) p.no = p.no.filter((x) => !names.includes(x)); }
       else if (d.like) { p.like = p.like.includes(d.like) ? p.like.filter((x) => x !== d.like) : [...p.like, d.like]; p.no = p.no.filter((x) => x !== d.like); }
       else if (d.ban) { const l = J('gy_diet', []); put('gy_diet', l.includes(d.ban) ? l.filter((x) => x !== d.ban) : [...l, d.ban]); }
+      else if (d.tag) { const have = parts(al.text); al.text = (have.includes(d.tag) ? have.filter((x) => x !== d.tag) : [...have, d.tag]).join(', '); }
       else if (d.se) { const [k, v] = d.se.split('|'), all = C.sens(); if (all[k] === v) delete all[k]; else all[k] = v; put('gy_sens', all); }
       else if (d.freq) { p.freq = d.freq; if (back) return advance(); step = 'day'; }
       else if (d.dayt) { p.day = d.dayt; if (back) return advance(); step = p.day === 'בבית' ? 'cook' : 'equip'; }
@@ -48284,7 +48334,30 @@ ${card('איך זה משולב? 🔬', '<p><b>DEXA</b> מהחודשים האחר
     const html = x ? `<b style="color:${fatKind(x.v).color}">${x.v}%</b> שומן ›` : 'להוספה ›';
     if (b._h !== html) { b._h = html; b.innerHTML = html; }
   };
+  /* one value per day for the charts. Recorded from today on; older days only where a real measurement exists */
+  const histRec = () => {
+    const age = n(prof().age), f = fatBest(), r = fit(), bio = pheno(blood(), age), c = giCalc(), now = {};
+    if (f) now.fat = f.v;
+    if (r.score !== null && r.score !== undefined && n(r.age)) now.fit = n(r.age);
+    if (bio !== null) now.bio = bio;
+    if (c.score !== null) now.gi = c.score;
+    const all = J('gy_hist', {}), day = dayIso(0), next = { ...all[day], ...now };
+    if (Object.keys(next).length && JSON.stringify(next) !== JSON.stringify(all[day])) { all[day] = next; localStorage.setItem('gy_hist', JSON.stringify(all)); }
+  };
+  window.gyHist = (date, key) => {
+    const saved = J('gy_hist', {})[date]?.[key];
+    if (saved !== undefined) return saved;
+    if (key === 'fat') {
+      const x = fatData();
+      if (x.dexa?.date === date) return x.dexa.v;
+      const t = tapeUpTo(date), v = t.date === date ? navy(t) : null;
+      if (v !== null) return v;
+      if (x.photo?.date === date) return x.photo.v;
+    }
+    return null;
+  };
   const fatRow = () => {
+    try { histRec(); } catch (e) {}
     fatField();
     const top = document.querySelector('#metricsHudWrap .metrics-hud-top'); if (!top) return;
     let b = document.getElementById('gyFatEntry');
