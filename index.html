@@ -32717,28 +32717,33 @@ setInterval(() => {
     const hm = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
     const clock = (ms) => new Date(ms).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
     const nightOf = (sessions, date) => {
-      const night = sessions.filter((x) => { const e = new Date(x.end); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}` === date && e.getHours() < 14 && x.end - x.start > 20 * 60000 && !isNap(x); });
+      const night = sessions.filter((x) => { const e = new Date(x.end); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}` === date && e.getHours() < 14 && x.end - x.start > 5 * 60000 && !isNap(x); });
       if (!night.length) return null;
       // one source only (the one with the most sleep), so two apps are not counted twice
       const by = {};
       night.forEach((x) => (by[x.origin] || (by[x.origin] = [])).push(x));
       const len = (l) => l.reduce((a, x) => a + x.end - x.start, 0);
       const list = Object.values(by).sort((a, b) => len(b) - len(a))[0].sort((a, b) => a.start - b.start);
-      let inBed = 0, awake = 0, deep = 0, rem = 0, light = 0;
+      let deep = 0, rem = 0, light = 0, end = 0;
+      const up = []; /* every stretch awake: marked by the watch, or a hole between two pieces of the night */
+      const wake = (a, b) => { const l = up[up.length - 1]; if (l && a - l[1] < 120000) l[1] = Math.max(l[1], b); else if (b - a > 0) up.push([a, b]); };
       list.forEach((x) => {
-        inBed += x.end - x.start;
-        (x.stages || []).forEach((t) => {
-          const d = t.e - t.s;
-          if (t.t === 1 || t.t === 3 || t.t === 7) awake += d; else if (t.t === 5) deep += d; else if (t.t === 6) rem += d; else if (t.t === 4) light += d;
+        if (end && x.start - end >= 180000) wake(end, x.start);
+        (x.stages || []).slice().sort((a, b) => a.s - b.s).forEach((t) => {
+          const d = Math.max(0, t.e - Math.max(t.s, end));
+          if (t.t === 1 || t.t === 3 || t.t === 7) { if (d) wake(t.e - d, t.e); } else if (t.t === 5) deep += d; else if (t.t === 6) rem += d; else if (t.t === 4) light += d;
         });
+        end = Math.max(end, x.end);
       });
       const m = (v) => Math.round(v / 60000);
-      const total = m(inBed - awake), stages = deep + rem > 0;
+      const from = list[0].start, span = end - from, awake = up.reduce((a, [x, y]) => a + y - x, 0);
+      const total = m(span - awake), stages = deep + rem > 0;
       const dur = Math.min(1, total / 450);
       const score = stages
         ? Math.round(dur * 60 + Math.min(1, m(deep + rem) / Math.max(1, total * 0.4)) * 25 + Math.max(0, 15 - m(awake) / 4))
         : Math.round(dur * 100);
       const out = { score: Math.max(1, Math.min(100, score)), total, deep: m(deep), rem: m(rem), awake: m(awake), stages, light: m(light), start: list[0].start, end: list[list.length - 1].end };
+      out.other = Math.max(0, total - m(deep + rem + light)); out.wakes = up.filter(([x, y]) => y - x >= 120000 && x > from && y < end).map(([x, y]) => [x, m(y - x)]); out.end = end;
       out.score = window.gySleepScore?.(out).score || out.score;
       return out;
     };
@@ -39801,6 +39806,7 @@ window.gyDaily = (forceWeek) => {
     const row = (a, v) => `<div class="r"><span>${a}</span><b>${v}</b></div>`;
     const steps = Number(yd?.workouts?.steps?.count) || 0, burn = yd ? computeDayStats(yd).netBurn : 0, w = done(yd);
     let h = `<h2>☀️ בוקר טוב · אתמול ${dm(y)}</h2>`;
+    h += window.gyWeekHtml?.() || '';
     /* green = on target, orange = close, red = off */
     const G = '#4ade80', O = '#fb923c', R = '#f87171', paint = (c, v) => `<span style="color:${c}">${v}</span>`;
     const off = f.eaten ? f.eaten - f.goal : 0, pr = f.proteinGoal ? f.protein / f.proteinGoal : 1;
@@ -42644,6 +42650,10 @@ html body.gy5:has(#aiOverlay.open) #fabSpeedDial,html body.gy5:has(.ls-screen.op
 #gyS4 .big{font-size:1.9rem;font-weight:900;white-space:nowrap}
 #gyS4 .bar{display:flex;height:9px;border-radius:9px;overflow:hidden;margin:8px 0 6px;background:#334155}
 #gyS4 .leg{white-space:nowrap;font-size:.72rem;color:#cbd5e1;overflow:hidden}
+#gyS4 .lg{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font-size:.72rem}#gyS4 .lg span{white-space:nowrap}#gyS4 .lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-left:4px}
+#gyS4 .kv{display:flex;justify-content:space-between;white-space:nowrap;padding:3px 0;border-bottom:1px solid #1f3b4f;text-align:right}
+#gyS4 .wk{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:5px 0}#gyS4 .wk span{white-space:nowrap;border:1px solid #fb923c55;border-radius:8px;padding:1px 7px;font-size:.7rem}
+#gyS4 .bl{margin-top:8px;text-align:center;font-weight:900;font-size:.8rem;white-space:nowrap}
 #gyS4 .q{display:flex;gap:6px;align-items:center;margin-top:8px;white-space:nowrap}
 #gyS4 button{border:1px solid #1d5a5c;background:none;color:#f1f5f9;border-radius:10px;padding:6px 10px;font:800 .76rem Heebo,sans-serif}
 #gyS4 button.on{border-color:#d4af37;color:#f3d77a}
@@ -42666,9 +42676,25 @@ body:has(.meas-sheet-overlay.open) #fabMainBtn,body:has(.meas-sheet-overlay.open
   const clk = (ms) => new Date(ms).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
   const COL = { d: '#3b5bdb', r: '#38bdf8', l: '#5eead4', a: '#fb923c' };
   const parts = (n, asleep) => {
-    const d = n.deep || 0, r = n.rem || 0, a = n.awake || 0, l = n.light ?? Math.max(0, asleep - d - r);
-    const sum = d + r + l + a || 1, bar = [[d, COL.d], [r, COL.r], [l, COL.l], [a, COL.a]].map(([v, c]) => `<i style="width:${v / sum * 100}%;background:${c}"></i>`).join('');
-    return { d, r, l, a, bar: `<div class="bar">${bar}</div>`, leg: `<div class="leg">עמוק ${hm(d)} · REM ${hm(r)} · קל ${hm(l)} · ער ${Math.round(a)}׳</div>` };
+    const d = n.deep || 0, r = n.rem || 0, a = n.awake || 0, l = n.light ?? Math.max(0, asleep - d - r), o = Math.max(0, asleep - d - r - l);
+    const rows = [['עמוק', d, COL.d], ['חלום (REM)', r, COL.r], ['קל', l, COL.l], ...(o >= 5 ? [['ללא פירוט', o, '#64748b']] : []), ['ער', a, COL.a]];
+    const sum = rows.reduce((t, x) => t + x[1], 0) || 1, bar = rows.map(([, v, c]) => `<i style="width:${v / sum * 100}%;background:${c}"></i>`).join('');
+    return { d, r, l, a, bar: `<div class="bar">${bar}</div>`, leg: `<div class="lg">${rows.map(([t, v, c]) => `<span><i style="background:${c}"></i>${t} ${hm(v)}</span>`).join('')}</div>` };
+  };
+  const G = '#34d399', O = '#fbbf24', R = '#f87171';
+  const grade = (v, good, fair) => (v >= good ? G : v >= fair ? O : R);
+  /* the night in plain words: each number coloured by what it means, the wake-ups, and one bottom line */
+  const story = (n) => {
+    const t = n.total || 0, e = eff(t, n.awake || 0), w = n.wakes || [], dp = n.stages && t ? (n.deep || 0) / t * 100 : null, rp = n.stages && t ? (n.rem || 0) / t * 100 : null;
+    const row = (label, val, col) => `<div class="kv"><span>${label}</span><b style="color:${col}">${val}</b></div>`;
+    let h = row('שינה בפועל', `${hm(t)} שעות`, grade(t, 420, 360)) + row('רציפות', `${e}%`, grade(e, 85, 75));
+    if (dp !== null) h += row('שינה עמוקה', `${Math.round(dp)}%`, grade(dp, 13, 8)) + row('חלום (REM)', `${Math.round(rp)}%`, grade(rp, 18, 12));
+    h += row('התעוררויות', w.length ? `${w.length} · ${Math.round(w.reduce((a, x) => a + x[1], 0))} דק׳` : 'לא זוהו', grade(-Math.max(w.length, ((m) => m > 60 ? 5 : m > 30 ? 3 : 0)(w.reduce((a, x) => a + x[1], 0))), -2, -4));
+    if (w.length) h += `<div class="wk">${w.map(([at, min]) => `<span>${clk(at)} · ${min} דק׳</span>`).join('')}</div>`;
+    const broken = w.length >= 4 || e < 75, short = t < 360;
+    const line = short && broken ? 'לילה קצר וקטוע' : broken ? 'לילה קטוע' : short ? 'לילה קצר' : t >= 420 && e >= 85 ? 'לילה טוב' : 'לילה סביר';
+    const extra = rp !== null && rp < 12 ? ', כמעט בלי חלום' : dp !== null && dp < 8 ? ', כמעט בלי שינה עמוקה' : '';
+    return h + `<div class="bl" style="color:${line === 'לילה טוב' ? G : line === 'לילה סביר' ? O : R}">שורה תחתונה: ${line}${extra}${short || broken ? '<div>היום עדיף לא להעמיס</div>' : ''}</div>`;
   };
   const napScore = (p) => { const s = p.asleep || p.min, base = s < 10 ? 60 : s <= 30 ? 100 : s <= 90 ? 85 : 70; return Math.max(1, Math.min(100, base - (new Date(p.start).getHours() >= 16 ? 20 : 0) - (p.awake || 0) + (p.feel === 1 ? 10 : p.feel === 3 ? -10 : 0))); };
   const eff = (asleep, awake) => asleep + awake ? Math.round(asleep / (asleep + awake) * 100) : 0;
@@ -42688,7 +42714,7 @@ body:has(.meas-sheet-overlay.open) #fabMainBtn,body:has(.meas-sheet-overlay.open
     let h = `<div class="c one"><div class="h" style="justify-content:center"><span>🌙 שינה היום</span></div><div class="big">${hm(night + napMin)} שעות</div>`;
     if (n) {
       const s = window.gySleepScore?.(n).score || n.score, x = parts(n, night);
-      h += `<div class="h"><span>🌙 שנת לילה · ${hm(night)}</span><span class="tag">ציון ${s}</span></div>${window.gySleepScore?.(n).why ? `<div class="leg" style="color:#fbbf24">${window.gySleepScore(n).why}</div>` : ''}<div class="leg">${clk(n.start)}–${clk(n.end)}</div>${n.stages ? x.bar + x.leg : ''}<div class="leg">${n.hrAvg ? `דופק ממוצע ${n.hrAvg} · ` : ''}${n.stages ? `יעילות ${eff(night, n.awake || 0)}%` : ''}</div>`;
+      h += `<div class="h"><span>🌙 שנת לילה · ${hm(night)}</span><span class="tag">ציון ${s}</span></div>${window.gySleepScore?.(n).why ? `<div class="leg" style="color:#fbbf24">${window.gySleepScore(n).why}</div>` : ''}<div class="leg"><bdi dir="ltr">${clk(n.start)} – ${clk(n.end)}</bdi></div>${n.stages ? x.bar + x.leg : ''}${story(n)}<div class="leg">${n.hrAvg ? `דופק ממוצע ${n.hrAvg}` : ''}</div>`;
     }
     if (p) h += `<div class="leg" style="margin-top:6px">☀️ תנומה ${hm(napMin)} · ציון ${napScore(p)}</div>`;
     h += '</div>';
@@ -43011,7 +43037,7 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
       const b = e.target.closest('button'); if (!b && e.target !== o) return;
       o.remove(); const v = b?.dataset.f; if (!v) return;
       setCheck(v); ready(); window.showToast?.(`נרשם: קמת ${FEEL[v][0]}`);
-      if (v === 'tired') ask('קמת עייף: לעדכן בלו״ז?', 'אפשר להוריד עומס או להזיז את האימון', 'כן', planner);
+      if (v === 'tired') setTimeout(() => { const l = ['נרשם. יום כזה מתחילים בחימום ומרגישים איך הולך', 'גם אימון קל נחשב. תקשיב לגוף', 'לילה כזה עובר. מים, אוכל טוב ובקצב שלך', 'לא חייבים שיא היום, מספיק להופיע', 'קח את הבוקר בנחת, האנרגיה יכולה להגיע בדרך', 'מנוחה היא חלק מהאימון. בלי לחץ']; window.showToast?.(l[Math.floor(Math.random() * l.length)]); }, 1700);
     });
     document.body.appendChild(o);
   };
@@ -45782,7 +45808,11 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 צלי כתף|🥩|210|29|0|10|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
 בשר לחמין|🥩|235|27|0|14|pro|25|300|מנה|מנות|150|MKHP|protein
 המבורגר ביתי|🍔|245|20|1|18|pro|150|300|המבורגר|המבורגרים|150|MKHPW|protein
-קבב|🥩|240|19|3|17|pro|60|300|קבב|קבבים|60|MKHPW|protein`,
+קבב|🥩|240|19|3|17|pro|60|300|קבב|קבבים|60|MKHPW|protein
+בשר טחון 5% שומן|🥩|137|21|0|5|pro|25|300|קציצה|קציצות|90|MKHP|protein
+בשר טחון 10% שומן|🥩|176|20|0|10|pro|25|300|קציצה|קציצות|90|MKHP|protein
+בשר טחון 15% שומן|🥩|215|19|0|15|pro|25|300|קציצה|קציצות|90|MKHP|protein
+בשר טחון 20% שומן|🥩|254|17|0|20|pro|25|300|קציצה|קציצות|90|MKHP|protein`,
     'כבש': `צלעות כבש|🍖|294|25|0|21|pro|25|300|צלע|צלעות|70|MKHP|protein
 שוק טלה|🍖|230|26|0|14|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
 כתף טלה|🍖|260|24|0|18|pro|25|300|פרוסה|פרוסות|90|MKHP|protein
@@ -45799,7 +45829,13 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 חזה הודו|🦃|135|30|0|1|pro|20|320|פרוסה|פרוסות|80|MKHP|protein
 הודו טחון|🦃|175|25|0|8|pro|25|300|קציצה|קציצות|90|MKHP|protein
 שוק הודו|🦃|190|28|0|8|pro|25|300|מנה|מנות|150|MKHP|protein
-שווארמה הודו|🥙|200|24|2|11|pro|25|300|מנה|מנות|150|MKHP|protein`,
+שווארמה הודו|🥙|200|24|2|11|pro|25|300|מנה|מנות|150|MKHP|protein
+הודו טחון 4% שומן|🦃|120|21|0|4|pro|25|300|קציצה|קציצות|90|MKHP|protein
+הודו טחון 8% שומן|🦃|155|19|0|8|pro|25|300|קציצה|קציצות|90|MKHP|protein
+הודו טחון 12% שומן|🦃|190|18|0|12|pro|25|300|קציצה|קציצות|90|MKHP|protein
+עוף טחון 4% שומן|🍗|120|21|0|4|pro|25|300|קציצה|קציצות|90|MKHP|protein
+עוף טחון 8% שומן|🍗|152|19|0|8|pro|25|300|קציצה|קציצות|90|MKHP|protein
+עוף טחון 12% שומן|🍗|186|18|0|12|pro|25|300|קציצה|קציצות|90|MKHP|protein`,
     'מוכנים': `שניצל|🍗|260|19|15|14|pro|100|300|שניצל|שניצלים|100|MKHPW|junk
 שניצל אפוי|🍗|210|22|13|8|pro|100|300|שניצל|שניצלים|100|MKHPW|protein
 קציצות|🧆|220|18|7|13|pro|60|300|קציצה|קציצות|60|MKHPW|protein
@@ -45822,7 +45858,11 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 סייטן|🥖|140|25|6|2|pro|25|250|מנה|מנות|100|KHP|protein
 אדממה|🫛|120|11|9|5|pro|25|250|כוס|כוסות|150|PE|protein
 אבקת חלבון|🥤|390|78|8|5|pro|15|60|מדידה|מדידות|30|DEB|other
-קציצות צמחיות|🧆|190|16|10|9|pro|70|280|קציצה|קציצות|70|KHPW|protein`,
+קציצות צמחיות|🧆|190|16|10|9|pro|70|280|קציצה|קציצות|70|KHPW|protein
+אבקת חלבון מי גבינה|🥤|390|78|8|5|pro|15|60|מדידה|מדידות|30|DEB|other
+אבקת חלבון איזולט|🥤|370|88|2|1|pro|15|60|מדידה|מדידות|30|DEB|other
+אבקת קזאין|🥤|370|80|6|2|pro|15|60|מדידה|מדידות|30|DEB|other
+אבקת חלבון צמחית|🥤|385|74|9|7|pro|15|60|מדידה|מדידות|30|EB|other`,
     'חלבי': `קוטג׳ 5%|🥣|98|11|3|5|dairy|25|375|גביע|גביעים|250|DPEB|dairy
 יוגורט טבעי 3%|🥛|61|4|5|3|dairy|150|450|גביע|גביעים|150|DPEBW|dairy
 יוגורט חלבון|🥛|65|10|5|0|dairy|200|400|גביע|גביעים|200|DPEBW|dairy
@@ -45831,7 +45871,39 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 גבינה צהובה|🧀|300|25|1|22|dairy|20|80|פרוסה|פרוסות|20|DPEBW|dairy
 בולגרית 5%|🧀|150|14|3|9|dairy|30|120|קובייה|קוביות|30|DPB|dairy
 מוצרלה|🧀|250|22|3|17|dairy|25|100|פרוסה|פרוסות|25|DPB|dairy
-לאבנה|🥣|150|7|5|11|dairy|20|100|כף|כפות|20|DPB|dairy`,
+לאבנה|🥣|150|7|5|11|dairy|20|100|כף|כפות|20|DPB|dairy
+קוטג׳ 1%|🥣|72|11|3|1|dairy|25|375|גביע|גביעים|250|DPEB|dairy
+קוטג׳ 3%|🥣|85|11|3|3|dairy|25|375|גביע|גביעים|250|DPEB|dairy
+גבינה לבנה 0.5%|🥣|55|10|4|0.5|dairy|25|250|כף|כפות|25|DPB|dairy
+גבינה לבנה 3%|🥣|80|10|4|3|dairy|25|250|כף|כפות|25|DPB|dairy
+גבינת שמנת 5%|🧀|100|7|4|5|dairy|20|100|כף|כפות|25|DPB|dairy
+גבינת שמנת 16%|🧀|200|7|4|16|dairy|20|100|כף|כפות|25|DPB|dairy
+בולגרית 16%|🧀|230|15|3|16|dairy|30|120|קובייה|קוביות|30|DPB|dairy
+בולגרית 24%|🧀|300|15|3|24|dairy|30|120|קובייה|קוביות|30|DPB|dairy
+גבינה צהובה 9%|🧀|220|30|1|9|dairy|20|80|פרוסה|פרוסות|20|DPEBW|dairy
+גבינה צהובה 16%|🧀|270|28|1|16|dairy|20|80|פרוסה|פרוסות|20|DPEBW|dairy
+גבינה צהובה 22%|🧀|320|26|1|22|dairy|20|80|פרוסה|פרוסות|20|DPEBW|dairy
+גבינה צהובה 28%|🧀|370|25|1|28|dairy|20|80|פרוסה|פרוסות|20|DPEBW|dairy
+יוגורט טבעי 0%|🥛|50|5|5|0|dairy|150|450|גביע|גביעים|150|DPEBW|dairy
+יוגורט טבעי 1.5%|🥛|60|5|5|1.5|dairy|150|450|גביע|גביעים|150|DPEBW|dairy
+לאבנה 5%|🥣|90|7|5|5|dairy|20|100|כף|כפות|25|DPB|dairy
+לאבנה 9%|🥣|130|7|5|9|dairy|20|100|כף|כפות|25|DPB|dairy
+שמנת חמוצה 9%|🥣|112|3|4|9|dairy|20|100|כף|כפות|25|DPB|dairy
+שמנת חמוצה 15%|🥣|165|3|4|15|dairy|20|100|כף|כפות|25|DPB|dairy
+צפתית|🧀|160|14|3|10|dairy|30|150|פרוסה|פרוסות|30|DPB|dairy
+פטה|🧀|265|14|4|21|dairy|30|120|קובייה|קוביות|30|DPB|dairy
+ריקוטה|🥣|140|10|4|10|dairy|25|250|כף|כפות|25|DPB|dairy
+גבינת עיזים|🧀|270|18|2|21|dairy|30|120|פרוסה|פרוסות|30|DPB|dairy
+פרמזן|🧀|400|36|4|27|dairy|5|40|כף|כפות|5|DPB|dairy
+קממבר|🧀|300|20|1|24|dairy|30|90|פרוסה|פרוסות|30|DPB|dairy
+משקה יוגורט|🥛|70|5|9|1.5|dairy|100|500|כוס|כוסות|200|DPEBW|dairy
+משקה חלבון PRO|🥤|55|8|4|0.5|dairy|250|500|בקבוק|בקבוקים|350|DPEBLW|dairy
+יוגורט PRO|🥛|60|10|4|0.5|dairy|200|400|גביע|גביעים|200|DPEBW|dairy
+מעדן PRO|🍮|80|10|7|1.5|dairy|200|400|מעדן|מעדנים|200|DPEBW|dairy
+חלב נטול לקטוז 1%|🥛|42|3|5|1|drink|50|500|כוס|כוסות|200|DPBL|dairy
+חלב נטול לקטוז 3%|🥛|60|3|5|3|drink|50|500|כוס|כוסות|200|DPBL|dairy
+יוגורט נטול לקטוז|🥛|60|5|5|2|dairy|150|450|גביע|גביעים|150|DPEBW|dairy
+קוטג׳ נטול לקטוז 5%|🥣|98|11|3|5|dairy|25|375|גביע|גביעים|250|DPEB|dairy`,
     'שתייה': `חלב 3%|🥛|60|3|5|3|drink|50|500|כוס|כוסות|200|DPBL|dairy
 חלב 1%|🥛|42|3|5|1|drink|50|500|כוס|כוסות|200|DPBL|dairy
 משקה סויה|🥛|40|3|3|2|drink|50|500|כוס|כוסות|200|BLE|other
@@ -45879,7 +45951,35 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 בצל|🧅|40|1|9|0|veg|50|150|בצל|בצלים|100|P|veg
 תרד|🥬|23|3|4|0|veg|50|250|כוס|כוסות|100|KHP|veg
 פטריות|🍄|22|3|3|0|veg|50|250|כוס|כוסות|90|KHP|veg
-תירס|🌽|96|3|21|1|veg|40|240|כוס|כוסות|160|H|other`,
+תירס|🌽|96|3|21|1|veg|40|240|כוס|כוסות|160|H|other
+סלק|🫜|43|2|10|0|veg|50|250|כוס|כוסות|120|PB|veg
+צנון|🥬|16|1|3|0|veg|50|300|כוס|כוסות|120|P|veg
+צנונית|🥬|16|1|3|0|veg|50|300|כוס|כוסות|120|PEB|veg
+קולרבי|🥬|27|2|6|0|veg|50|300|כוס|כוסות|120|PEB|veg
+שומר|🥬|31|1|7|0|veg|50|300|כוס|כוסות|120|P|veg
+סלרי|🥬|16|1|3|0|veg|50|300|כוס|כוסות|120|PE|veg
+כרוב אדום|🥬|31|1|7|0|veg|50|300|כוס|כוסות|120|P|veg
+כרוב ניצנים|🥬|43|3|9|0|veg|50|300|כוס|כוסות|120|KHP|veg
+שעועית ירוקה|🫛|31|2|7|0|veg|50|300|כוס|כוסות|120|KHP|veg
+במיה|🫛|33|2|7|0|veg|50|300|כוס|כוסות|120|KHP|veg
+ארטישוק|🥬|47|3|11|0|veg|50|300|כוס|כוסות|120|KHP|veg
+אספרגוס|🥬|20|2|4|0|veg|50|300|כוס|כוסות|120|KHP|veg
+דלעת|🎃|26|1|6|0|veg|50|300|כוס|כוסות|120|KHP|veg
+דלורית|🎃|45|1|12|0|veg|50|300|כוס|כוסות|120|KHP|veg
+קייל|🥬|35|3|4|1|veg|50|300|כוס|כוסות|120|P|veg
+רוקט|🥬|25|3|4|1|veg|25|100|כוס|כוסות|120|PB|veg
+בצל ירוק|🧅|32|2|7|0|veg|25|100|כוס|כוסות|120|PB|veg
+פטרוזיליה|🌿|36|3|6|1|veg|25|75|כוס|כוסות|120|PB|veg
+כוסברה|🌿|23|2|4|1|veg|25|75|כוס|כוסות|120|PB|veg
+עגבניות שרי|🍅|18|1|4|0|veg|50|300|כוס|כוסות|120|PEB|veg
+מלפפון חמוץ|🥒|12|0|2|0|veg|50|150|כוס|כוסות|120|EB|veg
+כרוב כבוש|🥬|19|1|4|0|veg|50|300|כוס|כוסות|120|P|veg
+ירקות בתנור|🥗|80|2|9|4|veg|50|300|כוס|כוסות|120|KHP|veg
+ירקות מוקפצים|🥗|70|2|8|3|veg|50|300|כוס|כוסות|120|KHP|veg
+מרק ירקות|🍲|35|1|6|1|veg|100|400|קערה|קערות|250|KHP|veg
+סלט כרוב|🥗|60|1|7|3|veg|50|300|כוס|כוסות|120|PB|veg
+סלט חצילים|🥗|120|1|7|10|veg|50|300|כוס|כוסות|120|P|veg
+מטבוחה|🥫|60|1|6|4|veg|50|300|כוס|כוסות|120|PB|veg`,
     'פירות': `בננה|🍌|89|1|23|0|fruit|120|360|בננה|בננות|120|EBW|fruit
 תפוח|🍎|52|0|14|0|fruit|180|360|תפוח|תפוחים|180|EBW|fruit
 אגס|🍐|57|0|15|0|fruit|170|340|אגס|אגסים|170|EBW|fruit
@@ -45894,7 +45994,27 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 מנגו|🥭|60|1|15|0|fruit|100|300|כוס|כוסות|160|PB|fruit
 אננס|🍍|50|1|13|0|fruit|80|320|פרוסה|פרוסות|80|PB|fruit
 קיווי|🥝|61|1|15|0|fruit|75|225|קיווי|קיווי|75|EBW|fruit
-תמרים|🌴|282|2|75|0|fruit|20|80|תמר|תמרים|20|EBW|fruit`,
+תמרים|🌴|282|2|75|0|fruit|20|80|תמר|תמרים|20|EBW|fruit
+שזיף|🍑|46|1|11|0|fruit|70|210|שזיף|שזיפים|70|EBW|fruit
+משמש|🍑|48|1|11|0|fruit|40|240|משמש|משמשים|40|EBW|fruit
+נקטרינה|🍑|44|1|11|0|fruit|140|420|נקטרינה|נקטרינות|140|EBW|fruit
+דובדבנים|🍒|63|1|16|0|fruit|50|300|כוס|כוסות|150|PB|fruit
+תאנים|🍈|74|1|19|0|fruit|50|200|תאנה|תאנים|50|EBW|fruit
+רימון|🍎|83|1|19|0|fruit|50|300|כוס|כוסות|150|PB|fruit
+אפרסמון|🍊|70|1|19|0|fruit|170|510|אפרסמון|אפרסמונים|170|EBW|fruit
+אשכולית|🍊|42|1|11|0|fruit|230|460|אשכולית|אשכוליות|230|EBW|fruit
+פומלה|🍋|38|1|10|0|fruit|50|300|כוס|כוסות|150|PB|fruit
+פומלית|🍋|40|1|10|0|fruit|250|500|פומלית|פומליות|250|EBW|fruit
+ליצ׳י|🍒|66|1|17|0|fruit|20|200|ליצ׳י|ליצ׳י|20|EBW|fruit
+פסיפלורה|🍈|97|1|23|0|fruit|35|140|פסיפלורה|פסיפלורות|35|EBW|fruit
+פפאיה|🥭|43|1|11|0|fruit|50|300|כוס|כוסות|150|PB|fruit
+גויאבה|🍐|68|1|14|0|fruit|90|270|גויאבה|גויאבות|90|EBW|fruit
+שסק|🍑|47|1|12|0|fruit|30|240|שסק|שסקים|30|EBW|fruit
+פטל|🍓|52|1|12|0|fruit|40|240|כוס|כוסות|120|PB|fruit
+אננס משומר|🍍|60|1|15|0|fruit|80|320|פרוסה|פרוסות|80|B|fruit
+רסק תפוחים|🍎|68|1|17|0|fruit|50|300|כוס|כוסות|120|B|fruit
+צימוקים|🍇|299|1|79|0|fruit|10|60|כף|כפות|10|EB|fruit
+משמש מיובש|🍑|240|1|63|0|fruit|16|64|משמש|משמשים|8|EB|fruit`,
     'שומנים': `אגוזי מלך|🌰|654|15|14|65|fat|10|40|חצי אגוז|חצאי אגוז|3|E|nuts
 שקדים|🌰|579|21|22|50|fat|5|40|שקד|שקדים|1.2|EB|nuts
 קשיו|🥜|553|18|30|44|fat|5|40|קשיו|קשיו|1.6|EB|nuts
@@ -45920,20 +46040,46 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 ברביקיו|🥫|170|1|40|0|sauce|10|45|כף|כפות|17||junk
 דבש|🍯|304|0|82|0|sauce|5|30|כפית|כפיות|7|B|junk
 סילאן|🍯|290|1|72|0|sauce|5|30|כפית|כפיות|7|B|junk
-ריבה|🍓|250|0|65|0|sauce|5|40|כפית|כפיות|7|B|junk`,
+ריבה|🍓|250|0|65|0|sauce|5|40|כפית|כפיות|7|B|junk
+מיונז מופחת שומן|🥄|330|1|10|32|sauce|10|45|כף|כפות|15|PB|junk
+לימון ושמן זית|🍋|500|0|3|54|sauce|5|30|כף|כפות|15|PB|fat
+ויניגרט|🥗|300|0|8|30|sauce|10|45|כף|כפות|15|PB|other
+בלסמי|🍷|90|0|17|0|sauce|10|45|כף|כפות|15|B|other
+יוגורט ושום|🥣|70|4|5|4|sauce|15|90|כף|כפות|15|DPB|other
+אלף האיים|🥄|370|1|15|35|sauce|10|45|כף|כפות|15|P|junk
+רוטב שום|🧄|400|1|8|40|sauce|10|45|כף|כפות|15|P|junk
+איולי|🧄|600|1|3|65|sauce|10|45|כף|כפות|15|P|junk
+צ׳ימיצ׳ורי|🌿|330|2|6|34|sauce|5|30|כף|כפות|15|P|fat
+אריסה|🌶️|100|3|10|6|sauce|5|20|כף|כפות|15|P|other
+חריף אדום|🌶️|40|1|7|1|sauce|5|20|כף|כפות|15|P|other
+סריראצ׳ה|🌶️|100|2|19|1|sauce|5|30|כף|כפות|15|P|other
+צ׳ילי חריף|🌶️|40|2|8|0|sauce|5|20|כף|כפות|15|P|other
+קארי|🍛|120|2|10|8|sauce|25|150|כף|כפות|15|H|other
+רוטב פטריות|🍄|80|2|7|5|sauce|25|150|כף|כפות|15|HP|other
+רוטב בוטנים|🥜|380|14|20|28|sauce|10|45|כף|כפות|15|P|nuts
+חרדל ודבש|🍯|230|2|25|14|sauce|10|45|כף|כפות|15|B|other
+שום ודבש|🍯|200|1|40|4|sauce|10|45|כף|כפות|15|P|junk
+קוקוס|🥥|200|2|3|21|sauce|25|100|כף|כפות|15|HP|other
+רוטב רוזה|🥫|140|3|8|11|sauce|25|150|כף|כפות|15|DHP|other
+חומץ תפוחים|🍎|22|0|1|0|sauce|10|30|כף|כפות|15|B|other`,
     'נשנושים': `חטיף חלבון|🍫|370|33|37|11|snack|60|120|חטיף|חטיפים|60|DEBW|other
 שוקולד מריר|🍫|550|6|46|38|snack|10|40|קובייה|קוביות|7|E|junk
 פריכיות|🍘|385|8|82|3|snack|9|54|פריכית|פריכיות|9|EBW|refined
 קרקרים|🍘|430|9|70|13|snack|10|60|קרקר|קרקרים|7|EB|refined
 פופקורן|🍿|390|12|74|5|snack|10|60|כוס|כוסות|8|E|other
 פירות יבשים|🍇|270|3|65|1|snack|15|75|כף|כפות|15|EB|fruit
-גלידת חלבון|🍨|130|10|16|3|snack|50|250|כדור|כדורים|60|DHP|other`
+גלידת חלבון|🍨|130|10|16|3|snack|50|250|כדור|כדורים|60|DHP|other
+חטיף PRO|🍫|350|35|32|9|snack|50|100|חטיף|חטיפים|50|DEBW|other
+שוקולד מריר 60%|🍫|540|6|46|37|snack|10|40|קובייה|קוביות|7|E|junk
+שוקולד מריר 70%|🍫|580|8|38|43|snack|10|40|קובייה|קוביות|7|E|junk
+שוקולד מריר 85%|🍫|600|10|22|50|snack|10|40|קובייה|קוביות|7|E|junk`
   };
   const F = {}, GROUPS = Object.keys(RAW);
   GROUPS.forEach((g) => RAW[g].split('\n').forEach((line) => {
     const [name, icon, k, p, c, f, role, step, max, one, many, uw, flags, cat] = line.split('|');
     F[name] = { name, icon, k: +k, p: +p, c: +c, f: +f, role, step: +step, max: +max, one, many, uw: +uw, flags, cat, group: g };
   }));
+  const LEGACY = ['אבקת חלבון', 'גבינה צהובה', 'לאבנה', 'בשר בקר טחון רזה', 'הודו טחון', 'עוף טחון', 'שוקולד מריר'];
   const has = (name, flag) => F[name]?.flags.includes(flag);
   /* a portion that makes sense on a plate: never a bite of chicken, never three bananas */
   const FLOOR = { pro: 80, dairy: 100, carb: 30, veg: 100, fruit: 80, drink: 150, sauce: 5, fat: 5, snack: 9 };
@@ -45946,13 +46092,52 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     x.min = Math.min(lo, x.max);
   });
   const clampG = (x, g) => Math.max(x.min, Math.min(x.max, Math.round(g / x.step) * x.step));
-  /* the restrictions the person marked; pork and seafood never appear, they are not in the table */
-  const BAN = { 'צמחוני': (x) => /[MF]/.test(x.flags), 'טבעוני': (x) => /[MFD]/.test(x.flags) || /ביצ|חלבונים|דבש/.test(x.name), 'גלוטן': (x) => /לחם|פיתה|פסטה|שיבולת|בורגול|קוסקוס|טורטיה|טורטייה|קרקר|פתיתים|שניצל|גרנולה|קורנפלקס|סייטן|סויה|טריאקי/.test(x.name), 'לקטוז': (x) => x.flags.includes('D'), 'אגוזים': (x) => /שקד|אגוז|קשיו|פסטו/.test(x.name), 'בוטנים': (x) => /בוטנ/.test(x.name), 'ביצים': (x) => /ביצ|חלבונים|מיונז/.test(x.name), 'דגים': (x) => x.flags.includes('F'), 'שומשום': (x) => /טחינה|חומוס/.test(x.name), 'סויה': (x) => /סויה|טופו|אדממה|טמפה|טריאקי/.test(x.name) };
+  const BIG = 'ארוחות שישי־שבת גדולות מהרגיל';
+  /* what each food holds, or may hold: fixed rules, not the AI. When in doubt the food is blocked */
+  const ALLERGENS = {
+    'חלב': /קוטג|יוגורט|גבינ|צהובה|בולגרית|מוצרלה|לאבנה|שמנת|צפתית|פטה|ריקוטה|פרמזן|קממבר|^חלב |מעדן|קפה עם חלב|מי גבינה|איזולט|קזאין|אבקת חלבון$|משקה חלבון|שייק|PRO|חטיף חלבון|שוקולד|פסטו|רוזה|גלידת|רוטב פטריות/,
+    'גלוטן': /לחם|פיתה|פסטה(?! מ)|^פסטה|שיבולת|בורגול|קוסקוס|טורטיי|קרקר|פתיתים|שניצל|גרנולה|קורנפלקס|סייטן|רוטב סויה|טריאקי|קציצות|המבורגר|קבב|נקניק|סלמי|פסטרמה|חטיף|אלף האיים|רוטב פטריות|קארי|מרק/,
+    'ביצים': /ביצ|חלבונים|מיונז|איולי|שניצל|קציצות|המבורגר|קבב|אלף האיים|רוטב שום|חטיף|מעדן/,
+    'בוטנים': /בוטנ|גרנולה|חטיף|שוקולד|גלידת/,
+    'אגוזים': /שקד|אגוז|קשיו|פסטו|גרנולה|חטיף|שוקולד|גלידת/,
+    'שומשום': /טחינה|חומוס ממרח|סלט חצילים|קרקר|לחם|פיתה|אריסה|צ׳ימיצ׳ורי|טריאקי/,
+    'סויה': /סויה|טופו|אדממה|טמפה|טריאקי|מיונז|איולי|אלף האיים|חטיף|שוקולד|שניצל|קציצות|נקניק|סלמי|פסטרמה|צמחית|גלידת|מעדן/,
+    'דגים': /סלמון|טונה|אמנון|דניס|לברק|בקלה|סרדינ|מקרל/,
+    'חרדל': /חרדל|מיונז|איולי|אלף האיים|ויניגרט|נקניק|רוטב שום/,
+    'סלרי': /סלרי|מרק ירקות|קציצות|נקניק/
+  };
+  const holds = (name, key) => !!ALLERGENS[key]?.test(name) || (key === 'דגים' && !!F[name]?.flags.includes('F'));
+  /* pork and seafood never appear, they are not in the table */
+  const BAN = { 'צמחוני': (x) => /[MF]/.test(x.flags), 'טבעוני': (x) => /[MFD]/.test(x.flags) || /ביצ|חלבונים|דבש|מיונז|איולי|מי גבינה|איזולט|קזאין/.test(x.name) };
+  Object.keys(ALLERGENS).forEach((k) => { BAN[k] = (x) => holds(x.name, k); });
+  const DIETS = ['צמחוני', 'טבעוני'];
   const bans = () => J('gy_diet', []).filter((b) => BAN[b]);
+  /* free-text allergies, as understood by the AI and approved by the person */
+  const allergy = () => ({ text: '', groups: [], foods: [], ok: '', ...J('gy_allergy', {}) });
+  /* a sensitivity is the person's own choice: avoid, lactose free only, or allowed with a reminder */
+  const sens = () => J('gy_sens', {});
+  const blocked = (x) => {
+    const al = allergy(), se = sens();
+    if (bans().some((b) => BAN[b](x))) return true;
+    if (al.groups.some((g) => holds(x.name, g)) || al.foods.includes(x.name)) return true;
+    const lactose = x.flags.includes('D') && !/נטול לקטוז/.test(x.name);
+    if (se['לקטוז'] === 'להימנע' && x.flags.includes('D') && !/נטול לקטוז/.test(x.name)) return true;
+    if (se['לקטוז'] === 'רק נטול לקטוז' && lactose) return true;
+    if (se['גלוטן'] === 'להימנע' && holds(x.name, 'גלוטן')) return true;
+    return false;
+  };
+  const note = (names) => { const se = sens(), out = []; if (se['לקטוז'] === 'מותר, עם תזכורת' && names.some((x) => F[x]?.flags.includes('D') && !/נטול לקטוז/.test(x))) out.push('💊 לקטאז'); if (se['גלוטן'] === 'מותר, עם תזכורת' && names.some((x) => holds(x, 'גלוטן'))) out.push('⚠️ יש גלוטן'); return out.join(' · '); };
+  /* older answers keep their meaning */
+  (() => {
+    const l = J('gy_diet', []); if (l.includes('לקטוז')) { put('gy_sens', { ...J('gy_sens', {}), 'לקטוז': 'להימנע' }); put('gy_diet', l.filter((x) => x !== 'לקטוז')); }
+    const p = J('gy_menu3_prefs', null); if (p && p.weekend === 'שומר שבת') put('gy_menu3_prefs', { ...p, shabbat: true, weekend: BIG });
+    else if (p && p.weekend === 'ארוחות משפחתיות') put('gy_menu3_prefs', { ...p, weekend: BIG });
+    else if (p && p.weekend === 'כמו בחול') put('gy_menu3_prefs', { ...p, weekend: 'כמו ביום רגיל' });
+  })();
 
-  const prefs = () => ({ like: ['חזה עוף', 'בשר בקר טחון רזה', 'ביצים', 'קוטג׳ 5%', 'יוגורט חלבון', 'אורז לבן', 'לחם מלא', 'שיבולת שועל', 'בטטה', 'סלט ירקות', 'בננה', 'תפוח', 'טחינה', 'שמן זית', 'שקדים'], no: [], freq: 'רגיל', day: 'משרד', equip: ['מקרר', 'מיקרוגל'], cook: 'מעט', train: 'ערב', weekend: 'כמו בחול', city: 'תל אביב', times: {}, ...J('gy_menu3_prefs', {}) });
+  const prefs = () => ({ like: [], no: [], freq: 'רגיל', day: 'משרד', equip: ['מקרר', 'מיקרוגל'], cook: 'מעט', train: 'ערב', weekend: 'כמו ביום רגיל', shabbat: false, city: 'תל אביב', times: {}, ...J('gy_menu3_prefs', {}) });
   const savePrefs = (p) => put('gy_menu3_prefs', p);
-  const allowed = (name, p) => { const x = F[name]; return !!x && !(p || prefs()).no.includes(name) && !bans().some((b) => BAN[b](x)); };
+  const allowed = (name, p) => { const x = F[name]; return !!x && !LEGACY.includes(name) && !(p || prefs()).no.includes(name) && !blocked(x); };
 
   /* ---------- meals of the day ---------- */
   const SHAPES = {
@@ -45963,8 +46148,8 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   const ICON = { b: '🌅', m: '🍏', l: '☀️', s: '💪', d: '🌙', n: '⭐' };
   const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   const slotsOf = (p, kind) => SHAPES[p.freq].map(([id, name, time, share]) => {
-    let s = share; if (kind !== 'wk' && p.weekend !== 'כמו בחול' && ((kind === 'fri' && id === 'd') || (kind === 'sat' && id === 'l'))) s *= 1.3;
-    return { id, name: kind === 'fri' && id === 'd' && p.weekend === 'שומר שבת' ? 'ארוחת ליל שבת' : kind === 'sat' && id === 'l' && p.weekend === 'שומר שבת' ? 'צהרי שבת' : name, time: p.times[id] || time, share: s };
+    let s = share; if (kind !== 'wk' && p.weekend === BIG && ((kind === 'fri' && id === 'd') || (kind === 'sat' && id === 'l'))) s *= 1.3;
+    return { id, name: kind === 'fri' && id === 'd' && p.shabbat ? 'ארוחת ליל שבת' : kind === 'sat' && id === 'l' && p.shabbat ? 'צהרי שבת' : name, time: p.times[id] || time, share: s };
   });
 
   /* ---------- what fits a meal ---------- */
@@ -46001,10 +46186,8 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   const compose = (slot, kind, p, used, seed, avoid = []) => {
     const chosen = [], banned = {}; avoid.forEach((a) => { banned[a] = 99; });
     const u = { ...used, ...banned };
-    const shabbatMeat = p.weekend === 'שומר שבת' && ((kind === 'fri' && slot.id === 'd') || (kind === 'sat' && slot.id === 'l'));
     shapeOf(slot.id).forEach((roles, i) => {
       let name = null;
-      if (shabbatMeat && i === 0) { const meat = Object.keys(F).filter((x) => has(x, 'M') && F[x].cat !== 'junk' && fits(x, slot, kind, p)); const liked = meat.filter((x) => p.like.includes(x)); const l = liked.length ? liked : meat; name = l[Math.abs(seed) % l.length] || null; }
       if (!name) name = pickFrom(roles, slot, kind, p, chosen, u, seed + i);
       if (name) { chosen.push(name); used[name] = (used[name] || 0) + 1; }
     });
@@ -46096,12 +46279,22 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     const own = dayStore()[date]?.meals, b = own || baseFor(date); if (!b) return null;
     return withCheat(date, clone(b));
   };
+  const topUp = (meals, want, p, kind) => {
+    for (let round = 0; round < 6 && dayTotal(meals).kcal < want.kcal * 0.96; round++) {
+      const t = dayTotal(meals), roles = t.carb < want.carb * 0.92 ? ['carb', 'fruit'] : t.prot < want.prot * 0.92 ? ['pro', 'dairy'] : ['snack', 'fat', 'carb'];
+      const m = [...meals].filter((x) => !x.cheat && !x.eaten && x.items.length < 6).sort((a, b) => total(a.items).kcal / a.share - total(b.items).kcal / b.share)[0]; if (!m) break;
+      const taken = m.items.map((x) => x.n), name = pickFrom(roles, { id: m.id, time: m.time }, kind, p, taken, {}, round) || pickFrom(['carb', 'snack', 'fat', 'fruit'], { id: m.id, time: m.time }, kind, p, taken, {}, round);
+      if (!name) break;
+      m.items.push({ n: name, g: startGrams(name) }); fit(meals, want);
+    }
+    return meals;
+  };
   const build = (p, balance, date, seed) => {
     const out = {}, used = {};
     ['wk', 'fri', 'sat'].forEach((kind) => {
       const local = kind === 'wk' ? used : { ...used }, slots = slotsOf(p, kind);
       const meals = slots.map((s, i) => ({ id: s.id, name: s.name, time: s.time, share: s.share, items: compose(s, kind, p, local, seed + i * 3 + (kind === 'wk' ? 0 : kind === 'fri' ? 1 : 2)) }));
-      fit(meals, goals(date, balance)); out[kind] = meals;
+      fit(meals, goals(date, balance)); topUp(meals, goals(date, balance), p, kind); out[kind] = meals;
     });
     return out;
   };
@@ -46133,7 +46326,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     const out = build(p, balance, date, seed);
     const got = await askAi(p, ['wk', 'fri', 'sat'].map((k) => [k, slotsOf(p, k)]));
     let used = 0;
-    if (got) ['wk', 'fri', 'sat'].forEach((kind) => { out[kind].forEach((m) => { if (merge(m, got[kind]?.[m.id], kind, p)) used++; }); fit(out[kind], goals(date, balance)); });
+    if (got) ['wk', 'fri', 'sat'].forEach((kind) => { out[kind].forEach((m) => { if (merge(m, got[kind]?.[m.id], kind, p)) used++; }); fit(out[kind], goals(date, balance)); topUp(out[kind], goals(date, balance), p, kind); });
     return { menu: out, ai: used > 0 };
   };
   const newMealAi = async (date, meals, id) => {
@@ -46180,9 +46373,9 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   const unit = (name) => (has(name, 'L') ? 'מ״ל' : 'ג׳');
   const recommend = (date) => {
     const menu = menuFor(date); if (!menu || date < today()) return null;
-    const g = goals(date), d = dayOf(date), eatenExtra = date === today() ? Math.max(0, eatenKcal(d) - dayTotal(menu.filter((m) => m.eaten)).kcal) : 0;
+    const g = goals(date), d = dayOf(date), eatenExtra = date === today() ? Math.max(0, eatenKcal(d) - dayTotal(menu.filter((m) => m.eaten && !m.swapped)).kcal) : 0;
     const open = menu.filter((m) => !m.eaten && !m.cheat); if (!open.length) return null;
-    const diff = g.kcal - dayTotal(menu).kcal - eatenExtra; if (Math.abs(diff) < 150) return null;
+    const diff = g.kcal - dayTotal(menu.filter((m) => !m.swapped)).kcal - eatenExtra; if (Math.abs(diff) < 150) return null;
     if (dayStore()[date]?.skip !== undefined && Math.abs(dayStore()[date].skip - diff) < 150) return null;
     let left = Math.max(-500, Math.min(500, diff)); const after = clone(menu), changes = new Map();
     const flex = after.filter((m) => !m.eaten && !m.cheat).reverse().flatMap((m) => m.items.map((x) => ({ m, x }))).filter(({ x }) => ['carb', 'fruit', 'snack'].includes(F[x.n]?.role));
@@ -46226,7 +46419,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   const holyReady = (p) => { const h = J('gy_holy', null); return !!h && h.city === p.city && h.to > Date.now() + 60 * 864e5; };
   let holyBusy = null;
   const loadHoly = () => {
-    const p = prefs(); if (p.weekend !== 'שומר שבת' || holyReady(p)) return Promise.resolve(false);
+    const p = prefs(); if (!p.shabbat || holyReady(p)) return Promise.resolve(false);
     if (holyBusy) return holyBusy;
     const year = new Date().getFullYear();
     holyBusy = Promise.all([year, year + 1].map((y) => getJson(holyUrl(p.city, y)))).then((got) => {
@@ -46236,7 +46429,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     return holyBusy;
   };
   const inShabbat = (at, p) => {
-    if (p.weekend !== 'שומר שבת') return false;
+    if (!p.shabbat) return false;
     const h = J('gy_holy', null);
     if (h && h.city === p.city && at < h.to) return h.list.some(([a, b]) => at >= a && at <= b);
     const [lat, lon, before] = CITIES[p.city] || CITIES['תל אביב'], date = ymd(new Date(at));
@@ -46252,7 +46445,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       const date = addDays(today(), i), menu = menuFor(date); if (!menu) continue;
       menu.filter((m) => !m.eaten).forEach((m) => {
         const at = new Date(`${date}T${m.time}:00`).getTime(); if (at <= now + 30000 || inShabbat(at, p)) return;
-        out.push({ at, title: `🍽️ ${m.name} · ${m.time}`, text: m.cheat ? 'ארוחת צ׳יט מתוכננת 🎉' : m.items.map((x) => x.n).join(' · ') });
+        out.push({ at, title: `🍽️ ${m.name} · ${m.time}`, text: m.cheat ? 'ארוחת צ׳יט מתוכננת 🎉' : [note(m.items.map((x) => x.n)), m.items.map((x) => x.n).join(' · ')].filter(Boolean).join(' · ') });
       });
     }
     return out.slice(0, 360);
@@ -46283,9 +46476,76 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     return { date, slots: picked, whole: !!whole, ceil, extra, add: ceil - e.tdee, comp, caps, covered, days: rest.length };
   };
 
-  window.gyMenuCore = { buildAi, newMealAi, loadHoly, holyReady, windowsOf, F, GROUPS, BAN, SHAPES, prefs, savePrefs, allowed, slotsOf, fits, kosherWith, compose, macros, total, dayTotal, mealTotal, fit, energy, goals, goalBalance, balanceNow, specOf, build, menuFor, store, dayStore, saveDay, baseFor, alternatives, newMeal, recommend, forecast, planCheat, cheats, CHEATS, LESS, CITIES, sunset, inShabbat, reminderList, syncReminders, remindersOn, unitsText, unit, has, ICON, n, esc, nf, sign, ltr, clone, ymd, addDays, today, weekOf, dow, kindOf, minutes, J, put, modeFor, cancelled, planOf, dayOf, trained, bans };
+  const understand = async (text) => {
+    if (!window.gyAi || !navigator.onLine) return null;
+    const sys = 'אתה מומחה לאלרגיות במזון. המשתמש כתב ממה הוא אלרגי. החזר JSON בלבד: {"groups":[קבוצות מתוך הרשימה groups שיש לחסום],"foods":[שמות מדויקים מתוך foods שמכילים או עלולים להכיל את האלרגן, כולל רטבים ומוצרים מעובדים],"milk":true אם כתוב חלב בלי לציין אם זו אלרגיה לחלבון חלב או רגישות ללקטוז,"unclear":[מילים שלא הבנת]}. בספק תחסום. אל תשמיט אף מוצר חשוד.';
+    try {
+      const got = await withTimeout(window.gyAi(sys, JSON.stringify({ text, groups: Object.keys(ALLERGENS), foods: Object.keys(F) })), 30000);
+      if (!got || !Array.isArray(got.groups) || !Array.isArray(got.foods)) return null;
+      /* what is plainly written is blocked even if the AI missed it */
+      const plain = Object.keys(ALLERGENS).filter((g) => text.includes(g) || text.includes(g.replace(/ים$/, '')));
+      const words = text.split(/[,\n;.]| ו(?=\S{3})/).map((w) => w.trim().replace(/^ל/, '')).filter((w) => w.length > 2);
+      const named = Object.keys(F).filter((f) => words.some((w) => f.includes(w)));
+      return { groups: [...new Set([...got.groups.filter((g) => ALLERGENS[g]), ...plain])], foods: [...new Set([...got.foods.filter((f) => F[f]), ...named])], milk: !!got.milk, unclear: (got.unclear || []).map(String) };
+    } catch (e) { return null; }
+  };
+  /* every saved menu is kept, with what changed from the one before it */
+  const versions = () => J('gy_menu_versions', []);
+  const snapshot = (p, balance) => ({ like: [...p.like].sort(), diet: [...J('gy_diet', [])].sort(), al: allergy().text, se: sens(), freq: p.freq, day: p.day, equip: [...p.equip].sort(), cook: p.cook, train: p.train, weekend: p.weekend, times: p.times, balance: balance ?? null });
+  const whatChanged = (a, b) => {
+    if (!a) return 'הגרסה הראשונה';
+    const out = [], gone = (x, y) => x.filter((v) => !y.includes(v)), list = (l) => (l.length > 3 ? `${l.slice(0, 3).join(', ')} ועוד ${l.length - 3}` : l.join(', '));
+    const add = gone(b.like, a.like), del = gone(a.like, b.like);
+    if (add.length) out.push(`נוסף ${list(add)}`); if (del.length) out.push(`ירד ${list(del)}`);
+    if (gone(b.diet, a.diet).length) out.push(`נוספה הגבלה: ${list(gone(b.diet, a.diet))}`); if (gone(a.diet, b.diet).length) out.push(`הוסרה הגבלה: ${list(gone(a.diet, b.diet))}`);
+    if (a.al !== b.al) out.push(b.al ? `אלרגיה: ${b.al}` : 'הוסרה האלרגיה הכתובה');
+    if (JSON.stringify(a.se) !== JSON.stringify(b.se)) out.push('שונתה רגישות');
+    [['freq', 'תדירות'], ['day', 'סוג היום'], ['cook', 'בישול'], ['train', 'שעת אימון'], ['weekend', 'סופ״ש']].forEach(([k, l]) => { if (a[k] !== b[k]) out.push(`${l}: ${b[k]}`); });
+    if (a.equip.join() !== b.equip.join()) out.push('ציוד בעבודה'); if (JSON.stringify(a.times) !== JSON.stringify(b.times)) out.push('שעות הארוחות'); if (a.balance !== b.balance) out.push('יעד הקלוריות');
+    return out.join(' · ') || 'הצעה חדשה עם אותן תשובות';
+  };
+  const addVersion = ({ base, balance, prefs: p }) => {
+    const list = versions(), last = list[0], snap = snapshot(p, balance), id = (last?.id || 0) + 1;
+    put('gy_menu_versions', [{ id, at: Date.now(), base: clone(base), balance, snap, note: whatChanged(last?.snap, snap) }, ...list].slice(0, 12)); return id;
+  };
+  /* an older version that holds something blocked since then cannot be switched on */
+  const badIn = (base) => [...new Set(Object.values(base || {}).flat().flatMap((m) => m.items || []).map((x) => x.n).filter((x) => F[x] && blocked(F[x])))];
+  window.gyMenuCore = { versions, addVersion, whatChanged, badIn, BIG, LEGACY, ALLERGENS, DIETS, holds, blocked, allergy, sens, note, understand, topUp, buildAi, newMealAi, loadHoly, holyReady, windowsOf, F, GROUPS, BAN, SHAPES, prefs, savePrefs, allowed, slotsOf, fits, kosherWith, compose, macros, total, dayTotal, mealTotal, fit, energy, goals, goalBalance, balanceNow, specOf, build, menuFor, store, dayStore, saveDay, baseFor, alternatives, newMeal, recommend, forecast, planCheat, cheats, CHEATS, LESS, CITIES, sunset, inShabbat, reminderList, syncReminders, remindersOn, unitsText, unit, has, ICON, n, esc, nf, sign, ltr, clone, ymd, addDays, today, weekOf, dow, kindOf, minutes, J, put, modeFor, cancelled, planOf, dayOf, trained, bans };
 })();
 </script>
+<style id="gy54">
+.gyM .cardc{padding:6px 7px}
+.gyM .gl{display:grid;grid-template-columns:minmax(0,1fr) 82px 30px 24px 24px 24px;gap:2px;align-items:center;white-space:nowrap}
+.gyM .gl>span{text-align:center;font-size:.68rem;font-weight:800;line-height:1.1;overflow:hidden}
+.gyM .gl>.nm{text-align:right;justify-self:start;max-width:100%;overflow:hidden}
+.gyM .gl .k{color:#fb923c}.gyM .gl .p{color:#2dd4bf}.gyM .gl .c{color:#7dd3fc}.gyM .gl .f{color:#fcd34d}
+.gyM .gl.hd{font-weight:900}.gyM .gl.hd>b{font-size:.8rem;overflow:hidden}.gyM .gl.hd i{font-style:normal;color:#94a3b8;font-size:.62rem}
+.gyM .cardc .itm{padding:3px 0}
+.gyM .st.s2{gap:1px;justify-content:center}
+.gyM .st.s2 button,#gyTalk .gyM .st.s2 button{width:21px;height:24px;border-radius:7px;font-size:.9rem;padding:0}
+.gyM .st.s2 b{min-width:36px;font-size:.68rem;line-height:1.05;direction:rtl}
+.gyM .st.s2 b small{display:block;font-size:.52rem;color:#94a3b8;font-weight:600}
+.gyM .st.s2 input{width:36px;font-size:.7rem}
+.gyM .mini{padding:2px 0!important;width:30px;font-size:.8rem!important;flex:none}
+.gyM .cardc .row{margin-top:4px}.gyM .cardc .row button{padding:4px}
+.gyM .sens{white-space:nowrap;font-size:.68rem;color:#fbbf24;font-weight:800;text-align:center}
+#gyTalk .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#gyTalk .tile{border:1px solid #23404d;background:#111c2e;border-radius:14px;padding:8px 4px;text-align:center;white-space:nowrap;overflow:hidden;font-weight:800;font-size:.8rem;min-width:0;cursor:pointer}
+#gyTalk .tile.on{border-color:#14b8a6;background:#0f3b39}
+#gyTalk .tile i{display:block;font-style:normal;font-size:1.5rem}
+#gyTalk .tile small{display:block;font-size:.66rem;color:#34d399;overflow:hidden;text-overflow:ellipsis}
+#gyTalk .pcs{display:flex;gap:3px;margin-top:5px}#gyTalk .pcs button{flex:1;min-width:0;padding:5px 0!important;font-size:.68rem!important;direction:ltr}
+#gyTalk .foot{position:sticky;bottom:0;z-index:4;background:rgba(7,11,22,.96);padding:8px 0;display:flex;flex-direction:column;gap:6px}
+#gyTalk .terms{height:46vh;overflow-y:auto;border:1px solid #2dd4bf55;border-radius:14px;padding:12px;background:#0c1c24;font-size:.85rem;line-height:1.7}
+#gyTalk .goal{padding:6px 8px}#gyTalk .goal .chips{justify-content:center;gap:6px}#gyTalk .goal .chips button{padding:4px 10px;font-size:.72rem}
+#gyTalk .goal .st2{margin:4px 0}#gyTalk .goal .st2 button{width:36px;height:28px}#gyTalk .goal .st2 input{width:76px;font-size:1rem;padding:2px}
+#gyTalk textarea{width:100%;box-sizing:border-box;background:#fff;color:#0f172a;border:0;border-radius:12px;padding:10px;font:700 .9rem Heebo,sans-serif}
+html.is-native-android #gyTalk{bottom:max(env(safe-area-inset-bottom,0px),48px);box-shadow:0 60px 0 30px #070b16}
+html.is-native-android #gyMenuSheet>div{padding-bottom:calc(26px + max(env(safe-area-inset-bottom,0px),48px))}
+html.is-native-android #gyNav{box-shadow:0 70px 0 20px #0b1320}
+html.is-native-android body.v73-theme-light #gyNav{box-shadow:0 70px 0 20px #fff}
+html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#gyCheckAsk,#gyVm){padding-bottom:max(env(safe-area-inset-bottom,0px),48px)!important}
+</style>
 <script>
 /* the screens of the personal menu: the short talk, the tab, changes, reminders */
 (() => {
@@ -46309,15 +46569,20 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 
   /* ---------- one meal card, used by the talk and by the tab ---------- */
   const macLine = (t) => `<div class="mac"><em>🔥${nf(t.kcal)}</em> · <em class="p">חלבון ${nf(t.prot)}</em> · <em class="c">פחמ׳ ${nf(t.carb)}</em> · <em class="f">שומן ${nf(t.fat)}</em></div>`;
+  const num4 = (t) => `<span class="k">${nf(t.kcal)}</span><span class="p">${nf(t.prot)}</span><span class="c">${nf(t.carb)}</span><span class="f">${nf(t.fat)}</span>`;
+  const colHead = '<div class="gyM"><div class="gl" style="padding:0 8px"><span></span><span></span><span class="k">🔥</span><span class="p">חלב׳</span><span class="c">פחמ׳</span><span class="f">שומן</span></div></div>';
   const itemRow = (m, it, i, edit) => {
     const x = F[it.n]; if (!x) return '';
-    return `<div class="itm"><div class="l1"><button type="button" class="nm" data-sw="${m.id}:${i}" ${edit ? '' : 'disabled'}>${x.icon} ${esc(it.n)}${it.neu ? '<span class="tag">חדש</span>' : ''}${edit ? ' ⇄' : ''}</button><span class="st">${edit ? `<button type="button" data-st="${m.id}:${i}:-1">−</button>` : ''}<b ${edit ? `data-num="${m.id}:${i}"` : ''}><bdi>${it.g} ${C.unit(it.n)}</bdi></b>${edit ? `<button type="button" data-st="${m.id}:${i}:1">+</button>` : ''}</span></div><div class="hint">בערך ${esc(C.unitsText(it.n, it.g))}</div>${macLine(C.macros(it))}</div>`;
+    const bad = !m.eaten && C.blocked(x);
+    return `<div class="itm gl"><button type="button" class="nm" data-sw="${m.id}:${i}" ${edit ? '' : 'disabled'} ${bad ? 'style="color:#f87171"' : ''}>${bad ? '⛔' : x.icon} ${esc(it.n)}${it.neu ? ' ✨' : ''}${edit ? ' ⇄' : ''}</button><span class="st s2">${edit ? `<button type="button" data-st="${m.id}:${i}:-1">−</button>` : ''}<b ${edit ? `data-num="${m.id}:${i}"` : ''}><bdi>${it.g} ${C.unit(it.n)}</bdi><small>${esc(C.unitsText(it.n, it.g))}</small></b>${edit ? `<button type="button" data-st="${m.id}:${i}:1">+</button>` : ''}</span>${num4(C.macros(it))}</div>`;
   };
   const cheatBody = (m) => `<div class="itm"><div class="l1"><b>🎉 ארוחת צ׳יט</b><span class="st"><button type="button" data-ck="${m.id}:-50">−</button><b data-cnum="${m.id}"><bdi>${nf(m.cheat.kcal)}</bdi> קק״ל</b><button type="button" data-ck="${m.id}:50">+</button></span></div><div class="hint">התקרה ש${fem() ? 'ג׳ימה קבעה' : 'ג׳ימי קבע'}: ${nf(m.cheat.cap)} קק״ל</div>${m.cheat.pick ? `<div class="mac">${esc(m.cheat.pick)}</div>` : ''}<div class="row"><button type="button" data-cp="${m.id}">💡 הצעות משתלמות</button></div>${m.cheat.kcal > m.cheat.cap ? '<div class="c1" style="color:#f87171">מעל התקרה</div>' : ''}</div>`;
   const card = (m, opt) => {
-    const edit = !m.eaten;
-    return `<div class="card ${m.eaten ? 'eaten' : ''}" data-meal="${m.id}"><div class="mh"><span>${C.ICON[m.id]} ${m.name}</span><i>${m.time}${m.eaten ? ' · ✓ נאכל' : ''}</i></div>${macLine(C.mealTotal(m))}${m.cheat ? cheatBody(m) : m.items.map((it, i) => itemRow(m, it, i, edit)).join('')}${opt.buttons(m)}</div>`;
+    const edit = !m.eaten, sn = m.cheat ? '' : C.note(m.items.map((x) => x.n));
+    return `<div class="card cardc ${m.eaten ? 'eaten' : ''}" data-meal="${m.id}"><div class="gl hd"><b>${C.ICON[m.id]} ${m.name} <i>${m.time}${m.swapped ? ' · ↔ הוחלף' : m.eaten ? ' · ✓ נאכל' : ''}</i></b><span>${opt.mini ? opt.mini(m) : ''}</span>${num4(C.mealTotal(m))}</div>${sn ? `<div class="sens">${sn}</div>` : ''}${m.cheat ? cheatBody(m) : m.items.map((it, i) => itemRow(m, it, i, edit)).join('')}${opt.buttons ? opt.buttons(m) : ''}</div>`;
   };
+  /* long names get a smaller letter so each food stays on one line */
+  const fitNames = (root) => root.querySelectorAll('.gl>.nm,.gl.hd>b').forEach((e) => { let size = 12.5; e.style.setProperty('font-size', `${size}px`, 'important'); while (size > 8 && e.scrollWidth > e.clientWidth + 1) { size -= 0.5; e.style.setProperty('font-size', `${size}px`, 'important'); } });
   /* plus, minus and typing an amount, the same in both screens */
   const editAmount = (host, meals, done) => (e) => {
     const b = e.target.closest('[data-st],[data-num],[data-ck],[data-cnum]'); if (!b) return false;
@@ -46352,7 +46617,10 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     const p = C.prefs();
     const now = new Date(), tomorrow = now.getHours() >= 21, date = tomorrow ? addDays(today(), 1) : today();
     const steps = ['like', 'ban', 'freq', 'day', 'equip', 'cook', 'train', 'weekend', 'times'];
-    let step = C.store().base ? 'same' : 'like', draft = null, marks = {}, mode = 'goal', balance = C.goalBalance(), view = C.kindOf(date), seed = Math.floor(Math.random() * 89), openGroup = '', fromAi = false, waiting = false;
+    const kept = J('gy_talk', null), fresh = kept && Date.now() - kept.at < 7 * 864e5 && kept.step && (kept.step !== 'review' || kept.draft);
+    let step = fresh ? kept.step : C.store().base ? 'same' : 'like', draft = fresh ? kept.draft : null, marks = fresh ? kept.marks || {} : {}, mode = fresh ? kept.mode : 'goal', balance = fresh ? kept.balance : C.goalBalance(), view = fresh ? kept.view : 'wk', seed = Math.floor(Math.random() * 89), openGroup = '', fromAi = fresh ? kept.fromAi : false, waiting = false, agreed = !!(fresh && kept.agreed), back = '', read = false, checked = false, busy = '';
+    const al = { ...C.allergy() };
+    const keep = (open = true) => put('gy_talk', { at: Date.now(), open, step, draft, marks, mode, balance, view, fromAi, agreed });
     const say = (t) => `<div class="say">🐧 ${t}</div>`;
     const chips = (list, on, key) => `<div class="chips">${list.map((x) => `<button type="button" data-${key}="${x}" class="${on.includes(x) ? 'on' : ''}">${x}</button>`).join('')}</div>`;
     const next = (label) => `<button type="button" class="ok" data-a="next">${label || 'המשך'}</button>`;
@@ -46366,9 +46634,9 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       const why = [`💪 <b>${nf(t.prot)} ג׳ חלבון</b>, לבנייה ולהתאוששות`, g.balance < -50 ? '⚖️ <b>גירעון מחושב</b>, לרדת בשומן ולשמור שריר' : g.balance > 50 ? '⚖️ <b>עודף מדויק</b>, לעלות במסה בלי להגזים' : '⚖️ <b>בדיוק על האיזון</b>, לשמור על מה שבנית', '⚡ <b>פחמימות</b> כדי להגיע חזק לאימון', '🥗 <b>אוכל אמיתי</b>, במנות נוחות'];
       const head = `<div class="hero"><div class="say2">🐧 ${tomorrow ? 'בניתי לך את מחר' : 'בניתי לך תפריט שעובד בשבילך'} 💪</div><div class="why">${why.map((x) => `<p>${x}</p>`).join('')}<p class="go">תתמיד כמה שבועות, ותרגיש את זה</p></div><div class="rings">${ring(t.kcal, g.kcal, `קק״ל / ${nf(g.kcal)}`, '🔥')}${ring(t.prot, g.prot, `חלבון / ${g.prot}`, '🥩')}${ring(t.carb, g.carb, `פחמימה / ${g.carb}`, '🍚')}${ring(t.fat, g.fat, `שומן / ${g.fat}`, '🥑')}${q ? ring(q.score, 100, 'FoodScale', '🥗', q.score >= 70 ? '#34d399' : q.score >= 40 ? '#fbbf24' : '#f87171') : ''}</div>${q?.tip ? `<div class="tip">⬆️ ${q.tip}</div>` : ''}</div>`;
       const low = g.tdee + balance < g.bmr;
-      const goal = `<div class="goal"><b>היעד היומי שלך 🎯</b><div class="chips" style="justify-content:center"><button type="button" data-md="goal" class="${mode === 'goal' ? 'on' : ''}">לפי המטרה ${ltr(sign(C.goalBalance()))}</button><button type="button" data-md="day" class="${mode === 'day' ? 'on' : ''}">לפי היום ${ltr(sign(C.specOf(date)))}</button></div><div class="st2"><button type="button" data-gb="-50">−</button><input type="text" inputmode="numeric" id="gyTalkGoal" value="${sign(balance)}"><button type="button" data-gb="50">+</button></div><small>הוצאה יומית ${nf(g.tdee)} ← תפריט של ${nf(g.kcal)} קק״ל</small>${balance < -800 ? '<div class="warn">⚠️ גירעון גדול מ־800: סיכון לאבד שריר</div>' : ''}${low ? '<div class="warn">לא יורדים מתחת לקצב המנוחה (BMR)</div>' : ''}</div>`;
+      const goal = `<div class="goal"><b>היעד היומי שלך 🎯</b><div class="chips"><button type="button" data-md="goal" class="${mode === 'goal' ? 'on' : ''}">לפי המטרה ${ltr(sign(C.goalBalance()))}</button><button type="button" data-md="day" class="${mode === 'day' ? 'on' : ''}">לפי היום ${ltr(sign(C.specOf(date)))}</button></div><div class="st2"><button type="button" data-gb="-50">−</button><input type="text" inputmode="numeric" id="gyTalkGoal" value="${sign(balance)}"><button type="button" data-gb="50">+</button></div><small>הוצאה יומית ${nf(g.tdee)} ← תפריט של ${nf(g.kcal)} קק״ל</small><small class="dim">ⓘ ${mode === 'day' ? 'היעד שקבוע בלו״ז ליום הזה' : 'ממוצע יעדי הקלוריות היומיים שלך השבוע'}</small>${balance < -800 ? '<div class="warn">⚠️ גירעון גדול מ־800: סיכון לאבד שריר</div>' : ''}${low ? '<div class="warn">לא יורדים מתחת לקצב המנוחה (BMR)</div>' : ''}</div>`;
       const tabs = `<div class="chips" style="justify-content:center">${[['wk', 'ימי חול'], ['fri', 'שישי'], ['sat', 'שבת']].map(([k, l]) => `<button type="button" data-view="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-      const cards = `<div class="gyM">${meals.map((m) => card(m, { buttons: () => `<div class="row"><button type="button" data-ok="${view}:${m.id}" class="${marks[`${view}:${m.id}`] ? 'on' : ''}">✓ מתאים לי</button><button type="button" data-re="${m.id}">✗ החלף ארוחה</button></div>` })).join('')}</div>`;
+      const cards = `${colHead}<div class="gyM">${meals.map((m) => card(m, { mini: () => `<button type="button" class="mini ${marks[`${view}:${m.id}`] ? 'on' : ''}" data-ok="${view}:${m.id}">✓</button> <button type="button" class="mini" data-re="${m.id}">✗</button>` })).join('')}<div class="note">✓ מתאים לי · ✗ החלף ארוחה</div></div>`;
       const parts = [['חלבון', t.prot, g.prot, t.prot * 4, '#22d3ee'], ['פחמימות', t.carb, g.carb, t.carb * 4, '#34d399'], ['שומנים', t.fat, g.fat, t.fat * 9, '#fbbf24']];
       const all = parts.reduce((a, x) => a + x[3], 0) || 1, CIR = 2 * Math.PI * 70; let off = 0, arcs = '';
       parts.forEach(([name, , , e, col]) => { const f = e / all, a = (off + f / 2) * 2 * Math.PI - Math.PI / 2; arcs += `<circle cx="95" cy="95" r="70" fill="none" stroke="${col}" stroke-width="28" stroke-dasharray="${Math.max(0, CIR * f - 3).toFixed(1)} 999" stroke-dashoffset="${(-CIR * off).toFixed(1)}" transform="rotate(-90 95 95)"/><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(93 + 70 * Math.sin(a)).toFixed(0)}" class="al">${name}</text><text x="${(95 + 70 * Math.cos(a)).toFixed(0)}" y="${(105 + 70 * Math.sin(a)).toFixed(0)}" class="al">${Math.round(f * 100)}%</text>`; off += f; });
@@ -46376,64 +46644,126 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       const summary = `<div class="sum2"><b class="h">סיכום התפריט 🥧</b><svg width="190" height="190">${arcs}<text x="95" y="96" class="big">${nf(t.kcal)}</text><text x="95" y="116" class="of">מתוך ${nf(g.kcal)} קק״ל</text></svg>${parts.map(([name, v, want, , col]) => `<div class="br"><b>${name} — ${word(v, want)}</b><span style="color:${col}">${nf(v)} מתוך ${want} ג׳</span></div><div class="tr"><i style="width:${Math.min(100, want ? v / want * 100 : 0)}%;background:${col}"></i></div>`).join('')}<div class="bl" style="color:${good ? '#34d399' : '#fbbf24'}">שורה תחתונה: ${good ? 'קלוריות וחלבון בול ליעד ✓' : 'קרוב ליעד, אפשר לדייק במנות'}</div></div>`;
       return `<div class="gyM"><div class="note">${NOTE}</div><div class="note">${fromAi ? '🤖 המאכלים הוצעו על ידי AI ונבדקו' : 'ה־AI לא היה זמין, בניתי לפי הכללים'}</div></div>${head}${goal}${tabs}${cards}${summary}<div class="gyM"><div class="note">${NOTE}</div></div>`;
     };
-    const groupList = () => C.GROUPS.map((g) => {
-      const names = Object.values(F).filter((x) => x.group === g).map((x) => x.name), count = names.filter((x) => p.like.includes(x)).length;
-      return `<div class="grp"><div class="gh" data-open="${g}"><span>${openGroup === g ? '▾' : '◂'} ${g} <small>${count}/${names.length}</small></span><button type="button" data-all="${g}">${count === names.length ? 'נקה הכל' : 'בחר הכל'}</button></div>${openGroup === g ? chips(names, p.like, 'like') : ''}</div>`;
-    }).join('');
+    const GI = { 'בשר בקר': '🥩', 'כבש': '🍖', 'עוף והודו': '🍗', 'מוכנים': '🧆', 'דגים': '🐟', 'ביצים וצמחי': '🥚', 'חלבי': '🧀', 'שתייה': '🥤', 'פחמימות': '🍞', 'קטניות': '🫘', 'ירקות': '🥦', 'פירות': '🍎', 'שומנים': '🥑', 'רטבים וממרחים': '🥫', 'נשנושים': '🍫' };
+    const offered = (g) => Object.values(F).filter((x) => x.group === g && !C.LEGACY.includes(x.name) && !C.blocked(x));
+    const base = (name) => name.replace(/ \d+(\.\d+)?%( שומן)?$/, '');
+    const groupTiles = () => {
+      if (openGroup) {
+        const list = offered(openGroup), fam = {}; list.forEach((x) => (fam[base(x.name)] || (fam[base(x.name)] = [])).push(x));
+        const tiles = Object.entries(fam).map(([name, l]) => {
+          const many = l.length > 1 || base(l[0].name) !== l[0].name, on = l.some((x) => p.like.includes(x.name));
+          return `<div class="tile ${on ? 'on' : ''}" ${many ? '' : `data-like="${l[0].name}"`}><i>${l[0].icon}</i>${!many && on ? '✓ ' : ''}${name}${many ? `<div class="pcs">${l.map((x) => `<button type="button" data-like="${x.name}" class="${p.like.includes(x.name) ? 'on' : ''}">${(x.name.match(/[\d.]+%/) || ['✓'])[0]}</button>`).join('')}</div>` : ''}</div>`;
+        }).join('');
+        return say(`${GI[openGroup]} ${openGroup}`) + `<button type="button" data-all="${openGroup}">${list.every((x) => p.like.includes(x.name)) ? 'נקה הכל' : 'בחר הכל'}</button><div class="tiles">${tiles}</div><div class="foot"><button type="button" class="ok" data-a="groups">המשך</button></div>`;
+      }
+      return say('מה אתה אוהב לאכול?') + `<div class="tiles">${C.GROUPS.map((g) => { const c = offered(g).filter((x) => p.like.includes(x.name)).length; return offered(g).length ? `<div class="tile ${c ? 'on' : ''}" data-open="${g}"><i>${GI[g]}</i>${g}<small>${c ? `✓ ${c}` : '&nbsp;'}</small></div>` : ''; }).join('')}</div><div class="foot">${next(back ? 'שמור וחזור' : 'סיימתי לבחור')}</div>`;
+    };
+    const ALG = Object.keys(C.ALLERGENS);
+    const banStep = () => {
+      const diet = J('gy_diet', []), se = C.sens();
+      const sensRow = (k, opts) => `<div class="say" style="font-size:.82rem">רגישות ל${k}</div><div class="chips">${opts.map((o) => `<button type="button" data-se="${k}|${o}" class="${se[k] === o ? 'on' : ''}">${o}</button>`).join('')}</div>`;
+      return say('תזונה (אפשר לדלג)') + chips(C.DIETS, diet, 'ban') + say('⛔ אלרגיות: חוסם לגמרי') + chips(ALG, diet, 'ban') + `<textarea id="gyAlText" rows="2" placeholder="אלרגיה אחרת? כתוב כאן">${esc(al.text)}</textarea>` + say('🤔 רגישות: אתה מחליט') + sensRow('לקטוז', ['להימנע', 'רק נטול לקטוז', 'מותר, עם תזכורת']) + sensRow('גלוטן', ['להימנע', 'מותר, עם תזכורת']) + (busy ? `<div class="say" style="color:#fbbf24">${busy}</div>` : '') + `<div class="foot">${next(back ? 'שמור וחזור' : 'המשך')}</div>`;
+    };
+    const TERMS = ['התפריט הוא <b>המלצה כללית בלבד</b>. הוא אינו ייעוץ רפואי ואינו תחליף לרופא או לדיאטן/ית קליני/ת.', '<b>יש להתייעץ עם רופא לפני השימוש</b>, ובמיוחד בסוכרת, לחץ דם, מחלת כליות, לב או כבד, הריון, הנקה, גיל מתחת ל־18 או נטילת תרופות.', '<b>אלרגיות:</b> ג׳ימי מסנן לפי מה שמסרת, אבל מערכת אוטומטית יכולה לטעות, ואין לה מידע על מוצר מסוים מהמדף.', '<b>חובה לקרוא את רשימת הרכיבים</b> ואת הכיתוב ״עלול להכיל״ בכל מוצר, ולוודא זאת גם במסעדה ובאוכל שהכין מישהו אחר.', 'באלרגיה מסכנת חיים אין להסתמך על האפליקציה. יש לפעול לפי הנחיות הרופא ולשאת את התרופות שנרשמו.', 'הערכים התזונתיים הם הערכה לפי בישול ביתי רגיל, ועשויים להיות שונים בפועל.', 'הופעת תסמין חריג מחייבת להפסיק ולפנות לטיפול רפואי.', 'האחריות על בחירת המזון ועל השימוש בתפריט היא של המשתמש.'];
+    const termsStep = () => say('📋 לפני שמתחילים') + `<div class="terms">${TERMS.map((t, i) => `<p>${i + 1}. ${t}</p>`).join('')}</div><button type="button" data-a="tick" class="${checked ? 'on' : ''}" ${read ? '' : 'disabled'}>${checked ? '☑' : '☐'} קראתי והבנתי</button><button type="button" class="ok" data-a="agree" ${checked ? '' : 'disabled'}>מאשר</button>${read ? '' : '<div class="say" style="text-align:center;font-size:.76rem">גלול עד הסוף כדי לסמן</div>'}`;
+    const summary = () => {
+      const diet = J('gy_diet', []), se = C.sens(), tile = (to, icon, name, val) => `<div class="tile" data-go="${to}"><i>${icon}</i>${name}<small>${val || 'אין'}</small></div>`;
+      return say('📝 מה ביקשתי מג׳ימי (לחיצה לעריכה)') + `<div class="tiles">${tile('like', '🍽️', 'אוכלים', `${p.like.length} נבחרו`)}${tile('ban', '⛔', 'אלרגיות', esc([...diet.filter((x) => !C.DIETS.includes(x)), al.text].filter(Boolean).join(', ')))}${tile('ban', '🤔', 'רגישות', Object.keys(se).join(', '))}${tile('ban', '🥗', 'תזונה', diet.filter((x) => C.DIETS.includes(x)).join(', '))}${tile('freq', '🔁', 'תדירות', p.freq)}${tile('day', '💼', 'היום שלי', p.day)}${tile('equip', '🧊', 'בעבודה', p.equip.join(', '))}${tile('cook', '🍳', 'בישול', p.cook)}${tile('train', '🏋️', 'אימון', p.train)}${tile('weekend', '🕯️', 'סופ״ש', p.weekend)}${tile('times', '⏰', 'שעות', C.slotsOf(p, 'wk').map((x) => x.time).join(' '))}</div><div class="foot"><button type="button" class="ok" data-a="unsum">חזרה</button></div>`;
+    };
+    let showSum = false;
     const paint = () => {
       let h = '';
-      if (step === 'same') h = say('לבנות לפי מה שסיפרת לי?') + '<button type="button" class="ok" data-a="build">כן, לבנות</button><button type="button" class="alt" data-a="again">לעדכן את התשובות</button>';
-      else if (step === 'like') h = say('מה אתה אוהב לאכול?') + groupList() + next();
-      else if (step === 'ban') h = say('יש מגבלות? (אין? פשוט המשך)') + chips(Object.keys(C.BAN), J('gy_diet', []), 'ban') + next();
+      if (showSum) h = summary();
+      else if (!agreed) h = termsStep();
+      else if (step === 'same') h = say('לבנות לפי מה שסיפרת לי?') + '<button type="button" class="ok" data-a="build">כן, לבנות</button><button type="button" class="alt" data-a="again">לעדכן את התשובות</button>';
+      else if (step === 'like') h = groupTiles();
+      else if (step === 'ban') h = banStep();
       else if (step === 'freq') h = say('איך אתה אוהב לאכול?') + chips(Object.keys(C.SHAPES), [p.freq], 'freq');
       else if (step === 'day') h = say('איך נראה היום שלך?') + chips(['בבית', 'משרד', 'נהיגה / בדרכים', 'עבודה בשטח', 'משמרות'], [p.day], 'dayt');
       else if (step === 'equip') h = say('מה יש לך בעבודה?') + chips(['מקרר', 'מיקרוגל'], p.equip, 'eq') + next(p.equip.length ? 'המשך' : 'אין כלום, המשך');
       else if (step === 'cook') h = say('כמה זמן יש לבשל?') + chips(['בלי בישול', 'מעט', 'אוהב לבשל'], [p.cook], 'cook');
       else if (step === 'train') h = say('מתי אתה מתאמן?') + chips(['בוקר', 'צהריים', 'ערב', 'משתנה'], [p.train], 'train');
-      else if (step === 'weekend') h = say('איך נראה הסופ״ש?') + chips(['כמו בחול', 'ארוחות משפחתיות', 'שומר שבת'], [p.weekend], 'wkd') + (p.weekend === 'שומר שבת' ? say('באיזה אזור? לפי זה שעות השבת') + chips(Object.keys(C.CITIES), [p.city], 'city') : '') + next();
+      else if (step === 'weekend') h = say('איך נראה הסופ״ש?') + chips(['כמו ביום רגיל', C.BIG], [p.weekend], 'wkd') + '<div class="say" style="font-size:.76rem">שומר שבת? יש מתג בהגדרות ⚙️</div>' + next(back ? 'שמור וחזור' : 'המשך');
       else if (step === 'times') h = say('מתי לאכול? אפשר לשנות') + `<div class="gyM">${C.slotsOf(p, 'wk').map((s) => `<div class="card l1"><b>${C.ICON[s.id]} ${s.name}</b><span class="st"><button type="button" data-tm="${s.id}:-15">−</button><b data-tn="${s.id}">${s.time}</b><button type="button" data-tm="${s.id}:15">+</button></span></div>`).join('')}</div>` + '<button type="button" class="ok" data-a="build">בנה לי תפריט</button>';
       else {
         const keys = draft[view].map((m) => `${view}:${m.id}`), ready = keys.every((k) => marks[k]);
-        h = review() + `<button type="button" class="ok" data-a="save" ${ready ? '' : 'disabled'}>${ready ? 'שמור תפריט' : 'סמן ✓ על כל הארוחות'}</button>`;
+        h = review() + `<button type="button" class="ok" data-a="save" ${ready ? '' : 'disabled'}>${ready ? 'שמור תפריט' : 'סמן ✓ על כל הארוחות'}</button><button type="button" data-a="mail">📧 שלח לי את התפריט למייל</button>`;
       }
       const keepY = o.scrollTop;
-      o.innerHTML = `<div class="top"><b>תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'} 🍽️</b><button type="button" data-a="close">✕</button></div><div class="in">${h}</div>`;
-      o.scrollTop = step === 'review' || step === 'like' || step === 'times' ? keepY : 0;
+      o.innerHTML = `<div class="top"><b>תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'} 🍽️</b><span>${agreed && !showSum ? '<button type="button" data-a="sum">📝</button> ' : ''}<button type="button" data-a="close">✕</button></span></div><div class="in">${h}</div>`;
+      o.scrollTop = step === 'review' || step === 'like' || step === 'times' || step === 'ban' ? keepY : 0;
+      fitNames(o);
+      const terms = o.querySelector('.terms'); if (terms) { if (read) terms.scrollTop = terms.scrollHeight; terms.addEventListener('scroll', () => { if (!read && terms.scrollTop + terms.clientHeight >= terms.scrollHeight - 8) { read = true; paint(); } }); }
+      keep();
+    };
+    const advance = () => { if (back) { const to = back; back = ''; step = to === 'review' ? 'times' : to; return to === 'review' ? make() : paint(); } step = steps[steps.indexOf(step) + 1]; openGroup = ''; paint(); };
+    /* free text goes to the AI, and nothing continues until the person approved what will be blocked */
+    const checkAllergy = async () => {
+      const text = (o.querySelector('#gyAlText')?.value || '').trim(); al.text = text;
+      if (!text) { put('gy_allergy', { text: '', groups: [], foods: [], ok: '' }); return advance(); }
+      if (C.allergy().ok === text) return advance();
+      busy = 'בודק את מה שכתבת…'; paint(); const got = await C.understand(text); busy = '';
+      if (!o.isConnected) return;
+      if (!got) { busy = '⚠️ לא הצלחתי לבדוק עכשיו. צריך אינטרנט, ובלי בדיקה לא בונים תפריט'; return paint(); }
+      const done = (milk) => {
+        const groups = milk === 'lactose' ? got.groups.filter((g) => g !== 'חלב') : milk === 'allergy' ? [...new Set([...got.groups, 'חלב'])] : got.groups;
+        const foods = milk === 'lactose' ? got.foods.filter((f) => !F[f].flags.includes('D')) : got.foods;
+        const list = Object.values(F).filter((x) => !C.LEGACY.includes(x.name) && (foods.includes(x.name) || groups.some((g) => C.holds(x.name, g)))).map((x) => x.name);
+        sheet(`<h4>⛔ זה מה שייחסם</h4><div class="c1" style="white-space:normal;line-height:1.7">${list.map(esc).join(' · ') || 'לא נמצא אף מוצר ברשימה'}</div>${got.unclear.length ? `<div class="c1" style="color:#fbbf24;white-space:normal">לא הבנתי: ${esc(got.unclear.join(', '))}. נסח מחדש</div>` : ''}${got.unclear.length ? '' : '<button type="button" class="p" data-y="1">מאשר את החסימה</button>'}`, (b, sh) => {
+          if (!b.dataset.y) return; sh.remove(); put('gy_allergy', { text, groups, foods, ok: text }); Object.assign(al, { groups, foods, ok: text });
+          p.like = p.like.filter((x) => !list.includes(x)); advance();
+        });
+        paint();
+      };
+      if (got.milk) { paint(); return sheet('<h4>🥛 למה הכוונה בחלב?</h4><button type="button" data-m="allergy">אלרגיה לחלבון חלב</button><button type="button" data-m="lactose">רגישות ללקטוז</button>', (b, sh) => { if (!b.dataset.m) return; sh.remove(); if (b.dataset.m === 'lactose' && !C.sens()['לקטוז']) put('gy_sens', { ...C.sens(), 'לקטוז': 'להימנע' }); done(b.dataset.m); }); }
+      done('');
     };
     const think = () => { o.innerHTML = `<div class="top"><b>תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'} 🍽️</b><button type="button" data-a="close">✕</button></div><div class="in">${say(`${fem() ? 'ג׳ימה בונה' : 'ג׳ימי בונה'} את התפריט…`)}</div>`; };
-    const make = async () => { if (waiting) return; waiting = true; C.savePrefs(p); C.loadHoly(); think(); const got = await C.buildAi(p, balance, date, seed); waiting = false; draft = got.menu; fromAi = got.ai; marks = {}; step = 'review'; if (o.isConnected) { o.scrollTop = 0; paint(); } };
+    const make = async () => { if (waiting) return; waiting = true; C.savePrefs(p); C.loadHoly(); think(); const got = await C.buildAi(p, balance, date, seed); waiting = false; draft = got.menu; fromAi = got.ai; marks = {}; step = 'review'; view = 'wk'; keep(o.isConnected); if (o.isConnected) { o.scrollTop = 0; paint(); } };
     const refit = () => { ['wk', 'fri', 'sat'].forEach((k) => C.fit(draft[k], goalsNow())); paint(); };
     const amounts = editAmount(o, () => draft[view], () => paint());
     const save = () => sheet(`<h4>💾 לכמה זמן לשמור?</h4><button type="button" data-sc="day">${tomorrow ? 'למחר בלבד' : 'להיום בלבד'}</button><button type="button" data-sc="week">לכל השבוע</button><button type="button" data-sc="perm">תפריט קבוע</button>`, (b, s) => {
       const scope = b.dataset.sc; if (!scope) return; s.remove();
       const changed = balance !== C.goalBalance() && mode !== 'day';
       ask('לשמור את התפריט?', 'כן, לשמור', () => {
-        put('gy_menu3', { base: draft, scope, from: date, balance: mode === 'day' || changed ? balance : null });
+        const version = C.addVersion({ base: draft, balance: mode === 'day' || changed ? balance : null, prefs: p });
+        put('gy_talk', null);
+        put('gy_menu3', { base: draft, ver: version, scope, from: date, balance: mode === 'day' || changed ? balance : null });
         const all = C.dayStore(); Object.keys(all).filter((k) => k >= date).forEach((k) => { all[k].meals = (all[k].meals || []).some((m) => m.eaten) ? all[k].meals : null; if (!all[k].meals) delete all[k]; }); put('gy_menu3_days', all);
         if (changed) setGoal(balance);
         o.remove(); tabState.date = date; C.syncReminders(); paintTab(true); window.gyNavGo?.('food', 2);
       }, `יופיע בלשונית התפריט${changed ? `. היעד היומי ישתנה ל־${sign(balance)}` : ''}`);
     });
-    o.addEventListener('input', () => {});
+    o.addEventListener('input', (e) => { if (e.target.id === 'gyAlText') al.text = e.target.value; });
     o.addEventListener('change', (e) => { if (e.target.id === 'gyTalkGoal') { const raw = e.target.value.replace('−', '-').replace(/[^\d+-]/g, ''), v = Number(raw); if (raw && Number.isFinite(v)) { balance = Math.max(-1500, Math.min(1500, v)); refit(); } } });
     o.addEventListener('click', (e) => {
-      if (step === 'review' && amounts(e)) return;
-      const head = e.target.closest('[data-open]'), b = e.target.closest('button');
-      if (head && !b) { openGroup = openGroup === head.dataset.open ? '' : head.dataset.open; return paint(); }
+      if (step === 'review' && !showSum && agreed && amounts(e)) return;
+      const tile = e.target.closest('[data-open],[data-go],.tile[data-like]'), b = e.target.closest('button');
+      if (tile && !b) {
+        const d = tile.dataset;
+        if (d.open) { openGroup = d.open; o.scrollTop = 0; return paint(); }
+        if (d.go) { back = step === 'review' ? 'review' : step === 'same' ? 'same' : step; step = d.go; showSum = false; openGroup = ''; return paint(); }
+        p.like = p.like.includes(d.like) ? p.like.filter((x) => x !== d.like) : [...p.like, d.like]; p.no = p.no.filter((x) => x !== d.like); C.savePrefs(p); return paint();
+      }
       if (!b) return; const d = b.dataset;
-      if (d.a === 'close') return o.remove();
-      if (d.all) { const names = Object.values(F).filter((x) => x.group === d.all).map((x) => x.name), every = names.every((x) => p.like.includes(x)); p.like = every ? p.like.filter((x) => !names.includes(x)) : [...new Set([...p.like, ...names])]; if (!every) p.no = p.no.filter((x) => !names.includes(x)); }
+      if (d.a === 'close') { keep(false); return o.remove(); }
+      if (d.a === 'tick') checked = !checked;
+      else if (d.a === 'agree') agreed = true;
+      else if (d.a === 'sum') showSum = true;
+      else if (d.a === 'unsum') showSum = false;
+      else if (d.a === 'groups') { openGroup = ''; o.scrollTop = 0; }
+      else if (d.all) { const names = offered(d.all).map((x) => x.name), every = names.every((x) => p.like.includes(x)); p.like = every ? p.like.filter((x) => !names.includes(x)) : [...new Set([...p.like, ...names])]; if (!every) p.no = p.no.filter((x) => !names.includes(x)); }
       else if (d.like) { p.like = p.like.includes(d.like) ? p.like.filter((x) => x !== d.like) : [...p.like, d.like]; p.no = p.no.filter((x) => x !== d.like); }
       else if (d.ban) { const l = J('gy_diet', []); put('gy_diet', l.includes(d.ban) ? l.filter((x) => x !== d.ban) : [...l, d.ban]); }
-      else if (d.freq) { p.freq = d.freq; step = 'day'; }
-      else if (d.dayt) { p.day = d.dayt; step = p.day === 'בבית' ? 'cook' : 'equip'; }
+      else if (d.se) { const [k, v] = d.se.split('|'), all = C.sens(); if (all[k] === v) delete all[k]; else all[k] = v; put('gy_sens', all); }
+      else if (d.freq) { p.freq = d.freq; if (back) return advance(); step = 'day'; }
+      else if (d.dayt) { p.day = d.dayt; if (back) return advance(); step = p.day === 'בבית' ? 'cook' : 'equip'; }
       else if (d.eq) p.equip = p.equip.includes(d.eq) ? p.equip.filter((x) => x !== d.eq) : [...p.equip, d.eq];
-      else if (d.cook) { p.cook = d.cook; step = 'train'; }
-      else if (d.train) { p.train = d.train; step = 'weekend'; }
+      else if (d.cook) { p.cook = d.cook; if (back) return advance(); step = 'train'; }
+      else if (d.train) { p.train = d.train; if (back) return advance(); step = 'weekend'; }
       else if (d.wkd) p.weekend = d.wkd;
-      else if (d.city) p.city = d.city;
       else if (d.tm) { const [id, by] = d.tm.split(':'), cur = C.slotsOf(p, 'wk').find((s) => s.id === id).time, m = (C.minutes(cur) + n(by) + 1440) % 1440; p.times = { ...p.times, [id]: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }; }
-      else if (d.a === 'next') step = steps[steps.indexOf(step) + 1];
+      else if (d.a === 'next') { C.savePrefs(p); if (step === 'ban') return checkAllergy(); return advance(); }
       else if (d.a === 'again') step = 'like';
       else if (d.a === 'build') return make();
       else if (d.md) { mode = d.md; balance = mode === 'day' ? C.specOf(date) : C.goalBalance(); return refit(); }
@@ -46443,10 +46773,11 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
       else if (d.re) { if (waiting) return; waiting = true; b.textContent = '…'; const v = view; C.newMealAi(date, draft[v], d.re).then((m) => { waiting = false; const i = draft[v].findIndex((x) => x.id === d.re); draft[v][i] = m; marks[`${v}:${d.re}`] = false; if (o.isConnected) paint(); }); return; }
       else if (d.sw) { const [id, i] = d.sw.split(':'); return swapSheet(date, draft[view], id, i, () => paint()); }
       else if (d.a === 'save') return save();
-      paint();
+      else if (d.a === 'mail') return mail(draft);
+      C.savePrefs(p); paint();
     });
     o.addEventListener('click', (e) => { const t = e.target.closest('[data-tn]'); if (!t || t.querySelector('input')) return; const inp = document.createElement('input'); inp.type = 'time'; inp.value = t.textContent; t.textContent = ''; t.appendChild(inp); inp.focus(); inp.onblur = inp.onchange = () => { if (!inp.isConnected) return; if (inp.value) p.times = { ...p.times, [t.dataset.tn]: inp.value }; inp.remove(); paint(); }; });
-    paint(); document.body.appendChild(o);
+    document.body.appendChild(o); paint();
   };
   const setGoal = (v) => {
     try {
@@ -46466,13 +46797,15 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   const eat = (date, id) => {
     const meals = C.menuFor(date), m = meals.find((x) => x.id === id), t = C.mealTotal(m);
     try {
+      window.gySkipAsk = true;
       const d = days[ensureDayByIso(date)];
-      const meal = { time: new Date().toTimeString().slice(0, 5), desc: m.cheat ? `ארוחת צ׳יט${m.cheat.pick ? `: ${m.cheat.pick}` : ''}` : m.items.map((x) => `${x.n} ${x.g} ${C.unit(x.n)}`).join(', '), calories: Math.round(t.kcal), proteinTotal: Math.round(t.prot), proteinOther: 0, carbs: Math.round(t.carb), fat: Math.round(t.fat) };
+      const meal = { time: new Date().toTimeString().slice(0, 5), desc: m.cheat ? `ארוחת צ׳יט${m.cheat.pick ? `: ${m.cheat.pick}` : ''}` : m.items.map((x) => `${x.n} ${x.g} ${C.unit(x.n)}`).join(', '), calories: Math.round(t.kcal), proteinTotal: Math.round(t.prot), proteinOther: 0, carbs: Math.round(t.carb), fat: Math.round(t.fat), menuId: id };
       if (!m.cheat) meal.items = m.items.map((x) => ({ name: x.n, grams: x.g, kcal100: F[x.n].k }));
       try { meal.tef = Math.round(estimateMealTefKcal(meal) * 10) / 10; } catch (e) {}
       d.meals = d.meals || []; d.meals.push({ ...meal, slot: d.meals.length + 1 });
       saveDays(); render();
-    } catch (e) { return toast('הארוחה לא נשמרה'); }
+      window.gySeen?.(date); window.gySkipAsk = false;
+    } catch (e) { window.gySkipAsk = false; return toast('הארוחה לא נשמרה'); }
     m.eaten = true; save(date, meals); toast('עבר לארוחות ולמאזן 🍽️');
   };
   let swapping = false;
@@ -46514,8 +46847,8 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     put('gy_cheat_keep', C.cheats()); paint();
   };
   const picks = (date, id) => {
-    const meals = C.menuFor(date), m = meals.find((x) => x.id === id), banned = J('gy_diet', []);
-    const list = C.CHEATS.filter(([, , f]) => !(banned.includes('צמחוני') && /[MF]/.test(f)) && !(banned.includes('טבעוני') && /[MFD]/.test(f)) && !(banned.includes('לקטוז') && f === 'D'));
+    const meals = C.menuFor(date), m = meals.find((x) => x.id === id), banned = [...J('gy_diet', []), ...(C.sens()['לקטוז'] === 'להימנע' || C.allergy().groups.includes('חלב') ? ['לקטוז'] : [])];
+    const list = C.CHEATS.filter(([, , f]) => !(banned.includes('צמחוני') && /[MF]/.test(f)) && !(banned.includes('טבעוני') && /[MFD]/.test(f)) && !((banned.includes('לקטוז') || banned.includes('חלב')) && f === 'D'));
     sheet(`<h4>💡 צ׳יטים משתלמים</h4>${list.map(([name, kcal], i) => `<button type="button" data-i="${C.CHEATS.findIndex((x) => x[0] === name)}">${name}<br><span class="dim">בערך ${nf(kcal)} קק״ל</span></button>`).join('')}<div class="c1 dim" style="margin-top:8px;white-space:normal">${C.LESS}</div>`, (b, o) => { const c = C.CHEATS[+b.dataset.i]; if (!c) return; o.remove(); m.cheat.pick = c[0]; m.cheat.kcal = c[1]; save(date, meals); });
   };
 
@@ -46540,14 +46873,67 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     else {
       const t = C.dayTotal(menu), g = C.goals(date);
       html += `<div class="card"><div class="c1">סה״כ היום ${nf(t.kcal)} מתוך ${nf(g.kcal)} קק״ל</div><div class="c1 dim">חלבון ${nf(t.prot)} מתוך ${g.prot} ג׳</div></div>`;
-      html += menu.map((m) => card(m, { buttons: () => (m.eaten ? '' : `<div class="row"><button type="button" class="p" data-eat="${m.id}">✓ נאכל</button><button type="button" data-rp="${m.id}">🔄 החלף ארוחה</button><button type="button" data-sh="${m.id}">👥</button></div>`) })).join('');
+      html += colHead + menu.map((m) => card(m, { buttons: () => (m.eaten ? '' : `<div class="row"><button type="button" class="p" data-eat="${m.id}">✓ נאכל</button><button type="button" data-rp="${m.id}">🔄 החלף ארוחה</button><button type="button" data-sh="${m.id}">👥</button></div>`) })).join('');
+      html += `<div class="card"><div class="row" style="margin:0"><button type="button" data-a="mail">📧 שלח למייל</button><button type="button" data-a="vers">🗂 גרסאות</button></div></div>`;
     }
     const list = Object.entries(C.cheats()).filter(([d]) => d >= today()).sort();
     html += `<div class="card"><h4>🎉 צ׳יט</h4>${list.map(([d, c]) => `<div class="l1"><span class="c1">${d.slice(8)}/${d.slice(5, 7)} · ${c.whole ? 'יום שלם' : `${c.slots.length} ארוחות`} · עד ${nf(c.ceil)}</span><button type="button" data-cx="${d}">בטל</button></div>`).join('')}<div class="row"><button type="button" data-a="cheat">תכנון צ׳יט</button></div></div>`;
-    html += `<div class="card"><h4>⏰ תזכורות ארוחה</h4><div class="c1 dim">${p.weekend === 'שומר שבת' ? `שקט בשבת ובחג (${p.city})` : 'בנפרד מתזכורות התוספים'}</div>${p.weekend === 'שומר שבת' ? (C.holyReady(p) ? '<div class="c1 dim">זמנים: Hebcal.com</div>' : '<div class="c1" style="color:#fbbf24">לוח החגים עוד לא ירד</div><div class="c1 dim">צריך אינטרנט. בינתיים רק שבת</div>') : ''}<div class="row"><button type="button" data-a="rem" class="${C.remindersOn() ? 'on' : ''}">${C.remindersOn() ? 'פועלות' : 'כבויות'}</button><button type="button" data-a="make">תפריט חדש</button></div></div>`;
+    html += `<div class="card"><h4>⏰ תזכורות ארוחה</h4><div class="c1 dim">${p.shabbat ? `שקט בשבת ובחג (${p.city})` : 'בנפרד מתזכורות התוספים'}</div>${p.shabbat ? (C.holyReady(p) ? '<div class="c1 dim">זמנים: Hebcal.com</div>' : '<div class="c1" style="color:#fbbf24">לוח החגים עוד לא ירד</div><div class="c1 dim">צריך אינטרנט. בינתיים רק שבת</div>') : ''}<div class="row"><button type="button" data-a="rem" class="${C.remindersOn() ? 'on' : ''}">${C.remindersOn() ? 'פועלות' : 'כבויות'}</button><button type="button" data-a="make">תפריט חדש</button></div></div>`;
     if (force || html !== sig) { sig = html; const y = window.scrollY; h.innerHTML = html; window.scrollTo(0, y); }
+    fitNames(h);
   };
-  const newTalk = () => ask(`לבנות תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'}?`, 'כן, בוא', talk, 'כמה שאלות קצרות ואז הצעה');
+  const newTalk = () => { const k = J('gy_talk', null); if (k && Date.now() - k.at < 7 * 864e5 && k.step && k.step !== 'same') return sheet('<h4>✏️ יש בנייה שלא סיימת</h4><button type="button" class="p" data-c="1">להמשיך מאיפה שהפסקתי</button><button type="button" data-c="0">להתחיל מחדש</button>', (b, o) => { if (b.dataset.c === undefined) return; o.remove(); if (b.dataset.c === '0') put('gy_talk', null); talk(); }); ask(`לבנות תפריט עם ${fem() ? 'ג׳ימה' : 'ג׳ימי'}?`, 'כן, בוא', talk, 'כמה שאלות קצרות ואז הצעה'); };
+  const versions = () => {
+    const list = C.versions(), cur = C.store().ver;
+    sheet(`<h4>🗂 גרסאות התפריט</h4>${list.map((v) => { const bad = C.badIn(v.base); return `<button type="button" data-v="${v.id}" class="${v.id === cur ? 'on' : ''}" ${bad.length ? 'disabled' : ''}>גרסה ${v.id} · ${new Date(v.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}${v.id === cur ? ' · פעילה' : ''}<br><span style="font-size:.7rem;white-space:normal">${esc(v.note)}</span>${bad.length ? `<br><span style="color:#f87171;font-size:.7rem;white-space:normal">⛔ כוללת ${esc(bad.join(', '))}</span>` : ''}</button>`; }).join('') || '<div class="c1">עדיין אין גרסאות שמורות</div>'}`, (b, o) => {
+      const v = list.find((x) => x.id === Number(b.dataset.v)); if (!v || v.id === cur) return; o.remove();
+      ask(`להפעיל את גרסה ${v.id}?`, 'כן, להפעיל', () => { put('gy_menu3', { ...C.store(), base: v.base, ver: v.id, scope: 'perm', from: today(), balance: v.balance }); const all = C.dayStore(); Object.keys(all).filter((k) => k >= today()).forEach((k) => { if (!(all[k].meals || []).some((m) => m.eaten)) delete all[k]; }); put('gy_menu3_days', all); C.syncReminders(); paintTab(true); }, 'הארוחות והתזכורות יעברו לגרסה הזאת');
+    });
+  };
+  /* ---------- the menu as a picture, to the mail app ---------- */
+  const picture = (menu) => {
+    const W = 720, sets = [['wk', 'ימי חול'], ['fri', 'שישי'], ['sat', 'שבת']].filter(([k]) => menu[k]?.length);
+    const H = 130 + sets.reduce((a, [k]) => a + 50 + menu[k].reduce((b, m) => b + 92 + m.items.length * 36, 0), 0) + 260;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.direction = 'rtl';
+    const box = (x, y, w, h, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, 18); g.fill(); g.strokeStyle = '#23404d'; g.stroke(); };
+    const text = (t, x, y, size, col, align = 'right', max) => { g.font = `700 ${size}px Heebo, sans-serif`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y, max); };
+    const COL = ['#fb923c', '#5eead4', '#93c5fd', '#facc15'], X = [200, 145, 90, 40];
+    const nums = (t, y, size) => [t.kcal, t.prot, t.carb, t.fat].forEach((v, i) => text(nf(v), X[i] + 10, y, size, COL[i], 'center'));
+    g.fillStyle = '#0b1220'; g.fillRect(0, 0, W, H);
+    text(title(), W / 2, 60, 34, '#f1f5f9', 'center');
+    ['🔥', 'חלב׳', 'פחמ׳', 'שומן'].forEach((t, i) => text(t, X[i] + 10, 110, 19, COL[i], 'center'));
+    let y = 130;
+    sets.forEach(([k, label]) => {
+      text(label, W - 30, y + 34, 30, '#2dd4bf'); y += 50;
+      menu[k].forEach((m) => {
+        const h = 76 + m.items.length * 36; box(20, y, W - 40, h, '#0f1a2b');
+        text(`${C.ICON[m.id]} ${m.name}`, W - 40, y + 44, 27, '#f1f5f9'); text(m.time, 300, y + 44, 22, '#8b98a9', 'left'); nums(C.mealTotal(m), y + 44, 24);
+        const sn = C.note(m.items.map((x) => x.n)); if (sn) text(sn, W - 40, y + 66, 18, '#fbbf24');
+        m.items.forEach((it, i) => { const yy = y + 88 + i * 36; g.fillStyle = '#1d3140'; g.fillRect(36, yy - 26, W - 72, 1); text(`${F[it.n].icon} ${it.n}`, W - 40, yy, 23, '#f1f5f9', 'right', 270); text(`${it.g} ${C.unit(it.n)}`, 380, yy, 21, '#aab6c5'); nums(C.macros(it), yy, 21); });
+        y += h + 16;
+      });
+    });
+    const t = C.dayTotal(menu.wk), goal = C.goals(today()), R = [['🔥', t.kcal, goal.kcal, 'קק״ל'], ['🥩', t.prot, goal.prot, 'חלבון'], ['🍚', t.carb, goal.carb, 'פחמימה'], ['🥑', t.fat, goal.fat, 'שומן']];
+    let q = null; try { q = window.gyScales?.rate?.(menu.wk.flatMap((m) => m.items).map((x) => ({ name: x.n, g: x.g, k: F[x.n].k, cat: F[x.n].cat }))); } catch (e) {}
+    if (q) R.push(['🥗', q.score, 100, 'FoodScale']);
+    R.forEach(([icon, v, want, label], i) => {
+      const x = W - 80 - i * ((W - 160) / Math.max(1, R.length - 1)), off = Math.abs(v / (want || 1) - 1), col = label === 'FoodScale' ? (v >= 70 ? '#34d399' : v >= 40 ? '#fbbf24' : '#f87171') : off <= 0.07 ? '#34d399' : off <= 0.18 ? '#fbbf24' : '#f87171';
+      g.lineWidth = 12; g.lineCap = 'round'; g.strokeStyle = '#1d3140'; g.beginPath(); g.arc(x, y + 80, 48, 0, Math.PI * 2); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(x, y + 80, 48, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, v / (want || 1))); g.stroke(); g.lineWidth = 1;
+      text(icon, x, y + 92, 34, '#fff', 'center'); text(nf(v), x, y + 168, 28, col, 'center'); text(label === 'FoodScale' ? label : `${label} / ${nf(want)}`, x, y + 198, 18, '#8b98a9', 'center');
+    });
+    text('הערכים לפי בישול ביתי רגיל. המלצה בלבד, לא ייעוץ רפואי.', W / 2, y + 240, 19, '#8b98a9', 'center');
+    return c.toDataURL('image/png');
+  };
+  const mail = (menu) => ask('לשלוח את התפריט למייל?', 'כן', async () => {
+    try {
+      const url = picture(menu), P = window.Capacitor?.Plugins;
+      if (window.Capacitor?.isNativePlatform?.() && P?.Filesystem && P?.Share) {
+        const { uri } = await P.Filesystem.writeFile({ path: 'gymy-menu.png', data: url.split(',')[1], directory: 'CACHE' });
+        await P.Share.share({ title: title(), text: title(), files: [uri] });
+      } else { const a = document.createElement('a'); a.href = url; a.download = 'gymy-menu.png'; a.click(); }
+    } catch (e) { if (!/cancel/i.test(String(e?.message))) toast('השליחה לא הצליחה'); }
+  }, 'נפתח חלון השיתוף: בוחרים את אפליקציית המייל ולוחצים שלח');
+  const saved = () => { const all = {}; ['wk', 'fri', 'sat'].forEach((k) => { const base = C.store().base; all[k] = base?.[k] || base?.wk || []; }); return all; };
   function onClick(e) {
     const date = shown(), menu = C.menuFor(date);
     if (menu && editAmount(null, () => menu, (l) => save(date, l))(e)) return;
@@ -46555,6 +46941,8 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     if (d.day) { tabState.date = d.day; return paintTab(true); }
     if (d.a === 'make') return newTalk();
     if (d.a === 'cheat') return cheatSheet();
+    if (d.a === 'mail') return mail(saved());
+    if (d.a === 'vers') return versions();
     if (d.a === 'rem') { const on = C.remindersOn(); return ask(on ? 'לכבות תזכורות ארוחה?' : 'להפעיל תזכורות ארוחה?', 'כן', () => { localStorage.setItem('gy_meal_rem', on ? '0' : '1'); C.syncReminders(); paintTab(true); }, on ? 'תזכורות התוספים לא משתנות' : 'תזכורת בשעה של כל ארוחה'); }
     if (d.cx) return ask('לבטל את הצ׳יט?', 'כן, לבטל', () => { const all = C.cheats(); delete all[d.cx]; put('gy_cheat', all); put('gy_cheat_keep', all); const m = C.menuFor(d.cx); if (m) C.saveDay(d.cx, m); C.syncReminders(); paintTab(true); }, 'גם הקיזוז יבוטל');
     if (d.cn !== undefined) { const yes = d.cn === '1', run = () => { const c = C.cancelled(); c[today()] = yes; put('gy_cancelled', c); paintTab(true); }; return yes ? ask('לסמן שהאימון בוטל?', 'כן', run, 'אתן המלצה להתאמת הארוחות') : run(); }
@@ -46587,10 +46975,148 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     note.parentElement.after(b);
   };
   window.addEventListener('load', () => {
+    setTimeout(() => { const k = J('gy_talk', null); if (k?.open && Date.now() - k.at < 30 * 60000 && !$('#gyTalk')) talk(); }, 2500);
     setInterval(() => { if (document.visibilityState !== 'visible') return; for (const f of [entry, gold, () => paintTab(false)]) { try { f(); } catch (e) {} } }, 1200);
     setTimeout(() => { C.syncReminders(); C.loadHoly().then((ok) => ok && C.syncReminders()); }, 9000); setInterval(() => { if (document.visibilityState === 'visible') C.loadHoly().then((ok) => ok && C.syncReminders()); }, 900000); setInterval(() => { if (document.visibilityState === 'visible') try { C.syncReminders(); } catch (e) {} }, 300000);
   });
-  window.gyMenuUi = { talk, paintTab, cheatSheet };
+  window.gyMenuUi = { talk, paintTab, cheatSheet, versions, mail, picture };
+})();
+</script>
+<style id="gy55">
+#gyDayList .r{border:1px solid #23404d;border-radius:12px;padding:5px 8px;margin-bottom:5px;cursor:pointer}
+#gyDayList .h{display:flex;justify-content:space-between;white-space:nowrap;font-weight:800;font-size:.8rem;gap:6px}
+#gyDayList .h i{font-style:normal;color:#94a3b8;font-size:.68rem}
+#gyDayList .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;font-size:.7rem}
+#gyDayList .v{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:.72rem;font-weight:800;white-space:nowrap}
+#gyDayList .v span:nth-child(1){color:#fb923c}#gyDayList .v span:nth-child(2){color:#2dd4bf}#gyDayList .v span:nth-child(3){color:#7dd3fc}#gyDayList .v span:nth-child(4){color:#fcd34d}
+</style>
+<script>
+/* one list of the day (planned and eaten), "instead of which meal", and Shabbat quiet in the settings */
+(() => {
+  const C = window.gyMenuCore; if (!C) return;
+  const { n, nf, esc, J, put, today } = C;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const dayNow = () => C.dayOf(today());
+  const mealsNow = () => dayNow()?.meals || [];
+  const seen = () => J('gy_seen', {});
+  window.gySeen = (date) => { if (date === today()) put('gy_seen', { date, n: mealsNow().length }); };
+
+  const askWhich = (meal) => {
+    const menu = C.menuFor(today()); if (!menu) return;
+    const open = menu.filter((m) => !m.eaten); if (!open.length) return;
+    $('#gyMenuSheet')?.remove();
+    const o = document.createElement('div'); o.id = 'gyMenuSheet'; o.className = 'gyM';
+    o.innerHTML = `<div><h4>🍽️ במקום איזו ארוחה בתפריט?</h4><div class="c1 dim" style="overflow:hidden;text-overflow:ellipsis">${esc(meal.desc || '')}</div>${open.map((m) => `<button type="button" data-i="${m.id}">${C.ICON[m.id]} ${m.name} · ${m.time}</button>`).join('')}<button type="button" data-i="">➕ זה בנוסף לתפריט</button></div>`;
+    o.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; o.remove();
+      const id = b.dataset.i; if (!id) return;
+      const m = menu.find((x) => x.id === id); m.eaten = true; m.swapped = true; meal.menuId = id; try { saveDays(); } catch (err) {}
+      C.saveDay(today(), menu); C.syncReminders(); window.gyMenuUi?.paintTab(true); window.showToast?.('הארוחה בתפריט סומנה כהוחלפה');
+    });
+    document.body.appendChild(o);
+  };
+  const watch = () => {
+    if (window.gySkipAsk || !C.store().base || !dayNow()) return;
+    const s = seen(), count = mealsNow().length;
+    if (s.date !== today()) return put('gy_seen', { date: today(), n: count });
+    if (count === s.n) return;
+    if ($('#gyMenuSheet') || $('#gyConfirm')?.offsetParent) return;
+    put('gy_seen', { date: today(), n: count });
+    const last = mealsNow()[count - 1];
+    if (count > s.n && last && !last.menuId) askWhich(last);
+  };
+
+  /* planned meals and what was really eaten, together, each with all four values */
+  const vals = (t) => `<div class="v"><span>🔥 ${nf(t.kcal)}</span><span>חלב׳ ${nf(t.prot)}</span><span>פחמ׳ ${nf(t.carb)}</span><span>שומן ${nf(t.fat)}</span></div>`;
+  const of = (m) => ({ kcal: n(m.calories), prot: n(m.proteinTotal), carb: n(m.carbs), fat: n(m.fat) });
+  const list = () => {
+    const page = $('#gy5-food'); if (!page) return;
+    let box = $('#gyDayList');
+    const menu = C.store().base && C.menuFor(today());
+    if (!menu) return box?.remove();
+    if (!box) { box = document.createElement('div'); box.id = 'gyDayList'; box.className = 'gy41c'; box.addEventListener('click', (e) => { if (e.target.closest('[data-menu]')) window.gyNavGo?.('food', 2); else if (e.target.closest('[data-diary]')) $('#mealsList')?.scrollIntoView({ behavior: 'smooth' }); }); const before = $('#gyMenu'); if (before) before.before(box); else page.appendChild(box); }
+    const eaten = mealsNow(), rows = [];
+    menu.forEach((m) => {
+      const real = eaten.find((x) => x.menuId === m.id);
+      const t = real ? of(real) : C.mealTotal(m);
+      const state = m.swapped ? ['↔ הוחלף', '#fbbf24'] : m.eaten ? ['✓ נאכל', '#34d399'] : ['○ מתוכנן', '#94a3b8'];
+      rows.push({ at: m.time, html: `<div class="r" data-menu style="${m.eaten ? `border-color:${state[1]}` : 'opacity:.75'}"><div class="h"><span>${C.ICON[m.id]} ${m.name} <i>${m.time}</i></span><span style="color:${state[1]}">${state[0]}</span></div><div class="d">${esc(real ? real.desc : m.cheat ? 'ארוחת צ׳יט' : m.items.map((x) => x.n).join(' · '))}</div>${vals(t)}</div>` });
+    });
+    eaten.filter((x) => !x.menuId).forEach((x) => rows.push({ at: x.time || '', html: `<div class="r" data-diary style="border-color:#7dd3fc"><div class="h"><span>➕ בנוסף <i>${esc(x.time || '')}</i></span><span style="color:#7dd3fc">מהיומן</span></div><div class="d">${esc(x.desc || '')}</div>${vals(of(x))}</div>` }));
+    const sum = (l) => l.reduce((a, t) => ({ kcal: a.kcal + t.kcal, prot: a.prot + t.prot, carb: a.carb + t.carb, fat: a.fat + t.fat }), { kcal: 0, prot: 0, carb: 0, fat: 0 });
+    const ate = sum(eaten.map(of)), left = sum(menu.filter((m) => !m.eaten).map((m) => C.mealTotal(m))), g = C.goals(today());
+    const html = `<h4>🍽️ הארוחות של היום</h4>${rows.sort((a, b) => String(a.at).localeCompare(String(b.at))).map((x) => x.html).join('')}<div class="d" style="text-align:center">אכלת</div>${vals(ate)}<div class="d" style="text-align:center">עוד מתוכנן</div>${vals(left)}<div class="d" style="text-align:center">היעד להיום</div>${vals(g)}`;
+    if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  };
+
+  /* the week's goal turned into one number for today */
+  const weekNeed = () => {
+    const w = window.gyWeekBal?.(); if (!w) return null;
+    const e = C.energy(today()), left = 7 - C.dow(today()), need = w.need;
+    const ate = mealsNow().reduce((a, m) => a + n(m.calories), 0), far = need - w.daily;
+    /* one day is never asked to repay a whole week */
+    const safe = Math.abs(far) > 500 ? w.daily + Math.sign(far) * 500 : need;
+    const eat = Math.max(e.bmr, Math.round((e.tdee + safe) / 10) * 10);
+    return { ...w, need, safe, eat, ate: Math.round(ate), left, capped: safe !== need || eat > e.tdee + safe + 5, missing: C.dow(today()) - w.logged };
+  };
+  const num = (v) => `<bdi dir="ltr">${C.sign(v)}</bdi>`;
+  window.gyWeekHtml = () => {
+    let w = null; try { w = weekNeed(); } catch (e) {} if (!w) return '';
+    const line = (t, extra) => `<div style="white-space:nowrap;${extra || ''}">${t}</div>`, dim = 'font-size:.72rem;color:#94a3b8', col = w.capped ? '#fbbf24' : '#34d399';
+    return `<div id="gyWeekNeed" style="border:2px solid ${col};border-radius:16px;padding:10px 8px;margin:0 0 10px;text-align:center;direction:rtl;font-weight:800;background:rgba(9,26,36,.92);color:#f1f5f9">${line('כדי לעמוד ביעד השבועי ⚖️')}${line(w.left === 1 ? 'לסיים את היום במאזן' : `בכל אחד מ־${w.left} הימים שנשארו, מאזן`, 'font-size:.82rem')}${line(num(w.need), `font-size:2.3rem;font-weight:900;color:${col};line-height:1.2`)}${w.capped ? line('פער גדול ליום אחד, לא חייבים לסגור הכול', 'font-size:.76rem;color:#fbbf24') + line(`מומלץ היום: ${num(w.safe)}`) : ''}${line(`לאכול היום כ־${nf(w.eat)} קק״ל`)}${line(w.ate ? `אכלת ${nf(w.ate)} · ${w.eat > w.ate ? `נשאר ${nf(w.eat - w.ate)}` : `מעל ב־${nf(w.ate - w.eat)}`}` : 'עוד לא נרשם אוכל היום', 'font-size:.82rem')}${line(`השבוע: ${num(w.soFar)} מתוך יעד ${num(w.target)}`, dim)}${w.missing > 0 ? line(`${w.missing} ימים בלי רישום אוכל לא נספרו`, dim) : ''}</div>`;
+  };
+  const weekCard = () => {
+    const page = $('#gy5-today'); if (!page) return;
+    let box = $('#gyWeekHome');
+    if (!box) { box = document.createElement('div'); box.id = 'gyWeekHome'; box.style.order = '1'; const u = $('#gyUpd'); if (u) u.after(box); else page.prepend(box); }
+    const html = window.gyWeekHtml(); if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  };
+
+  /* Shabbat observers: one switch in the settings, under reminders */
+  const shabbatBox = () => {
+    const o = $('#gySettings'); if (!o?.classList.contains('open') || $('#gyShabbat', o)) return;
+    const box = document.createElement('div'); box.id = 'gyShabbat'; box.style.cssText = 'margin:10px 0;text-align:center;font-weight:800;white-space:nowrap';
+    const paint = () => { const p = C.prefs(); box.innerHTML = `<div>⏰ תזכורות</div><button type="button" data-t="1" class="big ${p.shabbat ? 'on' : ''}" style="width:100%">🕯️ שומר שבת: ${p.shabbat ? 'פועל' : 'כבוי'}</button>${p.shabbat ? `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px">${Object.keys(C.CITIES).map((c) => `<button type="button" data-city="${c}" class="${p.city === c ? 'on' : ''}">${c}</button>`).join('')}</div><div style="font-size:.72rem;opacity:.75;margin-top:4px">שקט מכניסת שבת או חג ועד היציאה</div>` : ''}`; };
+    const save = (p) => { C.savePrefs(p); paint(); C.loadHoly().then(() => { C.syncReminders(); quiet(); }); };
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = C.prefs();
+      if (b.dataset.t) return window.gyConfirm(p.shabbat ? 'לכבות שומר שבת?' : 'להפעיל שומר שבת?', 'כן', () => { p.shabbat = !p.shabbat; save(p); }, p.shabbat ? 'התזכורות יגיעו גם בשבת ובחג' : 'לא יהיו תזכורות בשבת ובחג');
+      if (b.dataset.city && b.dataset.city !== p.city) window.gyConfirm(`לעבור לזמני ${b.dataset.city}?`, 'כן', () => { p.city = b.dataset.city; save(p); });
+    });
+    paint(); const close = [...o.children].find((x) => x.textContent.includes('סגור')); if (close) close.before(box); else o.appendChild(box);
+  };
+  /* the quiet hours go to the phone, so supplement and morning reminders are silent too */
+  let sent = '';
+  const quiet = () => {
+    const hc = window.Capacitor?.Plugins?.GymyHealth; if (!hc?.setQuiet) return;
+    const p = C.prefs(), now = Date.now(); let list = [];
+    if (p.shabbat) {
+      const h = J('gy_holy', null);
+      if (h && h.city === p.city) list = h.list.filter(([, b]) => b > now);
+      else { const [lat, lon, before] = C.CITIES[p.city] || C.CITIES['תל אביב']; for (let i = 0; i < 400; i++) { const d = C.addDays(today(), i); if (C.dow(d) === 5) list.push([C.sunset(d, lat, lon) - before * 60000, C.sunset(C.addDays(d, 1), lat, lon) + 40 * 60000]); } }
+    }
+    const json = JSON.stringify(list.slice(0, 160)); if (json === sent) return; sent = json;
+    Promise.resolve(hc.setQuiet({ json })).catch(() => { sent = ''; });
+  };
+  /* the mid-day question comes from the phone's own scheduler, so on Shabbat it is set day by day */
+  let moodSet = '';
+  const mood = async () => {
+    const ln = window.Capacitor?.Plugins?.LocalNotifications; if (!ln?.schedule) return;
+    const p = C.prefs(), key = `${p.shabbat}|${p.city}|${today()}`; if (key === moodSet) return; if (!p.shabbat && !localStorage.getItem('gy_mood_dated')) return;
+    moodSet = key;
+    try {
+      await ln.cancel({ notifications: [{ id: 77123 }, ...Array.from({ length: 30 }, (_, i) => ({ id: 77200 + i }))] });
+      const ask = { title: 'איך אתה מרגיש היום?', body: 'דירוג קצר לאמצע היום' };
+      if (!p.shabbat) { localStorage.removeItem('gy_mood_dated'); return ln.schedule({ notifications: [{ id: 77123, ...ask, schedule: { on: { hour: 12, minute: 30 }, allowWhileIdle: true } }] }); }
+      const list = []; for (let i = 0; i < 30; i++) { const at = new Date(`${C.addDays(today(), i)}T12:30:00`); if (at.getTime() > Date.now() && !C.inShabbat(at.getTime(), p)) list.push({ id: 77200 + i, ...ask, schedule: { at, allowWhileIdle: true } }); }
+      localStorage.setItem('gy_mood_dated', '1'); await ln.schedule({ notifications: list });
+    } catch (e) {}
+  };
+  window.addEventListener('load', () => {
+    setInterval(() => { if (document.visibilityState !== 'visible') return; for (const f of [watch, list, shabbatBox, weekCard]) { try { f(); } catch (e) {} } }, 1100);
+    setTimeout(() => { quiet(); mood(); }, 12000); setInterval(() => { if (document.visibilityState === 'visible') { quiet(); mood(); } }, 600000);
+  });
+  window.gyDay55 = { list, watch, askWhich, quiet, weekNeed };
 })();
 </script>
 </body>

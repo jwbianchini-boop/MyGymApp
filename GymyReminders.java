@@ -108,6 +108,7 @@ public class GymyReminders extends BroadcastReceiver {
     }
 
     private static void suppNotify(Context c, String name, String dose, int id) {
+        if (quiet(c)) return;
         NotificationCompat.Builder b = builder(c, "💊 עוד לא לקחת: " + name, dose.isEmpty() ? "זה עניין של שנייה אחת" : dose);
         decorate(c, b, name, dose, id);
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
@@ -152,6 +153,7 @@ public class GymyReminders extends BroadcastReceiver {
 
     /* the same choices as the reminder window inside the app, on top of whatever is on screen */
     private static boolean window(final Context c, final String name, final String dose, final int id) {
+        if (quiet(c)) return true;
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(c)) return false;
         try {
             close(c);
@@ -289,6 +291,7 @@ public class GymyReminders extends BroadcastReceiver {
     }
 
     private static void morning(Context c) {
+        if (quiet(c)) return;
         SharedPreferences p = prefs(c);
         String name = p.getString("m_name", "");
         NotificationCompat.Builder b = builder(c, "בוקר טוב" + (name.isEmpty() ? "" : ", " + name) + "! ☕", "איך קמת היום?");
@@ -315,6 +318,20 @@ public class GymyReminders extends BroadcastReceiver {
     /* ---------- meal reminders of the personal menu, separate from supplements: their own channel and alarms ---------- */
     private static final String MEAL_CH = "gymy_meals_v1";
 
+    /* Shabbat and holidays of someone who observes them: no reminder of any kind inside these hours */
+    static void setQuiet(Context c, String json) { prefs(c).edit().putString("quiet", json == null ? "[]" : json).apply(); }
+    private static boolean quiet(Context c) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(prefs(c).getString("quiet", "[]"));
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONArray w = arr.getJSONArray(i);
+                if (now >= w.getLong(0) && now <= w.getLong(1)) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
     static void syncMeals(Context c, String json) throws org.json.JSONException {
         prefs(c).edit().putString("meals", json == null ? "[]" : json).apply();
         org.json.JSONArray arr = new org.json.JSONArray(json == null ? "[]" : json);
@@ -332,6 +349,7 @@ public class GymyReminders extends BroadcastReceiver {
     }
 
     private static void meal(Context c, String title, String text) {
+        if (quiet(c)) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(MEAL_CH, "תזכורות ארוחה", NotificationManager.IMPORTANCE_HIGH));
         NotificationCompat.Builder b = builder(c, title == null ? "🍽️ זמן לאכול" : title, text == null ? "" : text);
@@ -378,16 +396,6 @@ public class GymyReminders extends BroadcastReceiver {
             String v = it.getStringExtra("v");
             prefs(c).edit().putString("c_date", today()).putString("c_value", v).apply();
             channel(c).cancel(880002);
-            if ("tired".equals(v)) {
-                NotificationCompat.Builder b = builder(c, "קמת עייף: שווה להקל היום", "להוריד עומס או להזיז את האימון?");
-                Intent launch = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-                if (launch != null) {
-                    launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                    launch.putExtra("gymy_open", "plan");
-                    b.addAction(0, "עדכן בלו״ז", PendingIntent.getActivity(c, 880020, launch, flags()));
-                }
-                channel(c).notify(880003, b.build());
-            }
         }
     }
 }

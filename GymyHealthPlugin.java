@@ -2291,6 +2291,12 @@ public class GymyHealthPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setQuiet(PluginCall call) {
+        GymyReminders.setQuiet(getContext(), call.getString("json", "[]"));
+        call.resolve();
+    }
+
+    @PluginMethod
     public void syncSupplementReminders(PluginCall call) {
         try {
             Context ctx = getContext();
