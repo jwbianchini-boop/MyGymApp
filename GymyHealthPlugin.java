@@ -2231,6 +2231,9 @@ public class GymyHealthPlugin extends Plugin {
         com.getcapacitor.JSArray t = new com.getcapacitor.JSArray();
         for (String x : p.getStringSet("taken", new java.util.HashSet<String>())) t.put(x);
         o.put("taken", t);
+        com.getcapacitor.JSArray k = new com.getcapacitor.JSArray();
+        for (String x : p.getStringSet("skipped", new java.util.HashSet<String>())) k.put(x);
+        o.put("skipped", k);
         o.put("checkinDate", p.getString("c_date", ""));
         o.put("checkin", p.getString("c_value", ""));
         o.put("overlay", Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(getContext()));
@@ -2320,6 +2323,23 @@ public class GymyHealthPlugin extends Plugin {
             JSONArray arr = new JSONArray(json != null ? json : "[]");
             int scheduled = 0;
             int limit = Math.min(arr.length(), 50);
+            // names whose doses up to now are all closed (taken or "not today"): silence their pop-ups and snoozes
+            java.util.Set<String> closed = new java.util.HashSet<>(), open = new java.util.HashSet<>();
+            String dayNow = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+            String timeNow = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date());
+            android.app.NotificationManager shade = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            for (int i = 0; i < limit; i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj == null) continue;
+                String name = obj.optString("name", "").trim(), time = obj.optString("time", "").trim();
+                if (time.length() == 4) time = "0" + time;
+                if (obj.optString("takenDate", "").equals(dayNow)) {
+                    closed.add(name);
+                    if (shade != null) shade.cancel(52000 + ((8100 + i) % 500));
+                } else if (time.compareTo(timeNow) <= 0) open.add(name);
+            }
+            closed.removeAll(open);
+            GymyReminders.setAppDone(ctx, closed);
             for (int i = 0; i < limit; i++) {
                 JSONObject obj = arr.optJSONObject(i);
                 if (obj == null) continue;

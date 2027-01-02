@@ -50,6 +50,7 @@ public class GymyReminders extends BroadcastReceiver {
     static final String PREFS = "gymy_reminders";
     private static final String CH = "gymy_remind_v1";
     private static View shown;
+    private static String shownName;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
     static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
@@ -75,6 +76,28 @@ public class GymyReminders extends BroadcastReceiver {
 
     static boolean taken(Context c, String name) {
         return prefs(c).getStringSet("taken", new HashSet<String>()).contains(today() + "|" + name);
+    }
+
+    /* anything that closes today's reminder: taken (here or in the app) or "not today" */
+    static boolean done(Context c, String name) {
+        String k = today() + "|" + name;
+        return taken(c, name) || prefs(c).getStringSet("skipped", new HashSet<String>()).contains(k)
+                || prefs(c).getStringSet("app_done", new HashSet<String>()).contains(k);
+    }
+
+    private static void markSkipped(Context c, String name) {
+        Set<String> s = new HashSet<>();
+        for (String x : prefs(c).getStringSet("skipped", new HashSet<String>())) if (x.startsWith(today())) s.add(x);
+        s.add(today() + "|" + name);
+        prefs(c).edit().putStringSet("skipped", s).apply();
+    }
+
+    /* what the app says is closed for today; replaced on every sync, so unmarking in the app brings the reminder back */
+    static void setAppDone(Context c, Set<String> names) {
+        Set<String> s = new HashSet<>();
+        for (String x : names) s.add(today() + "|" + x);
+        prefs(c).edit().putStringSet("app_done", s).apply();
+        if (shownName != null && names.contains(shownName)) close(c);
     }
 
     private static void markTaken(Context c, String name) {
@@ -149,11 +172,12 @@ public class GymyReminders extends BroadcastReceiver {
         if (shown == null) return;
         try { ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).removeView(shown); } catch (Exception ignored) {}
         shown = null;
+        shownName = null;
     }
 
     /* the same choices as the reminder window inside the app, on top of whatever is on screen */
     private static boolean window(final Context c, final String name, final String dose, final int id) {
-        if (quiet(c)) return true;
+        if (quiet(c) || done(c, name)) return true;
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(c)) return false;
         try {
             close(c);
@@ -168,6 +192,12 @@ public class GymyReminders extends BroadcastReceiver {
             box.addView(button(c, "✅ לקחתי!", 0xFF2DD4BF, 0xFF04201D, v -> { markTaken(c, name); channel(c).cancel(id); close(c); }));
             box.addView(button(c, "😴 תזכיר לי עוד 10 דקות", 0xFF10323A, 0xFF2DD4BF, v -> { channel(c).cancel(id); snooze(c, name, dose, id, 10); close(c); }));
             box.addView(button(c, "⏰ בעוד שעה", 0xFF10323A, 0xFF2DD4BF, v -> { channel(c).cancel(id); snooze(c, name, dose, id, 60); close(c); }));
+            /* two taps: the first one says what the second will do */
+            box.addView(button(c, "🚫 לא לוקח היום", 0xFF10323A, 0xFFFB7185, v -> {
+                TextView t = (TextView) v;
+                if (!t.getText().toString().startsWith("לאשר")) { t.setText("לאשר? לא תהיה עוד תזכורת היום"); return; }
+                markSkipped(c, name); channel(c).cancel(id); close(c);
+            }));
             WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                     c.getResources().getDisplayMetrics().widthPixels - dp(c, 40), WindowManager.LayoutParams.WRAP_CONTENT,
                     Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
@@ -176,6 +206,7 @@ public class GymyReminders extends BroadcastReceiver {
             p.gravity = Gravity.CENTER;
             ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).addView(box, p);
             shown = box;
+            shownName = name;
             return true;
         } catch (Exception e) { return false; }
     }
@@ -380,9 +411,9 @@ public class GymyReminders extends BroadcastReceiver {
         if (dose == null) dose = "";
         if (a.equals(TAKEN)) { markTaken(c, name); channel(c).cancel(id); close(c); }
         else if (a.equals(SWIPED)) {
-            if (taken(c, name)) return;
+            if (done(c, name)) return;
             if (!window(c, name, dose, id)) { suppNotify(c, name, dose, id); snooze(c, name, dose, id, 5); }
-        } else if (a.equals(SNOOZE)) { if (!taken(c, name)) suppNotify(c, name, dose, id); }
+        } else if (a.equals(SNOOZE)) { if (!done(c, name)) suppNotify(c, name, dose, id); }
         else if (a.equals(MORNING)) check(c);
         else if (a.equals(AGAIN)) {
             SharedPreferences p = prefs(c);

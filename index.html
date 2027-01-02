@@ -7173,7 +7173,7 @@ window.gyWeight = function (day) {
 .gy-card .gy-row>span:first-child{flex:1;min-width:0}.gy-card .gy-row>span:last-child{white-space:nowrap}
 .gy-card .gy-big{font-size:32px;font-weight:900}.gy-card .gy-big small{font-size:15px}
 .gy-card .gy-chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
-.gy-card .gy-prow{display:grid;grid-template-columns:minmax(0,1fr) 40px 32px 34px 34px 34px;column-gap:3px;align-items:center;border-top:1px solid rgba(148,163,184,.25);padding:6px 0;font-size:12px;font-weight:800;direction:rtl}
+.gy-card .gy-prow{display:grid;grid-template-columns:minmax(0,1fr) 36px 40px 32px 38px 30px;column-gap:3px;align-items:center;border-top:1px solid rgba(148,163,184,.25);padding:6px 0;font-size:12px;font-weight:800;direction:rtl}
 .gy-card .gy-prow>*{white-space:nowrap;text-align:center;min-width:0}
 .gy-card .gy-prow>.n{text-align:right;overflow:hidden;text-overflow:ellipsis}
 .gy-card .gy-prow.h{border-top:0;padding:4px 0 2px;font-size:10px;opacity:.65}
@@ -12865,7 +12865,9 @@ window.gyMachName = function (ctx) {
       const pos = hist.findIndex((m) => m.actionData === a);
       let prevRef = null;
       if (a.update) {
-        for (let i = pos - 1; i >= 0 && !prevRef; i--) prevRef = hist[i].actionData && hist[i].actionData.logged;
+        /* a correction only ever replaces a meal of the same day */
+        const day = a.editDate || days[getAiTargetDayIndex()].date;
+        for (let i = pos - 1; i >= 0 && !prevRef; i--) { const l = hist[i].actionData && hist[i].actionData.logged; if (l && l.date === day) prevRef = l; }
       }
       const draw = () => {
         const t = gyMealTotals(a.items);
@@ -12876,14 +12878,14 @@ window.gyMachName = function (ctx) {
         const sameAsLogged = own && a.logged.calories === t.cal && a.logged.grams === a.items.map((i) => i.grams).join() && a.logged.date === date && (!a.editTime || a.logged.time === a.editTime);
         card.innerHTML = `<div class="gy-title">${escapeHtml(a.desc || 'ארוחה מחושבת')}</div>
           ${a.batchInfo ? `<div style="font-size:11px;color:#94a3b8;margin:2px 0 4px">מהתבנית: ${a.batchInfo.eaten} ג׳ מתוך ${a.batchInfo.est ? 'כ־' : ''}${a.batchInfo.cooked} ג׳ (${a.batchInfo.pct}%)${a.batchInfo.est ? '<br>שקילת כל התבנית אחרי אפייה תדייק' : ''}</div>` : ''}
-          <div class="gy-prow h"><span class="n">מוצר</span><span>גרם</span><span>קל׳</span><span>חלבון</span><span>פחמ׳</span><span>שומן</span></div>
+          <div class="gy-prow h"><span class="n">מוצר</span><span>גרם</span><span>קלוריות</span><span>חלבון</span><span>פחמ׳</span><span>שומן</span></div>
           ${a.items.map((it, i) => `<div class="gy-prow"><span class="n">${escapeHtml(it.name || '')}</span><button type="button" class="gy-g" data-i="${i}">${fmtNum(gyR1(it.grams), 1)}</button><span>${fmtNum(Math.round((Number(it.grams) || 0) * (Number(it.kcal100) || 0) / 100))}</span>${gyMacLine(it)}</div>`).join('')}
           <div class="gy-sum"><div class="gy-big">${fmtNum(t.cal)} <small>קלוריות</small></div>
           <div class="gy-chips"><span class="g">🥩 חלבון ${fmtNum(t.pTot, 1)}</span><span class="v">נקי ${fmtNum(gyR1(t.pTot - t.pOth), 1)}${t.pTot > 0 ? ` (${Math.round((t.pTot - t.pOth) / t.pTot * 100)}%)` : ''}</span><span class="v">משני ${fmtNum(t.pOth, 1)}</span>${t.carbs === null ? '' : `<span class="c">🍞 פחמימות ${fmtNum(t.carbs, 1)}</span>`}${t.fat === null ? '' : `<span class="f">🥑 שומן ${fmtNum(t.fat, 1)}</span>`}<span class="y">🔥 TEF ${fmtNum(t.tef, 1)}</span></div></div>
-          <div class="gy-row gy-when"><span>📅 מתי</span><input type="date" class="ai-meal-date-edit gy-num" value="${date}" max="${getLocalTodayIso()}" /><input type="time" class="ai-meal-time-edit gy-num" value="${time}" /></div>
+          <div class="gy-row gy-when"><span style='white-space:nowrap'>📅 מתי · ${new Date(date + 'T12:00:00').toLocaleDateString('he-IL', { weekday: 'long' }).replace('יום ', '')}</span><input type="date" class="ai-meal-date-edit gy-num" value="${date}" max="${getLocalTodayIso()}" /><input type="time" class="ai-meal-time-edit gy-num" value="${time}" /></div>
           ${window.gyCheatHtml?.(a, own, t.cal, date) || ''}<button type="button" class="gy-add">${sameAsLogged ? '✔ הוזן ליומן' : (old ? '✅ עדכן ביומן' : '✅ הזן ליומן')}</button>`;
         window.gyCheatBind?.(card, a, gyFindLogged, draw);
-        requestAnimationFrame(() => card.querySelectorAll('.gy-prow>.n').forEach((n) => { let z = 12; while (z > 9.5 && n.scrollWidth > n.clientWidth) n.style.fontSize = (z -= 0.5) + 'px'; n.title = n.textContent; }));
+        requestAnimationFrame(() => card.querySelectorAll('.gy-prow>.n').forEach((n) => { let z = 12; while (z > 8 && n.scrollWidth > n.clientWidth) n.style.fontSize = (z -= 0.5) + 'px'; n.title = n.textContent; }));
         card.querySelectorAll('.gy-g').forEach((b) => b.addEventListener('click', () => {
           const it = a.items[Number(b.dataset.i)];
           gyEditNumber(b, gyR1(it.grams), (n) => { if (n !== null) { it.grams = n; saveAiHistories(); } draw(); });
@@ -12982,7 +12984,7 @@ window.gyMachName = function (ctx) {
           });
           h += '</div>';
         }
-        h += `<div class="gy-row gy-when"><span>📅 מתי</span><input type="date" class="gy-num gyg-d" value="${date()}" max="${getLocalTodayIso()}"><input type="time" class="gy-num gyg-t" value="${time()}"></div>`;
+        h += `<div class="gy-row gy-when"><span style='white-space:nowrap'>📅 מתי · ${new Date(date() + 'T12:00:00').toLocaleDateString('he-IL', { weekday: 'long' }).replace('יום ', '')}</span><input type="date" class="gy-num gyg-d" value="${date()}" max="${getLocalTodayIso()}"><input type="time" class="gy-num gyg-t" value="${time()}"></div>`;
         card.innerHTML = h;
         card.querySelector('.gyg-d').addEventListener('change', (e) => { if (e.target.value) a.editDate = e.target.value; save(); draw(); });
         card.querySelector('.gyg-t').addEventListener('change', (e) => { a.editTime = e.target.value; save(); draw(); });
@@ -13608,6 +13610,7 @@ window.gyMachName = function (ctx) {
 
           actRow.appendChild(copyBtn);
           actRow.appendChild(shareBtn);
+          window.gyMsgImageBtn?.(actRow, msg);
           if (msg.role === 'model') window.gySplitBtn?.(msg.actionData, actRow);
           div.appendChild(actRow);
         }
@@ -15817,7 +15820,7 @@ window.gyMachName = function (ctx) {
               name: String((it && it.name) || 'תוסף תזונה').trim(),
               dose: String((it && it.dose) || '').trim(),
               time: String((it && it.time) || '').trim(),
-              takenDate: it && (loadSuppLogs()[getLocalTodayIso()] || {})[it.id] ? getLocalTodayIso() : ''
+              takenDate: it && ((loadSuppLogs()[getLocalTodayIso()] || {})[it.id] || JSON.parse(localStorage.getItem('jimmy_supp_skipped_today_v1') || '{}')[getLocalTodayIso() + '_' + it.id]) ? getLocalTodayIso() : ''
             })).filter(it => it.name && /^\d{1,2}:\d{2}$/.test(it.time));
             const one = payload.filter((it, i) => payload.findIndex((x) => x.name === it.name && x.time === it.time) === i);
             await gh.syncSupplementReminders({ remindersJson: JSON.stringify(one) });
@@ -24107,6 +24110,7 @@ const editBtn = document.createElement('button');
         const sk = getSkippedMap();
         sk[`${today}_${activeSupp.id}`] = true;
         setSkippedMap(sk);
+        window._cancelSuppSnoozes?.(activeSupp.id); window._syncNativeSuppAlarms?.();
         if (typeof showToast === 'function') showToast(`🚫 בוטלה התזכורת להיום: ${activeSupp.name}`);
         suppModal?.classList.remove('open');
       });
@@ -34940,7 +34944,9 @@ window.gyVo2 = (mMin, grade) => (mMin >= 133 ? 0.2 * mMin + 0.9 * mMin * (grade 
 <style>
   .gy-chat-days { display: flex; align-items: center; gap: 5px; padding: 2px 4px 8px; font-size: .7rem; color: #94a3b8; white-space: nowrap; overflow-x: auto; direction: rtl; }
   .gy-chat-days button { border: 1px solid rgba(45,212,191,.45); background: rgba(45,212,191,.1); color: #5eead4; border-radius: 99px; padding: 4px 10px; font: inherit; font-weight: 800; }
-  .gy-card .gy-when { gap: 6px; } .gy-card .gy-when .ai-meal-date-edit { width: auto; min-width: 0; }
+  .gy-card .gy-when { gap: 5px; }
+.gy-when>span:first-child{flex:1 0 auto!important;white-space:nowrap}
+.gy-when input{flex:0 1 auto;min-width:0;padding:3px 4px;font-size:.82rem} .gy-card .gy-when .ai-meal-date-edit { width: auto; min-width: 0; }
 </style>
 <style>
   #gyPlan .v20-modal-card { height: 88vh; display: flex; flex-direction: column; direction: rtl; color: #f1f5f9; padding-bottom: 12px; }
@@ -36943,14 +36949,14 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     const s = stats(t, n), keep = [], fix = [], alert = [];
     if (s.bal !== null && s.bal < -1000) {
       const from = s.act > s.cal * 0.5 ? 'חלק גדול מפעילות' : 'בעיקר מאכילה נמוכה';
-      alert.push(`גירעון גדול: ${fmt(-s.bal)} קל׳ ביום בממוצע, ${from}`);
+      alert.push(`גירעון גדול: ${fmt(-s.bal)} קלוריות ביום בממוצע, ${from}`);
       alert.push('גם עם פעילות גבוהה צריך לאכול מספיק. כדאי תזונאית.');
       fix.push('להתאים אכילה לכמות הפעילות');
     }
     const g = goalOf(t);
     if (g && s.bal !== null && s.bal >= -1000) { const st = balState(g, s.bal, targetOf(t, s)); (st[0] === 'good' ? keep : fix).push(st[0] === 'good' ? `מאזן קלורי ${st[1]}` : `${st[1]} (מטרה: ${g.name})`); }
     const w = g ? trend(t) : null; if (w !== null) { const st = trendState(g, w); (st[0] === 'good' ? keep : fix).push(st[1]); }
-    if (s.fed.length && s.cal < 1000) { alert.push(`אכילה נמוכה מאוד: ${fmt(s.cal)} קל׳ ביום`); alert.push('לבדוק שתיעדה הכל. אם כן, כדאי תזונאית.'); }
+    if (s.fed.length && s.cal < 1000) { alert.push(`אכילה נמוכה מאוד: ${fmt(s.cal)} קלוריות ביום`); alert.push('לבדוק שתיעדה הכל. אם כן, כדאי תזונאית.'); }
     const rate = s.days ? s.past.filter(trained).length / s.days : 0;
     if (s.days >= 3 && rate >= 0.55) keep.push(`התמדה: אימון ב-${s.past.filter(trained).length} מתוך ${s.days} ימים`);
     const ok = s.fed.filter((x) => x.goal && x.pro >= x.goal * 0.85).length;
@@ -37313,7 +37319,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     const p = prof() || {};
     const sg = (n) => String.fromCharCode(0x2066) + (n > 0 ? '+' : '') + n + String.fromCharCode(0x2069);
     let prot = 0; try { prot = Math.round(getProteinPerKg(p, p.goal) * p.weight) || 0; } catch (e) {}
-    const line = p.goal ? [GOAL[p.goal], sg(Number(p.dailyTarget) || 0) + ' קל׳', prot ? prot + ' ג׳ חלבון' : ''].filter(Boolean).join(' · ') : 'עוד לא נבנתה';
+    const line = p.goal ? [GOAL[p.goal], sg(Number(p.dailyTarget) || 0) + ' קלוריות', prot ? prot + ' ג׳ חלבון' : ''].filter(Boolean).join(' · ') : 'עוד לא נבנתה';
     if (plan.children[1].textContent !== line) plan.children[1].textContent = line;
     const cn = window.gyWho?.().name || 'ג׳ימי', label = (p.weekPlan ? 'עדכון התוכנית עם ' : 'בניית תוכנית עם ') + cn;
     if (plan.children[2].textContent !== label) plan.children[2].textContent = label;
@@ -38043,7 +38049,7 @@ html[data-gymy-theme="dark"] #gy5Top{background:#070d1c}
     return null;
   };
   const textOf = (m, items) => [`🍽️ ${m.desc}`,
-    ...(items || []).map((i) => `• ${i.name}: ${r1(num(i.grams))} ג׳ · ${Math.round(num(i.grams) * num(i.kcal100) / 100)} קל׳ · חלבון ${r1(num(i.grams) * num(i.protein100) / 100)}`),
+    ...(items || []).map((i) => `• ${i.name}: ${r1(num(i.grams))} ג׳ · ${Math.round(num(i.grams) * num(i.kcal100) / 100)} קלוריות · חלבון ${r1(num(i.grams) * num(i.protein100) / 100)}`),
     `סה״כ: ${Math.round(m.calories)} קלוריות · חלבון ${r1(m.proteinTotal)} ג׳${m.carbs === undefined ? '' : ` · פחמ׳ ${r1(m.carbs)}`}${m.fat === undefined ? '' : ` · שומן ${r1(m.fat)}`}`].join(String.fromCharCode(10));
   window.gyCardText = (a) => { const m = fromAction(a); return m ? textOf(m, a.items) : ''; };
   /* what the other side sees: how much did you eat, then one tap */
@@ -42210,7 +42216,7 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
       const c = e.target.closest('[data-d]'); if (!c) return;
       const x = new Date(sun); x.setDate(sun.getDate() + n(c.dataset.d));
       const g = progOf(x), lines = [...g.done.map((d) => '✓ ' + esc(d.text)), ...g.items.filter((i) => !i.done).map((i) => `${iso(x) < iso() ? '✗ פוספס' : '○ נותר'}: ${esc(i.title)}`)];
-      window.gyPop(`יום ${names[x.getDay()]}׳`, lines.join(' · ') || 'יום מנוחה', [['סגור', () => {}, 'p']]);
+      window.gyDaySheet(x, g);
     };
   };
 
@@ -42379,6 +42385,7 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
   /* ---------- 20: readiness = sleep, training load and the last day of food (ISSN / ACSM ranges) ---------- */
   window.gyReadyCalc = (x) => {
     const why = [], hit = (pts, short, text) => { why.push({ pts, short, text }); };
+    const carb = (pts, short, text) => { why.push({ pts, short, text, carb: true }); };
     let score = n(x.sleep);
     if (n(x.sleepMin) && n(x.sleepMin) < 420) hit(0, `ישנת ${Math.floor(x.sleepMin / 60)}:${String(Math.round(x.sleepMin % 60)).padStart(2, '0')} שעות`, `שינה: ציון ${Math.round(x.sleep)} (מומלץ 7–9 שעות)`);
     const load = Math.max(0, n(x.row) - 2) * 8;
@@ -42386,11 +42393,11 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
     const f = x.food;
     if (f && f.full && n(x.kg) > 0 && f.kcal > 0) {
       const cg = f.carbs / x.kg, heavy = Boolean(x.heavyCardio);
-      if (cg < 2) hit(-12, 'אכלת מעט מאוד פחמימות', `פחמימות ${cg.toFixed(1)} ג׳ לק״ג (הטווח ${heavy ? '5–7' : '3–5'})`);
-      else if (cg < 3) hit(-6, 'אכלת מעט פחמימות', `פחמימות ${cg.toFixed(1)} ג׳ לק״ג (הטווח ${heavy ? '5–7' : '3–5'})`);
-      else if (heavy && cg < 5) hit(-4, 'פחמימות מעט נמוכות ליום אירובי', `פחמימות ${cg.toFixed(1)} ג׳ לק״ג (ביום אירובי כבד 5–7)`);
+      if (cg < 2) carb(-12, 'אתמול: מעט מאוד פחמימות', `פחמימות ${cg.toFixed(1)} ג׳ לק״ג (הטווח ${heavy ? '5–7' : '3–5'})`);
+      else if (cg < 3) carb(-6, 'אתמול: מעט פחמימות', `פחמימות ${cg.toFixed(1)} ג׳ לק״ג (הטווח ${heavy ? '5–7' : '3–5'})`);
+      else if (heavy && cg < 5) carb(-4, 'אתמול: פחמימות נמוכות', `פחמימות ${cg.toFixed(1)} ג׳ לק״ג (ביום אירובי כבד 5–7)`);
       if (n(x.lowFatDays) >= 3) hit(-5, 'מעט שומן כמה ימים ברצף', `שומן מתחת ל־20% או 0.5 ג׳ לק״ג כבר ${x.lowFatDays} ימים`);
-      if (n(x.balance) <= -700 && x.trainsToday) hit(-8, 'גירעון עמוק לפני אימון', `גירעון ${Math.round(-x.balance)} קלוריות ביממה האחרונה`);
+      if (n(x.balance) <= -700 && x.trainsToday) carb(-8, 'אתמול: גירעון עמוק', `אתמול, גירעון ${Math.round(-x.balance)} קלוריות`);
     }
     if (x.sick) hit(-10, 'דיווחת על מחלה או חולשה', 'דיווחת על מחלה / חולשה');
     if (x.checkin === 'tired') hit(-15, 'קמת עייף', 'צ׳ק־אין בוקר: עייף');
@@ -42442,6 +42449,23 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
     else if (trained(by(date))) hit(-10, 'כבר התאמנת היום', 'אירובי מאומץ שנרשם היום');
     else if (cardio >= 150) hit(-4, 'כבר עשית אירובי', `אירובי קל היום: ${Math.round(cardio)} קלוריות`);
     if (n(w.strength?.calories) > 0 || cardio > 0) delete r.wait;
+    /* today's carbs give back part of what yesterday's food took, as they are digested.
+       Half back at 1 g/kg and the 30 / 90 minute steps are our own estimate; 1-4 g/kg in the hours before training is the accepted range (ISSN) */
+    const pen = -r.why.reduce((a, x) => a + (x.carb ? x.pts : 0), 0);
+    if (pen > 0) {
+      let now = 0, all = 0;
+      (by(date)?.meals || []).forEach((m) => {
+        const t = /^(\d{1,2}):(\d{2})/.exec(String(m.time || '')); if (!t) return;
+        const at = new Date(); at.setHours(Number(t[1]), Number(t[2]), 0, 0);
+        const age = (Date.now() - at) / 60000; if (age < 0) return;
+        const c = n(m.carbs) || (m.items || []).reduce((a, i) => a + n(i.grams) * n(i.carbs100) / 100, 0);
+        all += c; now += c * (age >= 90 ? 1 : age >= 30 ? 0.5 : 0);
+      });
+      const part = (c) => Math.round(pen / 2 * Math.min(1, c / kg()));
+      const due = part(now), full = part(all);
+      if (due) hit(due, 'הארוחות של היום', `פחמימות היום החזירו ${due} נקודות`);
+      if (full > due) r.foodNote = `⏳ אכלת. עוד ${full - due} נקודות יתווספו בהדרגה`;
+    }
     if (!add2.length) return;
     r.score = Math.max(5, Math.min(100, r.morning + add2.reduce((a, x) => a + x.pts, 0)));
     r.why = add2.concat(r.why);
@@ -42456,7 +42480,7 @@ body.gy5 #gyCoach>#gyWk{order:-1;padding:9px 8px!important;margin:0 0 7px!import
     let h = '<h4>🔋 כמה הגוף מוכן היום?</h4>';
     if (!r) h += '<p>אין עדיין נתוני שינה ללילה הזה, אז אין ציון.</p>';
     else {
-      h += `<div class="big" style="color:${color}"><span class="bt"><i style="width:${r.score}%"></i></span>${r.score}%</div>${r.morning !== r.score ? `<p style="white-space:nowrap">בבוקר <b>${r.morning}%</b> ← עכשיו <b style="color:${color}">${r.score}%</b></p>` : ''}<p>${r.line}</p>${r.wait ? `<p>⏳ קמת לא מזמן. עדיף להתאמן בעוד ${r.wait} דקות.</p>` : ''}<button type="button" class="gym-ai" data-why="1">? למה הציון כזה</button>`;
+      h += `<div class="big" style="color:${color}"><span class="bt"><i style="width:${r.score}%"></i></span>${r.score}%</div>${r.morning !== r.score ? `<p style="white-space:nowrap">בבוקר <b>${r.morning}%</b> ← עכשיו <b style="color:${color}">${r.score}%</b></p>` : ''}${r.foodNote ? `<p>${r.foodNote}</p>` : ''}<p>${r.line}</p>${r.wait ? `<p>⏳ קמת לא מזמן. עדיף להתאמן בעוד ${r.wait} דקות.</p>` : ''}<button type="button" class="gym-ai" data-why="1">? למה הציון כזה</button>`;
       if (c.dataset.open) h += `<div class="why">${r.why.length ? r.why.map((w) => `<div>${w.pts ? `<bdi dir="ltr">${w.pts > 0 ? '+' : ''}${w.pts}</bdi> · ` : ''}${w.text}</div>`).join('') : 'שינה טובה, בלי עומס חריג, והאוכל של אתמול בטווח.'}<div>אלה אומדנים לפי מחקר (ISSN / ACSM), לא אבחנה רפואית.</div><div>כמה נקודות שווה תנומה או אימון מהיום: הערכה שלנו.</div></div>`;
     }
     set(c, h);
@@ -43070,7 +43094,7 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
         const out = keys.map((key) => by(k)?.workouts?.[key]).filter((w) => w && n(w.calories) > 0).map((w) => {
           const at = free.findIndex((p) => pk !== 'cardio' || window.gyCardioSame(p.title, w.desc, k));
           const tag = at >= 0 ? (free.splice(at, 1), 'משובץ') : 'בונוס';
-          return `<div class="r"><span>יום ${DN[i]}׳ · ${tag}</span><span>${esc(String(w.desc || 'אימון').split('(')[0].split(/[,|]/)[0])} · ${Math.round(w.calories)} קל׳</span></div>`;
+          return `<div class="r"><span>יום ${DN[i]}׳ · ${tag}</span><span>${esc(String(w.desc || 'אימון').split('(')[0].split(/[,|]/)[0])} · ${Math.round(w.calories)} קלוריות</span></div>`;
         });
         free.forEach((p) => out.push(`<div class="r"><span>יום ${DN[i]}׳ · משובץ</span><span style="color:${k < iso() ? '#f87171' : '#94a3b8'}">${esc(p.title)} · ${k < iso() ? 'לא בוצע' : 'מחכה'}</span></div>`));
         return out.join('');
@@ -43138,6 +43162,7 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
     let h = `<h4>🔋 מוכנות לאימון</h4><div class="top"><span class="o" style="--p:${r.score};--c:${color}"><i>${r.score}</i></span><div class="l">שינה: ${r.sleep}/100<br>דופק מנוחה: ${rhr ? `${rhr} BPM` : 'אין נתון'}<br>עומס 48 שעות: ${load > 1200 ? 'כבד' : load > 300 ? 'מאוזן' : 'קל'}</div></div><div class="gy-lines"><span><b>ציון שינה</b><i>${Math.round(r.sleep)} נקודות</i></span>${r.why.filter((w) => w.pts).map((w) => `<span class="${w.pts < 0 ? 'm' : 'p'}"><b>${w.short}</b><i>${w.pts < 0 ? 'מינוס' : 'פלוס'} ${Math.abs(w.pts)} נקודות</i></span>`).join('')}<span class="t"><b>מוכנות</b><i style="color:${color}">${r.score} מתוך 100</i></span></div><small style="display:block;white-space:nowrap;font-size:.7rem;opacity:.75">כמה הגוף מוכן: שינה, אוכל, עומס, דופק והרגשה</small>`;
     if (r.morning !== undefined && r.morning !== r.score) h += `<small style="white-space:nowrap">בבוקר <b>${r.morning}</b> ← עכשיו <b style="color:${color}">${r.score}</b> מתוך 100</small>`;
     if (r.wait) h += `<small>⏳ עדיף להתאמן בעוד ${r.wait} דקות, אחרי שהתעוררת לגמרי.</small>`;
+    if (r.foodNote) h += `<small style="white-space:nowrap">${r.foodNote}</small>`;
     if (mine) h += `<small>✓ סימנת: קמת ${FEEL[mine][0]}</small>`;
     else if (date === iso()) h += `<small>איך קמת היום?</small><div class="row">${Object.entries(FEEL).map(([k, v]) => `<button type="button" data-f="${k}">${v[0]}</button>`).join('')}</div>`;
     h += `<small style="margin-top:8px">${r.score >= 75 ? 'שורה תחתונה: אפשר להתאמן כמתוכנן.' : r.score >= 55 ? 'שורה תחתונה: להתאמן, בלי לרדוף אחרי שיאים.' : 'שורה תחתונה: כדאי להקל היום או להזיז אימון.'}</small>`;
@@ -43154,6 +43179,12 @@ html[data-gymy-theme="light"] .gy-clock{color:#0f172a}
       wake = { supported: s?.wakeSupported, allowed: s?.wakeAllowed };
       if (s?.checkinDate === iso() && s.checkin) setCheck(s.checkin);
       const names = (s?.taken || []).filter((x) => x.startsWith(iso() + '|')).map((x) => x.slice(11).trim());
+      const skips = (s?.skipped || []).filter((x) => x.startsWith(iso() + '|')).map((x) => x.slice(11).trim());
+      if (skips.length) {
+        const map = J('jimmy_supp_skipped_today_v1', {}); let changed = false;
+        J('jimmy_supps_sched_v1', []).forEach((it) => { const k = `${iso()}_${it.id}`; if (skips.includes(String(it.name || '').trim()) && !map[k]) { map[k] = true; changed = true; } });
+        if (changed) { put('jimmy_supp_skipped_today_v1', map); window._syncNativeSuppAlarms?.(); }
+      }
       if (names.length) {
         const logs = J('jimmy_supps_logs_v1', {}), today = logs[iso()] || {}; let changed = false;
         J('jimmy_supps_sched_v1', []).forEach((it) => { if (names.includes(String(it.name || '').trim()) && !today[it.id]) { today[it.id] = Date.now(); changed = true; } });
@@ -43578,7 +43609,7 @@ html[data-gymy-theme="light"] #gy43burn{background:#fff;color:#0f172a}
         return;
       }
       const { date, meal } = a.pick, k = a.times || 1;
-      const rows = (meal.items || []).map((x) => `<div class="r"><span>${escapeHtml(x.name || '')}</span><span>${nf((Number(x.grams) || 0) * k)} ג׳ · ${nf((Number(x.grams) || 0) * (Number(x.kcal100) || 0) / 100 * k)} קל׳</span></div>`).join('');
+      const rows = (meal.items || []).map((x) => `<div class="r"><span>${escapeHtml(x.name || '')}</span><span>${nf((Number(x.grams) || 0) * k)} ג׳ · ${nf((Number(x.grams) || 0) * (Number(x.kcal100) || 0) / 100 * k)} קלוריות</span></div>`).join('');
       c.innerHTML = `<h5>${escapeHtml(meal.desc || 'ארוחה')}</h5><div class="d">כמו שנרשם ב${human(date)}${meal.time ? ' בשעה ' + escapeHtml(meal.time) : ''}</div>${rows}
         <div class="big">${nf((Number(meal.calories) || 0) * k)} קלוריות</div><div class="m">חלבון ${nf((meal.proteinTotal || 0) * k)}${meal.carbs === undefined ? '' : ' · פחמימות ' + nf(meal.carbs * k)}${meal.fat === undefined ? '' : ' · שומן ' + nf(meal.fat * k)}</div>
         <div class="x">${[[0.5, 'חצי'], [1, 'כמו אז'], [2, 'כפול']].map(([v, n]) => `<button type="button" data-k="${v}" class="${k === v ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -45776,7 +45807,7 @@ body.gy5 #mealsList .meal-macros>.macro-pill.other:not(.main){flex:0 0 100%;box-
       if (from.length) add('gySc-src', `מבוסס על: ${from.join(', ')}`);
       add('gySc-p', 'אפשר גם להזין VO2max ידנית, והוא יחליף את החישוב:');
       const st = add('gySc-st'); let v = J('gy_vo2_manual', null)?.v || Math.round(r.vo2 || r.mid || 40);
-      const put = () => { localStorage.setItem('gy_vo2_manual', JSON.stringify({ v })); open(i); paint(); };
+      const put = () => { localStorage.setItem('gy_vo2_manual', JSON.stringify({ v, d: new Date().toLocaleDateString('en-CA') })); open(i); paint(); };
       const btn = (t, f) => { const b = el('button', '', t); b.type = 'button'; b.onclick = f; st.appendChild(b); };
       const set = (x) => { v = Math.max(10, Math.min(90, Math.round(x * 10) / 10)); num.textContent = v; };
       btn('−', () => set(v - 1));
@@ -45863,7 +45894,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 .gyM .hint{white-space:nowrap;font-size:.68rem;color:#94a3b8}
 .gyM .rec{border-color:#fbbf24}.gyM .rec p{margin:3px 0;white-space:nowrap;font-size:.78rem;font-weight:700;text-align:center}
 .gyM .eaten{opacity:.62;border-color:#34d399}
-#gyMenuSheet{position:fixed;inset:0;z-index:100012;background:rgba(2,6,12,.72);display:flex;align-items:flex-end}
+#gyMenuSheet{position:fixed;inset:0;z-index:2147483100;background:rgba(2,6,12,.72);display:flex;align-items:flex-end}
 #gyMenuSheet>div{width:100%;max-height:80vh;overflow:auto;background:#0f1d2e;color:#f1f5f9;border-radius:22px 22px 0 0;padding:14px 12px 26px;border:1px solid #1d7a72}
 #gyMenuSheet button{display:block;width:100%;margin-top:7px}
 #gyMenuSheet .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#gyMenuSheet .chips button{width:auto;display:inline-block}
@@ -46436,14 +46467,14 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 
   /* ---------- changing one thing ---------- */
   const others = (meal, i) => meal.items.filter((_, j) => j !== i).map((x) => x.n);
-  const alternatives = (date, meal, i) => {
+  const alternatives = (date, meal, i, max = 3) => {
     const p = prefs(), it = meal.items[i], x = F[it.n], kcal = macros(it).kcal, slot = { id: meal.id, time: meal.time };
     const ok = (y) => y.name !== x.name && (y.role === x.role || (/^(fat|sauce)$/.test(x.role) && /^(fat|sauce)$/.test(y.role))) && fits(y.name, slot, kindOf(date), p) && kosherWith(y.name, others(meal, i)) && !meal.items.some((z) => z.n === y.name);
     return Object.values(F).filter(ok).map((y) => {
       const g = clampG(y, y.k ? kcal / y.k * 100 : it.g);
       const far = Math.abs(g * y.k / 100 - kcal) / Math.max(60, kcal) + Math.abs(g * y.p / 100 - it.g * x.p / 100) / 30 + (p.like.includes(y.name) ? 0 : 0.6) + (y.cat === 'junk' ? 1 : 0);
       return { n: y.name, g, far };
-    }).sort((a, b) => a.far - b.far).slice(0, 3);
+    }).sort((a, b) => a.far - b.far).slice(0, max);
   };
   const newMeal = (date, meals, id) => {
     const p = prefs(), m = meals.find((x) => x.id === id), t = total(m.items);
@@ -46577,7 +46608,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     if (!window.gyAi || !navigator.onLine) return null;
     const sys = 'אתה מומחה לאלרגיות במזון. המשתמש כתב ממה הוא אלרגי. החזר JSON בלבד: {"groups":[קבוצות מתוך הרשימה groups שיש לחסום],"foods":[שמות מדויקים מתוך foods שמכילים או עלולים להכיל את האלרגן, כולל רטבים ומוצרים מעובדים],"milk":true אם כתוב חלב בלי לציין אם זו אלרגיה לחלבון חלב או רגישות ללקטוז,"unclear":[מילים שלא הבנת]}. בספק תחסום. אל תשמיט אף מוצר חשוד.';
     try {
-      const got = await withTimeout(window.gyAi(sys, JSON.stringify({ text, groups: Object.keys(ALLERGENS), foods: Object.keys(F) })), 30000);
+      const got = await withTimeout(window.gyAi(sys, JSON.stringify({ text, groups: Object.keys(ALLERGENS), foods: Object.keys(F) })), 60000);
       if (!got || !Array.isArray(got.groups) || !Array.isArray(got.foods)) return null;
       /* what is plainly written is blocked even if the AI missed it */
       const plain = Object.keys(ALLERGENS).filter((g) => text.includes(g) || text.includes(g.replace(/ים$/, '')));
@@ -46611,8 +46642,15 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 })();
 </script>
 <style id="gy54">
+.gyM .gl>.nmw{display:flex;align-items:center;gap:1px;min-width:0;overflow:hidden;font-size:1rem}
+.gyM .nmw>.nm{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden}
+.gyM .nmw>.cy{flex:none;width:19px;height:28px;padding:0!important;border-radius:7px;border:1px solid rgba(45,212,191,.45)!important;background:rgba(45,212,191,.1)!important;color:#5eead4;font-size:.8rem;line-height:1}
+.gyM .pend{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;padding:6px 0;font-size:.78rem}
+.gyM .pend button{width:auto!important;padding:5px 10px!important;margin:0!important;font-size:.78rem!important;border-radius:9px}
+.gyM .gl>span.p,.gyM .gl>span.c,.gyM .gl>span.f{overflow:visible}
+.gyM .itm .nm em{font-style:normal;font-size:.68rem;font-weight:700;opacity:.65}
 .gyM .cardc{padding:6px 7px}
-.gyM .gl{display:grid;grid-template-columns:minmax(0,1fr) 82px 30px 24px 24px 24px;gap:2px;align-items:center;white-space:nowrap}
+.gyM .gl{display:grid;grid-template-columns:minmax(0,1fr) 78px 29px 22px 22px 22px;gap:1px;align-items:center;white-space:nowrap}
 .gyM .gl>span{text-align:center;font-size:.68rem;font-weight:800;line-height:1.1;overflow:hidden}
 .gyM .gl>.nm{text-align:right;justify-self:start;max-width:100%;overflow:hidden}
 .gyM .gl .k{color:#fb923c}.gyM .gl .p{color:#2dd4bf}.gyM .gl .c{color:#7dd3fc}.gyM .gl .f{color:#fcd34d}
@@ -46667,11 +46705,47 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
   /* ---------- one meal card, used by the talk and by the tab ---------- */
   const macLine = (t) => `<div class="mac"><em>🔥${nf(t.kcal)}</em> · <em class="p">חלבון ${nf(t.prot)}</em> · <em class="c">פחמ׳ ${nf(t.carb)}</em> · <em class="f">שומן ${nf(t.fat)}</em></div>`;
   const num4 = (t) => `<span class="k">${nf(t.kcal)}</span><span class="p">${nf(t.prot)}</span><span class="c">${nf(t.carb)}</span><span class="f">${nf(t.fat)}</span>`;
-  const colHead = '<div class="gyM"><div class="gl" style="padding:0 8px"><span></span><span></span><span class="k">🔥</span><span class="p">חלב׳</span><span class="c">פחמ׳</span><span class="f">שומן</span></div></div>';
+  const colHead = '<div class="gyM"><div class="gl" style="padding:0 8px"><span></span><span></span><span class="k">🔥</span><span class="p" style="font-size:.52rem">חלב׳</span><span class="c" style="font-size:.52rem">פחמ׳</span><span class="f" style="font-size:.52rem">שומן</span></div></div>';
   const itemRow = (m, it, i, edit) => {
     const x = F[it.n]; if (!x) return '';
     const bad = !m.eaten && C.blocked(x);
-    return `<div class="itm gl"><button type="button" class="nm" data-sw="${m.id}:${i}" ${edit ? '' : 'disabled'} ${bad ? 'style="color:#f87171"' : ''}>${bad ? '⛔' : x.icon} ${esc(it.n)}${it.neu ? ' ✨' : ''}${edit ? ' ⇄' : ''}</button><span class="st s2">${edit ? `<button type="button" data-st="${m.id}:${i}:-1">−</button>` : ''}<b ${edit ? `data-num="${m.id}:${i}"` : ''}><bdi>${it.g} ${C.unit(it.n)}</bdi><small>${esc(C.unitsText(it.n, it.g))}</small></b>${edit ? `<button type="button" data-st="${m.id}:${i}:1">+</button>` : ''}</span>${num4(C.macros(it))}</div>`;
+    const arrow = (d, g) => (edit ? `<button type="button" class="cy" data-cy="${m.id}:${i}:${d}" aria-label="${d < 0 ? 'המוצר הקודם' : 'המוצר הבא'}">${g}</button>` : '');
+    return `<div class="itm gl"><span class="nmw">${arrow(-1, '<svg viewBox="0 0 10 16" width="9" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l6 6-6 6"/></svg>')}<button type="button" class="nm" data-sw="${m.id}:${i}" ${edit ? '' : 'disabled'} ${bad ? 'style="color:#f87171"' : ''}>${bad ? '⛔' : x.icon} ${esc(it.n)}${it.neu ? ' ✨' : ''}${x.flags.includes('K') && !/^(ביצים|חלבונים)$/.test(it.n) ? ' <em>מבושל</em>' : ''}</button>${arrow(1, '<svg viewBox="0 0 10 16" width="9" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L2 8l6 6"/></svg>')}</span><span class="st s2">${edit ? `<button type="button" data-st="${m.id}:${i}:-1">−</button>` : ''}<b ${edit ? `data-num="${m.id}:${i}"` : ''}><bdi>${it.g} ${C.unit(it.n)}</bdi><small>${esc(C.unitsText(it.n, it.g))}</small></b>${edit ? `<button type="button" data-st="${m.id}:${i}:1">+</button>` : ''}</span>${num4(C.macros(it))}</div>${pend && m.id === pend.id && i === pend.i && pend.screen === (edit && !$('#gyTalk') ? 'tab' : '') ? pendBar() : ''}`;
+  };
+  /* one food at a time, left or right through similar foods, each with the amount that keeps the meal close */
+  const rounds = {};
+  let pend = null;
+  const cycle = (key, date, meals, id, i, dir) => {
+    const m = meals.find((x) => x.id === id), it = m.items[i];
+    let r = rounds[key];
+    if (!r || r.list[r.at].n !== it.n) r = rounds[key] = { at: 0, list: [{ n: it.n, g: it.g }, ...C.alternatives(date, m, i, 12).map((a) => ({ n: a.n, g: a.g }))] };
+    r.at = (r.at + dir + r.list.length) % r.list.length;
+    m.items[i] = { ...r.list[r.at] };
+    return r;
+  };
+  const pendBar = () => {
+    const scope = C.store().scope;
+    return `<div class="pend"><b>לשמור ל:</b><button type="button" data-keep="day">${pend.date === today() ? 'היום' : 'יום זה'}</button>${scope === 'week' || scope === 'perm' ? '<button type="button" data-keep="week">השבוע</button>' : ''}${scope === 'perm' ? '<button type="button" data-keep="perm">קבוע</button>' : ''}<button type="button" data-keep="no">ביטול</button></div>`;
+  };
+  const withPend = (date) => {
+    const menu = C.menuFor(date);
+    if (menu && pend && pend.date === date) { const m = menu.find((x) => x.id === pend.id); if (m && !m.eaten && m.items[pend.i]?.n === pend.from.n) m.items[pend.i] = { ...pend.to }; else pend = null; }
+    return menu;
+  };
+  const keepSwap = (scope) => {
+    const q = pend; if (!q) return; pend = null;
+    if (scope === 'no') return paintTab(true);
+    const put1 = (meals, at) => { const m = meals.find((x) => x.id === q.id); if (!m || m.eaten) return false; const j = at ?? m.items.findIndex((x) => x.n === q.from.n); if (j < 0 || m.items[j]?.n !== q.from.n) return false; m.items[j] = { ...q.to }; return true; };
+    const days = scope === 'day' ? [q.date] : [0, 1, 2, 3, 4, 5, 6].map((k) => addDays(q.date, k)).filter((d, k) => k <= 6 - C.dow(q.date));
+    if (scope === 'perm') Object.keys(C.dayStore()).filter((d) => d > q.date && !days.includes(d)).forEach((d) => days.push(d));
+    days.forEach((d) => { const meals = C.menuFor(d); if (meals && put1(meals, d === q.date ? q.i : undefined)) C.saveDay(d, meals); });
+    if (scope === 'perm') {
+      const s = C.store();
+      Object.values(s.base || {}).forEach((list) => (list || []).forEach((m) => { if (m.id === q.id) m.items.forEach((x, j) => { if (x.n === q.from.n) m.items[j] = { n: q.to.n, g: q.to.g }; }); }));
+      put('gy_menu3', s);
+    }
+    C.syncReminders(); paintTab(true);
+    toast(scope === 'day' ? 'נשמר ליום הזה' : scope === 'week' ? 'נשמר עד סוף השבוע' : 'נשמר בתפריט הקבוע');
   };
   const cheatBody = (m) => `<div class="itm"><div class="l1"><b>🎉 ארוחת צ׳יט</b><span class="st"><button type="button" data-ck="${m.id}:-50">−</button><b data-cnum="${m.id}"><bdi>${nf(m.cheat.kcal)}</bdi> קלוריות</b><button type="button" data-ck="${m.id}:50">+</button></span></div><div class="hint">התקרה ש${fem() ? 'ג׳ימה קבעה' : 'ג׳ימי קבע'}: ${nf(m.cheat.cap)} קלוריות</div>${m.cheat.pick ? `<div class="mac">${esc(m.cheat.pick)}</div>` : ''}<div class="row"><button type="button" data-cp="${m.id}">💡 הצעות משתלמות</button></div>${m.cheat.kcal > m.cheat.cap ? '<div class="c1" style="color:#f87171">מעל התקרה</div>' : ''}</div>`;
   const card = (m, opt) => {
@@ -46679,7 +46753,7 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     return `<div class="card cardc ${m.eaten ? 'eaten' : ''}" data-meal="${m.id}"><div class="gl hd"><b>${C.ICON[m.id]} ${m.name} <i>${m.time}${m.swapped ? ' · ↔ הוחלף' : m.eaten ? ' · ✓ נאכל' : ''}</i></b><span>${opt.mini ? opt.mini(m) : ''}</span>${num4(C.mealTotal(m))}</div>${sn ? `<div class="sens">${sn}</div>` : ''}${m.cheat ? cheatBody(m) : m.items.map((it, i) => itemRow(m, it, i, edit)).join('')}${opt.buttons ? opt.buttons(m) : ''}</div>`;
   };
   /* long names get a smaller letter so each food stays on one line */
-  const fitNames = (root) => root.querySelectorAll('.gl>.nm,.gl.hd>b').forEach((e) => { let size = 12.5; e.style.setProperty('font-size', `${size}px`, 'important'); while (size > 8 && e.scrollWidth > e.clientWidth + 1) { size -= 0.5; e.style.setProperty('font-size', `${size}px`, 'important'); } });
+  const fitNames = (root) => root.querySelectorAll('.gl>.nmw>.nm,.gl.hd>b').forEach((e) => { let size = 12.5; e.style.setProperty('font-size', `${size}px`, 'important'); while (size > 8 && e.scrollWidth > e.clientWidth) { size -= 0.5; e.style.setProperty('font-size', `${size}px`, 'important'); } if (e.scrollWidth > e.clientWidth && e.firstChild?.nodeType === 3) e.firstChild.textContent = e.firstChild.textContent.replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, ''); });
   /* plus, minus and typing an amount, the same in both screens */
   const editAmount = (host, meals, done) => (e) => {
     const b = e.target.closest('[data-st],[data-num],[data-ck],[data-cnum]'); if (!b) return false;
@@ -46835,6 +46909,8 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     o.addEventListener('change', (e) => { if (e.target.id === 'gyTalkGoal') { const raw = e.target.value.replace('−', '-').replace(/[^\d+-]/g, ''), v = Number(raw); if (raw && Number.isFinite(v)) { balance = Math.max(-1500, Math.min(1500, v)); refit(); } } });
     o.addEventListener('click', (e) => {
       if (step === 'review' && !showSum && agreed && amounts(e)) return;
+      const cy = step === 'review' && e.target.closest('[data-cy]');
+      if (cy) { const [id, i, dir] = cy.dataset.cy.split(':'); const r = cycle(`talk:${view}:${id}:${i}`, view === 'wk' ? date : addDays(date, ((view === 'fri' ? 5 : 6) - C.dow(date) + 7) % 7), draft[view], id, +i, +dir); if (r.list.length < 2) toast('אין מוצר דומה שמתאים לך'); return paint(); }
       const tile = e.target.closest('[data-open],[data-go],.tile[data-like]'), b = e.target.closest('button');
       if (tile && !b) {
         const d = tile.dataset;
@@ -46955,24 +47031,26 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
     const h = host(); if (!h) return;
     document.querySelectorAll('.gySeg .gy-seg3').forEach((seg) => { seg.classList.toggle('gy-none', !exists()); if (seg.textContent !== title()) seg.textContent = title(); });
     if (h.classList.contains('gy-off') || (!force && h.querySelector('input'))) return;
-    const date = shown(), menu = C.menuFor(date), fc = C.forecast(), p = C.prefs();
+    const date = shown(), menu = withPend(date), fc = C.forecast(), p = C.prefs();
     const tomorrow = addDays(today(), 1);
-    let html = `<div class="card"><h4>🍽️ ${esc(title())}</h4><div class="c1" style="color:${fc.color}">צפי לסוף השבוע: ${ltr(sign(fc.sum))} מתוך ${ltr(sign(fc.want))}</div><div class="c1 dim">שורה תחתונה: ${fc.word}</div><div class="row"><button type="button" data-day="${today()}" class="${date === today() ? 'on' : ''}">היום</button><button type="button" data-day="${tomorrow}" class="${date === tomorrow ? 'on' : ''}">מחר</button>${date !== today() && date !== tomorrow ? `<button type="button" class="on">${date.slice(8)}/${date.slice(5, 7)}</button>` : ''}</div></div><div class="note">${NOTE}</div>`;
+    let html = `<div class="card"><h4>🍽️ ${esc(title())}</h4><div class="row"><button type="button" data-day="${today()}" class="${date === today() ? 'on' : ''}">היום</button><button type="button" data-day="${tomorrow}" class="${date === tomorrow ? 'on' : ''}">מחר</button>${date !== today() && date !== tomorrow ? `<button type="button" class="on">${date.slice(8)}/${date.slice(5, 7)}</button>` : ''}</div></div>`;
+    let extra = '';
     const plan = C.planOf(today()), cut = { 'בוקר': 11, 'צהריים': 15 }[p.train] || 21;
-    if (date === today() && plan.length && !C.trained(C.dayOf(today())) && C.cancelled()[today()] === undefined && new Date().getHours() >= cut) html += '<div class="card rec"><p>🏋️ האימון של היום בוטל?</p><div class="row"><button type="button" data-cn="1">כן, בוטל</button><button type="button" data-cn="0">לא, עוד אתאמן</button></div></div>';
+    if (date === today() && plan.length && !C.trained(C.dayOf(today())) && C.cancelled()[today()] === undefined && new Date().getHours() >= cut) extra += '<div class="card rec"><p>🏋️ האימון של היום בוטל?</p><div class="row"><button type="button" data-cn="1">כן, בוטל</button><button type="button" data-cn="0">לא, עוד אתאמן</button></div></div>';
     const rec = menu ? C.recommend(date) : null;
     if (rec) {
       const after = C.forecast({ date, meals: rec.after });
       const text = rec.list.slice(0, 3).map((c) => { const diff = Math.abs(c.to - c.from); return `<p>${c.to > c.from ? 'להוסיף' : 'להוריד'} <bdi>${diff} ${C.unit(c.n)}</bdi> ${esc(c.n)}</p><p class="dim">${esc(c.meal)} · <bdi>${c.from} ← ${c.to} ${C.unit(c.n)}</bdi></p>`; }).join('');
-      html += `<div class="card rec"><p>💡 ההמלצה שלי. ${rec.why}</p>${text}<p style="color:${after.color}">צפי שבועי עם השינוי: ${ltr(sign(after.sum))}</p><p style="color:${fc.color}">בלי השינוי: ${ltr(sign(fc.sum))}</p>${rec.whole ? '<p class="dim">הפרש גדול, לא משלימים הכול ביום אחד</p>' : ''}<div class="row"><button type="button" class="p" data-rc="1">אשר</button><button type="button" data-rc="0">השאר כמו שהיה</button></div></div>`;
+      extra += `<div class="card rec"><p>💡 ההמלצה שלי. ${rec.why}</p>${text}<p style="color:${after.color}">צפי שבועי עם השינוי: ${ltr(sign(after.sum))}</p><p style="color:${fc.color}">בלי השינוי: ${ltr(sign(fc.sum))}</p>${rec.whole ? '<p class="dim">הפרש גדול, לא משלימים הכול ביום אחד</p>' : ''}<div class="row"><button type="button" class="p" data-rc="1">אשר</button><button type="button" data-rc="0">השאר כמו שהיה</button></div></div>`;
     }
     if (!menu) html += '<div class="card"><div class="c1">אין תפריט ליום הזה</div><div class="row"><button type="button" class="p" data-a="make">✨ בנה לי תפריט</button></div></div>';
     else {
       const t = C.dayTotal(menu), g = C.goals(date);
-      html += `<div class="card"><div class="c1">סה״כ היום ${nf(t.kcal)} מתוך ${nf(g.kcal)} קלוריות</div><div class="c1 dim">חלבון ${nf(t.prot)} מתוך ${g.prot} ג׳</div></div>`;
-      html += colHead + menu.map((m) => card(m, { buttons: () => (m.eaten ? '' : `<div class="row"><button type="button" class="p" data-eat="${m.id}">✓ נאכל</button><button type="button" data-rp="${m.id}">🔄 החלף ארוחה</button><button type="button" data-sh="${m.id}">👥</button></div>`) })).join('');
+            html += colHead + menu.map((m) => card(m, { buttons: () => (m.eaten ? '' : `<div class="row"><button type="button" class="p" data-eat="${m.id}">✓ נאכל</button><button type="button" data-rp="${m.id}">🔄 החלף ארוחה</button><button type="button" data-sh="${m.id}">👥</button></div>`) })).join('');
+      html += `<div class="card"><div class="c1">סה״כ היום ${nf(t.kcal)} מתוך ${nf(g.kcal)} קלוריות</div><div class="c1 dim">חלבון ${nf(t.prot)} מתוך ${g.prot} ג׳</div><div class="c1" style="color:${fc.color}">צפי לסוף השבוע: ${ltr(sign(fc.sum))} מתוך ${ltr(sign(fc.want))}</div><div class="c1 dim">שורה תחתונה: ${fc.word}</div></div>`;
       html += `<div class="card"><div class="row" style="margin:0"><button type="button" data-a="mail">📧 שלח למייל</button><button type="button" data-a="vers">🗂 גרסאות</button></div></div>`;
     }
+    html += `${extra}<div class="note">${NOTE}</div>`;
     const list = Object.entries(C.cheats()).filter(([d]) => d >= today()).sort();
     html += `<div class="card"><h4>🎉 צ׳יט</h4>${list.map(([d, c]) => `<div class="l1"><span class="c1">${d.slice(8)}/${d.slice(5, 7)} · ${c.whole ? 'יום שלם' : `${c.slots.length} ארוחות`} · עד ${nf(c.ceil)}</span><button type="button" data-cx="${d}">בטל</button></div>`).join('')}<div class="row"><button type="button" data-a="cheat">תכנון צ׳יט</button></div></div>`;
     html += `<div class="card"><h4>⏰ תזכורות ארוחה</h4><div class="c1 dim">${p.shabbat ? `שקט בשבת ובחג (${p.city})` : 'בנפרד מתזכורות התוספים'}</div>${p.shabbat ? (C.holyReady(p) ? '<div class="c1 dim">זמנים: Hebcal.com</div>' : '<div class="c1" style="color:#fbbf24">לוח החגים עוד לא ירד</div><div class="c1 dim">צריך אינטרנט. בינתיים רק שבת</div>') : ''}<div class="row"><button type="button" data-a="rem" class="${C.remindersOn() ? 'on' : ''}">${C.remindersOn() ? 'פועלות' : 'כבויות'}</button><button type="button" data-a="make">תפריט חדש</button></div></div>`;
@@ -47032,7 +47110,18 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
   }, 'נפתח חלון השיתוף: בוחרים את אפליקציית המייל ולוחצים שלח');
   const saved = () => { const all = {}; ['wk', 'fri', 'sat'].forEach((k) => { const base = C.store().base; all[k] = base?.[k] || base?.wk || []; }); return all; };
   function onClick(e) {
-    const date = shown(), menu = C.menuFor(date);
+    const date = shown(), hit = e.target.closest('button');
+    if (hit?.dataset.keep) return keepSwap(hit.dataset.keep);
+    if (hit?.dataset.cy) {
+      const [id, i, dir] = hit.dataset.cy.split(':');
+      if (pend && (pend.date !== date || pend.id !== id || pend.i !== +i)) return toast('קודם בוחרים לכמה זמן לשמור את ההחלפה הקודמת');
+      const meals = withPend(date), r = cycle(`tab:${date}:${id}:${i}`, date, meals, id, +i, +dir);
+      if (r.list.length < 2) return toast('אין מוצר דומה שמתאים לך');
+      pend = r.at ? { screen: 'tab', date, id, i: +i, from: r.list[0], to: r.list[r.at] } : null;
+      return paintTab(true);
+    }
+    if (pend && e.target.closest('[data-st],[data-num],[data-eat],[data-rp],[data-sw],[data-sh],[data-rc]')) return toast('קודם בוחרים לכמה זמן לשמור את ההחלפה');
+    const menu = C.menuFor(date);
     if (menu && editAmount(null, () => menu, (l) => save(date, l))(e)) return;
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.day) { tabState.date = d.day; return paintTab(true); }
@@ -47481,9 +47570,22 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
 .gx .gyFatRow:last-child{border-bottom:0}.gx .gyFatRow b{color:#5eead4}
 #gyFatDexa #gyFatDay{position:static!important;opacity:1!important;inset:auto!important;width:150px!important;height:auto!important;padding:8px;border-radius:12px;border:1.5px solid #2dd4bf;background:#06121c;color:#fff;font:900 .9rem Heebo}
 .gx .ck{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;font-weight:800;line-height:1.5}
+#gyFatField button{width:100%;height:42px;border-radius:12px;border:1px solid rgba(45,212,191,.45);background:rgba(148,163,184,.1);color:#f1f5f9;font:800 1rem Heebo,sans-serif;white-space:nowrap;cursor:pointer}
+#gyEdit{position:fixed;inset:0;z-index:2147483200;background:#070b16;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 34px) 10px calc(max(env(safe-area-inset-bottom,0px),48px) + 8px);direction:rtl;font-family:Heebo,sans-serif;color:#f1f5f9}
+#gyEdit .eh{text-align:center;font-weight:900;font-size:1.1rem}
+#gyEdit .es{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:none}
+#gyEdit canvas{max-width:100%;max-height:100%;touch-action:none;border-radius:8px}
+#gyEdit .er{display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap}
+#gyEdit .er button{flex:1;padding:11px 4px;border-radius:12px;border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.08);color:#f1f5f9;font:800 .9rem Heebo,sans-serif}
+#gyEdit .er button.on{background:#14b8a6;color:#04131a}
+#gyEdit .er button.go{background:#14b8a6;color:#04131a;flex:2}
+#gyEdit .sz button{flex:0 0 52px}
+#gyEdit .sz b{min-width:28px;text-align:center}
 #gyFitRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;margin-top:8px;direction:rtl;position:relative;z-index:2}
 #gyFitRow button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:7px 2px;border-radius:13px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);color:inherit;font:800 .72rem Heebo,sans-serif;white-space:nowrap}
 #gyFitRow b{font-size:1.05rem}
+#gyFitRow small{font-size:.6rem;font-weight:700;opacity:.75;white-space:nowrap}
+#gyFitRow small.old{color:#fbbf24;opacity:1}
 #gyFitRow #gyJimRow{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
 .gx .gyGiRow{display:grid;grid-template-columns:1fr auto 30px;align-items:center;gap:6px;width:100%;background:none;border:0;border-radius:0;border-bottom:1px solid rgba(148,163,184,.16);color:inherit;padding:9px 0;font:800 .8rem Heebo,sans-serif;direction:rtl;text-align:right;white-space:nowrap}
 .gx .gyGiRow:last-child{border-bottom:0}.gx .gyGiRow small{opacity:.75;font-weight:700}.gx .gyGiRow b{text-align:left;font-size:1rem}
@@ -47824,19 +47926,26 @@ ${f ? pt(4, '#a78bfa', 'אגן', '<b>בנקודה הכי רחבה</b> של הי�
   const fit = () => { let r = {}; try { r = window.gyScales.fitness() || {}; } catch (e) {} return r; };
   const colAge = (a, age) => (a <= age ? '#34d399' : a <= age + 8 ? '#fbbf24' : '#f87171');
   const open = () => {
-    const r = fit(), age = n(prof().age), bio = pheno(blood(), age), has = r.score !== null && r.score !== undefined;
+    const r = fit(), age = n(prof().age), has = r.score !== null && r.score !== undefined;
     const from = !has ? '' : r.manual ? 'VO2max שהזנת' : r.watch ? 'VO2max מהשעון' : [r.now?.rest ? 'דופק מנוחה' : '', r.now?.runs ? 'אימוני הליכון' : ''].filter(Boolean).join(' ו');
     const o = sheet('gyFit', `<h3>גיל כושר 🎂</h3>${has
       ? `<div class="big" style="color:${colAge(r.age, age || 30)}">${r.age} שנים</div><p class="sub">הגיל שלך: ${age || '?'} · ה־VO2max שלך: ${Math.round(r.vo2)}<br>מבוסס על: ${from}<br>תקופה: ${r.manual ? 'הנתון שהזנת' : r.watch ? 'הנתון האחרון מהשעון' : '30 הימים האחרונים'}. חולה עכשיו? דופק המנוחה עולה, והמספר עלול לצאת מבוגר זמנית.</p>${card('מה זה אומר 💡', '<p>VO2max הוא כמה חמצן הגוף מנצל במאמץ, המדד המקובל לכושר לב וריאות. גיל הכושר הוא הגיל שבו זה הכושר הממוצע (מאגר FRIEND).</p>')}<p><b>שורה תחתונה:</b> ${r.age <= age ? 'הכושר שלך צעיר מהגיל. לשמור על זה.' : 'יש מה לשפר: 3 פעמים בשבוע אירובי, ופעם אחת אינטרוולים.'}</p>`
       : card('אין עדיין מספיק נתונים ⌚', '<p>צריך דופק מנוחה מהשעון, או אימון הליכון שנרשם עם דופק.</p>')}
-${bio !== null ? card('גיל ביולוגי מבדיקות דם 🧬', `<div class="big" style="color:${bio <= age ? '#34d399' : bio <= age + 5 ? '#fbbf24' : '#f87171'}">${missing(blood()).length ? 'בערך ' : ''}${bio} שנים</div>${missing(blood()).length ? `<p class="sub">${missing(blood()).length === 1 ? 'חסר מדד אחד' : `חסרים ${missing(blood()).length} מדדים`}. הפירוט בבדיקות הדם שלי.</p>` : ''}<p class="sub">${when()}</p>`) : ''}
-${flags(blood()).length ? `<p class="sub" style="color:#fbbf24;font-weight:900">⚠️ ${flags(blood()).length} ערכים בבדיקות מחוץ לטווח. כדאי להתייעץ עם רופא.</p>` : ''}
-${bio !== null && bodyRisk() ? `<p class="sub" style="color:#fbbf24;font-weight:900">⚠️ ${bodyRisk()}. זה לא נכנס לחישוב הגיל הביולוגי.</p>` : ''}
-${agesCard()}
-<button type="button" class="go">🩸 ${bio !== null ? 'בדיקות הדם שלי' : 'רוצה לדייק יותר?'}</button>${closeBtn()}`);
-    o.querySelector('.go').onclick = () => { o.remove(); consent(); };
+${closeBtn()}`);
   };
   window.gyFitAge = open;
+  /* every age says when it is from; older than a month gets a nudge */
+  const asOf = (day, none) => {
+    const d = day ? new Date(`${String(day).slice(0, 10)}T12:00:00`) : null;
+    if (!d || isNaN(d)) return none ? `<small>${none}</small>` : '';
+    const old = (Date.now() - d) / 864e5 > 31;
+    return `<small>${d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}</small>${old ? '<small class="old">נתון ישן, כדאי לעדכן</small>' : ''}`;
+  };
+  const fitDay = (r) => {
+    if (r.manual) return J('gy_vo2_manual', null)?.d || '';
+    if (r.watch) { const t = J('gy_vo2_watch', []).filter((x) => x[1] > 10).pop()?.[0]; return t ? new Date(t).toLocaleDateString('en-CA') : ''; }
+    return new Date().toLocaleDateString('en-CA');
+  };
   const row = () => {
     const sc = document.getElementById('gyScales'); if (!sc) return;
     let box = document.getElementById('gyFitRow');
@@ -47847,9 +47956,9 @@ ${agesCard()}
     }
     if (sc.nextElementSibling !== box) sc.after(box);
     const r = fit(), age = n(prof().age), bio = pheno(blood(), age), has = r.score !== null && r.score !== undefined;
-    const fill = (id, name, value) => { const b = box.querySelector(id), html = `<span>${name}</span><span>${value}</span>`; if (b._h !== html) { b._h = html; b.innerHTML = html; } };
-    fill('#gyFitB', 'גיל כושר 🎂', has ? `<b style="color:${colAge(r.age, age || 30)}">${r.age}</b> שנים` : 'אין נתונים');
-    fill('#gyBioB', 'גיל ביולוגי 🧬', bio !== null ? `<b style="color:${bio <= age ? '#34d399' : bio <= age + 5 ? '#fbbf24' : '#f87171'}">${missing(blood()).length ? '~' : ''}${bio}</b> שנים` : 'להשלמה');
+    const fill = (id, name, value, when) => { const b = box.querySelector(id), html = `<span>${name}</span><span>${value}</span>${when || ''}`; if (b._h !== html) { b._h = html; b.innerHTML = html; } };
+    fill('#gyFitB', 'גיל כושר 🎂', has ? `<b style="color:${colAge(r.age, age || 30)}">${r.age}</b> שנים` : 'אין נתונים', has ? asOf(fitDay(r), r.manual ? 'הוזן ידנית' : '') : '');
+    fill('#gyBioB', 'גיל ביולוגי 🧬', bio !== null ? `<b style="color:${bio <= age ? '#34d399' : bio <= age + 5 ? '#fbbf24' : '#f87171'}">${missing(blood()).length ? '~' : ''}${bio}</b> שנים` : 'להשלמה', bio !== null ? asOf(localStorage.getItem('gy_blood_date'), 'ללא תאריך בדיקה') : '');
   };
 
   /* ================= Jimmy index: AHA Life's Essential 8, waist instead of BMI, plus VO2max and strength ================= */
@@ -47971,7 +48080,7 @@ ${card('מאיפה המספר? 🔬', '<p>הבסיס: Life\'s Essential 8 של �
   const giRow = () => {
     const b = document.getElementById('gyJimRow'); if (!b) return;
     const c = giCalc();
-    const html = `<span>${giName()} ⭐</span><span>${c.score === null ? 'להשלמה' : `<b style="color:${giCol(c.score)}">${c.have < GI.length ? '~' : ''}${c.score}</b> מתוך 100`}</span>`;
+    const html = `<span>${giName()} ⭐</span><span>${c.score === null ? 'להשלמה' : `<b style="color:${giCol(c.score)}">${c.have < GI.length ? '~' : ''}${c.score}</b> מתוך 100`}</span>${c.score === null ? '' : asOf(new Date().toLocaleDateString('en-CA'))}`;
     if (b._h !== html) { b._h = html; b.innerHTML = html; }
   };
 
@@ -48080,11 +48189,44 @@ ${card('איך זה משולב? 🔬', '<p><b>DEXA</b> מהחודשים האחר
     };
   };
   /* the photo goes to Google for the estimate. It is not kept by the app or by our server */
-  const shrink = async (file) => {
-    const img = await createImageBitmap(file), k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.85).split(',')[1];
-  };
+  /* before anything is sent: crop, and paint over the face. Only what is left on the canvas leaves the phone */
+  const editPhoto = (file) => new Promise((done) => {
+    const fail = () => done(null);
+    createImageBitmap(file).then((img) => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      let c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const o = document.createElement('div'); o.id = 'gyEdit';
+      o.innerHTML = '<div class="eh">עריכת התמונה ✂️</div><div class="es"></div><div class="er"><button type="button" data-m="brush" class="on">🖌️ מברשת</button><button type="button" data-m="crop">✂️ חיתוך</button><button type="button" data-undo>↩️ בטל</button></div><div class="er sz"><span>עובי המברשת</span><button type="button" data-sz="-1">−</button><b></b><button type="button" data-sz="1">+</button></div><div class="er"><button type="button" class="go" data-ok>שלח להערכה</button><button type="button" data-no>ביטול</button></div>';
+      const stage = o.querySelector('.es'); stage.appendChild(c); document.body.appendChild(o);
+      let mode = 'brush', size = 3, last = null, start = null, frame = null;
+      const past = [], keep = () => { const b = document.createElement('canvas'); b.width = c.width; b.height = c.height; b.getContext('2d').drawImage(c, 0, 0); past.push(b); if (past.length > 20) past.shift(); };
+      const show = () => { o.querySelector('.sz b').textContent = size; o.querySelector('.sz').style.visibility = mode === 'brush' ? 'visible' : 'hidden'; o.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode)); };
+      const at = (ev) => { const r = c.getBoundingClientRect(); return { x: Math.max(0, Math.min(c.width, (ev.clientX - r.left) * c.width / r.width)), y: Math.max(0, Math.min(c.height, (ev.clientY - r.top) * c.height / r.height)) }; };
+      const paint = (a, b) => { const g = c.getContext('2d'); g.strokeStyle = '#000'; g.lineCap = 'round'; g.lineWidth = Math.max(c.width, c.height) * size / 100; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x + 0.1, b.y); g.stroke(); };
+      let shot = null;
+      const mark = (a, b) => { const g = c.getContext('2d'); g.drawImage(shot, 0, 0); g.save(); g.strokeStyle = '#2dd4bf'; g.lineWidth = Math.max(3, c.width / 150); g.setLineDash([12, 8]); g.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); g.restore(); };
+      stage.addEventListener('pointerdown', (ev) => { if (ev.target !== c) return; ev.preventDefault(); c.setPointerCapture?.(ev.pointerId); keep(); const p = at(ev); if (mode === 'brush') { last = p; paint(p, p); } else { start = p; frame = p; shot = past[past.length - 1]; } });
+      stage.addEventListener('pointermove', (ev) => { if (last) { const p = at(ev); paint(last, p); last = p; } else if (start) { frame = at(ev); mark(start, frame); } });
+      const up = () => {
+        last = null; if (!start) return;
+        const x = Math.round(Math.min(start.x, frame.x)), y = Math.round(Math.min(start.y, frame.y)), w = Math.round(Math.abs(frame.x - start.x)), h = Math.round(Math.abs(frame.y - start.y));
+        start = null;
+        if (w < 60 || h < 60) { c.getContext('2d').drawImage(past.pop(), 0, 0); return; }
+        const b = document.createElement('canvas'); b.width = w; b.height = h; b.getContext('2d').drawImage(shot, x, y, w, h, 0, 0, w, h);
+        c.replaceWith(b); c = b; mode = 'brush'; show();
+      };
+      stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+      o.addEventListener('click', (ev) => {
+        ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return;
+        if (b.dataset.m) { mode = b.dataset.m; show(); if (mode === 'crop') note('חיתוך ✂️', '<p>גרור עם האצבע מלבן סביב מה שרוצים להשאיר.</p>'); return; }
+        if (b.dataset.sz) { size = Math.max(1, Math.min(12, size + Number(b.dataset.sz))); return show(); }
+        if (b.hasAttribute('data-undo')) { const p = past.pop(); if (p) { c.replaceWith(p); c = p; } return; }
+        if (b.hasAttribute('data-no')) { o.remove(); return done(null); }
+        ask('לשלוח את התמונה להערכה?', 'שלח', () => { const data = c.toDataURL('image/jpeg', 0.85).split(',')[1]; o.remove(); done(data); }, 'נשלחת ל־Google בדיוק כמו שהיא נראית עכשיו');
+      });
+      show();
+    }).catch(fail);
+  });
   const askPhoto = async (data) => {
     const p = prof(), ask1 = `אתה מעריך אחוז שומן בגוף מתמונה, לצורכי מעקב כושר של אדם בוגר. נתונים: ${female() ? 'אישה' : 'גבר'}, גיל ${n(p.age)}, גובה ${n(p.height) || 'לא ידוע'} ס״מ, משקל ${n(window.gyWeight?.()) || n(p.weight) || 'לא ידוע'} ק״ג. החזר JSON בלבד: {"ok":true|false,"reason":"nude"|"minor"|"nobody"|"unclear"|"","low":number,"mid":number,"high":number}. ok=false אם יש עירום (איברים אינטימיים או חזה נשי חשופים), אם האדם נראה מתחת לגיל 18, אם אין אדם אחד שרואים את גופו, או אם הגוף מוסתר מדי. אל תזהה את האדם, אל תתייחס לפנים, ואל תוסיף הערות על המראה.`;
     const send = async (model) => {
@@ -48105,7 +48247,7 @@ ${card('איך זה משולב? 🔬', '<p><b>DEXA</b> מהחודשים האחר
     if (!age) return note('חסר גיל', '<p>מלא גיל בפרופיל. ההערכה מתמונה היא מגיל 18 בלבד.</p>');
     if (age < 18) return note('מגיל 18 בלבד 🔒', '<p>אפשר להשתמש בסרט מדידה או ב־DEXA.</p>');
     const cur = fatData().photo;
-    const o = sheet('gyFatPhoto', `<h3>תמונה עם AI 📷</h3><div class="card"><p><b>מה לצלם:</b> גוף מלפנים, באור טוב. עדיף בגדים שמראים את צורת הגוף, כמו בגד ים. תחתונים גם בסדר.</p><p><b>בלי עירום.</b></p><p><b>מחק או טשטש את הפנים</b> לפני ההעלאה.</p></div><div class="card warm"><h5>לאן התמונה הולכת? 🔒</h5><p>היא <b>נשלחת ל־Google (Gemini)</b> כדי לקבל הערכה, ומטופלת שם לפי התנאים של Google.</p><p>היא <b>לא נשמרת</b> באפליקציה ולא בשרת של ${app()}.</p><label class="ck"><input type="checkbox">אני מעל 18, זו תמונה שלי, בלי עירום, וההעלאה באחריותי.</label></div><button type="button" class="go" disabled style="opacity:.4">בחר תמונה</button>${cur ? '<button type="button" class="cl" id="gyFatDel">מחק את תוצאת התמונה</button>' : ''}${closeBtn('ביטול')}`);
+    const o = sheet('gyFatPhoto', `<h3>תמונה עם AI 📷</h3><div class="card"><p><b>מה לצלם:</b> גוף מלפנים, באור טוב. עדיף בגדים שמראים את צורת הגוף, כמו בגד ים. תחתונים גם בסדר.</p><p><b>בלי עירום.</b></p><p><b>פנים:</b> במסך הבא אפשר לחתוך אותן או לצבוע עליהן.</p></div><div class="card warm"><h5>לאן התמונה הולכת? 🔒</h5><p>היא <b>נשלחת ל־Google (Gemini)</b> כדי לקבל הערכה, ומטופלת שם לפי התנאים של Google.</p><p>היא <b>לא נשמרת</b> באפליקציה ולא בשרת של ${app()}.</p><label class="ck"><input type="checkbox">אני מעל 18, זו תמונה שלי, בלי עירום, וההעלאה באחריותי.</label></div><button type="button" class="go" disabled style="opacity:.4">בחר תמונה</button>${cur ? '<button type="button" class="cl" id="gyFatDel">מחק את תוצאת התמונה</button>' : ''}${closeBtn('ביטול')}`);
     const c = o.querySelector('input'), go = o.querySelector('.go');
     c.onchange = () => { go.disabled = !c.checked; go.style.opacity = c.checked ? 1 : 0.4; };
     const del = o.querySelector('#gyFatDel'); if (del) del.onclick = () => ask('למחוק את תוצאת התמונה?', 'מחק', () => { fatPut({ photo: null }); fatDone('gyFatPhoto'); }, 'הנתון יימחק מהטלפון');
@@ -48114,9 +48256,11 @@ ${card('איך זה משולב? 🔬', '<p><b>DEXA</b> מהחודשים האחר
       i.onchange = async () => {
         if (!i.files.length) return;
         o.remove();
+        const data = await editPhoto(i.files[0]);
+        if (!data) return;
         const wait = sheet('gyWait', '<h3>מעריך... 🔍</h3><p class="sub">זה לוקח כמה שניות.</p><button type="button" class="cl" data-x>ביטול</button>');
         try {
-          const a = await askPhoto(await shrink(i.files[0]));
+          const a = await askPhoto(data);
           if (!wait.isConnected) return; wait.remove();
           const why = { nude: 'זוהה עירום. העלה תמונה עם בגד ים או תחתונים.', minor: 'ההערכה היא מגיל 18 בלבד.', nobody: 'לא זיהיתי גוף של אדם אחד.', unclear: 'הגוף לא נראה מספיק ברור. נסה אור טוב ובגד צמוד.' };
           if (!a?.ok || !(n(a.mid) >= 3 && n(a.mid) <= 60)) return note('אין הערכה', `<p>${why[a?.reason] || why.unclear}</p>`);
@@ -48131,7 +48275,17 @@ ${card('איך זה משולב? 🔬', '<p><b>DEXA</b> מהחודשים האחר
     const get = stepper(o.querySelector('#gyFatBox'), 'אחוז שומן (%)', n(a.mid), 3, 60, 0.5);
     o.querySelector('.go').onclick = () => { const v = get(); ask(`לשמור ${v}% מהתמונה?`, 'שמור', () => { fatPut({ photo: { v, date: dayIso(0) } }); fatDone('gyFatRes'); }, 'רק המספר נשמר, לא התמונה'); };
   };
+  /* the same number inside the body-measurements sheet; a tap opens the three ways to measure it */
+  const fatField = () => {
+    const after = document.getElementById('qmWaistFlex')?.closest('.meas-field'); if (!after) return;
+    let f = document.getElementById('gyFatField');
+    if (!f) { f = document.createElement('div'); f.id = 'gyFatField'; f.className = 'meas-field'; f.innerHTML = '<label>אחוז שומן (%)</label><button type="button"></button>'; f.querySelector('button').onclick = (e) => { e.preventDefault(); e.stopPropagation(); fatShow(); }; after.after(f); }
+    const x = fatBest(), b = f.querySelector('button');
+    const html = x ? `<b style="color:${fatKind(x.v).color}">${x.v}%</b> שומן ›` : 'להוספה ›';
+    if (b._h !== html) { b._h = html; b.innerHTML = html; }
+  };
   const fatRow = () => {
+    fatField();
     const top = document.querySelector('#metricsHudWrap .metrics-hud-top'); if (!top) return;
     let b = document.getElementById('gyFatEntry');
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'gyFatEntry'; b.addEventListener('click', (e) => { e.stopPropagation(); fatShow(); }); }
@@ -48291,6 +48445,131 @@ ${ell ? '' : card('לא להחזיק בידיות ✋', '<p><b>החישוב מנ
       }
     }, 1200);
   });
+})();
+</script>
+<script>
+(() => {
+  /* the answer together with its food card, as one picture: "copy" can only carry text */
+  const num = (v) => Number(v) || 0;
+  const f1 = (v) => (Math.round(v * 10) / 10).toLocaleString('en-US');
+  const draw = (text, a) => {
+    const W = 760, PAD = 28, rows = a.items;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const font = (size, w = 700) => { g.font = `${w} ${size}px Heebo, sans-serif`; };
+    font(24);
+    const lines = [];
+    String(text || '').replace(/\*\*/g, '').split('\n').forEach((p) => {
+      let line = '';
+      p.split(/\s+/).filter(Boolean).forEach((w) => { const t = line ? `${line} ${w}` : w; if (line && g.measureText(t).width > W - PAD * 2) { lines.push(line); line = w; } else line = t; });
+      if (line) lines.push(line);
+    });
+    const top = lines.length ? lines.length * 36 + 40 : 16;
+    c.width = W; c.height = top + 130 + rows.length * 48 + 140;
+    g.direction = 'rtl';
+    const write = (t, x, y, size, col, align = 'right', max) => {
+      let z = size; font(z); while (max && z > 13 && g.measureText(t).width > max) font(--z);
+      g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y, max);
+    };
+    g.fillStyle = '#0b1220'; g.fillRect(0, 0, c.width, c.height);
+    lines.forEach((l, i) => write(l, W - PAD, 44 + i * 36, 24, '#f1f5f9'));
+    g.fillStyle = '#0f1f2b'; g.strokeStyle = '#2dd4bf'; g.beginPath(); g.roundRect(12, top, W - 24, c.height - top - 12, 20); g.fill(); g.stroke();
+    write(a.desc || 'ארוחה מחושבת', W - PAD, top + 44, 28, '#5eead4', 'right', W - PAD * 2);
+    /* columns, right to left: name, grams, calories, protein, carbs, fat */
+    const X = [360, 280, 204, 130, 58];
+    ['מוצר', 'גרם', 'קלוריות', 'חלבון', 'פחמימות', 'שומן'].forEach((t, i) => write(t, i ? X[i - 1] : W - PAD, top + 90, 18, '#8b98a9', i ? 'center' : 'right'));
+    const sum = { kcal: 0, p: 0, c: 0, f: 0 };
+    rows.forEach((it, i) => {
+      const y = top + 134 + i * 48, gr = num(it.grams);
+      const val = (k) => (it[k] === undefined || it[k] === '' ? null : gr * num(it[k]) / 100);
+      const k = gr * num(it.kcal100) / 100, p = val('protein100'), cb = val('carbs100'), ft = val('fat100');
+      sum.kcal += k; sum.p += p || 0; sum.c += cb || 0; sum.f += ft || 0;
+      g.fillStyle = '#1d3140'; g.fillRect(PAD, y - 31, W - PAD * 2, 1);
+      write(String(it.name || ''), W - PAD, y, 22, '#f1f5f9', 'right', W - PAD - 410);
+      [[f1(gr), '#f1f5f9'], [String(Math.round(k)), '#f1f5f9'], [p === null ? '—' : f1(p), '#4ade80'], [cb === null ? '—' : f1(cb), '#7dd3fc'], [ft === null ? '—' : f1(ft), '#fda4af']].forEach(([t, col], j) => write(t, X[j], y, 22, col, 'center'));
+    });
+    const y = top + 134 + rows.length * 48;
+    g.fillStyle = '#2dd4bf'; g.fillRect(PAD, y - 28, W - PAD * 2, 2);
+    write(`${Math.round(sum.kcal).toLocaleString('en-US')} קלוריות`, W / 2, y + 26, 36, '#f1f5f9', 'center');
+    write(`חלבון ${f1(sum.p)} גרם · פחמימות ${f1(sum.c)} גרם · שומן ${f1(sum.f)} גרם`, W / 2, y + 68, 22, '#aab6c5', 'center', W - PAD * 2);
+    return c.toDataURL('image/png');
+  };
+  window.gyMsgPicture = draw;
+  const send = async (url) => {
+    const P = window.Capacitor?.Plugins;
+    try {
+      if (window.Capacitor?.isNativePlatform?.() && P?.Filesystem && P?.Share) {
+        const { uri } = await P.Filesystem.writeFile({ path: 'gymy-answer.png', data: url.split(',')[1], directory: 'CACHE' });
+        await P.Share.share({ title: 'ג׳ימי', files: [uri] });
+      } else { const a = document.createElement('a'); a.href = url; a.download = 'gymy-answer.png'; a.click(); }
+    } catch (e) { if (!/cancel/i.test(String(e?.message)) && typeof showToast === 'function') showToast('התמונה לא נשלחה'); }
+  };
+  window.gyMsgImageBtn = (row, msg) => {
+    if (msg?.role !== 'model' || !Array.isArray(msg.actionData?.items) || !msg.actionData.items.length) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ai-msg-act-btn gy-pic'; b.innerHTML = '<span>📷 תמונה</span>';
+    b.addEventListener('click', () => window.gyConfirm('ליצור תמונה של התשובה והכרטיס?', 'כן', () => send(draw(msg.text, msg.actionData)), 'ייפתח חלון שיתוף: אפשר לשלוח או לשמור בגלריה'));
+    row.appendChild(b);
+  };
+})();
+</script>
+<style>
+#gyDay{position:fixed;inset:0;z-index:2147483100;background:rgba(2,6,12,.78);display:flex;align-items:flex-end;direction:rtl;font-family:Heebo,sans-serif}
+#gyDay>div{width:100%;max-height:85vh;overflow:auto;background:#0b1422;border:1px solid rgba(45,212,191,.35);border-radius:22px 22px 0 0;padding:14px 12px calc(16px + max(env(safe-area-inset-bottom,0px),48px));color:#f1f5f9}
+#gyDay h3{margin:0 0 4px;text-align:center;font-size:1.2rem}
+#gyDay .tot{text-align:center;font-weight:900;color:#5eead4;margin-bottom:10px}
+#gyDay .w{border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.07);border-radius:16px;padding:10px;margin-bottom:8px}
+#gyDay .w.miss{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.07)}
+#gyDay .w.wait{border-color:rgba(148,163,184,.4);background:rgba(148,163,184,.06)}
+#gyDay .h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;white-space:nowrap}
+#gyDay .h span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#gyDay .h bdi{font-size:.78rem;color:#94a3b8;flex:none}
+#gyDay .cmp p{margin:5px 0 0;font-size:.86rem}
+#gyDay .p{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#gyDay .p i{font-style:normal;white-space:nowrap;font-size:.8rem;font-weight:800;border:1px solid rgba(148,163,184,.3);border-radius:999px;padding:3px 9px}
+#gyDay .p i.k{color:#fb923c;border-color:rgba(251,146,60,.5)}
+#gyDay .sum{margin:10px 2px;font-weight:800;text-align:center;font-size:.9rem}
+#gyDay button{width:100%;padding:12px;border:0;border-radius:14px;background:#14b8a6;color:#04131a;font:900 1rem Heebo,sans-serif}
+</style>
+<script>
+(() => {
+  /* one day of the week strip: a card for every workout instead of one long sentence */
+  const e = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ICON = { strength: '🏋️', abs: '🔥', cardio1: '🏃', cardio2: '🏃' };
+  const parse = (text) => {
+    let t = String(text || ''), time = '';
+    t = t.replace(/\((\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})\)/, (_, a, b) => { time = `${a}–${b}`; return ''; }).replace(/\([\d,.]+ (?:קלוריות|קל׳)\)/g, '');
+    const parts = t.split(/,\s+|\s*[()|]\s*/).map((x) => x.trim()).filter(Boolean);
+    return { time, title: parts.shift() || 'אימון', parts };
+  };
+  window.gyDaySheet = (date, g) => {
+    document.getElementById('gyDay')?.remove();
+    const iso = date.toLocaleDateString('en-CA'), past = iso < new Date().toLocaleDateString('en-CA');
+    let w = {}; try { w = days.find((d) => d.date === iso)?.workouts || {}; } catch (err) {}
+    let total = 0;
+    const done = g.done.map((d) => {
+      const p = parse(d.text), kcal = Math.round(Number(w[d.k]?.calories) || 0); total += kcal;
+      return `<div class="w"><div class="h"><span>${e(p.title)} ${ICON[d.k] || '💪'}</span>${p.time ? `<bdi dir="ltr">${e(p.time)}</bdi>` : ''}</div><div class="p">${kcal ? `<i class="k">${kcal.toLocaleString('en-US')} קלוריות 🔥</i>` : ''}${p.parts.map((x) => `<i>${e(x)}</i>`).join('')}</div></div>`;
+    }).join('');
+    const left = g.items.filter((i) => !i.done);
+    const swapped = g.done.some((d) => d.kind === 'cardio') && left.length && left.every((i) => i.kind === 'cardio');
+    const rest = left.map((i) => `<div class="w ${past ? 'miss' : 'wait'}"><div class="h"><span>${e(i.title)} ${past ? '✗' : '○'}</span><bdi>${past ? 'לא בוצע' : 'עוד לא בוצע'}</bdi></div></div>`).join('');
+    const count = g.done.length === 1 ? 'אימון אחד' : `${g.done.length} אימונים`;
+    const sum = !g.done.length && !left.length ? 'יום מנוחה, גם הוא חלק מהתוכנית' : swapped ? 'עשית אירובי אחר מהתוכנית, הפירוט למעלה' : left.length ? (past ? 'לא הכל בוצע ביום הזה' : 'נשאר עוד מה לעשות היום') : 'כל מה שתוכנן בוצע';
+    /* the plan and what really happened, side by side */
+    const planned = g.items.filter((i) => i.kind === 'cardio' && i.minutes), actual = g.done.filter((d) => d.kind === 'cardio');
+    let cmp = '';
+    if (planned.length && actual.length) {
+      const mins = (d) => Math.round(Number(w[d.k]?.minutes) || Number(/(\d+)\s*(?:דק|׳)/.exec(d.text)?.[1]) || 0);
+      const want = planned.reduce((a, i) => a + i.minutes, 0), got = actual.reduce((a, d) => a + mins(d), 0);
+      const kcal = actual.reduce((a, d) => a + Math.round(Number(w[d.k]?.calories) || 0), 0);
+      let need = 0; try { need = planned.reduce((a, i) => a + Math.round(Number(window.gySwapKcal?.(i.title, i.minutes)) || 0), 0); } catch (err) {}
+      const diff = got - want, col = diff >= -5 ? '#34d399' : diff >= -15 ? '#fbbf24' : '#f87171';
+      if (got) cmp = `<div class="w cmp"><div class="h"><span>מתוכנן מול בוצע ⚖️</span></div>${planned.map((i) => `<p>תוכנן: <b>${e(i.title)}${/\d/.test(i.title) ? '' : ` ${i.minutes} דקות`}</b></p>`).join('')}${actual.map((d) => `<p>בוצע: <b>${e(parse(d.text).title)}</b></p>`).join('')}<p style="color:${col}">סך הכל <b>${got} דקות</b> אירובי במקום ${want}${diff ? `, ${Math.abs(diff)} דקות ${diff > 0 ? 'יותר' : 'פחות'}` : ''}</p>${need && kcal ? `<p>${kcal.toLocaleString('en-US')} קלוריות, מול כ־${need.toLocaleString('en-US')} בתוכנית</p>` : ''}</div>`;
+    }
+    const o = document.createElement('div'); o.id = 'gyDay';
+    o.innerHTML = `<div><h3>${e(date.toLocaleDateString('he-IL', { weekday: 'long' }))} · ${date.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })} 📅</h3>${g.done.length ? `<div class="tot">${count}${total ? ` · ${total.toLocaleString('en-US')} קלוריות` : ''}</div>` : ''}${cmp}${done}${rest}<div class="sum" style="color:${left.length ? (past ? '#f87171' : '#fbbf24') : '#34d399'}">שורה תחתונה: ${sum}</div><button type="button">סגור</button></div>`;
+    o.addEventListener('click', (ev) => { ev.stopPropagation(); if (ev.target === o || ev.target.closest('button')) o.remove(); });
+    document.body.appendChild(o);
+  };
 })();
 </script>
 </body>
