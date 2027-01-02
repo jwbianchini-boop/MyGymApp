@@ -46245,6 +46245,12 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   });
   const clampG = (x, g) => Math.max(x.min, Math.min(x.max, Math.round(g / x.step) * x.step));
   const BIG = 'ארוחות שישי־שבת גדולות מהרגיל';
+  /* a sensitivity blocks only what has it by nature, never "might contain" (an allergy stays strict, below) */
+  function sensHit(name, kind) {
+    const x = F[name]; if (!x) return false;
+    if (kind === 'לקטוז') return x.flags.includes('D') && !/נטול לקטוז|צהובה|פרמזן|איזולט/.test(name);
+    return !/ללא גלוטן|נטול גלוטן/.test(name) && /לחם|פיתה|לאפה|^פסטה(?! אורז)|קוסקוס|בורגול|פתיתים|קרקר|טורטייה|שניצל|סייטן|שעורה|שיפון|כוסמין|רוטב סויה|טריאקי/.test(name);
+  }
   /* what each food holds, or may hold: fixed rules, not the AI. When in doubt the food is blocked */
   const ALLERGENS = {
     'חלב': /קוטג|יוגורט|גבינ|צהובה|בולגרית|מוצרלה|לאבנה|שמנת|צפתית|פטה|ריקוטה|פרמזן|קממבר|^חלב |מעדן|קפה עם חלב|מי גבינה|איזולט|קזאין|אבקת חלבון$|משקה חלבון|שייק|PRO|חטיף חלבון|שוקולד|פסטו|רוזה|גלידת|רוטב פטריות/,
@@ -46273,9 +46279,9 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
     if (bans().some((b) => BAN[b](x))) return true;
     if (al.groups.some((g) => holds(x.name, g)) || al.foods.includes(x.name)) return true;
     const lactose = x.flags.includes('D') && !/נטול לקטוז/.test(x.name);
-    if (se['לקטוז'] === 'להימנע' && x.flags.includes('D') && !/נטול לקטוז/.test(x.name)) return true;
-    if (se['לקטוז'] === 'רק נטול לקטוז' && lactose) return true;
-    if (se['גלוטן'] === 'להימנע' && holds(x.name, 'גלוטן')) return true;
+    if (se['לקטוז'] === 'להימנע' && sensHit(x.name, 'לקטוז')) return true;
+    if (se['לקטוז'] === 'רק נטול לקטוז' && sensHit(x.name, 'לקטוז')) return true;
+    if (se['גלוטן'] === 'להימנע' && sensHit(x.name, 'גלוטן')) return true;
     return false;
   };
   const note = (names) => { const se = sens(), out = []; if (se['לקטוז'] === 'מותר, עם תזכורת' && names.some((x) => F[x]?.flags.includes('D') && !/נטול לקטוז/.test(x))) out.push('💊 לקטאז'); if (se['גלוטן'] === 'מותר, עם תזכורת' && names.some((x) => holds(x, 'גלוטן'))) out.push('⚠️ יש גלוטן'); return out.join(' · '); };
@@ -46632,10 +46638,22 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
 
   /* terms with a known food list (Monash FODMAP groups): decided by fixed rules, so they work even when the AI does not know the word */
   const TERMS = [[/אוליגו|פרוקטנ|פרוקטן|גלקטן|fodmap|פודמא?פ|fructan/i,
-    /לחם(?!.*(ללא גלוטן|כוסמין מחמצת))|פיתה|לאפה|^פסטה(?! אורז)|קוסקוס|בורגול|פתיתים|קרקר|טורטייה|שניצל|גרנולה|קורנפלקס|סייטן|שעורה|שיפון|בצל|(^| |ו)שום( |$)|כרישה|ארטישוק|אספרגוס|עדשים|חומוס|שעועית(?! ירוקה)|(^| )אפונה|(^| )פול( |$)|פלאפל|אדממה|קשיו|פיסטוק|קציצות|המבורגר|קבב|נקניק|פסטו|איולי|צ׳ימיצ׳ורי|^(אבטיח|אפרסק|נקטרינה|אפרסמון|תמרים|רימון)$/]];
+    /לחם(?!.*(ללא גלוטן|כוסמין מחמצת))|פיתה|לאפה|^פסטה(?! אורז)|קוסקוס|בורגול|פתיתים|קרקר|טורטייה|שניצל|סייטן|שעורה|שיפון|בצל|(^| |ו)שום( |$)|כרישה|ארטישוק|אספרגוס|עדשים|חומוס|שעועית(?! ירוקה)|(^| )אפונה|(^| )פול( |$)|(^| )מש$|פלאפל|קשיו|פיסטוק|פסטו|איולי|צ׳ימיצ׳ורי|^(אבטיח|אפרסק|נקטרינה|אפרסמון|תמרים|רימון)$/]];
+  /* the ready-made tags are fully known, so they never depend on the AI being reachable */
+  const known0 = (text) => {
+    const parts = String(text).split(/[,\n]/).map((x) => x.trim()).filter(Boolean), groups = [], fixed = [], said = []; let milk = false;
+    for (const w of parts) {
+      if (w === 'רגישות ללקטוז' || w === 'רגישות לגלוטן') said.push(w);
+      else if (ALLERGENS[w]) { groups.push(w); if (w === 'חלב') milk = true; said.push(`בלי ${w}`); }
+      else if (/^(רגישות ל)?(אוליגו[־ -]?סוכרים|fodmap|פודמא?פ)$/i.test(w)) { fixed.push(...Object.keys(F).filter((f) => TERMS[0][1].test(f))); said.push('רגישות לאוליגו־סוכרים (חיטה, בצל, שום, קטניות וחלק מהפירות)'); }
+      else return null;
+    }
+    return parts.length ? { groups, foods: [...fixed], milk, fixed, understood: said.join(', ') + '.', unclear: [] } : null;
+  };
   const understand = async (text) => {
+    const ready = known0(text); if (ready) return ready;
     if (!window.gyAi || !navigator.onLine) return null;
-    const sys = 'אתה מומחה לאלרגיות ולרגישויות במזון. המשתמש כתב ממה הוא אלרגי או רגיש, וזה יכול להיות גם שם של רכיב תזונתי או קבוצה (למשל אוליגו־סוכרים, FODMAP, היסטמין). החזר JSON בלבד: {"groups":[קבוצות מתוך הרשימה groups שיש לחסום],"foods":[שמות מדויקים מתוך foods שמכילים או עלולים להכיל את האלרגן, כולל רטבים ומוצרים מעובדים],"milk":true אם כתוב חלב בלי לציין אם זו אלרגיה לחלבון חלב או רגישות ללקטוז,"unclear":[מילים שלא הבנת],"understood":"משפט או שניים בעברית פשוטה שמסבירים למשתמש מה הבנת ממה שכתב: מה זה, אלרגיה או רגישות, ומאילו סוגי מזון נמנעים"}. בספק תחסום. אל תשמיט אף מוצר חשוד.';
+    const sys = 'אתה מומחה לאלרגיות ולרגישויות במזון. המשתמש כתב ממה הוא אלרגי או רגיש, וזה יכול להיות גם שם של רכיב תזונתי או קבוצה (למשל אוליגו־סוכרים, FODMAP, היסטמין). החזר JSON בלבד: {"groups":[קבוצות מתוך הרשימה groups שיש לחסום],"foods":[שמות מדויקים מתוך foods שמכילים או עלולים להכיל את האלרגן, כולל רטבים ומוצרים מעובדים],"milk":true אם כתוב חלב בלי לציין אם זו אלרגיה לחלבון חלב או רגישות ללקטוז,"unclear":[מילים שלא הבנת],"understood":"משפט או שניים בעברית פשוטה שמסבירים למשתמש מה הבנת ממה שכתב: מה זה, אלרגיה או רגישות, ומאילו סוגי מזון נמנעים"}. באלרגיה: בספק תחסום. ברגישות או אי סבילות: תחסום רק מאכל שהרכיב נמצא בו מעצם טבעו או מהמתכון הבסיסי שלו, לא מאכל שרק עלול להכיל אותו או שאפשר להכין בלעדיו.';
     try {
       const got = await withTimeout(window.gyAi(sys, JSON.stringify({ text, groups: Object.keys(ALLERGENS), foods: Object.keys(F) })), 60000);
       if (!got || !Array.isArray(got.groups) || !Array.isArray(got.foods)) return null;
@@ -46669,7 +46687,7 @@ html.gy-day .gyM .card{background:#fff;color:#0f172a}
   };
   /* an older version that holds something blocked since then cannot be switched on */
   const badIn = (base) => [...new Set(Object.values(base || {}).flat().flatMap((m) => m.items || []).map((x) => x.n).filter((x) => F[x] && blocked(F[x])))];
-  window.gyMenuCore = { versions, addVersion, whatChanged, badIn, BIG, LEGACY, ALLERGENS, DIETS, holds, blocked, allergy, sens, note, understand, topUp, buildAi, newMealAi, loadHoly, holyReady, windowsOf, F, GROUPS, BAN, SHAPES, prefs, savePrefs, allowed, slotsOf, fits, kosherWith, compose, macros, total, dayTotal, mealTotal, fit, energy, goals, goalBalance, balanceNow, specOf, build, menuFor, store, dayStore, saveDay, baseFor, alternatives, newMeal, recommend, forecast, planCheat, cheats, CHEATS, LESS, CITIES, sunset, inShabbat, reminderList, syncReminders, remindersOn, unitsText, unit, has, ICON, n, esc, nf, sign, ltr, clone, ymd, addDays, today, weekOf, dow, kindOf, minutes, J, put, modeFor, cancelled, planOf, dayOf, trained, bans };
+  window.gyMenuCore = { sensHit, versions, addVersion, whatChanged, badIn, BIG, LEGACY, ALLERGENS, DIETS, holds, blocked, allergy, sens, note, understand, topUp, buildAi, newMealAi, loadHoly, holyReady, windowsOf, F, GROUPS, BAN, SHAPES, prefs, savePrefs, allowed, slotsOf, fits, kosherWith, compose, macros, total, dayTotal, mealTotal, fit, energy, goals, goalBalance, balanceNow, specOf, build, menuFor, store, dayStore, saveDay, baseFor, alternatives, newMeal, recommend, forecast, planCheat, cheats, CHEATS, LESS, CITIES, sunset, inShabbat, reminderList, syncReminders, remindersOn, unitsText, unit, has, ICON, n, esc, nf, sign, ltr, clone, ymd, addDays, today, weekOf, dow, kindOf, minutes, J, put, modeFor, cancelled, planOf, dayOf, trained, bans };
 })();
 </script>
 <style id="gy54">
@@ -46923,9 +46941,9 @@ html.is-native-android :is(#gyDrill,#gyFull,#gyShared,#gyWeek,#gyDay,#gySheet,#g
         let foods = milk === 'lactose' ? got.foods.filter((f) => !F[f].flags.includes('D')) : got.foods;
         /* a sensitivity follows the person's own choice below, not a full block */
         if (lac && milk !== 'allergy' && !words.includes('חלב')) { groups = groups.filter((g) => g !== 'חלב'); foods = foods.filter((f) => !F[f].flags.includes('D')); }
-        if (glu && !words.includes('גלוטן')) { groups = groups.filter((g) => g !== 'גלוטן'); foods = foods.filter((f) => !C.holds(f, 'גלוטן') || (got.fixed || []).includes(f)); }
-        const list = Object.values(F).filter((x) => !C.LEGACY.includes(x.name) && (foods.includes(x.name) || groups.some((g) => C.holds(x.name, g)) || (/להימנע|רק נטול/.test(se['לקטוז'] || '') && x.flags.includes('D') && !/נטול לקטוז/.test(x.name)) || (se['גלוטן'] === 'להימנע' && C.holds(x.name, 'גלוטן')))).map((x) => x.name);
-        sheet(`<h4>⛔ זה מה שייחסם</h4>${got.understood ? `<div class="c1" style="white-space:normal;line-height:1.6;font-weight:800">🐧 הבנתי כך: ${esc(got.understood)}</div>` : ''}<div class="c1" style="white-space:normal;line-height:1.7">${list.map(esc).join(' · ') || 'לא נמצא אף מוצר ברשימה'}</div>${got.unclear.length ? `<div class="c1" style="color:#fbbf24;white-space:normal">לא הבנתי: ${esc(got.unclear.join(', '))}. נסח מחדש</div>` : ''}${got.unclear.length ? '' : '<button type="button" class="p" data-y="1">מאשר את החסימה</button>'}`, (b, sh) => {
+        if (glu && !words.includes('גלוטן')) { groups = groups.filter((g) => g !== 'גלוטן'); foods = foods.filter((f) => !C.holds(f, 'גלוטן') || C.sensHit(f, 'גלוטן') || (got.fixed || []).includes(f)); }
+        const list = Object.values(F).filter((x) => !C.LEGACY.includes(x.name) && (foods.includes(x.name) || groups.some((g) => C.holds(x.name, g)) || (/להימנע|רק נטול/.test(se['לקטוז'] || '') && C.sensHit(x.name, 'לקטוז')) || (se['גלוטן'] === 'להימנע' && C.sensHit(x.name, 'גלוטן')))).map((x) => x.name);
+        sheet(`<h4>לא ייכנס לתפריט ⛔</h4>${got.understood ? `<div class="c1" style="white-space:normal;line-height:1.6;font-weight:800">🐧 הבנתי כך: ${esc(got.understood)}</div>` : ''}${list.length ? C.GROUPS.map((g) => { const in1 = list.filter((n) => F[n].group === g); return in1.length ? `<div style="text-align:right;margin-top:10px"><div style="font-weight:900;color:#5eead4;margin-bottom:4px">${esc(g)} · ${in1.length === 1 ? 'מוצר אחד' : in1.length + ' מוצרים'}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${in1.map((n) => `<span style="white-space:nowrap;border:1px solid #1d7a72;border-radius:10px;padding:2px 8px;font-size:13px">${esc(n)}</span>`).join('')}</div></div>` : ''; }).join('') : '<div class="c1">לא נמצא אף מוצר ברשימה</div>'}${got.unclear.length ? `<div class="c1" style="color:#fbbf24;white-space:normal">לא הבנתי: ${esc(got.unclear.join(', '))}. נסח מחדש</div>` : ''}${got.unclear.length ? '' : '<button type="button" class="p" data-y="1">מאשר את החסימה</button>'}`, (b, sh) => {
           if (!b.dataset.y) return; sh.remove(); put('gy_allergy', { text, groups, foods, ok: text }); Object.assign(al, { groups, foods, ok: text }); put('gy_sens', se); clearOld();
           p.like = p.like.filter((x) => !list.includes(x)); advance();
         });
