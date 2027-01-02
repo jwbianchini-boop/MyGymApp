@@ -346,6 +346,13 @@ public class GymyReminders extends BroadcastReceiver {
         /* a restart or an update clears alarms: set the meal reminders again */
         if (a.equals(Intent.ACTION_BOOT_COMPLETED) || a.equals(Intent.ACTION_MY_PACKAGE_REPLACED)) {
             try { syncMeals(c, prefs(c).getString("meals", "[]")); } catch (Exception ignored) {}
+            /* right after an update: if today's morning question is still open, before 14:00, send it again */
+            SharedPreferences p = prefs(c);
+            if (a.equals(Intent.ACTION_MY_PACKAGE_REPLACED) && p.getInt("m_hour", -1) >= 0
+                    && !today().equals(p.getString("c_date", "")) && System.currentTimeMillis() - dayStart() < 14 * 60 * MIN) {
+                p.edit().putString("m_sent", today()).putInt("m_again", 0).apply();
+                morning(c);
+            }
             return;
         }
         if (a.equals(MEAL)) { meal(c, it.getStringExtra("title"), it.getStringExtra("text")); return; }
